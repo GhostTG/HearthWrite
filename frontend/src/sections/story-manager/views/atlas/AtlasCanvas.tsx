@@ -9,9 +9,9 @@ import { renderCity } from "./renderCity";
 import { renderEnvironment } from "./renderEnvironment";
 import { renderFloorplan } from "./renderFloorplan";
 import { renderOrbital } from "./renderGenres";
+import { renderPlanet } from "./renderPlanet";
 import { renderWorld } from "./renderWorld";
-import { onAtlasSpriteReady } from "./atlasSpriteLoader";
-import { onAtlasTextureReady } from "./atlasTextureAtlas";
+import { getPixelAtlasRevision, onPixelAtlasReady, preloadPixelAtlasGenres } from "./atlasPixelAtlasLoader";
 import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
 
 const renderers = {
@@ -20,6 +20,7 @@ const renderers = {
   floorplan: renderFloorplan,
   dungeon: renderEnvironment,
   orbital: renderOrbital,
+  planet: renderPlanet,
 };
 
 function imagePreview({ ctx, palette }: Scene) {
@@ -123,6 +124,7 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
       p.preview ? "1" : "0",
       p.interactive ? "1" : "0",
       hiRes ? "hi" : "lo",
+      `px:${getPixelAtlasRevision()}`,
       paletteSignature(palette),
       baseOpsSignature(p.preset, p.sculptOps, Boolean(p.interactive)),
     ].join("||");
@@ -220,16 +222,19 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
     themeObserver.observe(document.body, options);
     const onResize = () => schedule(false);
     window.addEventListener("resize", onResize);
-    const offSprites = onAtlasSpriteReady(() => schedule(true));
-    const offTextures = onAtlasTextureReady(() => schedule(true));
+    const invalidateAndSchedule = () => {
+      baseCacheRef.current = null;
+      schedule(true);
+    };
+    const offPixelAtlases = onPixelAtlasReady(invalidateAndSchedule);
+    preloadPixelAtlasGenres();
     schedule(true);
     return () => {
       cancelAnimationFrame(pending);
       size.disconnect();
       themeObserver.disconnect();
       window.removeEventListener("resize", onResize);
-      offSprites();
-      offTextures();
+      offPixelAtlases();
     };
   }, []);
 

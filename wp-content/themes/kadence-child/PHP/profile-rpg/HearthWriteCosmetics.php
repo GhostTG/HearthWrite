@@ -385,7 +385,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
      * new modular v2 items are seeded idempotently as collections are approved.
      */
     function hw_cosmetics_seed_catalog($force = false) {
-        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 5) {
+        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 15) {
             return;
         }
         global $wpdb;
@@ -393,12 +393,13 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
         $tbl = hw_cosmetics_table('hw_cosmetic_items');
         $now = current_time('mysql');
 
-        $free_item = static function (string $slug, string $name, string $category, string $rarity, string $asset_key, array $meta, int $sort): array {
+        // Common tier items are ALWAYS free (locked 2026-12-24).
+        $free_item = static function (string $slug, string $name, string $category, string $asset_key, array $meta, int $sort): array {
             return [
                 'slug' => $slug,
                 'name' => $name,
                 'category' => $category,
-                'rarity' => $rarity,
+                'rarity' => 'common',
                 'source_type' => 'free',
                 'currency_type' => 'none',
                 'price' => 0,
@@ -410,41 +411,168 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             ];
         };
 
+        // Uncommon & Rare expansion items are earnable with Wisps (deliberate multi-week free grind).
+        $wisp_item = static function (string $slug, string $name, string $category, string $rarity, int $price_wisps, string $asset_key, array $meta, int $sort): array {
+            return [
+                'slug' => $slug,
+                'name' => $name,
+                'category' => $category,
+                'rarity' => $rarity,
+                'source_type' => 'purchase',
+                'currency_type' => 'site_currency',
+                'price' => $price_wisps,
+                'tier' => $rarity === 'rare' ? 'premium' : 'standard',
+                'acquisition_badge' => 'purchased',
+                'asset_key' => $asset_key,
+                'meta_json' => wp_json_encode($meta),
+                'sort_order' => $sort,
+            ];
+        };
+
+        // Legendary flagship items are Embers-only (locked 2026-12-24).
+        $ember_item = static function (string $slug, string $name, string $category, string $rarity, int $price_embers, string $asset_key, array $meta, int $sort): array {
+            return [
+                'slug' => $slug,
+                'name' => $name,
+                'category' => $category,
+                'rarity' => $rarity,
+                'source_type' => 'purchase',
+                'currency_type' => 'real_money',
+                'price' => $price_embers,
+                'tier' => 'legendary',
+                'acquisition_badge' => 'purchased',
+                'asset_key' => $asset_key,
+                'meta_json' => wp_json_encode($meta),
+                'sort_order' => $sort,
+            ];
+        };
+
+        // Founding Author exclusive flagship items (permanent grant, never sold).
+        $founder_item = static function (string $slug, string $name, string $category, string $asset_key, array $meta, int $sort): array {
+            return [
+                'slug' => $slug,
+                'name' => $name,
+                'category' => $category,
+                'rarity' => 'legendary',
+                'source_type' => 'grant',
+                'currency_type' => 'site_currency',
+                'price' => 0,
+                'tier' => 'legendary',
+                'acquisition_badge' => 'Founding Author',
+                'asset_key' => $asset_key,
+                'meta_json' => wp_json_encode($meta),
+                'sort_order' => $sort,
+            ];
+        };
+
         $items = [
-            // Existing 4 free avatar frames
-            $free_item('key-to-the-archive', __('Key to the Archive', 'default'), 'avatar_frame', 'epic', 'key-to-the-archive', ['asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp', 'frame_scale' => 1.72], 10),
-            $free_item('cathedral-rose-mosaic', __('Cathedral Rose Mosaic', 'default'), 'avatar_frame', 'rare', 'cathedral-rose-mosaic', ['asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp', 'frame_scale' => 1.63], 20),
-            $free_item('solstice-repousse', __('Solstice Repoussé', 'default'), 'avatar_frame', 'epic', 'solstice-repousse', ['asset_path' => 'assets/cosmetics/frames/solstice-repousse.webp', 'frame_scale' => 1.68], 30),
-            $free_item('sovereign-imperial-laurel', __('Sovereign Imperial Laurel', 'default'), 'avatar_frame', 'legendary', 'sovereign-imperial-laurel', ['asset_path' => 'assets/cosmetics/frames/sovereign-imperial-laurel.webp', 'frame_scale' => 1.82], 40),
-            // 4 new bespoke circular SVG avatar frames (v3 archetypes)
-            $free_item('pastel-cloudberry', __('Cloudberry Blossom Halo', 'default'), 'avatar_frame', 'epic', 'pastel-cloudberry', ['asset_path' => 'assets/cosmetics/frames/pastel-cloudberry.svg', 'frame_scale' => 1.72], 50),
-            $free_item('pixel-dusk-crown', __('Dusk Cartridge Pixel Ring', 'default'), 'avatar_frame', 'epic', 'pixel-dusk-crown', ['asset_path' => 'assets/cosmetics/frames/pixel-dusk-crown.svg', 'frame_scale' => 1.72], 60),
-            $free_item('celestial-astrolabe', __('Starlight Astrolabe Ring', 'default'), 'avatar_frame', 'legendary', 'celestial-astrolabe', ['asset_path' => 'assets/cosmetics/frames/celestial-astrolabe.svg', 'frame_scale' => 1.72], 70),
-            $free_item('neon-outrun-ring', __('Warped Outrun Cyber Ring', 'default'), 'avatar_frame', 'epic', 'neon-outrun-ring', ['asset_path' => 'assets/cosmetics/frames/neon-outrun-ring.svg', 'frame_scale' => 1.74], 80),
+            // Founding Author Exclusive Flagship Animated Avatar Frame
+            $founder_item('first-hearth', __('First Hearth Phoenix Sovereign Ring', 'default'), 'avatar_frame', 'first-hearth', ['asset_path' => 'assets/cosmetics/frames/first-hearth.webp', 'style' => 'phoenix', 'frame_scale' => 1.92, 'animated' => true, 'grant' => 'early_supporter'], 1),
+            // Flagship Legendary Animated Avatar Frames (Embers-only)
+            $ember_item('moonlit-sakura-shrine', __('Moonlit Sakura Shrine Ring', 'default'), 'avatar_frame', 'legendary', 450, 'moonlit-sakura-shrine', ['asset_path' => 'assets/cosmetics/frames/moonlit-sakura-shrine.webp', 'style' => 'sakura', 'frame_scale' => 1.72, 'animated' => true, 'pixel_art' => true], 5),
+            $ember_item('astral-orrery', __('Astral Orrery Brass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'astral-orrery', ['asset_path' => 'assets/cosmetics/frames/astral-orrery.webp', 'style' => 'orrery', 'frame_scale' => 1.74, 'animated' => true], 6),
+            $ember_item('neon-signal-1989', __('Neon Signal 1989 HUD Ring', 'default'), 'avatar_frame', 'legendary', 450, 'neon-signal-1989', ['asset_path' => 'assets/cosmetics/frames/neon-signal-1989.webp', 'style' => 'signal', 'frame_scale' => 1.76, 'animated' => true], 7),
+            $ember_item('tiffany-conservatory', __('Tiffany Conservatory Stained-Glass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/frames/tiffany-conservatory.webp', 'style' => 'tiffany', 'frame_scale' => 1.76, 'animated' => true], 8),
+            $ember_item('kintsugi-ink-ember', __('Kintsugi Ink & Ember Gold-Mended Ring', 'default'), 'avatar_frame', 'legendary', 450, 'kintsugi-ink-ember', ['asset_path' => 'assets/cosmetics/frames/kintsugi-ink-ember.webp', 'style' => 'kintsugi', 'frame_scale' => 1.76, 'animated' => true], 9),
+            // 4 Free Starter Avatar Frames (Common = always free)
+            $free_item('key-to-the-archive', __('Key to the Archive', 'default'), 'avatar_frame', 'key-to-the-archive', ['asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp', 'style' => 'archive', 'frame_scale' => 1.72], 10),
+            $free_item('cathedral-rose-mosaic', __('Cathedral Rose Mosaic', 'default'), 'avatar_frame', 'cathedral-rose-mosaic', ['asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp', 'style' => 'cathedral', 'frame_scale' => 1.63], 20),
+            $free_item('solstice-repousse', __('Solstice Repoussé', 'default'), 'avatar_frame', 'solstice-repousse', ['asset_path' => 'assets/cosmetics/frames/solstice-repousse.webp', 'style' => 'solstice', 'frame_scale' => 1.68], 30),
+            $free_item('sovereign-imperial-laurel', __('Sovereign Imperial Laurel', 'default'), 'avatar_frame', 'sovereign-imperial-laurel', ['asset_path' => 'assets/cosmetics/frames/sovereign-imperial-laurel.webp', 'style' => 'laurel', 'frame_scale' => 1.82], 40),
+            // 4 v3 Bespoke Circular SVG Avatar Frames (re-evaluated across Uncommon & Rare, priced in Wisps)
+            $wisp_item('pastel-cloudberry', __('Cloudberry Blossom Halo', 'default'), 'avatar_frame', 'uncommon', 750, 'pastel-cloudberry', ['asset_path' => 'assets/cosmetics/frames/pastel-cloudberry.svg', 'style' => 'pastel', 'frame_scale' => 1.72], 50),
+            $wisp_item('pixel-dusk-crown', __('Dusk Cartridge Pixel Ring', 'default'), 'avatar_frame', 'rare', 1350, 'pixel-dusk-crown', ['asset_path' => 'assets/cosmetics/frames/pixel-dusk-crown.svg', 'style' => 'pixel', 'frame_scale' => 1.72], 60),
+            $wisp_item('celestial-astrolabe', __('Starlight Astrolabe Ring', 'default'), 'avatar_frame', 'rare', 1400, 'celestial-astrolabe', ['asset_path' => 'assets/cosmetics/frames/celestial-astrolabe.svg', 'style' => 'celestial', 'frame_scale' => 1.72], 70),
+            $wisp_item('neon-outrun-ring', __('Warped Outrun Cyber Ring', 'default'), 'avatar_frame', 'rare', 1350, 'neon-outrun-ring', ['asset_path' => 'assets/cosmetics/frames/neon-outrun-ring.svg', 'style' => 'neon', 'frame_scale' => 1.74], 80),
         ];
 
-        // 7 Approved v3 Archetype Modular Kits (Badges & Stickers intentionally on hold)
+        // 7 Approved v3 Archetype Modular Kits — distributed purposefully across Uncommon & Rare and priced in Wisps.
+        // Uncommon archetypes: cozy-meadow, botanical-herbarium, pastel-cliffs (450-750 Wisps per piece)
+        // Rare archetypes: pixel-dusk, neon-outrun, celestial-astrolabe, gothic-ash (900-1,400 Wisps per piece)
         $archetypes = [
-            ['cozy-meadow', 'Hearthside Meadow', 'cozy', 'assets/cosmetics/backdrops/cozy-meadow.webp', 'assets/cosmetics/dividers/cozy-meadow-divider.svg', 'assets/cosmetics/cursors/cozy-quill.svg', 'Midnight Tea Club', 'rare'],
-            ['pastel-cliffs', 'Cloudberry Cliffs', 'pastel', 'assets/cosmetics/backdrops/pastel-cliffs.webp', 'assets/cosmetics/dividers/pastel-cliffs-divider.svg', 'assets/cosmetics/cursors/pastel-wand.svg', 'Cloudberry Archivist', 'epic'],
-            ['pixel-dusk', 'Dusk Cartridge 16-Bit', 'pixel', 'assets/cosmetics/backdrops/pixel-dusk.webp', 'assets/cosmetics/dividers/pixel-dusk-divider.svg', 'assets/cosmetics/cursors/pixel-gauntlet.svg', 'Level 99 Night Owl', 'epic'],
-            ['celestial-astrolabe', 'Starlight Astrolabe', 'celestial', 'assets/cosmetics/backdrops/celestial-nebula.webp', 'assets/cosmetics/dividers/celestial-astrolabe-divider.svg', 'assets/cosmetics/cursors/celestial-compass.svg', 'Archivist of the Long Night', 'legendary'],
-            ['botanical-herbarium', 'Sunlit Herbarium', 'botanical', 'assets/cosmetics/backdrops/botanical-forest.webp', 'assets/cosmetics/dividers/botanical-herbarium-divider.svg', 'assets/cosmetics/cursors/botanical-leaf.svg', 'Keeper of the Conservatory', 'epic'],
-            ['neon-outrun', 'Warped Outrun 1989', 'neon', 'assets/cosmetics/backdrops/neon-warped-city.webp', 'assets/cosmetics/dividers/neon-outrun-divider.svg', 'assets/cosmetics/cursors/neon-laser.svg', 'Cyber Archive Runner', 'epic'],
-            ['gothic-ash', 'Cathedral of Ash', 'gothic', 'assets/cosmetics/backdrops/gothic-cathedral-town.webp', 'assets/cosmetics/dividers/gothic-ash-divider.svg', 'assets/cosmetics/cursors/gothic-dagger.svg', 'First Hearth Sovereign', 'legendary'],
+            ['cozy-meadow', 'Hearthside Meadow', 'cozy', 'assets/cosmetics/backdrops/cozy-meadow.webp', 'assets/cosmetics/dividers/cozy-meadow-divider.svg', 'assets/cosmetics/cursors/cozy-quill.svg', 'Midnight Tea Club', 'uncommon'],
+            ['botanical-herbarium', 'Sunlit Herbarium', 'botanical', 'assets/cosmetics/backdrops/botanical-forest.webp', 'assets/cosmetics/dividers/botanical-herbarium-divider.svg', 'assets/cosmetics/cursors/botanical-leaf.svg', 'Keeper of the Conservatory', 'uncommon'],
+            ['pastel-cliffs', 'Cloudberry Cliffs', 'pastel', 'assets/cosmetics/backdrops/pastel-cliffs.webp', 'assets/cosmetics/dividers/pastel-cliffs-divider.svg', 'assets/cosmetics/cursors/pastel-wand.svg', 'Cloudberry Archivist', 'uncommon'],
+            ['pixel-dusk', 'Dusk Cartridge 16-Bit', 'pixel', 'assets/cosmetics/backdrops/pixel-dusk.webp', 'assets/cosmetics/dividers/pixel-dusk-divider.svg', 'assets/cosmetics/cursors/pixel-gauntlet.svg', 'Level 99 Night Owl', 'rare'],
+            ['neon-outrun', 'Warped Outrun 1989', 'neon', 'assets/cosmetics/backdrops/neon-warped-city.webp', 'assets/cosmetics/dividers/neon-outrun-divider.svg', 'assets/cosmetics/cursors/neon-laser.svg', 'Cyber Archive Runner', 'rare'],
+            ['celestial-astrolabe', 'Starlight Astrolabe', 'celestial', 'assets/cosmetics/backdrops/celestial-nebula.webp', 'assets/cosmetics/dividers/celestial-astrolabe-divider.svg', 'assets/cosmetics/cursors/celestial-compass.svg', 'Archivist of the Long Night', 'rare'],
+            ['gothic-ash', 'Cathedral of Ash', 'gothic', 'assets/cosmetics/backdrops/gothic-cathedral-town.webp', 'assets/cosmetics/dividers/gothic-ash-divider.svg', 'assets/cosmetics/cursors/gothic-dagger.svg', 'First Hearth Sovereign', 'rare'],
         ];
 
         $sort = 100;
         foreach ($archetypes as $a) {
-            list($key, $label, $style, $bg_path, $div_path, $cur_path, $epithet, $rarity) = $a;
-            $items[] = $free_item("backdrop-{$key}", sprintf(__('%s Backdrop', 'default'), $label), 'profile_backdrop', $rarity, $key, ['asset_path' => $bg_path, 'style' => $style], $sort++);
-            $items[] = $free_item("container-{$key}", sprintf(__('%s Container Style', 'default'), $label), 'container_style', $rarity, $key, ['style' => $style], $sort++);
-            $items[] = $free_item("nameplate-{$key}", sprintf(__('%s Nameplate Kit', 'default'), $label), 'nameplate_kit', $rarity, $key, ['style' => $style, 'epithet' => $epithet], $sort++);
-            $items[] = $free_item("shelf-{$key}", sprintf(__('%s Shelf & Spines', 'default'), $label), 'shelf_style', $rarity, $key, ['style' => $style], $sort++);
-            $items[] = $free_item("spotlight-{$key}", sprintf(__('%s Spotlight Halo', 'default'), $label), 'spotlight_fx', $rarity, $key, ['style' => $style], $sort++);
-            $items[] = $free_item("fx-{$key}", sprintf(__('%s Cursor & FX Kit', 'default'), $label), 'interaction_fx', $rarity, $key, ['asset_path' => $cur_path, 'style' => $style], $sort++);
-            $items[] = $free_item("reader-{$key}", sprintf(__('%s Reader Edition', 'default'), $label), 'reader_kit', $rarity, $key, ['asset_path' => $div_path, 'style' => $style], $sort++);
+            list($key, $label, $style, $bg_path, $div_path, $cur_path, $epithet, $base_rarity) = $a;
+            $is_rare_set = ($base_rarity === 'rare');
+            // Lighter single-surface accents stay Uncommon on Uncommon sets (450-600 WSP) and Rare on Rare sets (900-1100 WSP);
+            // full-bleed backdrops, Cursor/FX kits, and Reader Editions scale to the top of their tier (750 WSP / 1400 WSP).
+            $accent_rarity = $is_rare_set ? 'rare' : 'uncommon';
+            $kit_rarity    = $is_rare_set ? 'rare' : 'uncommon';
+            $p_accent      = $is_rare_set ? 900 : 450;
+            $p_surface     = $is_rare_set ? 1100 : 600;
+            $p_kit         = $is_rare_set ? 1400 : 750;
+
+            $items[] = $wisp_item("backdrop-{$key}", sprintf(__('%s Backdrop', 'default'), $label), 'profile_backdrop', $kit_rarity, $p_kit, $key, ['asset_path' => $bg_path, 'style' => $style], $sort++);
+            $items[] = $wisp_item("container-{$key}", sprintf(__('%s Container Style', 'default'), $label), 'container_style', $accent_rarity, $p_surface, $key, ['style' => $style], $sort++);
+            $items[] = $wisp_item("nameplate-{$key}", sprintf(__('%s Nameplate Kit', 'default'), $label), 'nameplate_kit', $accent_rarity, $p_accent, $key, ['style' => $style, 'epithet' => $epithet], $sort++);
+            $items[] = $wisp_item("shelf-{$key}", sprintf(__('%s Shelf & Spines', 'default'), $label), 'shelf_style', $accent_rarity, $p_surface, $key, ['style' => $style], $sort++);
+            $items[] = $wisp_item("spotlight-{$key}", sprintf(__('%s Spotlight Halo', 'default'), $label), 'spotlight_fx', $accent_rarity, $p_accent, $key, ['style' => $style], $sort++);
+            $items[] = $wisp_item("fx-{$key}", sprintf(__('%s Cursor & FX Kit', 'default'), $label), 'interaction_fx', $kit_rarity, $p_kit, $key, ['asset_path' => $cur_path, 'style' => $style], $sort++);
+            $items[] = $wisp_item("reader-{$key}", sprintf(__('%s Reader Edition', 'default'), $label), 'reader_kit', $kit_rarity, $p_kit, $key, ['asset_path' => $div_path, 'style' => $style], $sort++);
         }
+
+        // Flagship Legendary Embers-Only Collection: Moonlit Sakura Shrine (Animated 16-Bit Pixel Art)
+        $items[] = $ember_item('backdrop-sakura-shrine', __('Moonlit Sakura Shrine Backdrop', 'default'), 'profile_backdrop', 'legendary', 450, 'sakura-shrine', ['asset_path' => 'assets/cosmetics/backdrops/moonlit-sakura-shrine.webp', 'style' => 'sakura', 'animated' => true, 'pixel_art' => true], $sort++);
+        $items[] = $ember_item('container-sakura-shrine', __('Moonlit Sakura Shrine Container', 'default'), 'container_style', 'legendary', 250, 'sakura-shrine', ['style' => 'sakura'], $sort++);
+        $items[] = $ember_item('nameplate-sakura-shrine', __('Moonlit Sakura Shrine Nameplate', 'default'), 'nameplate_kit', 'legendary', 250, 'sakura-shrine', ['style' => 'sakura', 'epithet' => 'Keeper of the Moonlit Shrine'], $sort++);
+        $items[] = $ember_item('shelf-sakura-shrine', __('Moonlit Sakura Shrine Shelf & Spines', 'default'), 'shelf_style', 'legendary', 250, 'sakura-shrine', ['style' => 'sakura'], $sort++);
+        $items[] = $ember_item('spotlight-sakura-shrine', __('Moonlit Sakura Shrine Spotlight', 'default'), 'spotlight_fx', 'legendary', 200, 'sakura-shrine', ['style' => 'sakura'], $sort++);
+        $items[] = $ember_item('fx-sakura-shrine', __('Moonlit Sakura Shrine Cursor & FX', 'default'), 'interaction_fx', 'legendary', 300, 'sakura-shrine', ['asset_path' => 'assets/cosmetics/cursors/moonlit-sakura-shrine-cursor.svg', 'style' => 'sakura', 'pixel_art' => true], $sort++);
+        $items[] = $ember_item('reader-sakura-shrine', __('Moonlit Sakura Shrine Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'sakura-shrine', ['asset_path' => 'assets/cosmetics/dividers/moonlit-sakura-shrine-divider.svg', 'style' => 'sakura', 'pixel_art' => true], $sort++);
+
+        // Flagship Legendary Embers-Only Collection: Astral Orrery (3D PBR Brass & Sapphire Horology)
+        $items[] = $ember_item('backdrop-astral-orrery', __('Astral Orrery Observatory Backdrop', 'default'), 'profile_backdrop', 'legendary', 450, 'astral-orrery', ['asset_path' => 'assets/cosmetics/backdrops/astral-orrery.webp', 'style' => 'orrery', 'animated' => true], $sort++);
+        $items[] = $ember_item('container-astral-orrery', __('Astral Orrery Sapphire Container', 'default'), 'container_style', 'legendary', 250, 'astral-orrery', ['style' => 'orrery'], $sort++);
+        $items[] = $ember_item('nameplate-astral-orrery', __('Astral Orrery Nameplate', 'default'), 'nameplate_kit', 'legendary', 250, 'astral-orrery', ['style' => 'orrery', 'epithet' => 'Master of the Orrery'], $sort++);
+        $items[] = $ember_item('shelf-astral-orrery', __('Astral Orrery Brass & Sapphire Shelf', 'default'), 'shelf_style', 'legendary', 250, 'astral-orrery', ['style' => 'orrery'], $sort++);
+        $items[] = $ember_item('spotlight-astral-orrery', __('Astral Orrery Starlight Spotlight', 'default'), 'spotlight_fx', 'legendary', 200, 'astral-orrery', ['style' => 'orrery'], $sort++);
+        $items[] = $ember_item('fx-astral-orrery', __('Astral Orrery Brass Compass FX', 'default'), 'interaction_fx', 'legendary', 300, 'astral-orrery', ['asset_path' => 'assets/cosmetics/cursors/astral-orrery-cursor.svg', 'style' => 'orrery'], $sort++);
+        $items[] = $ember_item('reader-astral-orrery', __('Astral Orrery Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'astral-orrery', ['asset_path' => 'assets/cosmetics/dividers/astral-orrery-divider.svg', 'style' => 'orrery'], $sort++);
+
+        // Flagship Legendary Embers-Only Collection: Neon Signal 1989 (Cyber-HUD & 3D Synthwave Skyline)
+        $items[] = $ember_item('backdrop-neon-signal-1989', __('Neon Signal 1989 Skyline Backdrop', 'default'), 'profile_backdrop', 'legendary', 450, 'neon-signal-1989', ['asset_path' => 'assets/cosmetics/backdrops/neon-signal-1989.webp', 'style' => 'signal', 'animated' => true], $sort++);
+        $items[] = $ember_item('container-neon-signal-1989', __('Neon Signal 1989 Cyber Container', 'default'), 'container_style', 'legendary', 250, 'neon-signal-1989', ['style' => 'signal'], $sort++);
+        $items[] = $ember_item('nameplate-neon-signal-1989', __('Neon Signal 1989 HUD Nameplate', 'default'), 'nameplate_kit', 'legendary', 250, 'neon-signal-1989', ['style' => 'signal', 'epithet' => 'Signal Architect'], $sort++);
+        $items[] = $ember_item('shelf-neon-signal-1989', __('Neon Signal 1989 Laser Grid Shelf', 'default'), 'shelf_style', 'legendary', 250, 'neon-signal-1989', ['style' => 'signal'], $sort++);
+        $items[] = $ember_item('spotlight-neon-signal-1989', __('Neon Signal 1989 Hologram Spotlight', 'default'), 'spotlight_fx', 'legendary', 200, 'neon-signal-1989', ['style' => 'signal'], $sort++);
+        $items[] = $ember_item('fx-neon-signal-1989', __('Neon Signal 1989 Reticle Cursor FX', 'default'), 'interaction_fx', 'legendary', 300, 'neon-signal-1989', ['asset_path' => 'assets/cosmetics/cursors/neon-signal-1989-cursor.svg', 'style' => 'signal'], $sort++);
+        $items[] = $ember_item('reader-neon-signal-1989', __('Neon Signal 1989 Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'neon-signal-1989', ['asset_path' => 'assets/cosmetics/dividers/neon-signal-1989-divider.svg', 'style' => 'signal'], $sort++);
+
+        // Flagship Legendary Embers-Only Collection: Tiffany Conservatory (Art Nouveau Leaded Stained Glass)
+        $items[] = $ember_item('backdrop-tiffany-conservatory', __('Tiffany Conservatory Glasshouse Backdrop', 'default'), 'profile_backdrop', 'legendary', 450, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/backdrops/tiffany-conservatory.webp', 'style' => 'tiffany', 'animated' => true], $sort++);
+        $items[] = $ember_item('container-tiffany-conservatory', __('Tiffany Conservatory Cathedral Container', 'default'), 'container_style', 'legendary', 250, 'tiffany-conservatory', ['style' => 'tiffany'], $sort++);
+        $items[] = $ember_item('nameplate-tiffany-conservatory', __('Tiffany Conservatory Nameplate', 'default'), 'nameplate_kit', 'legendary', 250, 'tiffany-conservatory', ['style' => 'tiffany', 'epithet' => 'Keeper of the Glasshouse'], $sort++);
+        $items[] = $ember_item('shelf-tiffany-conservatory', __('Tiffany Conservatory Bronze & Emerald Shelf', 'default'), 'shelf_style', 'legendary', 250, 'tiffany-conservatory', ['style' => 'tiffany'], $sort++);
+        $items[] = $ember_item('spotlight-tiffany-conservatory', __('Tiffany Conservatory Sunbeam Spotlight', 'default'), 'spotlight_fx', 'legendary', 200, 'tiffany-conservatory', ['style' => 'tiffany'], $sort++);
+        $items[] = $ember_item('fx-tiffany-conservatory', __('Tiffany Conservatory Stained-Glass Cursor FX', 'default'), 'interaction_fx', 'legendary', 300, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/cursors/tiffany-conservatory-cursor.png', 'style' => 'tiffany'], $sort++);
+        $items[] = $ember_item('reader-tiffany-conservatory', __('Tiffany Conservatory Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/dividers/tiffany-conservatory-divider.png', 'style' => 'tiffany'], $sort++);
+
+        // Flagship Legendary Embers-Only Collection: Kintsugi Ink & Ember (Fractured Obsidian & 24k Gold)
+        $items[] = $ember_item('backdrop-kintsugi-ink-ember', __('Kintsugi Ink & Ember Lacquer Backdrop', 'default'), 'profile_backdrop', 'legendary', 450, 'kintsugi-ink-ember', ['asset_path' => 'assets/cosmetics/backdrops/kintsugi-ink-ember.webp', 'style' => 'kintsugi', 'animated' => true], $sort++);
+        $items[] = $ember_item('container-kintsugi-ink-ember', __('Kintsugi Ink & Ember Stoneware Container', 'default'), 'container_style', 'legendary', 250, 'kintsugi-ink-ember', ['style' => 'kintsugi'], $sort++);
+        $items[] = $ember_item('nameplate-kintsugi-ink-ember', __('Kintsugi Ink & Ember Gold-Leaf Nameplate', 'default'), 'nameplate_kit', 'legendary', 250, 'kintsugi-ink-ember', ['style' => 'kintsugi', 'epithet' => 'Mender of the Kiln'], $sort++);
+        $items[] = $ember_item('shelf-kintsugi-ink-ember', __('Kintsugi Ink & Ember Lacquer Shelf', 'default'), 'shelf_style', 'legendary', 250, 'kintsugi-ink-ember', ['style' => 'kintsugi'], $sort++);
+        $items[] = $ember_item('spotlight-kintsugi-ink-ember', __('Kintsugi Ink & Ember Hearth Spotlight', 'default'), 'spotlight_fx', 'legendary', 200, 'kintsugi-ink-ember', ['style' => 'kintsugi'], $sort++);
+        $items[] = $ember_item('fx-kintsugi-ink-ember', __('Kintsugi Ink & Ember Stylus Cursor FX', 'default'), 'interaction_fx', 'legendary', 300, 'kintsugi-ink-ember', ['asset_path' => 'assets/cosmetics/cursors/kintsugi-ink-ember-cursor.png', 'style' => 'kintsugi'], $sort++);
+        $items[] = $ember_item('reader-kintsugi-ink-ember', __('Kintsugi Ink & Ember Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'kintsugi-ink-ember', ['asset_path' => 'assets/cosmetics/dividers/kintsugi-ink-ember-divider.png', 'style' => 'kintsugi'], $sort++);
+
+        // Founding Author Exclusive Flagship Collection: First Hearth (Phoenix Sovereign & Eternal Hearth)
+        $items[] = $founder_item('backdrop-first-hearth', __('Hall of the First Hearth Sanctuary Backdrop', 'default'), 'profile_backdrop', 'first-hearth', ['asset_path' => 'assets/cosmetics/backdrops/first-hearth.webp', 'style' => 'phoenix', 'animated' => true, 'grant' => 'early_supporter'], $sort++);
+        $items[] = $founder_item('container-first-hearth', __('First Hearth Sovereign Reliquary Container', 'default'), 'container_style', 'first-hearth', ['style' => 'phoenix', 'grant' => 'early_supporter'], $sort++);
+        $items[] = $founder_item('nameplate-first-hearth', __('First Hearth Molten Sovereign Nameplate', 'default'), 'nameplate_kit', 'first-hearth', ['style' => 'phoenix', 'epithet' => 'Founder of the First Hearth', 'grant' => 'early_supporter'], $sort++);
+        $items[] = $founder_item('shelf-first-hearth', __('First Hearth Phoenix-Gilt Shelf & Spines', 'default'), 'shelf_style', 'first-hearth', ['style' => 'phoenix', 'grant' => 'early_supporter'], $sort++);
+        $items[] = $founder_item('spotlight-first-hearth', __('First Hearth Solar Phoenix Spotlight', 'default'), 'spotlight_fx', 'first-hearth', ['style' => 'phoenix', 'grant' => 'early_supporter'], $sort++);
+        $items[] = $founder_item('fx-first-hearth', __('First Hearth Phoenix Quill Cursor FX', 'default'), 'interaction_fx', 'first-hearth', ['asset_path' => 'assets/cosmetics/cursors/first-hearth-cursor.png', 'style' => 'phoenix', 'grant' => 'early_supporter'], $sort++);
+        $items[] = $founder_item('reader-first-hearth', __('First Hearth Phoenix Reader Edition', 'default'), 'reader_kit', 'first-hearth', ['asset_path' => 'assets/cosmetics/dividers/first-hearth-divider.png', 'style' => 'phoenix', 'grant' => 'early_supporter'], $sort++);
 
         foreach ($items as $it) {
             $existing = hw_cosmetics_get_item_by_slug($it['slug']);
@@ -484,11 +612,11 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 5, false);
+        update_option('hw_cosmetics_seed_v', 15, false);
     }
 }
 add_action('init', static function () {
-    if ((int) get_option('hw_cosmetics_seed_v', 0) < 5 && function_exists('hw_cosmetics_seed_catalog')) {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 15 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
 }, 20);
@@ -514,7 +642,10 @@ if (!function_exists('hw_cosmetics_normalize_item')) {
         $labels = hw_cosmetics_acquisition_labels();
         $category = (string) ($row['category'] ?? '');
         if (!empty($meta['asset_path']) && empty($meta['image_url'])) {
-            $meta['image_url'] = trailingslashit(get_stylesheet_directory_uri()) . ltrim((string) $meta['asset_path'], '/');
+            $rel_asset = ltrim((string) $meta['asset_path'], '/');
+            $abs_asset = trailingslashit(get_stylesheet_directory()) . $rel_asset;
+            $ver_q = is_readable($abs_asset) ? ('?v=' . filemtime($abs_asset)) : '';
+            $meta['image_url'] = trailingslashit(get_stylesheet_directory_uri()) . $rel_asset . $ver_q;
         }
         $frame_url = (in_array($category, ['avatar_frame', 'border'], true) && !empty($meta['image_url']))
             ? (string) $meta['image_url']
@@ -633,12 +764,23 @@ if (!function_exists('hw_cosmetics_user_owns')) {
         }
         $tbl = hw_cosmetics_table('hw_cosmetic_inventory');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        return (bool) $wpdb->get_var($wpdb->prepare(
+        $owned = (bool) $wpdb->get_var($wpdb->prepare(
             "SELECT id FROM %i WHERE user_id = %d AND item_id = %d LIMIT 1",
             $tbl,
             $user_id,
             $item_id
         ));
+        if ($owned) {
+            return true;
+        }
+        // Founding Authors / early supporters automatically own all First Hearth modular pieces.
+        if (function_exists('hw_cosmetic_pack_user_is_early_supporter') && hw_cosmetic_pack_user_is_early_supporter($user_id)) {
+            $item = hw_cosmetics_get_item($item_id);
+            if ($item && ($item['asset_key'] ?? '') === 'first-hearth' && ($item['source_type'] ?? '') === 'grant') {
+                return true;
+            }
+        }
+        return false;
     }
 }
 
@@ -766,9 +908,17 @@ if (!function_exists('hw_cosmetics_purchase')) {
             if (!function_exists('hw_embers_spend')) {
                 return ['ok' => false, 'message' => __('Embers unavailable.', 'default')];
             }
-            $debit = hw_embers_spend($user_id, $price, 'cosmetic_purchase', $ref, [
+            $charge_price = $price;
+            $premium_discount = false;
+            if ($charge_price > 0 && function_exists('hw_user_has_premium') && hw_user_has_premium($user_id)) {
+                $charge_price = max(1, (int) round($charge_price * 0.90));
+                $premium_discount = true;
+            }
+            $debit = hw_embers_spend($user_id, $charge_price, 'cosmetic_purchase', $ref, [
                 'sku' => $item['slug'],
                 'item_id' => (int) $item['id'],
+                'catalog_price' => $price,
+                'premium_discount_10pct' => $premium_discount,
             ]);
         }
 
@@ -1159,6 +1309,8 @@ if (!function_exists('hw_cosmetics_pack_item_payload')) {
         $acq = !empty($pack['exclusive_label'])
             ? (string) $pack['exclusive_label']
             : __('Starter pack', 'default');
+        $pack_price = max(0, (int) ($pack['price'] ?? ($pack['price_embers'] ?? 0)));
+        $is_purchasable = ($pack_price > 0 && !$owned && empty($pack['grant']));
         return [
             'id' => 0,
             'pack_id' => $pack_id,
@@ -1167,10 +1319,10 @@ if (!function_exists('hw_cosmetics_pack_item_payload')) {
             'name' => (string) ($pack['title'] ?? $pack_id),
             'category' => 'theme_pack',
             'rarity' => $rarity,
-            'source_type' => !empty($pack['grant']) ? 'earned' : 'owned',
-            'currency_type' => 'none',
-            'price' => 0,
-            'purchasable' => false,
+            'source_type' => !empty($pack['grant']) ? 'earned' : ($pack_price > 0 ? 'shop' : 'owned'),
+            'currency_type' => $pack_price > 0 ? 'real_money' : 'none',
+            'price' => $pack_price,
+            'purchasable' => $is_purchasable,
             'owned' => $owned,
             'equipped' => $equipped,
             'acquisition_label' => $acq,
@@ -1195,7 +1347,7 @@ if (!function_exists('hw_cosmetics_pack_shop_items')) {
         }
         $rarity = sanitize_key((string) ($args['rarity'] ?? ''));
         $currency = sanitize_key((string) ($args['currency'] ?? ''));
-        if ($currency === 'wisps' || $currency === 'site_currency' || $currency === 'embers' || $currency === 'real_money') {
+        if ($currency === 'wisps' || $currency === 'site_currency') {
             return [];
         }
         $out = [];
@@ -1204,7 +1356,13 @@ if (!function_exists('hw_cosmetics_pack_shop_items')) {
             if ($rarity !== '' && $item['rarity'] !== $rarity) {
                 continue;
             }
+            if (($currency === 'embers' || $currency === 'real_money') && ($item['currency_type'] ?? '') !== 'real_money') {
+                continue;
+            }
             $out[] = $item;
+        }
+        if ($currency === 'embers' || $currency === 'real_money') {
+            return $out;
         }
         /* Include site-wide Theme Packs in the Shop alongside Settings → Appearance. */
         if (function_exists('hw_ui_theme_catalog') && empty($args['exclude_room_themes'])) {
@@ -1307,6 +1465,82 @@ if (!function_exists('hw_cosmetics_inventory_list_for_hub')) {
         }
         $items = hw_cosmetics_filter_retired_look_items(hw_cosmetics_inventory_list($user_id));
         return array_merge($packs, $items);
+    }
+}
+
+if (!function_exists('hw_cosmetics_purchase_pack')) {
+    /**
+     * Purchase a Grand Bundle pack with Embers (10% off for Premium), record ownership,
+     * and grant all bundled modular items for that pack.
+     *
+     * @return array{ok:bool,message?:string,pack_id?:string,balance?:int}
+     */
+    function hw_cosmetics_purchase_pack($user_id, $pack_id) {
+        $user_id = absint($user_id);
+        $pack_id = function_exists('hw_cosmetic_pack_sanitize') ? hw_cosmetic_pack_sanitize($pack_id) : sanitize_key((string) $pack_id);
+        if ($user_id <= 0 || $pack_id === '') {
+            return ['ok' => false, 'message' => __('Invalid bundle.', 'default')];
+        }
+        $catalog = function_exists('hw_cosmetic_packs_catalog') ? hw_cosmetic_packs_catalog() : [];
+        if (!isset($catalog[$pack_id]) || !is_array($catalog[$pack_id])) {
+            return ['ok' => false, 'message' => __('Bundle not found.', 'default')];
+        }
+        if (function_exists('hw_cosmetic_pack_user_owns') && hw_cosmetic_pack_user_owns($user_id, $pack_id)) {
+            return ['ok' => false, 'message' => __('Already owned.', 'default')];
+        }
+        $pack = $catalog[$pack_id];
+        $price = max(0, (int) ($pack['price'] ?? ($pack['price_embers'] ?? 0)));
+        if ($price <= 0 || !empty($pack['grant'])) {
+            return ['ok' => false, 'message' => __('Not available for purchase.', 'default')];
+        }
+        if (!function_exists('hw_embers_spend')) {
+            return ['ok' => false, 'message' => __('Embers unavailable.', 'default')];
+        }
+        $charge = $price;
+        $premium_discount = false;
+        if (function_exists('hw_user_has_premium') && hw_user_has_premium($user_id)) {
+            $charge = max(1, (int) round($charge * 0.90));
+            $premium_discount = true;
+        }
+        $ref = function_exists('hw_ledger_key')
+            ? hw_ledger_key(['cosmetic_pack', $user_id, $pack_id])
+            : 'cosmetic_pack_' . $user_id . '_' . $pack_id;
+        $debit = hw_embers_spend($user_id, $charge, 'cosmetic_purchase', $ref, [
+            'sku' => 'pack-' . $pack_id,
+            'pack_id' => $pack_id,
+            'catalog_price' => $price,
+            'premium_discount_10pct' => $premium_discount,
+        ]);
+        if (empty($debit['ok'])) {
+            return [
+                'ok' => false,
+                'message' => (string) ($debit['message'] ?? __('Insufficient Embers.', 'default')),
+                'balance' => isset($debit['balance']) ? (int) $debit['balance'] : null,
+            ];
+        }
+        $owned = get_user_meta($user_id, 'hw_cosmetic_packs_owned', true);
+        if (!is_array($owned)) {
+            $owned = [];
+        }
+        if (!in_array($pack_id, $owned, true)) {
+            $owned[] = $pack_id;
+            update_user_meta($user_id, 'hw_cosmetic_packs_owned', array_values(array_unique(array_map('sanitize_key', $owned))));
+        }
+        // Grant all individual modular items whose asset_key matches this bundle.
+        hw_cosmetics_ensure_tables();
+        foreach (hw_cosmetics_shop_list([]) as $it) {
+            $ak = sanitize_key((string) ($it['asset_key'] ?? ''));
+            if ($ak === $pack_id || ($pack_id === 'sakura-shrine' && $ak === 'moonlit-sakura-shrine')) {
+                if (!hw_cosmetics_user_owns($user_id, (int) $it['id'])) {
+                    hw_cosmetics_grant($user_id, (int) $it['id'], 'bundle');
+                }
+            }
+        }
+        return [
+            'ok' => true,
+            'pack_id' => $pack_id,
+            'balance' => isset($debit['balance']) ? (int) $debit['balance'] : null,
+        ];
     }
 }
 

@@ -812,6 +812,17 @@ if (!function_exists('hw_guidebook_seed_defs')) {
                 'body' => $bodies['story-manager-and-atlas'],
             ],
             [
+                'slug' => 'writing-insights',
+                'title' => 'Writing Insights (Readability, Rhythm & POV)',
+                'section' => 'the-workshop',
+                'audience' => 'author',
+                'subtitle' => 'What Grade, Vocab, Craft highlights, Sentence Rhythm, Point of View, Echoes, and Watch List measure.',
+                'menu_order' => 52,
+                'feature_url' => $studio,
+                'feature_label' => 'Open Studio',
+                'body' => $bodies['writing-insights'],
+            ],
+            [
                 'slug' => 'reader-anti-piracy',
                 'title' => 'Anti-Piracy & Chapter Protection',
                 'section' => 'the-workshop',

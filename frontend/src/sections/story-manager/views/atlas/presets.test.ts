@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { featuresForPreset, PRESETS, presetOf, readFeatures, readLayers } from "./presets";
+import { featuresForPreset, ORBITAL_STYLES, PLANET_STYLES, PRESETS, presetOf, readFeatures, readLayers, stylesForPreset } from "./presets";
 
 describe("atlas bare-minimum defaults", () => {
   it("disables all optional procedural features by default", () => {
@@ -32,9 +32,17 @@ describe("atlas bare-minimum defaults", () => {
   });
 
   it("keeps active presets and backward-compatible legacy presetOf mapping", () => {
-    expect(PRESETS.map((p) => p.id)).toEqual(["image", "city", "world", "floorplan", "dungeon", "orbital"]);
+    expect(PRESETS.map((p) => p.id)).toEqual(["image", "city", "world", "floorplan", "dungeon", "planet", "orbital"]);
     expect(presetOf({ preset: "floorplan" })).toBe("floorplan");
     expect(presetOf({ preset: "tactical" })).toBe("world");
     expect(presetOf({ preset: "sector" })).toBe("orbital");
+    expect(presetOf({ preset: "planet" })).toBe("planet");
+  });
+
+  it("exposes 4 Solar System styles and 5 Planetary Globe styles", () => {
+    expect(ORBITAL_STYLES.map(([id]) => id)).toEqual(["standard", "binary", "singularity", "frontier"]);
+    expect(PLANET_STYLES.map(([id]) => id)).toEqual(["terran", "ecumenopolis", "arid", "oceanic", "exotic"]);
+    expect(stylesForPreset("orbital")).toEqual(ORBITAL_STYLES);
+    expect(stylesForPreset("planet")).toEqual(PLANET_STYLES);
   });
 });

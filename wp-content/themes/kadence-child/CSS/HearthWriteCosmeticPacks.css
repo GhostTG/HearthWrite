@@ -146,7 +146,7 @@
 /* ----- First Hearth (v2 Legendary Early Member Pack) ----- */
 .hw-profile-shell.hw-cosmetic-pack--first-hearth,
 .hw-profile-p2d.hw-cosmetic-pack--first-hearth {
-  --hw-frame-scale: 1.76;
+  --hw-frame-scale: 1.92;
   --hw-frame-oy: 0%;
   --hw-frame-ox: 0%;
   --hw-avatar-fill: 0.96;
@@ -161,7 +161,13 @@
   background: transparent !important;
   box-shadow: none !important;
   border: 0 !important;
-  margin: 0.75rem 1.15rem 0.75rem 0.75rem !important;
+  margin: 28px 36px 26px 28px !important;
+}
+@media (max-width: 760px) {
+  .hw-profile-p2d.hw-cosmetic-pack--first-hearth .steam-av.has-cosmetic-frame,
+  .hw-profile-hybrid.hw-cosmetic-pack--first-hearth .steam-av.has-cosmetic-frame {
+    margin: 46px auto 52px !important;
+  }
 }
 
 .hw-profile-p2d.hw-cosmetic-pack--first-hearth .steam-av.has-cosmetic-frame .pf-av-in,
@@ -169,7 +175,7 @@
   border: 0 !important;
   box-shadow: none !important;
   background: transparent !important;
-  transform: scale(0.92);
+  transform: scale(0.95);
 }
 
 .hw-profile-p2d.hw-cosmetic-pack--first-hearth .steam-av.has-cosmetic-frame::before,
@@ -183,7 +189,7 @@
   top: 50%;
   width: 100%;
   height: 100%;
-  transform: translate(-50%, -50%) scale(1.52);
+  transform: translate(-50%, -50%) scale(var(--hw-frame-scale, 1.92));
   pointer-events: none;
   z-index: 3;
   filter: var(--hw-fh-frame-shadow);
@@ -203,8 +209,8 @@
 }
 
 .hw-flair-avatar.hw-cosmetic-pack--first-hearth {
-  --hw-frame-scale: 1.72;
-  --hw-avatar-fill: 0.94;
+  --hw-frame-scale: 1.92;
+  --hw-avatar-fill: 0.95;
 }
 
 .hw-profile-shell.hw-cosmetic-pack--first-hearth .hw-profile__hero,
@@ -217,19 +223,13 @@
   box-shadow: var(--hw-fh-hero-shadow);
 }
 
+/* Subtle warm hearth header wash ONLY — never duplicate the full-page Sanctuary backdrop inside the card! */
 .steam-panel.hw-cosmetic-pack--first-hearth::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 310px;
-  background-image:
-    url("../assets/cosmetics/banners/first-hearth-banner.svg"),
-    var(--hw-fh-hero-wash);
-  background-size: cover, 100% 100%;
-  background-position: center top, center top;
-  background-repeat: no-repeat;
-  -webkit-mask-image: linear-gradient(to bottom, currentColor 0%, currentColor 36%, transparent 100%);
-  mask-image: linear-gradient(to bottom, currentColor 0%, currentColor 36%, transparent 100%);
+  height: 220px;
+  background: var(--hw-fh-hero-wash);
   pointer-events: none;
   z-index: 0;
 }
@@ -237,9 +237,8 @@
 html[data-theme="light"] .steam-panel.hw-cosmetic-pack--first-hearth::before,
 html[data-hw-palette="light"] .steam-panel.hw-cosmetic-pack--first-hearth::before,
 html[data-hw-scheme="light"] .steam-panel.hw-cosmetic-pack--first-hearth::before {
-  background-image:
-    url("../assets/cosmetics/banners/first-hearth-banner-light.svg"),
-    var(--hw-fh-hero-wash);
+  background: var(--hw-fh-hero-wash);
+  opacity: 0.72;
 }
 
 .steam-panel.hw-cosmetic-pack--first-hearth > * {

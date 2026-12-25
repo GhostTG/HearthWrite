@@ -702,6 +702,18 @@ export function renderBadgeSvg({
   const showMoltenRim = !locked && (safeTier === 4 || fx === "molten");
   const showCrownGlint = !locked && safeTier === 4;
 
+  const hoverRimEl = !locked && safeTier >= 3
+    ? `<path d="${geom.outer}" fill="none" stroke="${safeTier === 4 ? BADGE_COLORS.flameGlowLight : BADGE_COLORS.rimGlowInner}" stroke-width="${safeTier === 4 ? 4.2 : 2.6}" stroke-linejoin="round" filter="url(#${uid}-glow)" class="hw-satin-seal__svg-rim"/>`
+    : "";
+
+  const hoverSheenEl = !locked
+    ? `<g clip-path="url(#${uid}-outer-clip)" class="hw-satin-seal__svg-sheen-clip"><polygon points="-140,36 -56,36 86,324 2,324" fill="url(#${uid}-sheen)" class="hw-satin-seal__svg-sheen"/></g>`
+    : "";
+
+  const hoverGlintsEl = !locked && safeTier >= 2
+    ? `<g class="hw-satin-seal__svg-glint hw-satin-seal__svg-glint--a">${starGlint(128, 108, 15, safeTier >= 3 ? BADGE_COLORS.crownGlint : BADGE_COLORS.sheenGlint, 1)}</g><g class="hw-satin-seal__svg-glint hw-satin-seal__svg-glint--b">${starGlint(238, 240, 12, safeTier >= 3 ? BADGE_COLORS.crownGlint : BADGE_COLORS.sheenGlint, 1)}</g>`
+    : "";
+
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="${size}" height="${size}" class="hw-satin-seal__svg">
     <defs>
       <linearGradient id="${uid}-gold" x1="15%" y1="10%" x2="85%" y2="90%">
@@ -770,6 +782,9 @@ export function renderBadgeSvg({
       ${renderEmblem(uid, emblemId, p, safeTier)}
     </g>
     ${showMoltenRim ? wellOutline : ""}
+    ${hoverRimEl}
+    ${hoverSheenEl}
+    ${hoverGlintsEl}
     ${showCrownGlint ? starGlint(180, 28, 11, BADGE_COLORS.crownGlint, 0.9) : ""}
     ${fxOver}
   </svg>`;

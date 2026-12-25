@@ -108,6 +108,197 @@
   --hw-cos-gothic-r: 4px;
   --hw-cos-gothic-shadow: 0 16px 38px rgba(0, 0, 0, 0.62);
 
+  /* Moonlit Sakura Shrine (Legendary Animated 16-Bit Pixel Bundle) */
+  --hw-cos-sakura-bg: radial-gradient(circle at 65% 22%, #2f2356, #0b0a1a);
+  --hw-cos-sakura-ground: #0b0a1a;
+  --hw-cos-sakura-panel: rgba(20, 14, 36, 0.88);
+  --hw-cos-sakura-tile: rgba(28, 19, 48, 0.92);
+  --hw-cos-sakura-well: #140f26;
+  --hw-cos-sakura-control: #2c1e45;
+  --hw-cos-sakura-border: rgba(247, 178, 204, 0.44);
+  --hw-cos-sakura-ink: #ffeef4;
+  --hw-cos-sakura-muted: #d4bfd6;
+  --hw-cos-sakura-acc: #ff9ec2;
+  --hw-cos-sakura-acc2: #fa9e38;
+  --hw-cos-sakura-pri-ink: #140b1c;
+  --hw-cos-sakura-r: 6px;
+  --hw-cos-sakura-shadow: 0 16px 38px rgba(8, 6, 20, 0.62), inset 0 1px 0 rgba(255, 214, 232, 0.16);
+
+  /* Astral Orrery (Legendary 3D PBR Brass & Royal Sapphire Bundle) */
+  --hw-cos-orrery-bg: radial-gradient(circle at 60% 20%, #102454, #050918);
+  --hw-cos-orrery-ground: #050918;
+  --hw-cos-orrery-panel: rgba(9, 18, 42, 0.88);
+  --hw-cos-orrery-tile: rgba(13, 25, 58, 0.92);
+  --hw-cos-orrery-well: #081129;
+  --hw-cos-orrery-control: #162b63;
+  --hw-cos-orrery-border: rgba(242, 194, 82, 0.56);
+  --hw-cos-orrery-ink: #f6f2e8;
+  --hw-cos-orrery-muted: #b8cceb;
+  --hw-cos-orrery-acc: #f5c852;
+  --hw-cos-orrery-acc2: #4aa8ff;
+  --hw-cos-orrery-pri-ink: #070d20;
+  --hw-cos-orrery-r: 12px;
+  --hw-cos-orrery-shadow: 0 18px 42px rgba(3, 8, 24, 0.68), inset 0 1px 0 rgba(255, 226, 140, 0.22);
+
+  /* Neon Signal 1989 (Legendary Cyber-HUD & Holographic Synthwave Bundle) */
+  --hw-cos-signal-bg: linear-gradient(155deg, #090b1d 0%, #17092b 58%, #071324 100%);
+  --hw-cos-signal-ground: #070814;
+  --hw-cos-signal-panel: rgba(10, 12, 28, 0.86);
+  --hw-cos-signal-tile: rgba(13, 16, 36, 0.90);
+  --hw-cos-signal-well: #060918;
+  --hw-cos-signal-control: #131a3d;
+  --hw-cos-signal-border: rgba(43, 240, 255, 0.56);
+  --hw-cos-signal-ink: #eefcff;
+  --hw-cos-signal-muted: #9bc8dc;
+  --hw-cos-signal-acc: #2bf0ff;
+  --hw-cos-signal-acc2: #ff2e97;
+  --hw-cos-signal-pri-ink: #070a18;
+  --hw-cos-signal-r: 4px;
+  --hw-cos-signal-shadow: 0 18px 44px rgba(3, 5, 16, 0.72), 0 0 18px rgba(43, 240, 255, 0.18), inset 0 1px 0 rgba(43, 240, 255, 0.24);
+
+  /* Tiffany Conservatory (Legendary Art Nouveau Stained-Glass & Bronze Bundle) */
+  --hw-cos-tiffany-bg: radial-gradient(circle at 50% 18%, #163d30, #07120e);
+  --hw-cos-tiffany-ground: #07120e;
+  --hw-cos-tiffany-panel: rgba(11, 27, 21, 0.88);
+  --hw-cos-tiffany-tile: rgba(15, 36, 28, 0.92);
+  --hw-cos-tiffany-well: #091813;
+  --hw-cos-tiffany-control: #173a2d;
+  --hw-cos-tiffany-border: rgba(216, 171, 84, 0.58);
+  --hw-cos-tiffany-ink: #f6f2e2;
+  --hw-cos-tiffany-muted: #a6cab8;
+  --hw-cos-tiffany-acc: #f0be58;
+  --hw-cos-tiffany-acc2: #3ed69c;
+  --hw-cos-tiffany-pri-ink: #081510;
+  --hw-cos-tiffany-r: 14px;
+  --hw-cos-tiffany-shadow: 0 18px 44px rgba(3, 12, 9, 0.70), inset 0 1px 0 rgba(255, 232, 156, 0.22);
+
+  /* Kintsugi Ink & Ember (Legendary Fractured Obsidian Ceramic & Molten 24k Gold Bundle) */
+  --hw-cos-kintsugi-bg: radial-gradient(circle at 50% 22%, #261c17, #0e0b0a);
+  --hw-cos-kintsugi-ground: #0e0b0a;
+  --hw-cos-kintsugi-panel: rgba(24, 18, 15, 0.90);
+  --hw-cos-kintsugi-tile: rgba(31, 23, 19, 0.94);
+  --hw-cos-kintsugi-well: #140f0d;
+  --hw-cos-kintsugi-control: #2b211c;
+  --hw-cos-kintsugi-border: rgba(242, 194, 86, 0.56);
+  --hw-cos-kintsugi-ink: #f7efe2;
+  --hw-cos-kintsugi-muted: #c2b1a0;
+  --hw-cos-kintsugi-acc: #f2c256;
+  --hw-cos-kintsugi-acc2: #e86b2a;
+  --hw-cos-kintsugi-pri-ink: #140d09;
+  --hw-cos-kintsugi-r: 6px;
+  --hw-cos-kintsugi-shadow: 0 18px 46px rgba(5, 3, 2, 0.78), inset 0 1px 0 rgba(242, 194, 86, 0.26);
+
+  /* First Hearth — Phoenix Sovereign (Founding Author Flagship Legendary Bundle) */
+  --hw-cos-phoenix-bg: radial-gradient(circle at 50% 18%, #34130a, #0c0504);
+  --hw-cos-phoenix-ground: #0c0504;
+  --hw-cos-phoenix-panel: rgba(24, 10, 7, 0.90);
+  --hw-cos-phoenix-tile: rgba(34, 14, 10, 0.94);
+  --hw-cos-phoenix-well: #150806;
+  --hw-cos-phoenix-control: #35160e;
+  --hw-cos-phoenix-border: rgba(248, 206, 104, 0.62);
+  --hw-cos-phoenix-ink: #fff4e2;
+  --hw-cos-phoenix-muted: #d6b79c;
+  --hw-cos-phoenix-acc: #f8ce68;
+  --hw-cos-phoenix-acc2: #f25c24;
+  --hw-cos-phoenix-pri-ink: #160805;
+  --hw-cos-phoenix-r: 10px;
+  --hw-cos-phoenix-shadow: 0 20px 52px rgba(8, 2, 1, 0.82), 0 0 24px rgba(242, 92, 36, 0.16), inset 0 1px 0 rgba(255, 224, 140, 0.34);
+
+  /* Starter & Standalone Frame Colorways */
+  /* Key to the Archive — Aged Vellum Umber & Antique Library Brass */
+  --hw-cos-archive-bg: radial-gradient(circle at 50% 24%, #35291c, #16100a);
+  --hw-cos-archive-ground: #150f0a;
+  --hw-cos-archive-panel: rgba(33, 25, 17, 0.94);
+  --hw-cos-archive-border: rgba(214, 177, 106, 0.50);
+  --hw-cos-archive-ink: #f5ebd9;
+  --hw-cos-archive-muted: #c8b69c;
+  --hw-cos-archive-acc: #d6b16a;
+  --hw-cos-archive-acc2: #a97c46;
+
+  /* Cathedral Rose Mosaic — Leaded Slate-Garnet & Rose Window Amber */
+  --hw-cos-cathedral-bg: radial-gradient(circle at 50% 24%, #381b28, #140b11);
+  --hw-cos-cathedral-ground: #12090f;
+  --hw-cos-cathedral-panel: rgba(30, 15, 24, 0.94);
+  --hw-cos-cathedral-border: rgba(216, 134, 152, 0.48);
+  --hw-cos-cathedral-ink: #f7ebef;
+  --hw-cos-cathedral-muted: #cbb1ba;
+  --hw-cos-cathedral-acc: #e295a8;
+  --hw-cos-cathedral-acc2: #d8a95b;
+
+  /* Solstice Repoussé — Hammered Solar Bronze & Burnished Copper */
+  --hw-cos-solstice-bg: radial-gradient(circle at 50% 22%, #422814, #170e07);
+  --hw-cos-solstice-ground: #150c06;
+  --hw-cos-solstice-panel: rgba(38, 22, 11, 0.94);
+  --hw-cos-solstice-border: rgba(236, 176, 86, 0.54);
+  --hw-cos-solstice-ink: #fbf0dc;
+  --hw-cos-solstice-muted: #d4b995;
+  --hw-cos-solstice-acc: #ecb056;
+  --hw-cos-solstice-acc2: #cf6e34;
+
+  /* Sovereign Imperial Laurel — Deep Roman Olive-Ebony & Chased Gold */
+  --hw-cos-laurel-bg: radial-gradient(circle at 50% 22%, #242b1c, #0f120b);
+  --hw-cos-laurel-ground: #0e110a;
+  --hw-cos-laurel-panel: rgba(22, 27, 17, 0.94);
+  --hw-cos-laurel-border: rgba(212, 182, 102, 0.52);
+  --hw-cos-laurel-ink: #f4f1e4;
+  --hw-cos-laurel-muted: #bcc0a8;
+  --hw-cos-laurel-acc: #d9ba68;
+  --hw-cos-laurel-acc2: #8ea367;
+
+  /* Site-Wide Theme Card Colorways */
+  --hw-cos-obsidian-bg: radial-gradient(circle at 50% 20%, #1d1c22, #09090b);
+  --hw-cos-obsidian-ground: #0b0b0e;
+  --hw-cos-obsidian-panel: rgba(18, 18, 22, 0.95);
+  --hw-cos-obsidian-border: rgba(168, 166, 180, 0.36);
+  --hw-cos-obsidian-ink: #f1f0f5;
+  --hw-cos-obsidian-muted: #a9a7b5;
+  --hw-cos-obsidian-acc: #d4a678;
+  --hw-cos-obsidian-acc2: #8c8a9c;
+
+  --hw-cos-alabaster-bg: linear-gradient(150deg, #f9f6f0 0%, #eae3d8 100%);
+  --hw-cos-alabaster-ground: #f2ece2;
+  --hw-cos-alabaster-panel: rgba(252, 249, 244, 0.94);
+  --hw-cos-alabaster-border: rgba(120, 102, 84, 0.34);
+  --hw-cos-alabaster-ink: #241c16;
+  --hw-cos-alabaster-muted: #695a4d;
+  --hw-cos-alabaster-acc: #b85c3a;
+  --hw-cos-alabaster-acc2: #8c6a4a;
+
+  --hw-cos-midnight-bg: radial-gradient(circle at 50% 20%, #1a263a, #0b101b);
+  --hw-cos-midnight-ground: #0b101b;
+  --hw-cos-midnight-panel: rgba(16, 23, 38, 0.94);
+  --hw-cos-midnight-border: rgba(142, 174, 218, 0.40);
+  --hw-cos-midnight-ink: #eaf1fc;
+  --hw-cos-midnight-muted: #9eb3d1;
+  --hw-cos-midnight-acc: #e5b769;
+  --hw-cos-midnight-acc2: #6c9ad6;
+
+  /* Editorial Foundry Rarity Hallmark Tokens (zero glowing neon AI pills) */
+  --hw-rar-common-bg: #241e19;
+  --hw-rar-common-ink: #c6b7a8;
+  --hw-rar-common-line: #5b4d42;
+  --hw-rar-common-rule: #78675a;
+
+  --hw-rar-uncommon-bg: #16261f;
+  --hw-rar-uncommon-ink: #8dd1ae;
+  --hw-rar-uncommon-line: #3b6f58;
+  --hw-rar-uncommon-rule: #5da985;
+
+  --hw-rar-rare-bg: #132036;
+  --hw-rar-rare-ink: #96c0fa;
+  --hw-rar-rare-line: #3c6094;
+  --hw-rar-rare-rule: #6697db;
+
+  --hw-rar-epic-bg: #251636;
+  --hw-rar-epic-ink: #d7afff;
+  --hw-rar-epic-line: #6d4799;
+  --hw-rar-epic-rule: #a879db;
+
+  --hw-rar-legendary-bg: linear-gradient(135deg, #271a0e 0%, #170e07 100%);
+  --hw-rar-legendary-ink: #f6d37f;
+  --hw-rar-legendary-line: #c99a3e;
+  --hw-rar-legendary-rule: #e6b856;
+
   --hw-cos-shadow-soft: 0 8px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --hw-cos-shadow-neon: 0 0 16px rgba(0, 240, 255, 0.28), inset 0 0 10px rgba(255, 78, 205, 0.16);
   --hw-cos-shadow-plank: 0 6px 14px rgba(0, 0, 0, 0.35);

@@ -4,6 +4,7 @@ export const PRESETS = [
   { id: "world", name: "World & Regional" },
   { id: "floorplan", name: "Interiors" },
   { id: "dungeon", name: "Environment & Wilds" },
+  { id: "planet", name: "Planetary Globe" },
   { id: "orbital", name: "Solar System" },
 ] as const;
 
@@ -74,14 +75,25 @@ export const FLOORPLAN_STYLES = [
 ] as const;
 
 export const ENVIRONMENT_PRESET_STYLES = [
-  ["crystal_grotto", "Crystal River Cavern"],
-  ["mine_network", "Subterranean Mine"],
-  ["forest_glade", "Forest Ruins & River"],
-  ["mountain_pass", "Highland Pass"],
-  ["desert_oasis", "Desert Oasis & Ruins"],
-  ["battlefield", "Shattered Battlefield"],
-  ["coastline", "Rocky Coastline"],
-  ["industrial", "Abandoned Works"],
+  ["forest_glade", "Forest & River Wilds"],
+  ["mountain_pass", "Highland Cliff Pass"],
+  ["battlefield", "Ruined Battlefield"],
+  ["crystal_grotto", "Dungeon / Cave System"],
+] as const;
+
+export const PLANET_STYLES = [
+  ["terran", "Terran / Habitable"],
+  ["ecumenopolis", "Ecumenopolis / City-World"],
+  ["arid", "Arid / Desert World"],
+  ["oceanic", "Oceanic / Archipelago"],
+  ["exotic", "Exotic (Volcanic / Cryo)"],
+] as const;
+
+export const ORBITAL_STYLES = [
+  ["standard", "Main Sequence System"],
+  ["binary", "Binary Star System"],
+  ["singularity", "Black Hole / Singularity"],
+  ["frontier", "Frontier Jump-Gate Sector"],
 ] as const;
 
 export type WorldStyle = typeof WORLD_STYLES[number][0];
@@ -91,7 +103,15 @@ export type WorldSeaLevel = typeof WORLD_SEA_LEVELS[number][0];
 export type CityStyle = typeof CITY_STYLES[number][0];
 export type FloorplanPresetStyle = typeof FLOORPLAN_STYLES[number][0];
 export type EnvironmentPresetStyle = typeof ENVIRONMENT_PRESET_STYLES[number][0];
-export type MapStyle = WorldStyle | CityStyle | FloorplanPresetStyle | EnvironmentPresetStyle;
+export type PlanetStyle = typeof PLANET_STYLES[number][0];
+export type OrbitalStyle = typeof ORBITAL_STYLES[number][0];
+export type MapStyle =
+  | WorldStyle
+  | CityStyle
+  | FloorplanPresetStyle
+  | EnvironmentPresetStyle
+  | PlanetStyle
+  | OrbitalStyle;
 
 export function worldThemeOf(raw: string | undefined): WorldTheme {
   return WORLD_THEMES.find(([id]) => id === raw)?.[0] ?? "biome";
@@ -110,6 +130,8 @@ export function stylesForPreset(preset: AtlasBase): readonly (readonly [string, 
   if (preset === "city") return CITY_STYLES;
   if (preset === "floorplan") return FLOORPLAN_STYLES;
   if (preset === "dungeon") return ENVIRONMENT_PRESET_STYLES;
+  if (preset === "planet") return PLANET_STYLES;
+  if (preset === "orbital") return ORBITAL_STYLES;
   return [];
 }
 

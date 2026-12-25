@@ -30,9 +30,14 @@ if (!function_exists('hw_monetization_fee_bps_artist_sales')) {
 }
 
 if (!function_exists('hw_monetization_fee_bps_jobs')) {
-    /** Jobs Board payout — platform share (default 15%). */
-    function hw_monetization_fee_bps_jobs() {
-        return max(0, min(10000, (int) apply_filters('hw_monetization_fee_bps_jobs', 1500)));
+    /** Jobs Board payout — platform share (10% for Author Premium, default 15%). */
+    function hw_monetization_fee_bps_jobs($user_id = 0) {
+        $user_id = absint($user_id);
+        $default = 1500;
+        if ($user_id > 0 && function_exists('hw_user_has_author_premium') && hw_user_has_author_premium($user_id)) {
+            $default = 1000;
+        }
+        return max(0, min(10000, (int) apply_filters('hw_monetization_fee_bps_jobs', $default, $user_id)));
     }
 }
 

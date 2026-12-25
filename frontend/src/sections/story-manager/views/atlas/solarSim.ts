@@ -1,4 +1,5 @@
 import { random, type RGB } from "./engine";
+import type { OrbitalStyle } from "./presets";
 
 /* ============================================================================
    HearthWrite Shared Solar System Simulation (1:1 Parity for 2D & 3D Orrery)
@@ -64,15 +65,26 @@ export type SolarBeltSpec = {
   asteroids: SolarAsteroidSpec[];
 };
 
+export type SolarJumpGateSpec = {
+  orbitFrac: number;
+  angle: number;
+  label: string;
+};
+
 export type SolarSystemSimulation = {
   seed: string;
+  style: OrbitalStyle;
   nebulaPaletteIndex: number;
   isBinary: boolean;
+  isSingularity: boolean;
   binaryAngle: number;
   binarySepNorm: number;
   primaryStar: SolarStarSpec;
   secondaryStar: SolarStarSpec | null;
+  habitableMinFrac: number;
+  habitableMaxFrac: number;
   planets: SolarPlanetSpec[];
+  jumpGates: SolarJumpGateSpec[];
   belt: SolarBeltSpec;
   planeTilt: number;
   spokeCount: number;
@@ -139,15 +151,22 @@ const PLANET_STYLE: Record<SolarPlanetKind, { color: RGB; atmoHex: number }> = {
   ice:   { color: [122, 162, 202], atmoHex: 0x7cb8f2 },
 };
 
-export function simulateSolarSystem(seed: string): SolarSystemSimulation {
-  const rand = random(`${seed}:solar-unified-v1`);
+export function simulateSolarSystem(seed: string, rawStyle?: string): SolarSystemSimulation {
+  const style: OrbitalStyle =
+    rawStyle === "binary" || rawStyle === "singularity" || rawStyle === "frontier"
+      ? rawStyle
+      : "standard";
+  const rand = random(`${seed}:solar-unified-v2:${style}`);
 
   const nebulaPaletteIndex = Math.floor(rand() * 4);
-  const isBinary = rand() < 0.28;
+  const isSingularity = style === "singularity";
+  const isBinary = style === "binary" || (style === "standard" && rand() < 0.22);
   const primaryStar = STAR_CLASSES[Math.floor(rand() * STAR_CLASSES.length)];
   const secondaryStar = isBinary ? STAR_CLASSES[Math.floor(rand() * STAR_CLASSES.length)] : null;
   const binaryAngle = rand() * Math.PI * 2;
   const binarySepNorm = 0.085 + rand() * 0.04;
+  const habitableMinFrac = isSingularity ? -1 : 0.24 + (rand() - 0.5) * 0.04;
+  const habitableMaxFrac = isSingularity ? -1 : habitableMinFrac + 0.19;
 
   const planetCount = 4 + Math.floor(rand() * 5); // 4 to 8 planets
   const planets: SolarPlanetSpec[] = [];
@@ -236,15 +255,33 @@ export function simulateSolarSystem(seed: string): SolarSystemSimulation {
     });
   }
 
+  const jumpGates: SolarJumpGateSpec[] = [];
+  if (style === "frontier" || (style === "standard" && rand() < 0.45)) {
+    const gateCount = style === "frontier" ? 3 : 2;
+    const gateNames = ["GATE-ALPHA", "GATE-SIGMA", "GATE-OMEGA"];
+    for (let g = 0; g < gateCount; g++) {
+      jumpGates.push({
+        orbitFrac: 0.96 + (g % 2) * 0.08,
+        angle: (g / gateCount) * Math.PI * 2 + rand() * 0.7,
+        label: gateNames[g % gateNames.length],
+      });
+    }
+  }
+
   return {
     seed,
+    style,
     nebulaPaletteIndex,
     isBinary,
+    isSingularity,
     binaryAngle,
     binarySepNorm,
     primaryStar,
     secondaryStar,
+    habitableMinFrac,
+    habitableMaxFrac,
     planets,
+    jumpGates,
     belt: {
       enabled: beltEnabled,
       orbitFrac: beltOrbitFrac,

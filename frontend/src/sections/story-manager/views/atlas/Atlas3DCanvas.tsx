@@ -23,6 +23,7 @@ import { buildThreeWorld, type WorldSceneResult } from "./three/buildThreeWorld"
 import { buildThreeCity, type ThreeSceneResult } from "./three/buildThreeCity";
 import { buildThreeFloorplan } from "./three/buildThreeFloorplan";
 import { buildThreeOrbital } from "./three/buildThreeOrbital";
+import { buildThreePlanet } from "./three/buildThreePlanet";
 import { buildThreeCave } from "./three/buildThreeCave";
 import { buildIllustrated25D } from "./three/buildIllustrated25D";
 
@@ -111,7 +112,7 @@ export default function Atlas3DCanvas({
     }
     if (preset === "city") return 0.048 * exaggeration;
     if (preset === "floorplan") return 0.065 * exaggeration;
-    if (preset === "orbital") return 0.06;
+    if (preset === "orbital" || preset === "planet") return 0.06;
     return 0.015;
   }, [preset, exaggeration]);
 
@@ -199,15 +200,30 @@ export default function Atlas3DCanvas({
 
       const isWorld = preset === "world";
       const isOrbital = preset === "orbital";
-      const bgHex = isOrbital ? 0x070910 : isWorld ? 0x111d28 : 0x161210;
+      const isPlanet = preset === "planet";
+      const isSpace = isOrbital || isPlanet;
+      const bgHex = isSpace ? 0x070910 : isWorld ? 0x111d28 : 0x161210;
       tr.scene.background = new THREE.Color(bgHex);
-      tr.scene.fog = isOrbital ? null : new THREE.FogExp2(bgHex, 0.14 * (0.4 + haze));
+      tr.scene.fog = isSpace ? null : new THREE.FogExp2(bgHex, 0.14 * (0.4 + haze));
       tr.sunLight.visible = !isOrbital;
-      tr.sunLight.intensity = preset === "city" ? 2.25 : 1.95;
-      tr.hemiLight.intensity = isOrbital ? 0.24 : preset === "city" ? 1.12 : preset === "floorplan" ? 0.64 : 0.84;
+      tr.sunLight.intensity = isPlanet ? 2.45 : preset === "city" ? 2.25 : 1.95;
+      tr.hemiLight.intensity = isSpace ? 0.22 : preset === "city" ? 1.12 : preset === "floorplan" ? 0.64 : 0.84;
 
       if (isOrbital) {
         const res = buildThreeOrbital(seed, exaggeration);
+        if (sculptOps?.length) {
+          const userBuilt = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
+          res.group.add(userBuilt.group);
+          const origDispose = res.dispose;
+          res.dispose = () => { origDispose(); userBuilt.dispose(); };
+        }
+        activeSceneRef.current = res;
+        tr.contentRoot.add(res.group);
+        return;
+      }
+
+      if (isPlanet) {
+        const res = buildThreePlanet(seed, style);
         if (sculptOps?.length) {
           const userBuilt = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
           res.group.add(userBuilt.group);
@@ -515,7 +531,7 @@ export default function Atlas3DCanvas({
       const eyeV = (eye[2] / 1.25 + 0.5) * 100;
       const groundY = samplePinY(eyeU, eyeV);
       if (eye[1] < groundY + 0.085) eye[1] = groundY + 0.085;
-    } else if (preset !== "orbital" && eye[1] < 0.045) {
+    } else if (preset !== "orbital" && preset !== "planet" && eye[1] < 0.045) {
       eye[1] = 0.045;
     }
 

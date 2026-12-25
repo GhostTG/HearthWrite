@@ -221,6 +221,74 @@ if (!function_exists('hw_public_branding_register')) {
         add_action('wp', 'hw_public_branding_skip_kadence_header', 20);
         add_filter('kadence_css_files', 'hw_public_branding_trim_kadence_css_files');
         add_action('wp_enqueue_scripts', 'hw_public_branding_trim_kadence_styles', 100);
+
+        add_filter('get_site_icon_url', 'hw_public_branding_filter_site_icon_url', 10, 2);
+        add_action('wp_head', 'hw_public_branding_print_favicon_svg', 2);
+        add_action('admin_head', 'hw_public_branding_print_favicon_svg', 2);
+        add_action('login_head', 'hw_public_branding_print_favicon_svg', 2);
+    }
+}
+
+if (!function_exists('hw_public_branding_ember_icon_url')) {
+    /**
+     * Resolve a bundled HearthWrite ember favicon/PWA asset URL.
+     *
+     * @param string $filename
+     * @return string
+     */
+    function hw_public_branding_ember_icon_url($filename) {
+        $rel = '/assets/hw-icons/' . ltrim((string) $filename, '/');
+        $path = get_stylesheet_directory() . $rel;
+        if (!is_readable($path)) {
+            return '';
+        }
+        $ver = (string) @filemtime($path);
+        $url = get_stylesheet_directory_uri() . $rel;
+        return $ver !== '' ? add_query_arg('ver', $ver, $url) : $url;
+    }
+}
+
+if (!function_exists('hw_public_branding_filter_site_icon_url')) {
+    /**
+     * Replace WordPress's default W favicon with the HearthWrite ember icon
+     * whenever no custom Site Icon has been uploaded in Customizer.
+     *
+     * @param string $url
+     * @param int    $size
+     * @return string
+     */
+    function hw_public_branding_filter_site_icon_url($url, $size = 512) {
+        if (is_string($url) && $url !== '') {
+            return $url;
+        }
+        $size = (int) $size;
+        if ($size <= 32) {
+            $file = 'hearthwrite-ember-32.png';
+        } elseif ($size <= 180) {
+            $file = 'hearthwrite-ember-180.png';
+        } elseif ($size <= 192) {
+            $file = 'hearthwrite-ember-192.png';
+        } else {
+            $file = 'hearthwrite-ember-512.png';
+        }
+        return hw_public_branding_ember_icon_url($file);
+    }
+}
+
+if (!function_exists('hw_public_branding_print_favicon_svg')) {
+    /**
+     * Emit crisp SVG favicon in head when using the default HearthWrite ember icon.
+     *
+     * @return void
+     */
+    function hw_public_branding_print_favicon_svg() {
+        if ((int) get_option('site_icon') > 0) {
+            return;
+        }
+        $svg = hw_public_branding_ember_icon_url('hearthwrite-ember.svg');
+        if ($svg !== '') {
+            echo '<link rel="icon" type="image/svg+xml" href="' . esc_url($svg) . '" />' . "\n";
+        }
     }
 }
 

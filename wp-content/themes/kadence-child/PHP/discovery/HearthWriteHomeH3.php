@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('HW_HOME_H3_TRANSIENT')) {
-    define('HW_HOME_H3_TRANSIENT', 'hw_home_h3_lists_v2');
+    define('HW_HOME_H3_TRANSIENT', 'hw_home_h3_lists_v3');
 }
 if (!defined('HW_HOME_H3_WPM')) {
     /** Reading pace for "N min left" (same 225 wpm as the story band). */
@@ -153,7 +153,9 @@ if (!function_exists('hw_home_h3_story_rows')) {
                 'cover' => $cover,
                 'genre' => (string) ($card['genre'] ?? ''),
                 'genres' => $genre_list,
-                'excerpt' => (string) ($card['excerpt'] ?? ''),
+                'excerpt' => function_exists('hw_story_card_excerpt')
+                    ? hw_story_card_excerpt($id, 90)
+                    : (string) ($card['excerpt'] ?? ''),
                 'readers' => max(0, (int) ($card['readers'] ?? 0)),
                 'views' => max(0, (int) ($card['views'] ?? 0)),
                 'views_7d' => max(0, (int) get_post_meta($id, 'hw_recent_open_count_7d', true)),

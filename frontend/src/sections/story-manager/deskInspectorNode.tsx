@@ -5,15 +5,80 @@ import { storyStatusLabel } from "./format";
 import type { DeskScope } from "./deskScope";
 
 const SplitReferencePane = lazy(() => import("./writing/SplitReferencePane").then((m) => ({ default: m.SplitReferencePane })));
-const SnapshotPanel = lazy(() => import("./writing/SnapshotPanel").then((m) => ({ default: m.SnapshotPanel })));
+const InsightsPanel = lazy(() => import("./writing/InsightsPanel").then((m) => ({ default: m.InsightsPanel })));
 
 export function DeskInspectorNode({ scope: s }: { scope: DeskScope }) {
-  const { desk, boot, payload, chapters, stages, chapter, entity, storyTitle, mode, chapterId, chapterHtml, notesAddToken, notesFocusId, playhead, seek, temporalDraft, setTemporalDraft, setPlaybackEpoch, spatialMode, activeUtility, writeTab, setWriteTab, setRestorePayload } = s;
+  const { desk, boot, payload, chapters, stages, chapter, entity, storyTitle, mode, chapterId, chapterHtml, initialChapterHtml, chapterEditor, notesAddToken, notesFocusId, playhead, seek, temporalDraft, setTemporalDraft, setPlaybackEpoch, spatialMode, activeUtility, writeTab, setWriteTab } = s;
+
+  // Dense Index info card when clicking a piece from the left bar during Write mode
+  if (mode === "write" && !activeUtility && entity) {
+    const initials = (entity.name || "?")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || "")
+      .join("") || "?";
+    const kindLabel = (entity.entity_type || "entry").replace(/_/g, " ");
+    const summaryText = (entity.summary || entity.body || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const linkedChapters = payload.links.filter(
+      (link) =>
+        (link.from_kind === "chapter" && link.to_kind === "entity" && link.to_id === entity.id) ||
+        (link.to_kind === "chapter" && link.from_kind === "entity" && link.from_id === entity.id),
+    ).length;
+    const attrPairs = Object.entries(entity.attrs || {})
+      .filter(([k, v]) => !["kind", "color", "icon", "preset"].includes(k) && v !== null && v !== undefined && String(v).trim() !== "")
+      .slice(0, 4);
+    return (
+      <div className="hw-sm-piece-card-wrap">
+        <div className="hw-sm-piece-card">
+          <div className="hw-sm-piece-card__head">
+            <span className="hw-sm-piece-card__av" aria-hidden="true">{initials}</span>
+            <div className="hw-sm-piece-card__titles">
+              <h3>{entity.name || "Untitled"}</h3>
+              <span>{kindLabel}{entity.status ? ` · ${entity.status}` : ""}</span>
+            </div>
+            <button
+              type="button"
+              className="hw-sm-bar-icon"
+              aria-label="Close entry card"
+              title="Back to chapter"
+              onClick={() => desk.patch({ entityId: null })}
+            >
+              ×
+            </button>
+          </div>
+          {summaryText ? <p className="hw-sm-piece-card__body">{summaryText}</p> : null}
+          <div className="hw-sm-piece-card__kv">
+            <div><span>Appearances</span><b>{linkedChapters} {linkedChapters === 1 ? "chapter" : "chapters"}</b></div>
+            {attrPairs.map(([key, val]) => (
+              <div key={key}>
+                <span>{key.replace(/_/g, " ")}</span>
+                <b>{Array.isArray(val) ? val.join(", ") : String(val)}</b>
+              </div>
+            ))}
+          </div>
+          <div className="hw-sm-piece-card__foot">
+            <button
+              type="button"
+              className="hw-sm-textbtn"
+              onClick={() => {
+                desk.goMode("pieces", { railTab: "codex" });
+                desk.openRecord(entity.entity_type, entity.id, entity);
+              }}
+            >
+              Edit full entry →
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const showWriteTabs = mode === "write" && !activeUtility && Boolean(chapter) && !entity;
   return showWriteTabs ? (
     <>
       <div className="hw-sm-ins-tabs" role="tablist" aria-label="Chapter sidebar">
-        {([["chapter", "Chapter"], ["reference", "Reference"], ["snapshots", "Snapshots"]] as const).map(([id, label]) => (
+        {([["chapter", "Chapter"], ["reference", "Reference"], ["insights", "Insights"]] as const).map(([id, label]) => (
           <button
             key={id}
             type="button"
@@ -45,18 +110,17 @@ export function DeskInspectorNode({ scope: s }: { scope: DeskScope }) {
             onClose={() => setWriteTab("chapter")}
           />
         </Suspense>
-      ) : writeTab === "snapshots" && chapter ? (
-        <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading snapshots…</p>}>
-          <SnapshotPanel
-            boot={boot}
+      ) : writeTab === "insights" && chapter ? (
+        <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading insights…</p>}>
+          <InsightsPanel
+            key={chapter.id}
             chapterId={chapter.id}
-            currentTitle={chapter.title || ""}
-            currentHtml={chapterHtml}
-            onRestore={(nextTitle, nextHtml) => {
-              setRestorePayload({ key: Date.now(), title: nextTitle, html: nextHtml });
-              setWriteTab("chapter");
-            }}
-            onClose={() => setWriteTab("chapter")}
+            chapterHtml={chapterHtml}
+            initialHtml={initialChapterHtml}
+            editor={chapterEditor}
+            entities={payload.entities}
+            links={payload.links}
+            onLinkEntity={(targetEntityId) => void desk.linkPair("chapter", chapter.id, "entity", targetEntityId, "related").catch(desk.fail)}
           />
         </Suspense>
       ) : (

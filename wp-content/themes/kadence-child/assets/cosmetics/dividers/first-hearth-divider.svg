@@ -1,18 +1,36 @@
-<svg viewBox="0 0 220 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="36" viewBox="0 0 460 36" fill="none">
   <defs>
-    <linearGradient id="fhDivL" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#e8bc72" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#e8bc72" stop-opacity="0.72"/>
+    <linearGradient id="div-gold" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8b4d16" stop-opacity="0"/>
+      <stop offset="18%" stop-color="#d89638"/>
+      <stop offset="50%" stop-color="#fff0bc"/>
+      <stop offset="82%" stop-color="#d89638"/>
+      <stop offset="100%" stop-color="#8b4d16" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="fhDivR" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#e8bc72" stop-opacity="0.72"/>
-      <stop offset="100%" stop-color="#e8bc72" stop-opacity="0"/>
+    <linearGradient id="div-flame" x1="50%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#c93318"/>
+      <stop offset="55%" stop-color="#f2642a"/>
+      <stop offset="100%" stop-color="#fff2c2"/>
     </linearGradient>
+    <radialGradient id="div-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f8b44c" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#f2642a" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <line x1="6" y1="12" x2="90" y2="12" stroke="url(#fhDivL)" stroke-width="1.2"/>
-  <line x1="130" y1="12" x2="214" y2="12" stroke="url(#fhDivR)" stroke-width="1.2"/>
-  <circle cx="96" cy="12" r="2.2" fill="#e8bc72" opacity="0.75"/>
-  <circle cx="124" cy="12" r="2.2" fill="#e8bc72" opacity="0.75"/>
-  <polygon points="110,4 116,12 110,20 104,12" fill="#b85c3a" stroke="#f6d595" stroke-width="1.2"/>
-  <circle cx="110" cy="12" r="2" fill="#fff2cc"/>
+  <ellipse cx="230" cy="18" rx="48" ry="15" fill="url(#div-glow)"/>
+  <!-- Left & Right Sculpted Tapered Gold Wing Bars -->
+  <path d="M12 18 L194 14.5 L202 18 L194 21.5 Z" fill="#1a0b07" stroke="url(#div-gold)" stroke-width="1.4"/>
+  <path d="M24 18 L192 18" stroke="url(#div-gold)" stroke-width="1.6"/>
+  <path d="M448 18 L266 14.5 L258 18 L266 21.5 Z" fill="#1a0b07" stroke="url(#div-gold)" stroke-width="1.4"/>
+  <path d="M436 18 L268 18" stroke="url(#div-gold)" stroke-width="1.6"/>
+  <!-- Accent Diamonds -->
+  <polygon points="132,13 138,18 132,23 126,18" fill="#f5c65b" stroke="#230e07" stroke-width="1"/>
+  <polygon points="328,13 334,18 328,23 322,18" fill="#f5c65b" stroke="#230e07" stroke-width="1"/>
+  <!-- Sweeping Center Phoenix Wing Flanks -->
+  <path d="M214 21 C204 19 196 13 193 7 C199 10 206 12 213 13 C207 9 205 6 206 3 C211 7 216 11 220 15 Z" fill="url(#div-gold)" stroke="#230e07" stroke-width="0.9"/>
+  <path d="M246 21 C256 19 264 13 267 7 C261 10 254 12 247 13 C253 9 255 6 254 3 C249 7 244 11 240 15 Z" fill="url(#div-gold)" stroke="#230e07" stroke-width="0.9"/>
+  <!-- Center Phoenix Medallion & Eternal Flame -->
+  <polygon points="230,3 243,18 230,33 217,18" fill="#1a0b07" stroke="#f5c65b" stroke-width="1.8"/>
+  <path d="M230 7 C233 13 236 16.5 235 21.5 C234.5 25 232.2 27.5 230 29 C227.8 27.5 225.5 25 225 21.5 C224 16.5 227 13 230 7 Z" fill="url(#div-flame)"/>
+  <path d="M230 14 C231.6 17.5 232.6 19.5 232 22.5 C231.5 24.5 230.8 25.5 230 26.5 C229.2 25.5 228.5 24.5 228 22.5 C227.4 19.5 228.4 17.5 230 14 Z" fill="#fff5d2"/>
 </svg>

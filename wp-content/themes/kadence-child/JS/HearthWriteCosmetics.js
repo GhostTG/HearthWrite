@@ -217,10 +217,75 @@
     );
   }
 
+  function resolveStyleKey(item) {
+    var explicit = String((item && item.meta && item.meta.style) || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    if (explicit) return explicit;
+    var exact = {
+      "first-hearth": "phoenix",
+      "pack-first-hearth": "phoenix",
+      "sakura-shrine": "sakura",
+      "moonlit-sakura-shrine": "sakura",
+      "astral-orrery": "orrery",
+      "neon-signal-1989": "signal",
+      "tiffany-conservatory": "tiffany",
+      "kintsugi-ink-ember": "kintsugi",
+      "cozy-meadow": "cozy",
+      "pastel-cliffs": "pastel",
+      "pastel-cloudberry": "pastel",
+      "pixel-dusk": "pixel",
+      "pixel-dusk-crown": "pixel",
+      "celestial-astrolabe": "celestial",
+      "botanical-herbarium": "botanical",
+      "botanical-study": "botanical",
+      "neon-outrun": "neon",
+      "neon-outrun-ring": "neon",
+      "gothic-ash": "gothic",
+      "key-to-the-archive": "archive",
+      "cathedral-rose-mosaic": "cathedral",
+      "solstice-repousse": "solstice",
+      "sovereign-imperial-laurel": "laurel",
+      "obsidian": "obsidian",
+      "alabaster": "alabaster",
+      "midnight-slate": "midnight"
+    };
+    var cands = [item && item.pack_id, item && item.asset_key, item && item.slug];
+    for (var i = 0; i < cands.length; i++) {
+      var k = String(cands[i] || "").toLowerCase();
+      if (k && exact[k]) return exact[k];
+    }
+    var hay = cands.join(" ").toLowerCase();
+    var subs = [
+      ["first-hearth", "phoenix"], ["phoenix", "phoenix"], ["sakura", "sakura"],
+      ["orrery", "orrery"], ["signal", "signal"], ["tiffany", "tiffany"],
+      ["kintsugi", "kintsugi"], ["cozy", "cozy"], ["pastel", "pastel"],
+      ["cloudberry", "pastel"], ["pixel", "pixel"], ["celestial", "celestial"],
+      ["astrolabe", "celestial"], ["botanical", "botanical"], ["outrun", "neon"],
+      ["neon", "neon"], ["gothic", "gothic"], ["archive", "archive"],
+      ["cathedral", "cathedral"], ["solstice", "solstice"], ["laurel", "laurel"],
+      ["obsidian", "obsidian"], ["alabaster", "alabaster"], ["midnight", "midnight"]
+    ];
+    for (var j = 0; j < subs.length; j++) {
+      if (hay.indexOf(subs[j][0]) !== -1) return subs[j][1];
+    }
+    return "cozy";
+  }
+
+  function renderRarityTag(rarity) {
+    var key = String(rarity || "common").toLowerCase().replace(/[^a-z]/g, "") || "common";
+    var nums = { common: "I", uncommon: "II", rare: "III", epic: "IV", legendary: "V" };
+    var lbls = { common: "Common", uncommon: "Uncommon", rare: "Rare", epic: "Epic", legendary: "Legendary" };
+    return (
+      '<span class="m2c-rarity m2c-rarity--' + escapeHtml(key) + '">' +
+      '<i class="m2c-rarity__num" aria-hidden="true">' + (nums[key] || "I") + "</i>" +
+      '<span class="m2c-rarity__lbl">' + escapeHtml(lbls[key] || key) + "</span>" +
+      "</span>"
+    );
+  }
+
   function renderItemPreview(item) {
     var cat = String((item && item.category) || "");
     var asset = String((item && item.asset_key) || "");
-    var styleKey = String((item && item.meta && item.meta.style) || asset).replace(/[^a-z0-9_-]/gi, "");
+    var styleKey = resolveStyleKey(item);
     var img = (item && (item.image_url || (item.meta && item.meta.image_url))) || "";
     var frameUrl = (item && item.frame_url) || "";
     var badgeUrl = (item && item.badge_url) || "";
@@ -229,7 +294,7 @@
 
     if (frameUrl || cat === "avatar_frame" || cat === "border") {
       return (
-        '<div class="m2c-pk-preview m2c-item-frame-preview" aria-hidden="true"><span class="m2c-pk-av">' +
+        '<div class="m2c-pk-preview m2c-item-frame-preview m2c-s--' + escapeHtml(styleKey) + '" aria-hidden="true"><span class="m2c-pk-av">' +
         (av ? '<img class="m2c-pk-av__img" src="' + escapeHtml(av) + '" alt="" width="76" height="76" loading="lazy" decoding="async" />' : "") +
         (frameUrl
           ? '<img class="m2c-pk-av__frame" src="' + escapeHtml(frameUrl) + '" alt="" width="132" height="132" loading="lazy" decoding="async" />'
@@ -280,7 +345,7 @@
     if (cat === "badge") {
       var bUrl = badgeUrl || img;
       return (
-        '<div class="m2c-pv-badge m2c-pv-badge--' + escapeHtml(asset) + '" aria-hidden="true"><span class="m2c-pv-badge__medallion">' +
+        '<div class="m2c-pv-badge m2c-pv-badge--' + escapeHtml(asset) + ' m2c-s--' + escapeHtml(styleKey) + '" aria-hidden="true"><span class="m2c-pv-badge__medallion">' +
         (bUrl ? '<img src="' + escapeHtml(bUrl) + '" alt="" width="48" height="48" loading="lazy" decoding="async" />' : badgeSvg(asset, 46)) +
         "</span></div>"
       );
@@ -300,8 +365,12 @@
 
   function cardShape(item, isRoomTheme) {
     var cat = String((item && item.category) || "");
-    if (!isRoomTheme && (cat === "avatar_frame" || cat === "border" || cat === "badge")) {
-      return "square";
+    if (!isRoomTheme) {
+      if (cat === "avatar_frame" || cat === "border") return "square";
+      if (cat === "badge") return "badge";
+      if (cat === "profile_backdrop" || cat === "profile_banner" || cat === "banner") return "backdrop";
+      if (["nameplate_kit", "reader_kit", "username_fx", "username_effect", "reader_divider"].indexOf(cat) !== -1) return "strip";
+      if (["interaction_fx", "typing_fx", "action_fx"].indexOf(cat) !== -1) return "fx";
     }
     return "landscape";
   }
@@ -319,19 +388,21 @@
     var action = "";
     if (mode === "shop") {
       if (isRoom) {
-        action = '<button type="button" class="cbtn sm m2-block' + (item.equipped ? "" : " pri") + '" data-hw-room-theme-equip="' + escapeHtml(item.pack_id || "") + '"' + (item.equipped ? " disabled" : "") + ">" + (item.equipped ? "Equipped" : "Equip theme") + "</button>";
-      } else if (owned) action = '<button type="button" class="cbtn sm m2-block" disabled>Owned</button>';
-      else if (item.purchasable) {
+        action = '<button type="button" class="cbtn sm' + (item.equipped ? "" : " pri") + '" data-hw-room-theme-equip="' + escapeHtml(item.pack_id || "") + '"' + (item.equipped ? " disabled" : "") + ">" + (item.equipped ? "Equipped" : "Equip") + "</button>";
+      } else if (owned) action = '<button type="button" class="cbtn sm" disabled>Owned</button>';
+      else if (item.purchasable && pack && item.pack_id) {
+        action = '<button type="button" class="cbtn pri sm" data-hw-buy-pack="' + escapeHtml(item.pack_id) + '">' + escapeHtml(i18n.buy || "Buy") + "</button>";
+      } else if (item.purchasable) {
         var buyLabel = item.source_type === "free" && !item.price ? "Claim" : (i18n.buy || "Buy");
-        action = '<button type="button" class="cbtn pri sm m2-block" data-hw-buy="' + item.id + '">' + escapeHtml(buyLabel) + "</button>";
+        action = '<button type="button" class="cbtn pri sm" data-hw-buy="' + item.id + '">' + escapeHtml(buyLabel) + "</button>";
       }
-      else action = '<span class="m2c-note">' + escapeHtml(item.acquisition_label || i18n.earnOnly || "Earn only") + "</span>";
+      else action = '<span class="m2c-note">' + (item.source_type === "earned" || item.source_type === "author_tied" ? "Unlock" : "Soon") + "</span>";
     } else if (item.equipped) {
-      action = '<button type="button" class="cbtn sm m2-block" data-hw-unequip="' + escapeHtml(pack ? "pack" : item.category) + '">' + escapeHtml(i18n.unequip || "Unequip") + "</button>";
+      action = '<button type="button" class="cbtn sm" data-hw-unequip="' + escapeHtml(pack ? "pack" : item.category) + '">' + escapeHtml(i18n.unequip || "Unequip") + "</button>";
     } else if (pack) {
-      action = '<button type="button" class="cbtn pri sm m2-block" data-hw-equip-pack="' + escapeHtml(item.pack_id) + '">' + escapeHtml(i18n.equip || "Equip") + "</button>";
+      action = '<button type="button" class="cbtn pri sm" data-hw-equip-pack="' + escapeHtml(item.pack_id) + '">' + escapeHtml(i18n.equip || "Equip") + "</button>";
     } else {
-      action = '<button type="button" class="cbtn pri sm m2-block" data-hw-equip="' + item.id + '">' + escapeHtml(i18n.equip || "Equip") + "</button>";
+      action = '<button type="button" class="cbtn pri sm" data-hw-equip="' + item.id + '">' + escapeHtml(i18n.equip || "Equip") + "</button>";
     }
     var preview = pack ? renderPackPreview(item) : renderItemPreview(item);
     var previewBtn =
@@ -350,17 +421,24 @@
       ' data-preview-scale="' + escapeHtml(pvScale) + '">' +
       escapeHtml(i18n.preview || "Preview") +
       "</button>";
-    var cardClass = isRoom ? "m2c-theme-card" : pack ? "m2c-pk" : "md-well m2c-it";
+    var styleKey = resolveStyleKey(item);
+    var cardClass = (isRoom ? "m2c-theme-card" : pack ? "m2c-pk" : "md-well m2c-it") + " m2c-card-themed m2c-s--" + escapeHtml(styleKey) + " m2c-tier--" + rarity;
+    var priceHtml = price
+      ? '<span class="m2c-p">' + escapeHtml(price) + "</span>"
+      : (isRoom ? '<span class="m2c-p">Free</span>' : (item.source_type === "grant" ? '<span class="m2c-note">Founding Author</span>' : ""));
     return (
       '<article class="' + cardClass + (item.equipped ? " eq on" : "") + '" data-item-id="' + item.id + '"' +
       (pack ? ' data-pack-id="' + escapeHtml(item.pack_id) + '"' : "") +
+      ' data-category="' + escapeHtml(item.category || "") + '"' +
+      ' data-style="' + escapeHtml(styleKey) + '"' +
+      ' data-rarity="' + rarity + '"' +
       ' data-shape="' + shape + '">' +
       '<div class="m2c-pv m2c-pv--' + shape + '">' + preview + "</div>" +
       '<div class="m2c-card-body">' +
-      '<div class="m2c-ih"><h3>' + escapeHtml(item.name) + '</h3><span class="md-chip r-' + rarity + '">' + rarity + "</span></div>" +
-      '<div class="m2c-pr">' + (price ? '<span class="m2c-p">' + escapeHtml(price) + "</span>" : "") +
-      (item.acquisition_label && item.acquisition_label !== price ? '<span class="m2c-note">' + escapeHtml(item.acquisition_label) + "</span>" : "") +
-      '</div><div class="m2c-actions">' + previewBtn + action + "</div></div></article>"
+      '<div class="m2c-meta-row">' + renderRarityTag(rarity) + "</div>" +
+      '<div class="m2c-ih"><h3 title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + "</h3></div>" +
+      '<div class="m2c-foot"><div class="m2c-pr">' + priceHtml +
+      '</div><div class="m2c-actions">' + previewBtn + action + "</div></div></div></article>"
     );
   }
 
@@ -379,20 +457,22 @@
     });
     var html = "";
     var galNav = '<div class="m2c-gal-nav" aria-label="Scroll row"><button type="button" class="m2c-gal-btn" data-hw-gal-prev aria-label="Previous items">&#8249;</button><button type="button" class="m2c-gal-btn" data-hw-gal-next aria-label="Next items">&#8250;</button></div>';
-    if (themes.length) {
-      html += '<section class="m2c-cat m2c-cat--themes"><header class="csh"><h2 class="cst">Site-wide themes</h2><div class="cshr"><span class="clay-pill lib-count">' + themes.length + '</span>' + galNav + '</div></header><div class="m2c-themes-grid" data-hw-gal-track>' + themes.map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div></section>";
-    }
     if (packs.length) {
-      html += '<section class="m2c-cat"><header class="csh"><h2 class="cst">Theme packs</h2><div class="cshr"><span class="clay-pill lib-count">' + packs.length + '</span>' + galNav + '</div></header><div class="m2c-packs" data-hw-gal-track>' + packs.map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div></section>";
+      html += '<section class="m2c-cat m2c-cat--packs"><header class="csh"><h2 class="cst">Grand Bundles</h2><div class="cshr"><span class="clay-pill lib-count">' + packs.length + '</span>' + galNav + '</div></header><div class="m2c-packs" data-hw-gal-track>' + packs.map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div></section>";
     }
     Object.keys(cats).forEach(function (cat) {
       var label = CAT_LABELS[cat] || cat.replace(/_/g, " ");
-      var mod = "";
-      if (cat === "avatar_frame") mod = " m2c-grid--frames";
-      else if (["username_fx", "username_effect", "reader_divider", "typing_fx", "action_fx"].indexOf(cat) !== -1) mod = " m2c-grid--wide";
-      else if (["profile_banner", "banner", "window_scene", "bg_texture", "shelf_material", "reader_paper"].indexOf(cat) !== -1) mod = " m2c-grid--landscape";
+      var mod = " m2c-grid--modular";
+      if (cat === "avatar_frame" || cat === "border") mod = " m2c-grid--frames";
+      else if (cat === "badge") mod = " m2c-grid--badges";
+      else if (["profile_backdrop", "profile_banner", "banner", "window_scene", "bg_texture"].indexOf(cat) !== -1) mod = " m2c-grid--backdrop";
+      else if (["nameplate_kit", "reader_kit", "username_fx", "username_effect", "reader_divider", "reader_paper"].indexOf(cat) !== -1) mod = " m2c-grid--strip";
+      else if (["interaction_fx", "typing_fx", "action_fx"].indexOf(cat) !== -1) mod = " m2c-grid--fx";
       html += '<section class="m2c-cat"><header class="csh"><h2 class="cst">' + escapeHtml(label) + '</h2><div class="cshr"><span class="clay-pill lib-count">' + cats[cat].length + '</span>' + galNav + '</div></header><div class="m2c-grid' + mod + '" data-hw-gal-track>' + cats[cat].map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div></section>";
     });
+    if (themes.length) {
+      html += '<section class="m2c-cat m2c-cat--themes"><header class="csh"><h2 class="cst">Site-wide themes</h2><div class="cshr"><span class="clay-pill lib-count">' + themes.length + '</span>' + galNav + '</div></header><div class="m2c-themes-grid" data-hw-gal-track>' + themes.map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div></section>";
+    }
     return html;
   }
 
@@ -543,6 +623,30 @@
         });
       });
     });
+    (scope || root).querySelectorAll("[data-hw-buy-pack]").forEach(function (btn) {
+      if (btn.dataset.hwBoundBuyPack) return;
+      btn.dataset.hwBoundBuyPack = "1";
+      btn.addEventListener("click", function () {
+        var packId = btn.getAttribute("data-hw-buy-pack") || "";
+        if (!packId) return;
+        btn.disabled = true;
+        showMsg("");
+        post("hw_cosmetics_purchase_pack", { pack_id: packId }).then(function (json) {
+          if (json && json.data && json.data.balances) setBalances(json.data.balances);
+          if (!json || !json.success) {
+            btn.disabled = false;
+            showMsg((json && json.data && json.data.message) || (cfg.i18n && cfg.i18n.error) || "Purchase failed.", false);
+            return;
+          }
+          btn.classList.remove("pri");
+          btn.textContent = (cfg.i18n && cfg.i18n.owned) || "Owned";
+          showMsg((cfg.i18n && cfg.i18n.bought) || "Added to your inventory.", true);
+        }).catch(function () {
+          btn.disabled = false;
+          showMsg((cfg.i18n && cfg.i18n.error) || "Something went wrong.", false);
+        });
+      });
+    });
     (scope || root).querySelectorAll("[data-hw-preview]").forEach(function (btn) {
       if (btn.dataset.hwBoundPreview) return;
       btn.dataset.hwBoundPreview = "1";
@@ -659,9 +763,15 @@
   }
 
   var V3_STYLE_TOKENS = {
+    sakura:    { tone: "dark",  bg: "#0b0a1a", panel: "rgba(18,14,34,0.92)",  tile: "rgba(26,19,46,0.94)",  well: "#130f26", control: "#291d42", border: "rgba(255,158,194,0.48)", ink: "#fff4f8", muted: "#d4b8c8", acc: "#ff9ec2", acc2: "#fa9e38", r: "10px", shadow: "0 14px 36px rgba(6,4,18,0.62)", pixel: true },
+    orrery:    { tone: "dark",  bg: "#050918", panel: "rgba(10,18,40,0.92)",  tile: "rgba(15,25,54,0.94)",  well: "#091128", control: "#182852", border: "rgba(245,200,82,0.52)",  ink: "#f4f7ff", muted: "#b4c4e2", acc: "#f5c852", acc2: "#4aa8ff", r: "14px", shadow: "0 16px 40px rgba(2,6,20,0.68)" },
+    signal:    { tone: "dark",  bg: "#070814", panel: "rgba(13,11,30,0.93)",  tile: "rgba(20,16,44,0.95)",  well: "#0d0a22", control: "#24194a", border: "#2bf0ff",                ink: "#f2fbff", muted: "#b6c4e6", acc: "#2bf0ff", acc2: "#ff2e97", r: "6px",  shadow: "0 0 24px rgba(43,240,255,0.28)" },
+    tiffany:   { tone: "dark",  bg: "#07120e", panel: "rgba(11,27,21,0.92)",  tile: "rgba(16,38,29,0.94)",  well: "#0b1c15", control: "#1a3c2e", border: "rgba(240,190,88,0.52)",  ink: "#f3faf5", muted: "#b6d2c3", acc: "#f0be58", acc2: "#3ed69c", r: "14px", shadow: "0 16px 38px rgba(3,12,8,0.62)" },
+    kintsugi:  { tone: "dark",  bg: "#0e0b0a", panel: "rgba(22,18,16,0.93)",  tile: "rgba(31,25,22,0.95)",  well: "#161210", control: "#322722", border: "rgba(242,194,86,0.52)",  ink: "#faf3ea", muted: "#cfc0b2", acc: "#f2c256", acc2: "#e86b2a", r: "8px",  shadow: "0 16px 40px rgba(0,0,0,0.68)" },
+    phoenix:   { tone: "dark",  bg: "#0c0504", panel: "rgba(24,10,7,0.90)",   tile: "rgba(34,14,10,0.94)",  well: "#150806", control: "#35160e", border: "rgba(248,206,104,0.62)", ink: "#fff4e2", muted: "#d6b79c", acc: "#f8ce68", acc2: "#f25c24", r: "10px", shadow: "0 20px 52px rgba(8,2,1,0.82)" },
     cozy:      { tone: "dark",  bg: "#18100c", panel: "rgba(34,23,17,0.92)",  tile: "rgba(46,31,22,0.94)",  well: "#1e140f", control: "#3a271c", border: "rgba(240,194,123,0.46)", ink: "#faf0e4", muted: "#d2beaa", acc: "#f0c27b", acc2: "#d9824c", r: "16px", shadow: "0 14px 34px rgba(0,0,0,0.42)" },
     pastel:    { tone: "light", bg: "#f4e9ff", panel: "rgba(255,252,255,0.88)", tile: "rgba(255,248,254,0.95)", well: "#f5e8fa", control: "#ffffff", border: "rgba(216,130,188,0.55)", ink: "#342044", muted: "#6c537e", acc: "#e85d8a", acc2: "#5aaee8", r: "22px", shadow: "0 12px 30px rgba(120,70,150,0.16)" },
-    pixel:     { tone: "dark",  bg: "#100820", panel: "rgba(22,14,44,0.95)",  tile: "rgba(30,19,58,0.96)",  well: "#150c2b", control: "#291a52", border: "#5be7ff",                ink: "#f7f3ff", muted: "#c4b8e6", acc: "#5be7ff", acc2: "#ffd166", r: "2px",  shadow: "4px 4px 0 #ffd166" },
+    pixel:     { tone: "dark",  bg: "#100820", panel: "rgba(22,14,44,0.95)",  tile: "rgba(30,19,58,0.96)",  well: "#150c2b", control: "#291a52", border: "#5be7ff",                ink: "#f7f3ff", muted: "#c4b8e6", acc: "#5be7ff", acc2: "#ffd166", r: "2px",  shadow: "4px 4px 0 #ffd166", pixel: true },
     celestial: { tone: "dark",  bg: "#080c18", panel: "rgba(13,20,38,0.92)",  tile: "rgba(19,28,52,0.94)",  well: "#0d1428", control: "#1c2a4d", border: "rgba(235,208,137,0.52)", ink: "#eef4ff", muted: "#b6c7e3", acc: "#ebd089", acc2: "#8cb8f5", r: "16px", shadow: "0 14px 36px rgba(4,8,24,0.58)" },
     botanical: { tone: "dark",  bg: "#0a140e", panel: "rgba(16,32,23,0.92)",  tile: "rgba(22,42,30,0.94)",  well: "#102117", control: "#213f2d", border: "rgba(207,166,102,0.50)", ink: "#edf6ee", muted: "#b6cfb9", acc: "#cfa666", acc2: "#7ed195", r: "14px", shadow: "0 14px 34px rgba(4,14,8,0.48)" },
     neon:      { tone: "dark",  bg: "#080312", panel: "rgba(15,8,32,0.93)",   tile: "rgba(22,11,46,0.95)",  well: "#110726", control: "#26124d", border: "#00f0ff",                ink: "#f0f9ff", muted: "#b5c6e8", acc: "#00f0ff", acc2: "#ff4ecd", r: "6px",  shadow: "0 0 22px rgba(0,240,255,0.28)" },
@@ -671,6 +781,12 @@
   function resolveV3StyleKey(opts) {
     if (opts.style && V3_STYLE_TOKENS[opts.style]) return opts.style;
     var s = String((opts.pack || "") + " " + (opts.asset || "") + " " + (opts.name || "")).toLowerCase();
+    if (/sakura|shrine/.test(s)) return "sakura";
+    if (/orrery|astral/.test(s)) return "orrery";
+    if (/signal|1989/.test(s)) return "signal";
+    if (/tiffany|conservatory|stained-glass/.test(s)) return "tiffany";
+    if (/kintsugi|kiln|lacquer/.test(s)) return "kintsugi";
+    if (/first-hearth|phoenix|sovereign/.test(s)) return "phoenix";
     if (/pastel|cloudberry|macaron/.test(s)) return "pastel";
     if (/pixel|dusk|cartridge|16-bit|8-bit|arcade/.test(s)) return "pixel";
     if (/celestial|astrolabe|nebula|starlight|lunar|frost/.test(s)) return "celestial";
@@ -690,18 +806,66 @@
     el.textContent = cssText;
   }
 
-  function injectBannerIntoDoc(doc, imgUrl, styleKey) {
+  function stripEquippedPackFromDoc(doc, keepContainer) {
+    var stripCls = function (el) {
+      if (!el || !el.classList) return;
+      Array.from(el.classList).forEach(function (cls) {
+        if (cls === "hw-cosmetic-pack" || cls.indexOf("hw-cosmetic-pack--") === 0) {
+          el.classList.remove(cls);
+        }
+      });
+    };
+    stripCls(doc.body);
+    doc.querySelectorAll(".hw-profile-shell, .pf-shell, .hw-profile-p2d, .hw-profile-hybrid").forEach(function (sh) {
+      stripCls(sh);
+      sh.removeAttribute("data-cos-backdrop-key");
+      if (!keepContainer) {
+        sh.removeAttribute("data-cos-container");
+        sh.removeAttribute("data-cos-nameplate");
+        sh.removeAttribute("data-cos-shelf");
+        sh.removeAttribute("data-cos-spotlight");
+      }
+    });
+  }
+
+  function injectBannerIntoDoc(doc, imgUrl, styleKey, opts) {
     if (!imgUrl) return;
+    opts = opts || {};
     var t = styleKey ? V3_STYLE_TOKENS[styleKey] : null;
-    var ground = t ? t.bg : "var(--room)";
+    var isBundle = !!opts.isBundle;
+    var isFirstHearth = opts.pack === "first-hearth" || opts.asset === "first-hearth" || styleKey === "phoenix";
+    var siteRoom = "var(--room)";
+    try {
+      var cs = doc.defaultView && doc.defaultView.getComputedStyle(doc.documentElement);
+      var rv = cs ? cs.getPropertyValue("--room").trim() : "";
+      if (rv) siteRoom = rv;
+    } catch (e) {}
+    // Standalone backdrop previews dissolve directly into the active site theme (--room),
+    // never into a dark intermediate stop that creates black-then-white seams in Light mode.
+    // Full bundle previews own the entire profile ground (t.bg) top-to-bottom.
+    var targetBg = isBundle && t ? t.bg : siteRoom;
+    var imgRendering = t && t.pixel ? "image-rendering: pixelated !important; " : "";
+    doc.querySelectorAll(".hw-profile-hybrid").forEach(function (sh) {
+      sh.setAttribute("data-cos-backdrop", "1");
+      if (isFirstHearth) sh.setAttribute("data-cos-backdrop-key", "first-hearth");
+      else sh.removeAttribute("data-cos-backdrop-key");
+    });
+    var mediaCss = isFirstHearth
+      ? ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: " + targetBg + " !important; overflow: hidden !important; padding-top: clamp(92px, 7.6vw, 138px) !important; }" +
+        ".hw-profile-hybrid .steam-bg-media, .steam-backdrop .hw-pv-bg-img { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: auto !important; min-height: 0 !important; max-height: none !important; object-fit: contain !important; object-position: center top !important; opacity: 1 !important; z-index: 0 !important; pointer-events: none !important; " +
+        "mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.42) 86%, transparent 100%) !important; " +
+        "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.42) 86%, transparent 100%) !important; }"
+      : ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: " + targetBg + " !important; overflow: hidden !important; padding-top: 0 !important; }" +
+        ".hw-profile-hybrid .steam-bg-media, .steam-backdrop .hw-pv-bg-img { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: min(88vh, 780px) !important; object-fit: cover !important; object-position: center top !important; opacity: 0.96 !important; z-index: 0 !important; pointer-events: none !important; " + imgRendering +
+        "mask-image: linear-gradient(to bottom, #000 0%, #000 32%, rgba(0,0,0,0.62) 58%, rgba(0,0,0,0.18) 82%, transparent 100%) !important; " +
+        "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 32%, rgba(0,0,0,0.62) 58%, rgba(0,0,0,0.18) 82%, transparent 100%) !important; }";
+    var pageGroundCss = "html, body, body.hw-profile-page, .hw-profile-hybrid { background: " + targetBg + " !important; }";
     injectV3PreviewCss(
       doc,
       "hw-pv-backdrop-style",
-      ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: " + ground + " !important; overflow: hidden !important; }" +
-      ".hw-profile-hybrid .steam-bg-media, .steam-backdrop .hw-pv-bg-img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center top !important; opacity: 0.88 !important; z-index: 0 !important; pointer-events: none !important; " +
-      "mask-image: linear-gradient(to bottom, #000 0%, #000 54%, rgba(0,0,0,0.45) 80%, transparent 100%) !important; " +
-      "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 54%, rgba(0,0,0,0.45) 80%, transparent 100%) !important; }" +
-      ".hw-profile-hybrid .steam-backdrop::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 280px; background: linear-gradient(to bottom, transparent 0%, var(--room) 100%); pointer-events: none; z-index: 0; }" +
+      pageGroundCss +
+      mediaCss +
+      ".hw-profile-hybrid .steam-backdrop::after, .steam-backdrop::after { display: none !important; content: none !important; }" +
       ".hw-profile-hybrid .steam-stage, .hw-profile-hybrid .steam-panel { position: relative !important; z-index: 1 !important; }"
     );
     var backdrops = doc.querySelectorAll(".steam-backdrop, .pf-banner, .hw-profile-banner, .hw-profile-hero__banner, [data-hw-profile-banner]");
@@ -729,11 +893,17 @@
 
   function injectContainerStyleIntoDoc(doc, styleKey) {
     var t = V3_STYLE_TOKENS[styleKey] || V3_STYLE_TOKENS.cozy;
+    doc.querySelectorAll(".hw-profile-hybrid").forEach(function (el) {
+      el.setAttribute("data-cos-container", styleKey);
+      el.setAttribute("data-cos-nameplate", styleKey);
+      el.setAttribute("data-cos-shelf", styleKey);
+      el.setAttribute("data-cos-spotlight", styleKey);
+    });
     injectV3PreviewCss(
       doc,
       "hw-pv-container-style",
       ".hw-profile-hybrid, .hw-profile-hybrid .steam-backdrop { " +
-        "--room: " + t.bg + "; --surface: " + t.tile + "; --well: " + t.well + "; --control: " + t.control + "; " +
+        "--pc-ground: " + t.bg + "; --surface: " + t.tile + "; --well: " + t.well + "; --control: " + t.control + "; " +
         "--text: " + t.ink + "; --muted: " + t.muted + "; --cline: " + t.border + "; --clink: " + t.acc + "; --cbtn: " + t.acc + "; " +
         "--radius: " + t.r + "; --r-shelf: " + t.r + "; color: " + t.ink + "; " +
       "}" +
@@ -818,7 +988,7 @@
           "hw-pv-reader-kit",
           ".hw-chapter-content, .hw-reader-body, .hw-rd-article, .entry-content { background: " + t.panel + " !important; color: " + t.ink + " !important; border: 1.5px solid " + t.border + " !important; border-radius: " + t.r + " !important; padding: 32px 36px !important; box-shadow: " + t.shadow + " !important; }" +
           ".hw-chapter-content :is(h1,h2,h3,p), .hw-reader-body :is(h1,h2,h3,p), .entry-content :is(h1,h2,h3,p) { color: " + t.ink + " !important; }" +
-          ".hw-chapter-content p:first-of-type::first-letter, .hw-reader-body p:first-of-type::first-letter, .entry-content p:first-of-type::first-letter { float: left; font-size: 3.1em; line-height: 0.85; padding-right: 8px; color: " + t.acc + " !important; font-weight: 700; }"
+          ".hw-chapter-content > p:first-of-type::first-letter, .hw-reader-body > p:first-of-type::first-letter, .hw-rd-article > p:first-of-type::first-letter { float: left; font-size: 3.1em; line-height: 0.85; padding-right: 8px; color: " + t.acc + " !important; font-weight: 700; }"
         );
       } else if (cat === "reader_paper" && assetKey) {
         doc.body.classList.add("hw-reader-paper--" + assetKey);
@@ -831,9 +1001,9 @@
           if (target && !body.querySelector("[data-hw-pv-divider]")) {
             var div = doc.createElement("div");
             div.setAttribute("data-hw-pv-divider", "1");
-            div.style.cssText = "display:flex;justify-content:center;align-items:center;margin:28px auto;width:100%;";
+            div.style.cssText = "display:flex;justify-content:center;align-items:center;margin:28px auto;width:100%;overflow:visible;";
             div.innerHTML = imgUrl
-              ? '<img src="' + escapeHtml(imgUrl) + '" alt="" style="width:94%;max-width:640px;max-height:42px;object-fit:contain;" />'
+              ? '<img src="' + escapeHtml(imgUrl) + '" alt="" style="width:94%;max-width:640px;height:auto;max-height:68px;object-fit:contain;display:block;" />'
               : '<span style="color:var(--clink);font-size:20px;">✦</span>';
             target.insertAdjacentElement("afterend", div);
           }
@@ -868,6 +1038,7 @@
           win.__hwSyncThemeColor();
         }
       } else if (opts.kind === "pack" && opts.pack) {
+        stripEquippedPackFromDoc(doc, false);
         doc.body.classList.add("hw-cosmetic-pack", "hw-cosmetic-pack--" + opts.pack);
         doc.querySelectorAll(".hw-profile-shell, .pf-shell, .hw-profile-p2d, .hw-profile-hybrid").forEach(function (sh) {
           sh.classList.add("hw-cosmetic-pack", "hw-cosmetic-pack--" + opts.pack);
@@ -875,8 +1046,8 @@
         var pm = (cfg.packsMeta && cfg.packsMeta[opts.pack]) || {};
         var pStyle = pm.style || resolveV3StyleKey(opts);
         injectContainerStyleIntoDoc(doc, pStyle);
-        if (pm.banner_url) injectBannerIntoDoc(doc, pm.banner_url, pStyle);
-        if (pm.frame_url) injectFrameIntoDoc(doc, pm.frame_url, opts.pack, 1.72);
+        if (pm.banner_url) injectBannerIntoDoc(doc, pm.banner_url, pStyle, { isBundle: true, pack: opts.pack, asset: opts.asset });
+        if (pm.frame_url) injectFrameIntoDoc(doc, pm.frame_url, opts.pack, opts.pack === "first-hearth" ? 1.92 : 1.72);
         injectNameplateIntoDoc(doc, pStyle, "");
         injectShelfStyleIntoDoc(doc, pStyle);
         injectSpotlightIntoDoc(doc, pStyle);
@@ -889,8 +1060,10 @@
         injectNameplateIntoDoc(doc, resolveV3StyleKey(opts), opts.epithet || "");
         injectUsernameEffectIntoDoc(doc, opts.asset);
       } else if (opts.cat === "profile_backdrop" || opts.cat === "profile_banner" || opts.cat === "banner") {
-        injectBannerIntoDoc(doc, opts.img, resolveV3StyleKey(opts));
+        stripEquippedPackFromDoc(doc, false);
+        injectBannerIntoDoc(doc, opts.img, resolveV3StyleKey(opts), { isBundle: false, pack: opts.pack, asset: opts.asset });
       } else if (opts.cat === "container_style") {
+        stripEquippedPackFromDoc(doc, false);
         injectContainerStyleIntoDoc(doc, resolveV3StyleKey(opts));
       } else if (opts.cat === "shelf_style" || opts.cat === "shelf_material") {
         injectShelfStyleIntoDoc(doc, resolveV3StyleKey(opts));
@@ -1278,6 +1451,66 @@
     filters.querySelectorAll("select").forEach(function (sel) {
       sel.addEventListener("change", filterShop);
     });
+    var catBar = filters.querySelector("[data-hw-cat-bar]");
+    var catTrack = filters.querySelector("[data-hw-cat-track]");
+    if (catBar && catTrack) {
+      var catPrev = catBar.querySelector("[data-hw-cat-prev]");
+      var catNext = catBar.querySelector("[data-hw-cat-next]");
+      function syncCatNav() {
+        var maxS = Math.max(0, catTrack.scrollWidth - catTrack.clientWidth);
+        if (catPrev) catPrev.disabled = catTrack.scrollLeft <= 2;
+        if (catNext) catNext.disabled = maxS <= 2 || catTrack.scrollLeft >= maxS - 2;
+      }
+      if (catPrev) {
+        catPrev.addEventListener("click", function () {
+          catTrack.scrollBy({ left: -Math.max(220, Math.round(catTrack.clientWidth * 0.65)), behavior: "smooth" });
+        });
+      }
+      if (catNext) {
+        catNext.addEventListener("click", function () {
+          catTrack.scrollBy({ left: Math.max(220, Math.round(catTrack.clientWidth * 0.65)), behavior: "smooth" });
+        });
+      }
+      catTrack.addEventListener("wheel", function (ev) {
+        if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && catTrack.scrollWidth > catTrack.clientWidth + 2) {
+          ev.preventDefault();
+          catTrack.scrollLeft += ev.deltaY;
+        }
+      }, { passive: false });
+      var cDrag = false;
+      var cMoved = false;
+      var cStartX = 0;
+      var cStartScroll = 0;
+      catTrack.addEventListener("mousedown", function (ev) {
+        if (ev.button !== 0) return;
+        cDrag = true;
+        cMoved = false;
+        cStartX = ev.pageX;
+        cStartScroll = catTrack.scrollLeft;
+      });
+      window.addEventListener("mousemove", function (ev) {
+        if (!cDrag) return;
+        var dx = ev.pageX - cStartX;
+        if (Math.abs(dx) > 5) {
+          cMoved = true;
+          catTrack.classList.add("is-dragging");
+        }
+        if (cMoved) {
+          ev.preventDefault();
+          catTrack.scrollLeft = cStartScroll - dx;
+        }
+      });
+      window.addEventListener("mouseup", function () {
+        if (!cDrag) return;
+        cDrag = false;
+        if (cMoved) {
+          window.setTimeout(function () { catTrack.classList.remove("is-dragging"); }, 0);
+        }
+      });
+      catTrack.addEventListener("scroll", syncCatNav, { passive: true });
+      window.addEventListener("resize", syncCatNav, { passive: true });
+      window.requestAnimationFrame(syncCatNav);
+    }
   }
 
   root.querySelectorAll("[data-hw-theme-part-toggle]").forEach(function (input) {
@@ -1365,6 +1598,27 @@
     });
   }
 
+  function initCategoryPills() {
+    var pills = root.querySelectorAll("[data-hw-cat-pill]");
+    var catSelect = root.querySelector('[data-hw-filter="category"]');
+    var shopHost = root.querySelector("[data-hw-cosmetics-shop]");
+    if (!pills.length || !catSelect) return;
+    pills.forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        var val = pill.getAttribute("data-hw-cat-pill") || "";
+        pills.forEach(function (p) {
+          var on = (p.getAttribute("data-hw-cat-pill") || "") === val;
+          p.classList.toggle("is-active", on);
+          p.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        catSelect.value = val;
+        if (shopHost) shopHost.classList.toggle("is-filtered-cat", val !== "");
+        catSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    });
+  }
+
   bindCardActions(root);
   initShopGalleries(root);
+  initCategoryPills();
 })();

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { BadgeSeal } from "../../shared/h3/BadgeSeal";
 import type { BadgeSymbolKey, BadgeTier } from "../../shared/h3/badgeSymbols";
+import { playStudioCue } from "../../shared/h3/studioCueEngine";
+import type { CraftStudiesStats, LeaderboardBundle } from "./StatsLeaderboardTab";
 import "./craft-studies.css";
 
 export interface CraftFamily {
@@ -32,9 +34,24 @@ export interface CraftStudiesBootstrap {
   verifiedMax: number;
   families: CraftFamily[];
   questions: CraftQuestion[];
+  stats?: CraftStudiesStats;
+  leaderboard?: LeaderboardBundle;
+  initialTab?: "craft" | "studio" | "stats";
+  soloStudio?: unknown;
 }
 
-type SessionMode = "count" | "timed";
+type SessionPreset =
+  | { mode: "count"; count: number; label: string }
+  | { mode: "timed"; minutes: number; label: string };
+
+const PRESETS: SessionPreset[] = [
+  { mode: "count", count: 5, label: "5 Qs" },
+  { mode: "count", count: 10, label: "10 Qs" },
+  { mode: "timed", minutes: 2, label: "2m Sprint" },
+  { mode: "timed", minutes: 5, label: "5m Sprint" },
+];
+
+const TIER_STEPS = ["Bronze", "Silver", "Gold", "Ember"] as const;
 
 function formatTime(secs: number): string {
   const s = Math.max(0, Math.floor(secs));
@@ -43,14 +60,32 @@ function formatTime(secs: number): string {
   return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
 }
 
-export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
-  const [families, setFamilies] = useState<CraftFamily[]>(boot.families);
-  const [verifiedTotal, setVerifiedTotal] = useState<number>(boot.verifiedTotal);
+function AudioWaveIcon() {
+  return (
+    <svg className="hw-cs__wave" viewBox="0 0 36 16" width="32" height="14" fill="none" aria-hidden="true">
+      <rect x="2" y="6" width="2.5" height="4" rx="1.2" fill="currentColor" opacity="0.5" />
+      <rect x="8" y="3" width="2.5" height="10" rx="1.2" fill="currentColor" opacity="0.85" />
+      <rect x="14" y="1" width="2.5" height="14" rx="1.2" fill="currentColor" />
+      <rect x="20" y="4" width="2.5" height="8" rx="1.2" fill="currentColor" opacity="0.8" />
+      <rect x="26" y="6" width="2.5" height="4" rx="1.2" fill="currentColor" opacity="0.45" />
+    </svg>
+  );
+}
 
-  const [selectedFamily, setSelectedFamily] = useState<CraftFamily | null>(null);
-  const [mode, setMode] = useState<SessionMode>("count");
-  const [targetCount, setTargetCount] = useState<number>(5);
-  const [targetMinutes, setTargetMinutes] = useState<number>(2);
+interface CraftStudiesAppProps {
+  boot: CraftStudiesBootstrap;
+  onSessionActiveChange?: (active: boolean) => void;
+  onVerifiedTotalChange?: (total: number) => void;
+}
+
+export function CraftStudiesApp({
+  boot,
+  onSessionActiveChange,
+  onVerifiedTotalChange,
+}: CraftStudiesAppProps) {
+  const [families, setFamilies] = useState<CraftFamily[]>(boot.families);
+  const [selectedSlug, setSelectedSlug] = useState<string>(boot.families[0]?.slug ?? "lds_pov");
+  const [presetIdx, setPresetIdx] = useState<number>(0);
 
   // Active session state
   const [phase, setPhase] = useState<"hub" | "stage" | "summary">("hub");
@@ -62,24 +97,34 @@ export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
   const [bestStreak, setBestStreak] = useState<number>(0);
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
   const [xpEarned, setXpEarned] = useState<number>(0);
+  const [unlockedTier, setUnlockedTier] = useState<number | null>(null);
   const [studyAnswers, setStudyAnswers] = useState<Record<string, Record<string, number>>>({});
 
   const activeFamily = useMemo(() => {
-    if (!selectedFamily) return null;
-    return families.find((f) => f.slug === selectedFamily.slug) ?? selectedFamily;
-  }, [families, selectedFamily]);
+    return families.find((f) => f.slug === selectedSlug) ?? families[0] ?? null;
+  }, [families, selectedSlug]);
+
+  const activePreset = PRESETS[presetIdx] ?? PRESETS[0];
+
+  useEffect(() => {
+    onSessionActiveChange?.(phase !== "hub");
+  }, [phase, onSessionActiveChange]);
 
   // Countdown timer for Timed Sprint mode
   useEffect(() => {
-    if (phase !== "stage" || mode !== "timed") return;
+    if (phase !== "stage" || activePreset.mode !== "timed") return;
     if (secondsLeft <= 0) {
-      const done = window.setTimeout(() => setPhase("summary"), 0);
+      const done = window.setTimeout(() => {
+        playStudioCue("complete");
+        setPhase("summary");
+      }, 0);
       return () => window.clearTimeout(done);
     }
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           window.clearInterval(id);
+          playStudioCue("complete");
           setPhase("summary");
           return 0;
         }
@@ -87,23 +132,20 @@ export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [phase, mode, secondsLeft]);
-
-  function openStartModal(fam: CraftFamily) {
-    setSelectedFamily(fam);
-  }
+  }, [phase, activePreset.mode, secondsLeft]);
 
   function startSession() {
     if (!activeFamily) return;
+    playStudioCue("deal");
     const pool = boot.questions.filter((q) => q.family === activeFamily.slug);
     const source = pool.length > 0 ? pool : boot.questions;
-    const needed = mode === "count" ? targetCount : Math.max(12, source.length * 2);
+    const needed =
+      activePreset.mode === "count" ? activePreset.count : Math.max(12, source.length * 2);
     const built: CraftQuestion[] = [];
     let cursor = 0;
     while (built.length < needed && source.length > 0) {
       const batch = [...source];
       if (cursor > 0) {
-        // Shuffle subsequent cycles deterministically for timed sets
         batch.sort(() => Math.random() - 0.5);
       }
       for (const item of batch) {
@@ -119,9 +161,10 @@ export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
     setStreak(0);
     setBestStreak(0);
     setXpEarned(0);
+    setUnlockedTier(null);
     setStudyAnswers({});
-    if (mode === "timed") {
-      setSecondsLeft(targetMinutes * 60);
+    if (activePreset.mode === "timed") {
+      setSecondsLeft(activePreset.minutes * 60);
     }
     setPhase("stage");
   }
@@ -136,26 +179,42 @@ export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
       const res = await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd });
       const json = (await res.json()) as {
         success?: boolean;
-        data?: { passed?: boolean; xp_granted?: number };
+        data?: {
+          passed?: boolean;
+          xp_granted?: number;
+          newly_awarded?: Array<{ family: string; tier: number }>;
+        };
       };
       if (json.success && json.data) {
         const xp = Number(json.data.xp_granted ?? 0);
+        const awarded = json.data.newly_awarded ?? [];
+        if (awarded.length > 0) {
+          setUnlockedTier(awarded[awarded.length - 1].tier);
+        }
         if (xp > 0) {
           setXpEarned((prev) => prev + xp);
-          setVerifiedTotal((prev) => Math.min(boot.verifiedMax, prev + 1));
+          const nextTotal = Math.min(boot.verifiedMax, boot.verifiedTotal + 1);
+          onVerifiedTotalChange?.(nextTotal);
           if (activeFamily) {
             setFamilies((prev) =>
-              prev.map((f) =>
-                f.slug === activeFamily.slug
-                  ? { ...f, count: f.count + 1, locked: false }
-                  : f,
-              ),
+              prev.map((f) => {
+                if (f.slug !== activeFamily.slug) return f;
+                const nextCount = f.count + 1;
+                const nextTier = Math.max(1, Math.min(4, nextCount));
+                return {
+                  ...f,
+                  count: nextCount,
+                  tier: nextTier,
+                  tierName: TIER_STEPS[nextTier - 1] ?? f.tierName,
+                  locked: false,
+                };
+              }),
             );
           }
         }
       }
     } catch {
-      // Non-blocking: UI still advances smoothly
+      // Non-blocking
     }
   }
 
@@ -171,13 +230,18 @@ export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
       setStreak((s) => {
         const next = s + 1;
         setBestStreak((b) => Math.max(b, next));
+        if (next >= 3 && next % 3 === 0) {
+          playStudioCue("streak");
+        } else {
+          playStudioCue("ok");
+        }
         return next;
       });
     } else {
+      playStudioCue("bad");
       setStreak(0);
     }
 
-    // Track per-study answers and submit whenever all questions of a study are answered
     const updatedForStudy = {
       ...(studyAnswers[current.studySlug] ?? {}),
       [current.qid]: optionIdx,
@@ -193,9 +257,11 @@ export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
 
   function handleNext() {
     if (index + 1 >= deck.length) {
+      playStudioCue(unlockedTier !== null ? "forge" : "complete");
       setPhase("summary");
       return;
     }
+    playStudioCue("deal");
     setIndex((i) => i + 1);
     setPicked(null);
   }
@@ -203,306 +269,417 @@ export function CraftStudiesApp({ boot }: { boot: CraftStudiesBootstrap }) {
   const currentQuestion = deck[index];
   const letters = ["A", "B", "C", "D"];
 
+  /* ============================================================
+     ACTIVE STAGE (v2-03 — Two-Column Editorial Folio + Telemetry Rail)
+  ============================================================ */
   if (phase === "stage" && currentQuestion && activeFamily) {
-    const totalShown = mode === "count" ? deck.length : index + 1;
-    const pct = mode === "count" ? Math.round(((index + (picked !== null ? 1 : 0)) / Math.max(1, deck.length)) * 100) : Math.round(((targetMinutes * 60 - secondsLeft) / Math.max(1, targetMinutes * 60)) * 100);
+    const progFraction =
+      activePreset.mode === "count"
+        ? (index + (picked !== null ? 1 : 0)) / Math.max(1, deck.length)
+        : (activePreset.minutes * 60 - secondsLeft) / Math.max(1, activePreset.minutes * 60);
+    const ringCirc = 2 * Math.PI * 64;
+    const ringDash = Math.max(12, ringCirc * Math.min(1, progFraction));
+    const currentTier = Math.max(1, Math.min(4, activeFamily.tier ?? (activeFamily.count || 1))) as BadgeTier;
 
     return (
       <section className="hw-cs" aria-label="Craft Study Session">
-        <div className="hw-cs__stage">
-          <div className="hw-cs__stage-bar">
-            <button type="button" className="hw-cs__btn-clay" onClick={() => setPhase("hub")}>
-              ← Exit Study
-            </button>
-            <div className="hw-cs__stage-prog">
-              <BadgeSeal
-                symbol={activeFamily.slug as BadgeSymbolKey}
-                shape="hex"
-                tier={Math.max(1, Math.min(4, activeFamily.tier ?? (activeFamily.count || 1))) as BadgeTier}
-                locked={activeFamily.locked}
-                size={44}
-              />
-              <div className="hw-cs__stage-prog-col">
-                <div className="hw-cs__stage-prog-labels">
-                  <span>{activeFamily.label}</span>
-                  <span>
-                    {mode === "count"
-                      ? `Question ${index + 1} of ${deck.length}`
-                      : `Question ${totalShown}`}
-                  </span>
-                </div>
-                <div className="hw-cs__bar">
-                  <div className="hw-cs__bar-fill" style={{ width: `${Math.min(100, Math.max(6, pct))}%` }} />
-                </div>
-              </div>
-            </div>
-            <div className="hw-cs__hud">
-              <span>Streak <b>{streak}</b></span>
-              {mode === "timed" && (
-                <>
-                  <span className="hw-cs__hud-sep" />
-                  <b>{formatTime(secondsLeft)}</b>
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="hw-cs__excerpt-well">
-            <blockquote className="hw-cs__excerpt">“{currentQuestion.excerpt}”</blockquote>
-          </div>
-
-          <h2 className="hw-cs__prompt">{currentQuestion.prompt}</h2>
-
-          <div className="hw-cs__choices">
-            {currentQuestion.options.map((opt, idx) => {
-              const revealed = picked !== null;
-              const isCorrect = idx === currentQuestion.correct;
-              const isWrong = revealed && idx === picked && !isCorrect;
-              const cls = [
-                "hw-cs__choice",
-                revealed && isCorrect ? "is-correct" : "",
-                isWrong ? "is-wrong" : "",
-              ]
-                .filter(Boolean)
-                .join(" ");
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  className={cls}
-                  disabled={revealed}
-                  onClick={() => handlePick(idx)}
-                >
-                  <span className="hw-cs__choice-letter">
-                    {revealed && isCorrect ? "✓" : isWrong ? "✕" : letters[idx] ?? String(idx + 1)}
-                  </span>
-                  <span>{opt}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {picked !== null && (
-            <div className="hw-cs__feedback" role="status" aria-live="polite">
-              <div className="hw-cs__feedback-copy">
-                <span className={`hw-cs__feedback-tag ${picked === currentQuestion.correct ? "is-ok" : "is-bad"}`}>
-                  {picked === currentQuestion.correct ? "Exact." : "Look closer."}
-                </span>
-                {currentQuestion.explanation}
-              </div>
-              <button type="button" className="hw-cs__btn-pri" onClick={handleNext}>
-                {index + 1 >= deck.length ? "View Summary →" : "Next Question →"}
-              </button>
-            </div>
+        <div className="hw-cs__stage-top">
+          <button
+            type="button"
+            className="hw-cs__btn-clay"
+            onClick={() => {
+              playStudioCue("tick");
+              setPhase("hub");
+            }}
+          >
+            ← Craft Studies
+          </button>
+          {activePreset.mode === "timed" && (
+            <span className="hw-cs__timer-pill">{formatTime(secondsLeft)}</span>
           )}
+        </div>
 
-          {mode === "count" && (
-            <div className="hw-cs__pips" aria-hidden="true">
-              {deck.map((_, i) => {
-                const state =
-                  i < results.length
-                    ? results[i] === "ok"
-                      ? "is-ok"
-                      : "is-bad"
-                    : i === index
-                      ? "is-current"
-                      : "";
-                return <span key={i} className={`hw-cs__pip ${state}`} />;
+        <div className="hw-cs__stage-grid">
+          <div className="hw-cs__folio-col">
+            <div className="hw-cs__folio">
+              <div className="hw-cs__folio-nums" aria-hidden="true">
+                <span>01</span>
+                <span>02</span>
+                <span>03</span>
+              </div>
+              <blockquote className="hw-cs__excerpt">“{currentQuestion.excerpt}”</blockquote>
+            </div>
+
+            <h2 className="hw-cs__prompt">{currentQuestion.prompt}</h2>
+
+            <div className="hw-cs__choices">
+              {currentQuestion.options.map((opt, idx) => {
+                const revealed = picked !== null;
+                const isCorrect = idx === currentQuestion.correct;
+                const isWrong = revealed && idx === picked && !isCorrect;
+                const isMuted = revealed && !isCorrect && !isWrong;
+                const cls = [
+                  "hw-cs__choice",
+                  revealed && isCorrect ? "is-correct" : "",
+                  isWrong ? "is-wrong" : "",
+                  isMuted ? "is-dim" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    className={cls}
+                    disabled={revealed}
+                    onClick={() => handlePick(idx)}
+                  >
+                    <span className="hw-cs__choice-letter">
+                      {revealed && isCorrect ? "✓" : isWrong ? "✕" : letters[idx] ?? String(idx + 1)}
+                    </span>
+                    <span className="hw-cs__choice-text">{opt}</span>
+                    {revealed && isCorrect && (
+                      <span className="hw-cs__choice-wave">
+                        <AudioWaveIcon />
+                      </span>
+                    )}
+                  </button>
+                );
               })}
             </div>
-          )}
+
+            {picked !== null && (
+              <div
+                className={`hw-cs__feedback ${picked === currentQuestion.correct ? "is-ok" : "is-bad"}`}
+                role="status"
+                aria-live="polite"
+              >
+                <div className="hw-cs__feedback-copy">
+                  <b className={`hw-cs__feedback-tag ${picked === currentQuestion.correct ? "is-ok" : "is-bad"}`}>
+                    {picked === currentQuestion.correct ? "Exact." : "Look closer."}
+                  </b>
+                  {currentQuestion.explanation}
+                </div>
+                <button type="button" className="hw-cs__btn-pri" onClick={handleNext}>
+                  {index + 1 >= deck.length ? "View Summary →" : "Next Question →"}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <aside className="hw-cs__rail">
+            <div className="hw-cs__rail-ring">
+              <div className="hw-cs__rail-glow" />
+              <svg className="hw-cs__ring-svg" viewBox="0 0 148 148" width="148" height="148" aria-hidden="true">
+                <circle cx="74" cy="74" r="64" fill="none" stroke="var(--surface)" strokeWidth="5" />
+                <circle
+                  cx="74"
+                  cy="74"
+                  r="64"
+                  fill="none"
+                  stroke="var(--gold)"
+                  strokeWidth="5"
+                  strokeDasharray={`${ringDash.toFixed(1)} ${ringCirc.toFixed(1)}`}
+                  strokeLinecap="round"
+                  transform="rotate(-90 74 74)"
+                />
+              </svg>
+              <div className="hw-cs__rail-seal">
+                <BadgeSeal
+                  symbol={activeFamily.slug as BadgeSymbolKey}
+                  shape="hex"
+                  tier={currentTier}
+                  locked={activeFamily.locked}
+                  size={92}
+                />
+              </div>
+            </div>
+
+            <div className="hw-cs__rail-title">{activeFamily.label}</div>
+
+            {activePreset.mode === "count" && (
+              <div className="hw-cs__rail-nodes" aria-hidden="true">
+                {deck.slice(0, 10).map((_, i) => {
+                  const st =
+                    i < results.length
+                      ? results[i] === "ok"
+                        ? "is-ok"
+                        : "is-bad"
+                      : i === index
+                        ? "is-cur"
+                        : "";
+                  return <span key={i} className={`hw-cs__rnode ${st}`} />;
+                })}
+              </div>
+            )}
+
+            <div className="hw-cs__streak-box">
+              <div>
+                <div className="hw-cs__streak-lbl">Active Streak</div>
+                <div className="hw-cs__streak-num">{streak}</div>
+              </div>
+              <svg viewBox="0 0 28 36" width="24" height="32" fill="none" aria-hidden="true">
+                <path
+                  d="M14 2C14 2 24 12 24 22C24 28.5 19.5 34 14 34C8.5 34 4 28.5 4 22C4 16 9 11 10 8C10 11 12 13 12 13C12 13 11 7 14 2Z"
+                  fill="var(--flame)"
+                  opacity={streak > 0 ? "0.92" : "0.3"}
+                />
+                <path
+                  d="M14 14C14 14 19 19 19 24.5C19 28 16.8 31 14 31C11.2 31 9 28 9 24.5C9 21 12 17 14 14Z"
+                  fill="var(--gold)"
+                  opacity={streak > 0 ? "0.95" : "0.25"}
+                />
+              </svg>
+            </div>
+
+            {picked !== null && (
+              <div className={`hw-cs__cue-status ${picked === currentQuestion.correct ? "is-ok" : "is-bad"}`}>
+                <span>{picked === currentQuestion.correct ? "Chime · Verified" : "Review note"}</span>
+                <AudioWaveIcon />
+              </div>
+            )}
+          </aside>
         </div>
       </section>
     );
   }
 
+  /* ============================================================
+     OPEN-STAGE SEAL FORGE COMPLETION (v2-04 — Boxless Ceremony)
+  ============================================================ */
   if (phase === "summary" && activeFamily) {
     const correctCount = results.filter((r) => r === "ok").length;
     const answered = results.length;
     const accuracy = answered > 0 ? Math.round((correctCount / answered) * 100) : 0;
+    const displayTier = Math.max(
+      1,
+      Math.min(4, unlockedTier ?? activeFamily.tier ?? (activeFamily.count || 1)),
+    ) as BadgeTier;
 
     return (
-      <section className="hw-cs" aria-label="Craft Study Summary">
-        <div className="hw-cs__summary">
-          <div className="hw-cs__well" style={{ display: "grid", gap: "22px" }}>
-            <div className="hw-cs__modal-head">
+      <section className="hw-cs hw-cs--ceremony" aria-label="Craft Study Summary">
+        <div className="hw-cs__stage-top">
+          <button
+            type="button"
+            className="hw-cs__btn-clay"
+            onClick={() => {
+              playStudioCue("tick");
+              setPhase("hub");
+            }}
+          >
+            ← Craft Studies
+          </button>
+        </div>
+
+        <div className="hw-cs__ceremony">
+          <div className="hw-cs__forge-halo">
+            <div className="hw-cs__halo-glow" />
+            <svg className="hw-cs__ring-svg" viewBox="0 0 320 320" width="320" height="320" fill="none" aria-hidden="true">
+              <circle cx="160" cy="160" r="152" stroke="var(--cline)" strokeWidth="1" strokeDasharray="2 8" />
+              <circle cx="160" cy="160" r="132" stroke="var(--ember)" strokeWidth="2.5" opacity="0.75" />
+              <circle cx="160" cy="160" r="118" stroke="var(--gold)" strokeWidth="1" opacity="0.35" />
+              <line x1="160" y1="6" x2="160" y2="22" stroke="var(--ember)" strokeWidth="2" />
+              <line x1="160" y1="298" x2="160" y2="314" stroke="var(--ember)" strokeWidth="2" />
+              <line x1="6" y1="160" x2="22" y2="160" stroke="var(--ember)" strokeWidth="2" />
+              <line x1="298" y1="160" x2="314" y2="160" stroke="var(--ember)" strokeWidth="2" />
+            </svg>
+            <span className="hw-cs__spark hw-cs__spark--a" aria-hidden="true" />
+            <span className="hw-cs__spark hw-cs__spark--b" aria-hidden="true" />
+            <span className="hw-cs__spark hw-cs__spark--c" aria-hidden="true" />
+            <span className="hw-cs__spark hw-cs__spark--d" aria-hidden="true" />
+            <div className="hw-cs__rail-seal">
               <BadgeSeal
                 symbol={activeFamily.slug as BadgeSymbolKey}
                 shape="hex"
-                tier={Math.max(1, Math.min(4, activeFamily.tier ?? (activeFamily.count || 1))) as BadgeTier}
-                locked={activeFamily.locked}
-                size={68}
+                tier={displayTier}
+                locked={false}
+                size={174}
+                fx={displayTier === 4 ? "molten" : "none"}
               />
-              <div>
-                <h2 className="hw-cs__modal-title">{activeFamily.label}</h2>
-                <div className="hw-cs__tile-meta">
-                  {activeFamily.tierName} · {xpEarned > 0 ? `+${xpEarned} Lifetime XP` : "Session Complete"}
-                </div>
-              </div>
             </div>
-            <div className="hw-cs__summary-stats">
-              <div className="hw-cs__stat-slab">
-                <span className="hw-cs__stat-val">{correctCount}/{answered}</span>
-                <span className="hw-cs__stat-lbl">Correct</span>
-              </div>
-              <div className="hw-cs__stat-slab">
-                <span className="hw-cs__stat-val">{accuracy}%</span>
-                <span className="hw-cs__stat-lbl">Accuracy</span>
-              </div>
-              <div className="hw-cs__stat-slab">
-                <span className="hw-cs__stat-val">{bestStreak}</span>
-                <span className="hw-cs__stat-lbl">Best Streak</span>
-              </div>
+          </div>
+
+          <div className="hw-cs__ceremony-head">
+            <h1 className="hw-cs__ceremony-title">{activeFamily.label}</h1>
+            <div className="hw-cs__ceremony-meta">
+              <span>
+                {unlockedTier !== null
+                  ? `${TIER_STEPS[unlockedTier - 1]} Seal Unlocked`
+                  : `${activeFamily.tierName} · Session Complete`}
+              </span>
+              {xpEarned > 0 && <span className="hw-cs__xp-ok">+{xpEarned} Lifetime XP</span>}
             </div>
-            <div className="hw-cs__modal-actions">
-              <button type="button" className="hw-cs__btn-clay" onClick={() => setPhase("hub")}>
-                All Categories
-              </button>
-              <button type="button" className="hw-cs__btn-pri" onClick={startSession}>
-                Study Again →
-              </button>
+          </div>
+
+          <div className="hw-cs__plinth">
+            <div className="hw-cs__plinth-cell">
+              <span className="hw-cs__plinth-val is-ok">
+                {correctCount} / {answered}
+              </span>
+              <span className="hw-cs__plinth-lbl">Correct</span>
             </div>
+            <div className="hw-cs__plinth-cell">
+              <span className="hw-cs__plinth-val">{accuracy}%</span>
+              <span className="hw-cs__plinth-lbl">Accuracy</span>
+            </div>
+            <div className="hw-cs__plinth-cell">
+              <span className="hw-cs__plinth-val is-warm">{bestStreak}</span>
+              <span className="hw-cs__plinth-lbl">Best Streak</span>
+            </div>
+          </div>
+
+          <div className="hw-cs__ceremony-actions">
+            <button
+              type="button"
+              className="hw-cs__btn-clay"
+              onClick={() => {
+                playStudioCue("tick");
+                setPhase("hub");
+              }}
+            >
+              All Disciplines
+            </button>
+            <button type="button" className="hw-cs__btn-pri" onClick={startSession}>
+              Study Again →
+            </button>
           </div>
         </div>
       </section>
     );
   }
 
+  /* ============================================================
+     CRAFT STUDIES DASHBOARD HUB (v2-01 — Focal Crest + 5 Disciplines)
+  ============================================================ */
+  if (!activeFamily) return null;
+  const activeTier = Math.max(1, Math.min(4, activeFamily.tier ?? (activeFamily.count || 1))) as BadgeTier;
+  const dialCirc = 2 * Math.PI * 126;
+  const dialDash = Math.max(
+    activeFamily.count > 0 ? 24 : 0,
+    dialCirc * Math.min(1, activeFamily.count / Math.max(1, activeFamily.totalDrills)),
+  );
+
   return (
     <section className="hw-cs" aria-label="Craft Studies">
-      <div className="hw-cs__topbar">
-        <div className="hw-cs__hud">
-          <span>Verified Proofs <b>{verifiedTotal} / {boot.verifiedMax}</b></span>
-        </div>
-      </div>
-
-      <div className="hw-cs__well">
-        <div className="hw-cs__grid">
-          {families.map((fam) => {
-            const pct = Math.min(100, Math.round((fam.count / Math.max(1, fam.totalDrills)) * 100));
-            return (
-              <div
-                key={fam.slug}
-                className="hw-cs__tile"
-                role="button"
-                tabIndex={0}
-                onClick={() => openStartModal(fam)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    openStartModal(fam);
-                  }
-                }}
-              >
-                <div className="hw-cs__seal-box">
-                  <BadgeSeal
-                    symbol={fam.slug as BadgeSymbolKey}
-                    shape="hex"
-                    tier={Math.max(1, Math.min(4, fam.tier ?? (fam.count || 1))) as BadgeTier}
-                    locked={fam.locked}
-                    size={76}
-                  />
-                </div>
-                <div>
-                  <h3 className="hw-cs__tile-title">{fam.label}</h3>
-                  <div className="hw-cs__tile-meta">
-                    {fam.tierName} · {fam.count} / {fam.totalDrills}
-                  </div>
-                </div>
-                <div className="hw-cs__bar">
-                  <div className="hw-cs__bar-fill" style={{ width: `${pct}%` }} />
-                </div>
-                <span className="hw-cs__btn-clay">Start Study</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {activeFamily && phase === "hub" && (
-        <div className="hw-cs__backdrop" onClick={() => setSelectedFamily(null)}>
-          <div
-            className="hw-cs__modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={activeFamily.label}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="hw-cs__modal-head">
-              <BadgeSeal
-                symbol={activeFamily.slug as BadgeSymbolKey}
-                shape="hex"
-                tier={Math.max(1, Math.min(4, activeFamily.tier ?? (activeFamily.count || 1))) as BadgeTier}
-                locked={activeFamily.locked}
-                size={68}
-              />
-              <div>
-                <h2 className="hw-cs__modal-title">{activeFamily.label}</h2>
-                <div className="hw-cs__tile-meta">
-                  {activeFamily.tierName} · {activeFamily.count} / {activeFamily.totalDrills} Verified
-                </div>
-              </div>
-            </div>
-
-            <div className="hw-cs__mode-grid">
-              <div
-                className={`hw-cs__mode-card ${mode === "count" ? "is-active" : ""}`}
-                onClick={() => setMode("count")}
-              >
-                <div className="hw-cs__mode-name">Set Count</div>
-                <div className="hw-cs__chips">
-                  {[3, 5, 10].map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      className={`hw-cs__chip ${mode === "count" && targetCount === n ? "is-active" : ""}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setMode("count");
-                        setTargetCount(n);
-                      }}
-                    >
-                      {n} Qs
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div
-                className={`hw-cs__mode-card ${mode === "timed" ? "is-active" : ""}`}
-                onClick={() => setMode("timed")}
-              >
-                <div className="hw-cs__mode-name">Timed Sprint</div>
-                <div className="hw-cs__chips">
-                  {[2, 5, 8].map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      className={`hw-cs__chip ${mode === "timed" && targetMinutes === m ? "is-active" : ""}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setMode("timed");
-                        setTargetMinutes(m);
-                      }}
-                    >
-                      {m}m
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="hw-cs__modal-actions">
-              <button type="button" className="hw-cs__btn-clay" onClick={() => setSelectedFamily(null)}>
-                Cancel
-              </button>
-              <button type="button" className="hw-cs__btn-pri" onClick={startSession}>
-                Begin Study →
-              </button>
-            </div>
+      <div className="hw-cs__focal">
+        <div className="hw-cs__crest-dial">
+          {!activeFamily.locked && <div className="hw-cs__crest-glow" />}
+          <svg className="hw-cs__ring-svg" viewBox="0 0 300 300" width="300" height="300" aria-hidden="true">
+            <circle cx="150" cy="150" r="142" fill="none" stroke="var(--cline)" strokeWidth="1" strokeDasharray="3 9" />
+            <circle cx="150" cy="150" r="126" fill="none" stroke="var(--surface)" strokeWidth="6" />
+            <circle
+              cx="150"
+              cy="150"
+              r="126"
+              fill="none"
+              stroke={activeTier === 4 ? "var(--ember)" : activeTier === 3 ? "var(--gold)" : "var(--clink)"}
+              strokeWidth="6"
+              strokeDasharray={`${dialDash.toFixed(1)} ${dialCirc.toFixed(1)}`}
+              strokeLinecap="round"
+              transform="rotate(-90 150 150)"
+            />
+            <circle cx="150" cy="150" r="108" fill="none" stroke="var(--cline)" strokeWidth="1" />
+          </svg>
+          <div className="hw-cs__rail-seal">
+            <BadgeSeal
+              symbol={activeFamily.slug as BadgeSymbolKey}
+              shape="hex"
+              tier={activeTier}
+              locked={activeFamily.locked}
+              size={152}
+              fx={activeTier === 4 ? "molten" : "none"}
+            />
           </div>
         </div>
-      )}
+
+        <div className="hw-cs__focal-body">
+          <div>
+            <h1 className="hw-cs__focal-title">{activeFamily.label}</h1>
+            <div className="hw-cs__focal-meta">
+              <span>{activeFamily.tierName}</span>
+              <span className="hw-cs__dim">·</span>
+              <span className="hw-cs__dim">
+                {activeFamily.count} / {activeFamily.totalDrills} Verified
+              </span>
+            </div>
+          </div>
+
+          <div className="hw-cs__tier-steps">
+            {TIER_STEPS.map((name, i) => {
+              const stepNum = i + 1;
+              const isDone = activeFamily.count >= stepNum;
+              const isNext = activeFamily.count + 1 === stepNum;
+              return (
+                <div
+                  key={name}
+                  className={`hw-cs__tstep ${isDone ? "is-done" : isNext ? "is-next" : ""}`}
+                >
+                  <span>{name}</span>
+                  <span>{isDone ? "✓" : isNext ? "Next" : ""}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hw-cs__launch-row">
+            <div className="hw-cs__chips">
+              {PRESETS.map((p, i) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  className={`hw-cs__chip ${presetIdx === i ? "is-active" : ""}`}
+                  onClick={() => {
+                    playStudioCue("tick");
+                    setPresetIdx(i);
+                  }}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="hw-cs__btn-pri" onClick={startSession}>
+              Begin Study →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="hw-cs__disc-grid">
+        {families.map((fam) => {
+          const pct = Math.min(100, Math.round((fam.count / Math.max(1, fam.totalDrills)) * 100));
+          const tier = Math.max(1, Math.min(4, fam.tier ?? (fam.count || 1))) as BadgeTier;
+          const isSel = fam.slug === activeFamily.slug;
+          return (
+            <button
+              key={fam.slug}
+              type="button"
+              className={`hw-cs__disc-card ${isSel ? "is-selected" : ""}`}
+              onClick={() => {
+                playStudioCue("tick");
+                setSelectedSlug(fam.slug);
+              }}
+            >
+              <BadgeSeal
+                symbol={fam.slug as BadgeSymbolKey}
+                shape="hex"
+                tier={tier}
+                locked={fam.locked}
+                size={72}
+                fx={tier === 4 ? "molten" : "none"}
+              />
+              <div className="hw-cs__disc-text">
+                <h2 className="hw-cs__disc-name">{fam.label}</h2>
+                <div className="hw-cs__disc-tier">
+                  {fam.tierName} · {fam.count} / {fam.totalDrills}
+                </div>
+              </div>
+              <div className="hw-cs__mini-bar">
+                <div className="hw-cs__mini-fill" style={{ width: `${pct}%` }} />
+              </div>
+            </button>
+          );
+        })}
+      </div>
     </section>
   );
 }

@@ -1,4 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BadgeSeal } from "../../shared/h3/BadgeSeal";
+import type { BadgeSymbolKey, BadgeTier } from "../../shared/h3/badgeSymbols";
+import { playStudioCue } from "../../shared/h3/studioCueEngine";
+import type { LeaderboardBundle, StudioRecords } from "../craft-studies/StatsLeaderboardTab";
+import { FlowSprintCanvas, type SprintResult } from "./FlowSprintCanvas";
+import { StudioInstrument, type StudioInstrumentSlug } from "./StudioInstruments";
 import {
   CRUCIBLE_PRESSURES,
   CUT_ROOM_PASSAGES,
@@ -8,7 +14,6 @@ import {
   type CutRoomPassage,
   type RemixConstraint,
 } from "./lexicon";
-import { FlowSprintCanvas, type SprintResult } from "./FlowSprintCanvas";
 import "./solo-studio.css";
 
 export interface StudioStory {
@@ -31,98 +36,40 @@ export interface SoloStudioBootstrap {
   savedCount: number;
   stories: StudioStory[];
   components: StudioComponent[];
+  records?: StudioRecords;
+  leaderboards?: Record<string, LeaderboardBundle>;
+  initialTab?: "craft" | "studio" | "stats";
+  craftStudies?: unknown;
 }
 
-type ActivitySlug =
-  | "piece_distiller"
-  | "remix_room"
-  | "character_crucible"
-  | "cut_room"
-  | "epistolary_desk"
-  | "flow_sprint";
+type ActivitySlug = StudioInstrumentSlug;
 
-interface ActivityTileDef {
+interface ToolTileDef {
   slug: ActivitySlug;
   name: string;
-  tag: string;
+  ctaLabel: string;
+  sealSymbol: BadgeSymbolKey;
+  goalCount: number;
 }
 
-const TILES: ActivityTileDef[] = [
-  { slug: "piece_distiller", name: "Word Match", tag: "Quick Pick" },
-  { slug: "remix_room", name: "Scene Remix", tag: "Style Twist" },
-  { slug: "character_crucible", name: "Tough Spot", tag: "Character Test" },
-  { slug: "cut_room", name: "Tighten Up", tag: "Word Limit" },
-  { slug: "epistolary_desk", name: "Back & Forth", tag: "Dialogue Chat" },
-  { slug: "flow_sprint", name: "Writing Sprint", tag: "Timed Draft" },
+const TOOL_TILES: ToolTileDef[] = [
+  { slug: "piece_distiller", name: "Word Match", ctaLabel: "Begin Word Match →", sealSymbol: "lds_continuity", goalCount: 6 },
+  { slug: "remix_room", name: "Scene Remix", ctaLabel: "Begin Scene Remix →", sealSymbol: "lds_form", goalCount: 5 },
+  { slug: "character_crucible", name: "Tough Spot", ctaLabel: "Begin Tough Spot →", sealSymbol: "lds_pov", goalCount: 8 },
+  { slug: "cut_room", name: "Tighten Up", ctaLabel: "Begin Tighten Up →", sealSymbol: "lds_revision", goalCount: 3 },
+  { slug: "epistolary_desk", name: "Back & Forth", ctaLabel: "Begin Back & Forth →", sealSymbol: "lds_dialogue", goalCount: 5 },
+  { slug: "flow_sprint", name: "Writing Sprint", ctaLabel: "Begin Sprint →", sealSymbol: "author_writing_streak", goalCount: 10 },
 ];
 
-function ActivityIcon({ slug }: { slug: ActivitySlug }) {
-  switch (slug) {
-    case "piece_distiller":
-      // Stacked flash cards with a spark emblem
-      return (
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="3" y="6" width="13" height="15" rx="2.5" />
-          <path d="M8 6V4.5A2.5 2.5 0 0 1 10.5 2h8A2.5 2.5 0 0 1 21 4.5v12a2.5 2.5 0 0 1-2.5 2.5H16" />
-          <path d="M9.5 10.5 11 13.5 9.5 16.5 8 13.5Z" fill="currentColor" fillOpacity="0.22" />
-        </svg>
-      );
-    case "remix_room":
-      // Overlapping twist / shuffle arrows
-      return (
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M16 3h5v5" />
-          <path d="M4 20 21 3" />
-          <path d="M21 16v5h-5" />
-          <path d="M15 15l6 6" />
-          <path d="M4 4l5 5" />
-        </svg>
-      );
-    case "character_crucible":
-      // Forking crossroads with tension spark
-      return (
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 21v-7" />
-          <path d="M12 14c0-3.5-2.5-5.5-6.5-7.5" />
-          <path d="M12 14c0-3.5 2.5-5.5 6.5-7.5" />
-          <polyline points="8.5 5 5.5 6.5 6.5 9.8" />
-          <polyline points="15.5 5 18.5 6.5 17.5 9.8" />
-          <circle cx="12" cy="14" r="2" fill="currentColor" fillOpacity="0.25" />
-        </svg>
-      );
-    case "cut_room":
-      // Crisp shears trimming a line
-      return (
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="6.5" cy="6.5" r="2.75" />
-          <circle cx="6.5" cy="17.5" r="2.75" />
-          <line x1="20" y1="4.5" x2="8.6" y2="15.4" />
-          <line x1="14.5" y1="14.5" x2="20" y2="19.5" />
-          <line x1="8.6" y1="8.6" x2="12.2" y2="12.2" />
-        </svg>
-      );
-    case "epistolary_desk":
-      // Dual overlapping dialogue chat bubbles
-      return (
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h7A2.5 2.5 0 0 1 16 5.5v4A2.5 2.5 0 0 1 13.5 12H8l-4 3V5.5Z" />
-          <path d="M16 9h1.5A2.5 2.5 0 0 1 20 11.5v7.5l-3.5-2.5h-6A2.5 2.5 0 0 1 8 14v-2" fill="currentColor" fillOpacity="0.12" />
-          <line x1="7.5" y1="7.5" x2="12.5" y2="7.5" />
-        </svg>
-      );
-    case "flow_sprint":
-      // Stopwatch / timed sprint dial with swift sweep
-      return (
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <line x1="10" y1="2.5" x2="14" y2="2.5" />
-          <line x1="12" y1="2.5" x2="12" y2="5.5" />
-          <circle cx="12" cy="13.5" r="7.5" />
-          <path d="M12 13.5 15.8 9.7" />
-          <circle cx="12" cy="13.5" r="1.4" fill="currentColor" />
-          <path d="M18.2 6.8 19.6 5.4" />
-        </svg>
-      );
-  }
+const TIER_LABELS = ["Unranked", "Bronze", "Silver", "Gold", "Ember"] as const;
+
+function resolveProgressTier(count: number, goal: number): { tier: BadgeTier; tierName: string; locked: boolean; pct: number } {
+  const pct = Math.min(100, Math.round((count / Math.max(1, goal)) * 100));
+  if (count <= 0) return { tier: 1, tierName: TIER_LABELS[0], locked: true, pct: 0 };
+  if (pct >= 100) return { tier: 4, tierName: TIER_LABELS[4], locked: false, pct: 100 };
+  if (pct >= 65) return { tier: 3, tierName: TIER_LABELS[3], locked: false, pct };
+  if (pct >= 35) return { tier: 2, tierName: TIER_LABELS[2], locked: false, pct };
+  return { tier: 1, tierName: TIER_LABELS[1], locked: false, pct };
 }
 
 function randomItem<T>(arr: T[], exclude?: T): T {
@@ -135,16 +82,75 @@ function countWords(text: string): number {
   return t ? t.split(/\s+/).length : 0;
 }
 
-export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
-  const [savedCount, setSavedCount] = useState(boot.savedCount);
-  const [toast, setToast] = useState("");
-  const [selectedStoryId, setSelectedStoryId] = useState<number>(boot.stories[0]?.id ?? 0);
+function splitSentences(text: string): string[] {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 
-  // Hub / Modal / Active Activity routing
-  const [modalActivity, setModalActivity] = useState<ActivitySlug | null>(null);
+function computeSimpleDiff(original: string, edited: string): Array<{ text: string; removed: boolean }> {
+  const origWords = original.trim().split(/\s+/).filter(Boolean);
+  const editedSet = new Map<string, number>();
+  for (const w of edited.trim().split(/\s+/).filter(Boolean)) {
+    const key = w.toLowerCase().replace(/[^a-z0-9]/g, "");
+    editedSet.set(key, (editedSet.get(key) ?? 0) + 1);
+  }
+  return origWords.map((w) => {
+    const key = w.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const rem = editedSet.get(key) ?? 0;
+    if (rem > 0) {
+      editedSet.set(key, rem - 1);
+      return { text: w, removed: false };
+    }
+    return { text: w, removed: true };
+  });
+}
+
+function AudioWaveIcon() {
+  return (
+    <svg className="hw-ss__wave" viewBox="0 0 36 16" width="32" height="14" fill="none" aria-hidden="true">
+      <rect x="2" y="6" width="2.5" height="4" rx="1.2" fill="currentColor" opacity="0.5" />
+      <rect x="8" y="3" width="2.5" height="10" rx="1.2" fill="currentColor" opacity="0.85" />
+      <rect x="14" y="1" width="2.5" height="14" rx="1.2" fill="currentColor" />
+      <rect x="20" y="4" width="2.5" height="8" rx="1.2" fill="currentColor" opacity="0.8" />
+      <rect x="26" y="6" width="2.5" height="4" rx="1.2" fill="currentColor" opacity="0.45" />
+    </svg>
+  );
+}
+
+interface SoloStudioAppProps {
+  boot: SoloStudioBootstrap;
+  selectedStoryId?: number;
+  onSelectStoryId?: (id: number) => void;
+  onSessionActiveChange?: (active: boolean) => void;
+}
+
+export function SoloStudioApp({
+  boot,
+  selectedStoryId: controlledStoryId,
+  onSelectStoryId,
+  onSessionActiveChange,
+}: SoloStudioAppProps) {
+  const [localStoryId, setLocalStoryId] = useState<number>(boot.stories[0]?.id ?? 0);
+  const selectedStoryId = controlledStoryId ?? localStoryId;
+  const setSelectedStoryId = onSelectStoryId ?? setLocalStoryId;
+
+  const [counts, setCounts] = useState<Record<string, number>>(
+    boot.records?.counts ?? {
+      piece_distiller: 0,
+      remix_room: 0,
+      character_crucible: 0,
+      cut_room: 0,
+      epistolary_desk: 0,
+      flow_sprint: 0,
+    },
+  );
+  const [toast, setToast] = useState("");
+  const [selectedTool, setSelectedTool] = useState<ActivitySlug>("remix_room");
   const [activeActivity, setActiveActivity] = useState<ActivitySlug | null>(null);
 
-  // 1. Piece Distiller state
+  // 1. Word Match (Piece Distiller)
   const components = useMemo<StudioComponent[]>(() => {
     if (boot.components.length > 0) return boot.components;
     return [
@@ -154,7 +160,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
         storyTitle: boot.stories[0]?.title ?? "Draft Story",
         type: "Character",
         name: "Protagonist",
-        summary: "Add characters or places in Story Manager Index to pull them directly into this deck.",
+        summary: "Add characters or places in Story Manager Index to pull them into this deck.",
       },
     ];
   }, [boot.components, boot.stories]);
@@ -166,31 +172,73 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
   );
   const [distillEnded, setDistillEnded] = useState(false);
 
-  // 2. Remix Room state (randomly rolled & locked!)
+  // 2. Scene Remix
   const [remixRule, setRemixRule] = useState<RemixConstraint>(() => randomItem(REMIX_CONSTRAINTS));
   const [remixRerolled, setRemixRerolled] = useState(false);
   const [remixDraft, setRemixDraft] = useState("");
+  const remixWasOkRef = useRef(false);
 
-  // 3. Character Crucible state (randomly rolled pressure!)
+  // 3. Tough Spot
   const [crucibleCard, setCrucibleCard] = useState(() => randomItem(CRUCIBLE_PRESSURES));
   const [crucibleRerolled, setCrucibleRerolled] = useState(false);
   const [crucibleDraft, setCrucibleDraft] = useState("");
 
-  // 4. The Cut Room state
+  // 4. Tighten Up (Cut Room)
   const [cutPassage, setCutPassage] = useState<CutRoomPassage>(() => randomItem(CUT_ROOM_PASSAGES));
   const [cutDraft, setCutDraft] = useState(cutPassage.text);
+  const [cutViewMode, setCutViewMode] = useState<"edit" | "diff">("edit");
+  const [importingExcerpt, setImportingExcerpt] = useState(false);
+  const cutWasLockedRef = useRef(false);
 
-  // 5. Epistolary Desk live chat state
-  const [speakerA, setSpeakerA] = useState("Speaker A");
-  const [speakerB, setSpeakerB] = useState("Speaker B");
+  // 5. Back & Forth (Epistolary Desk)
+  const [speakerA, setSpeakerA] = useState(() => {
+    const chars = components.filter((c) => c.type.toLowerCase().includes("char"));
+    return chars[0]?.name ?? "Mara";
+  });
+  const [speakerB, setSpeakerB] = useState(() => {
+    const chars = components.filter((c) => c.type.toLowerCase().includes("char"));
+    return chars[1]?.name ?? "Julian";
+  });
   const [activeSpeaker, setActiveSpeaker] = useState<"A" | "B">("A");
   const [chatInput, setChatInput] = useState("");
   const [messages, setMessages] = useState<Array<{ speaker: "A" | "B"; name: string; text: string }>>([]);
 
-  // 6. Flow Sprint state
+  // 6. Writing Sprint (Flow Sprint)
   const [sprintMinutes, setSprintMinutes] = useState(5);
   const [sprintForwardOnly, setSprintForwardOnly] = useState(false);
   const [sprintSummary, setSprintSummary] = useState<SprintResult | null>(null);
+
+  useEffect(() => {
+    onSessionActiveChange?.(activeActivity !== null);
+  }, [activeActivity, onSessionActiveChange]);
+
+  // Audio cue when Scene Remix crosses into "Rule met"
+  useEffect(() => {
+    if (activeActivity !== "remix_room") {
+      remixWasOkRef.current = false;
+      return;
+    }
+    const ok = remixRule.validate(remixDraft).ok;
+    if (ok && !remixWasOkRef.current) {
+      playStudioCue("ok");
+    }
+    remixWasOkRef.current = ok;
+  }, [activeActivity, remixDraft, remixRule]);
+
+  // Audio cue when Tighten Up crosses into "Target Locked"
+  useEffect(() => {
+    if (activeActivity !== "cut_room") {
+      cutWasLockedRef.current = false;
+      return;
+    }
+    const wc = countWords(cutDraft);
+    const minFloor = Math.max(15, Math.round(cutPassage.targetWords * 0.55));
+    const locked = wc >= minFloor && wc <= cutPassage.targetWords;
+    if (locked && !cutWasLockedRef.current) {
+      playStudioCue("ok");
+    }
+    cutWasLockedRef.current = locked;
+  }, [activeActivity, cutDraft, cutPassage.targetWords]);
 
   function notify(msg: string) {
     setToast(msg);
@@ -211,69 +259,97 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
       fd.append("payload", JSON.stringify(payload));
       fd.append("nonce", boot.nonce);
       const res = await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd });
-      const json = (await res.json()) as { success?: boolean; data?: { output_id?: number; xp_granted?: number } };
+      const json = (await res.json()) as { success?: boolean; data?: { id?: number; output_id?: number; xp_granted?: number } };
       if (!json.success || !json.data) {
+        playStudioCue("bad");
         notify("Could not save output.");
         return;
       }
-      setSavedCount((c) => c + 1);
-      const outId = Number(json.data.output_id ?? 0);
+      playStudioCue("complete");
+      setCounts((prev) => ({ ...prev, [slug]: (prev[slug] ?? 0) + 1 }));
+      const outId = Number(json.data.id ?? json.data.output_id ?? 0);
       if (exportTarget && outId > 0 && selectedStoryId > 0) {
         const efd = new FormData();
         efd.append("action", "hw_studio_activity_export");
         efd.append("output_id", String(outId));
         efd.append("story_id", String(selectedStoryId));
-        efd.append("target", exportTarget);
+        efd.append("mode", exportTarget);
         efd.append("nonce", boot.nonce);
         await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body: efd });
         notify(exportTarget === "chapter" ? "Exported as draft chapter." : "Saved to Story Manager.");
       } else {
         const xp = Number(json.data.xp_granted ?? 0);
-        notify(xp > 0 ? `Saved to archive · +${xp} XP` : "Saved to archive.");
+        notify(xp > 0 ? `Saved · +${xp} XP` : "Saved to studio.");
       }
     } catch {
+      playStudioCue("bad");
       notify("Save failed.");
     }
   }
 
-  function openModal(slug: ActivitySlug) {
-    if (slug === "remix_room") {
-      setRemixRule(randomItem(REMIX_CONSTRAINTS));
-      setRemixRerolled(false);
-      setRemixDraft("");
-    } else if (slug === "character_crucible") {
-      setCrucibleCard(randomItem(CRUCIBLE_PRESSURES));
-      setCrucibleRerolled(false);
-      setCrucibleDraft("");
-    } else if (slug === "cut_room") {
-      const p = randomItem(CUT_ROOM_PASSAGES);
-      setCutPassage(p);
-      setCutDraft(p.text);
-    } else if (slug === "epistolary_desk") {
-      const chars = components.filter((c) => c.type.toLowerCase().includes("char"));
-      setSpeakerA(chars[0]?.name ?? "Mara");
-      setSpeakerB(chars[1]?.name ?? "Julian");
-      setActiveSpeaker("A");
-      setMessages([]);
-      setChatInput("");
-    } else if (slug === "piece_distiller") {
+  async function importStoryExcerpt() {
+    if (selectedStoryId <= 0 || importingExcerpt) return;
+    setImportingExcerpt(true);
+    try {
+      const fd = new FormData();
+      fd.append("action", "hw_studio_story_excerpt");
+      fd.append("story_id", String(selectedStoryId));
+      fd.append("nonce", boot.nonce);
+      const res = await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd });
+      const json = (await res.json()) as {
+        success?: boolean;
+        data?: { id?: string; title?: string; text?: string; targetWords?: number; message?: string };
+      };
+      if (json.success && json.data?.text) {
+        const nextP: CutRoomPassage = {
+          id: json.data.id ?? `story_${selectedStoryId}`,
+          title: json.data.title ?? "Story Excerpt",
+          text: json.data.text,
+          targetWords: Number(json.data.targetWords ?? 65),
+        };
+        setCutPassage(nextP);
+        setCutDraft(nextP.text);
+        setCutViewMode("edit");
+        playStudioCue("deal");
+        notify(`Loaded “${nextP.title}”`);
+      } else {
+        playStudioCue("bad");
+        notify(json.data?.message ?? "No chapter prose found.");
+      }
+    } catch {
+      playStudioCue("bad");
+      notify("Import failed.");
+    } finally {
+      setImportingExcerpt(false);
+    }
+  }
+
+  function launchActivity(slug: ActivitySlug) {
+    playStudioCue("deal");
+    if (slug === "piece_distiller") {
       setDistilled([]);
       setAxisIndex(0);
       setDistillEnded(false);
       setCurrentOptions(dealFourTerms(DISTILLER_AXES[0], new Set()));
+    } else if (slug === "remix_room") {
+      setRemixDraft("");
+    } else if (slug === "character_crucible") {
+      setCrucibleDraft("");
+    } else if (slug === "cut_room") {
+      setCutDraft(cutPassage.text);
+      setCutViewMode("edit");
+    } else if (slug === "epistolary_desk") {
+      setActiveSpeaker("A");
+      setMessages([]);
+      setChatInput("");
     } else if (slug === "flow_sprint") {
       setSprintSummary(null);
     }
-    setModalActivity(slug);
-  }
-
-  function launchActivity(slug: ActivitySlug) {
-    setModalActivity(null);
     setActiveActivity(slug);
   }
 
   /* ============================================================
-     1. PIECE DISTILLER — TOP COMPONENT CARD + 4 BOTTOM OPTIONS + END PAGE
+     1. WORD MATCH (PIECE DISTILLER)
   ============================================================ */
   if (activeActivity === "piece_distiller") {
     const comp = components[compIndex % components.length];
@@ -281,6 +357,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
     const usedSet = new Set(distilled.map((d) => d.term));
 
     const pickTerm = (term: string) => {
+      playStudioCue("ok");
       const nextDistilled = [...distilled, { axis: axis.axis, term }];
       const nextAxisIdx = (axisIndex + 1) % DISTILLER_AXES.length;
       const nextUsed = new Set(nextDistilled.map((d) => d.term));
@@ -289,33 +366,19 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
       setCurrentOptions(dealFourTerms(DISTILLER_AXES[nextAxisIdx], nextUsed));
     };
 
-    const dealFreshFour = () => {
-      setCurrentOptions(dealFourTerms(axis, usedSet));
-    };
-
-    const skipAxis = () => {
-      const nextIdx = (axisIndex + 1) % DISTILLER_AXES.length;
-      setAxisIndex(nextIdx);
-      setCurrentOptions(dealFourTerms(DISTILLER_AXES[nextIdx], usedSet));
-    };
-
-    const switchComponent = () => {
-      setCompIndex((i) => (i + 1) % components.length);
-      setDistilled([]);
-      setAxisIndex(0);
-      setDistillEnded(false);
-      setCurrentOptions(dealFourTerms(DISTILLER_AXES[0], new Set()));
-    };
-
     if (distillEnded) {
+      const picksMap: Record<string, string> = {};
+      for (const d of distilled) picksMap[d.axis.toLowerCase()] = d.term;
+      const summaryStr = distilled.map((d) => `${d.axis}: ${d.term}`).join(" · ");
+
       return (
-        <section className="hw-ss" aria-label="Piece Distiller Summary">
+        <section className="hw-ss" aria-label="Word Match Summary">
           <div className="hw-ss-distill">
             <div className="hw-ss-stage__bar">
               <button type="button" className="hw-ss__btn-clay" onClick={() => setActiveActivity(null)}>
                 ← Solo Studio
               </button>
-              <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+              <div className="hw-ss__row-actions">
                 {toast && <span className="hw-ss__toast">{toast}</span>}
                 <button type="button" className="hw-ss__btn-clay" onClick={() => setDistillEnded(false)}>
                   Keep Picking
@@ -327,59 +390,34 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
                     void saveOutput(
                       "piece_distiller",
                       `${comp.name} — Definition Card`,
-                      { component: comp.name, type: comp.type, traits: distilled },
+                      { component: comp.name, type: comp.type, traits: distilled, picks: picksMap, summary: summaryStr },
                       selectedStoryId > 0 ? "note" : undefined,
                     )
                   }
                 >
-                  Save Terms to {comp.name} →
+                  Save to {comp.name} →
                 </button>
               </div>
             </div>
 
-            <div className="hw-ss__well" style={{ display: "grid", gap: "22px" }}>
-              <div className="hw-ss__slab" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "18px" }}>
+            <div className="hw-ss__well hw-ss__stack">
+              <div className="hw-ss__slab hw-ss__split-head">
                 <div>
-                  <span className="hw-ss__tile-tag">{comp.type} · {comp.storyTitle}</span>
-                  <h2 className="hw-ss-distill__comp-name" style={{ marginTop: "10px" }}>{comp.name}</h2>
+                  <div className="hw-ss__meta-line">{comp.type} · {comp.storyTitle}</div>
+                  <h2 className="hw-ss-distill__comp-name">{comp.name}</h2>
                 </div>
-                <div style={{ textAlign: "right" }}>
+                <div className="hw-ss__count-right">
                   <div className="hw-ss-sprint__end-val">{distilled.length}</div>
-                  <div className="hw-ss-sprint__end-lbl">Associated Terms</div>
+                  <div className="hw-ss-sprint__end-lbl">Terms Picked</div>
                 </div>
               </div>
-
-              {distilled.length > 0 ? (
-                <div className="hw-ss-distill__summary-grid">
-                  {distilled.map((item, i) => (
-                    <div key={`${item.axis}-${item.term}-${i}`} className="hw-ss-distill__summary-card">
-                      <span className="hw-ss-distill__summary-axis">{item.axis}</span>
-                      <span className="hw-ss-distill__summary-term">{item.term}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="hw-ss__slab" style={{ textAlign: "center", color: "var(--muted)" }}>
-                  No terms selected yet.
-                </div>
-              )}
-
-              <div className="hw-ss__topbar">
-                <button type="button" className="hw-ss__btn-clay" onClick={switchComponent}>
-                  Pick Another Item
-                </button>
-                {boot.stories.length > 0 && (
-                  <select
-                    className="hw-ss__select"
-                    value={selectedStoryId}
-                    onChange={(e) => setSelectedStoryId(Number(e.target.value))}
-                    aria-label="Target story"
-                  >
-                    {boot.stories.map((s) => (
-                      <option key={s.id} value={s.id}>{s.title}</option>
-                    ))}
-                  </select>
-                )}
+              <div className="hw-ss-distill__summary-grid">
+                {distilled.map((item, i) => (
+                  <div key={`${item.axis}-${item.term}-${i}`} className="hw-ss-distill__summary-card">
+                    <span className="hw-ss-distill__summary-axis">{item.axis}</span>
+                    <span className="hw-ss-distill__summary-term">{item.term}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -398,21 +436,34 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
               <span>Round <b>{distilled.length + 1}</b></span>
               <span className="hw-ss__hud-sep" />
               <span><b>{distilled.length}</b> Picked</span>
-              <button type="button" className="hw-ss__btn-pri" onClick={() => setDistillEnded(true)}>
+              <button
+                type="button"
+                className="hw-ss__btn-pri"
+                onClick={() => {
+                  playStudioCue("complete");
+                  setDistillEnded(true);
+                }}
+              >
                 Finish &amp; Review
               </button>
             </div>
           </div>
 
-          {/* Component Card ON TOP */}
           <div className="hw-ss__well">
             <div className="hw-ss__slab hw-ss-distill__comp">
               <div className="hw-ss-distill__comp-bar">
-                <span className="hw-ss__tile-tag">{comp.type}</span>
-                <span style={{ color: "var(--muted)", fontSize: "0.84rem", fontWeight: 600 }}>{comp.storyTitle}</span>
+                <span className="hw-ss__meta-line">{comp.type} · {comp.storyTitle}</span>
                 {components.length > 1 && (
-                  <button type="button" className="hw-ss__btn-clay" onClick={switchComponent}>
-                    Switch Component
+                  <button
+                    type="button"
+                    className="hw-ss__btn-clay"
+                    onClick={() => {
+                      playStudioCue("tick");
+                      setCompIndex((i) => (i + 1) % components.length);
+                      setDistilled([]);
+                    }}
+                  >
+                    Switch Item
                   </button>
                 )}
               </div>
@@ -428,24 +479,38 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
             </div>
           </div>
 
-          {/* 4 Smaller Procedural Options ON BOTTOM */}
-          <div style={{ display: "grid", gap: "14px" }}>
+          <div className="hw-ss__stack-sm">
             <div className="hw-ss-distill__axis-head">
               <h3 className="hw-ss-distill__axis-title">{axis.axis}</h3>
-              <div style={{ display: "flex", gap: "10px" }}>
-                <button type="button" className="hw-ss__btn-clay" onClick={skipAxis}>Skip Category</button>
-                <button type="button" className="hw-ss__btn-clay" onClick={dealFreshFour}>New Words ↻</button>
+              <div className="hw-ss__row-actions">
+                <button
+                  type="button"
+                  className="hw-ss__btn-clay"
+                  onClick={() => {
+                    playStudioCue("tick");
+                    const nextIdx = (axisIndex + 1) % DISTILLER_AXES.length;
+                    setAxisIndex(nextIdx);
+                    setCurrentOptions(dealFourTerms(DISTILLER_AXES[nextIdx], usedSet));
+                  }}
+                >
+                  Skip Category
+                </button>
+                <button
+                  type="button"
+                  className="hw-ss__btn-clay"
+                  onClick={() => {
+                    playStudioCue("deal");
+                    setCurrentOptions(dealFourTerms(axis, usedSet));
+                  }}
+                >
+                  New Words ↻
+                </button>
               </div>
             </div>
             <div className="hw-ss__well">
               <div className="hw-ss-distill__options">
                 {currentOptions.map((word) => (
-                  <button
-                    key={word}
-                    type="button"
-                    className="hw-ss-distill__opt"
-                    onClick={() => pickTerm(word)}
-                  >
+                  <button key={word} type="button" className="hw-ss-distill__opt" onClick={() => pickTerm(word)}>
                     {word}
                   </button>
                 ))}
@@ -458,7 +523,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
   }
 
   /* ============================================================
-     2. REMIX ROOM — ENFORCED LOCKED CONSTRAINT + FULL MANUSCRIPT STAGE
+     2. SCENE REMIX
   ============================================================ */
   if (activeActivity === "remix_room") {
     const check = remixRule.validate(remixDraft);
@@ -485,7 +550,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
                   )
                 }
               >
-                Save Scene
+                Save Scene →
               </button>
             </div>
           </div>
@@ -506,7 +571,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
               className="hw-ss-stage__editor"
               value={remixDraft}
               onChange={(e) => setRemixDraft(e.target.value)}
-              placeholder="Write your passage under the locked rule above…"
+              placeholder="Write your passage under the rule above…"
               spellCheck
             />
           </div>
@@ -516,7 +581,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
   }
 
   /* ============================================================
-     3. CHARACTER CRUCIBLE — LOCKED RANDOM PRESSURE + FULL MANUSCRIPT STAGE
+     3. TOUGH SPOT
   ============================================================ */
   if (activeActivity === "character_crucible") {
     const wc = countWords(crucibleDraft);
@@ -537,13 +602,13 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
                 onClick={() =>
                   void saveOutput(
                     "character_crucible",
-                    `Crucible — ${crucibleCard.id}`,
+                    `Tough Spot — ${crucibleCard.id}`,
                     { prompt: crucibleCard.title, constraint: crucibleCard.constraint, text: crucibleDraft },
                     selectedStoryId > 0 ? "note" : undefined,
                   )
                 }
               >
-                Save Scene
+                Save Scene →
               </button>
             </div>
           </div>
@@ -551,9 +616,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
           <div className="hw-ss-stage__rule-banner">
             <div>
               <div className="hw-ss-stage__rule-text">{crucibleCard.title}</div>
-              <div style={{ marginTop: "6px", color: "var(--clink)", fontSize: "0.86rem", fontWeight: 600 }}>
-                {crucibleCard.constraint}
-              </div>
+              <div className="hw-ss__constraint-note">{crucibleCard.constraint}</div>
             </div>
           </div>
 
@@ -572,68 +635,226 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
   }
 
   /* ============================================================
-     4. THE CUT ROOM — ENFORCED WORD-CEILING RAZOR + FULL MANUSCRIPT STAGE
+     4. TIGHTEN UP — DYNAMIC SPLIT FOLIO + INSTRUMENT RAIL (v2-05)
   ============================================================ */
   if (activeActivity === "cut_room") {
+    const origWc = countWords(cutPassage.text);
     const wc = countWords(cutDraft);
-    const underTarget = wc > 0 && wc <= cutPassage.targetWords;
+    const minFloor = Math.max(15, Math.round(cutPassage.targetWords * 0.55));
+    const isLocked = wc >= minFloor && wc <= cutPassage.targetWords;
+    const wordsCut = Math.max(0, origWc - wc);
+    const trimPct = origWc > 0 ? Math.round((wordsCut / origWc) * 100) : 0;
+
+    const dialCirc = 2 * Math.PI * 76;
+    const ratio = Math.min(1, wc / Math.max(1, cutPassage.targetWords));
+    const dialDash = Math.max(14, dialCirc * ratio);
+
+    const sentences = splitSentences(cutDraft);
+    const maxSentW = Math.max(24, ...sentences.map((s) => countWords(s)));
+    const diffTokens = cutViewMode === "diff" ? computeSimpleDiff(cutPassage.text, cutDraft) : [];
+
     return (
       <section className="hw-ss" aria-label="Tighten Up">
-        <div className="hw-ss-stage">
-          <div className="hw-ss-stage__bar">
+        <div className="hw-ss-stage__bar">
+          <div className="hw-ss__row-actions">
             <button type="button" className="hw-ss__btn-clay" onClick={() => setActiveActivity(null)}>
               ← Solo Studio
             </button>
-            <div className="hw-ss__hud">
-              <span><b>{wc}</b> / ≤ {cutPassage.targetWords} words</span>
-              {toast && <span className="hw-ss__toast">{toast}</span>}
-              <button
-                type="button"
-                className="hw-ss__btn-pri"
-                disabled={!underTarget}
-                onClick={() =>
-                  void saveOutput(
-                    "cut_room",
-                    `Cut Room — ${cutPassage.title}`,
-                    { target: cutPassage.targetWords, finalWords: wc, text: cutDraft },
-                    selectedStoryId > 0 ? "chapter" : undefined,
-                  )
-                }
+            {boot.stories.length > 0 && (
+              <select
+                className="hw-ss__select"
+                value={selectedStoryId}
+                onChange={(e) => setSelectedStoryId(Number(e.target.value))}
+                aria-label="Target story"
               >
-                Save Trim
-              </button>
+                {boot.stories.map((s) => (
+                  <option key={s.id} value={s.id}>{s.title}</option>
+                ))}
+              </select>
+            )}
+          </div>
+          <div className="hw-ss__row-actions">
+            {toast && <span className="hw-ss__toast">{toast}</span>}
+            <button
+              type="button"
+              className="hw-ss__btn-pri"
+              disabled={!isLocked}
+              onClick={() =>
+                void saveOutput(
+                  "cut_room",
+                  `Tighten Up — ${cutPassage.title}`,
+                  {
+                    target: cutPassage.targetWords,
+                    originalWords: origWc,
+                    finalWords: wc,
+                    text: cutDraft,
+                  },
+                  selectedStoryId > 0 ? "chapter" : undefined,
+                )
+              }
+            >
+              Save Trim →
+            </button>
+          </div>
+        </div>
+
+        <div className="hw-ss-wb">
+          <div className="hw-ss-wb__folio">
+            <div className="hw-ss-wb__head">
+              <h2 className="hw-ss-wb__title">{cutPassage.title}</h2>
+              <div className="hw-ss__row-actions">
+                <div className="hw-ss-wb__seg" role="tablist" aria-label="Editor view">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={cutViewMode === "edit"}
+                    className={cutViewMode === "edit" ? "is-active" : ""}
+                    onClick={() => {
+                      playStudioCue("tick");
+                      setCutViewMode("edit");
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={cutViewMode === "diff"}
+                    className={cutViewMode === "diff" ? "is-active" : ""}
+                    onClick={() => {
+                      playStudioCue("tick");
+                      setCutViewMode("diff");
+                    }}
+                  >
+                    Diff
+                  </button>
+                </div>
+                {selectedStoryId > 0 && (
+                  <button
+                    type="button"
+                    className="hw-ss__btn-clay"
+                    disabled={importingExcerpt}
+                    onClick={() => void importStoryExcerpt()}
+                  >
+                    {importingExcerpt ? "Loading…" : "Import From Story ▾"}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {cutViewMode === "edit" ? (
+              <textarea
+                className="hw-ss-stage__editor hw-ss-wb__editor"
+                value={cutDraft}
+                onChange={(e) => setCutDraft(e.target.value)}
+                spellCheck
+              />
+            ) : (
+              <div className="hw-ss-wb__diff" aria-label="Trim diff preview">
+                {diffTokens.map((tok, i) =>
+                  tok.removed ? (
+                    <span key={i}>
+                      <del>{tok.text}</del>{" "}
+                    </span>
+                  ) : (
+                    <span key={i}>{tok.text} </span>
+                  ),
+                )}
+              </div>
+            )}
+
+            <div className="hw-ss-wb__foot">
+              <span>
+                Tighten Up · Target {minFloor}–{cutPassage.targetWords} words
+              </span>
+              <span>
+                {boot.stories.find((s) => s.id === selectedStoryId)?.title
+                  ? `Exports to ${boot.stories.find((s) => s.id === selectedStoryId)?.title}`
+                  : "Saves to Studio"}
+              </span>
             </div>
           </div>
 
-          <div className="hw-ss-stage__rule-banner">
-            <div className="hw-ss-stage__rule-text">{cutPassage.title}</div>
-            <div className={`hw-ss-stage__status ${underTarget ? "is-ok" : ""}`}>
-              {underTarget
-                ? `✓ Trimmed to ${wc} words`
-                : `Cut ${Math.max(0, wc - cutPassage.targetWords)} more words to hit the limit`}
+          <aside className="hw-ss-wb__rail">
+            <div className="hw-ss-wb__dial">
+              {isLocked && <div className="hw-ss-wb__dial-glow" />}
+              <svg className="hw-ss-wb__dial-svg" viewBox="0 0 196 196" width="196" height="196" fill="none" aria-hidden="true">
+                <circle cx="98" cy="98" r="88" stroke="var(--cline)" strokeWidth="1" strokeDasharray="3 7" />
+                <circle cx="98" cy="98" r="76" stroke="var(--surface)" strokeWidth="8" />
+                <circle
+                  cx="98"
+                  cy="98"
+                  r="76"
+                  stroke={isLocked ? "var(--ok)" : wc > cutPassage.targetWords ? "var(--cbtn-hi)" : "var(--gold)"}
+                  strokeWidth="8"
+                  strokeDasharray={`${dialDash.toFixed(1)} ${dialCirc.toFixed(1)}`}
+                  strokeLinecap="round"
+                  transform="rotate(-90 98 98)"
+                />
+              </svg>
+              <div className="hw-ss-wb__dial-center">
+                <span className={`hw-ss-wb__dial-num ${isLocked ? "is-ok" : ""}`}>{wc}</span>
+                <span className="hw-ss-wb__dial-sub">of {cutPassage.targetWords} words</span>
+              </div>
             </div>
-          </div>
 
-          <div className="hw-ss-stage__manuscript">
-            <textarea
-              className="hw-ss-stage__editor"
-              value={cutDraft}
-              onChange={(e) => setCutDraft(e.target.value)}
-              spellCheck
-            />
-          </div>
+            <div className={`hw-ss-wb__lock ${isLocked ? "is-ok" : ""}`}>
+              <span>
+                {isLocked
+                  ? "✓ Target Locked"
+                  : wc > cutPassage.targetWords
+                    ? `Cut ${wc - cutPassage.targetWords} more words`
+                    : `Keep at least ${minFloor} words`}
+              </span>
+              {isLocked && <AudioWaveIcon />}
+            </div>
+
+            <div className="hw-ss-wb__deltas">
+              <div className="hw-ss-wb__delta">
+                <span className="hw-ss-wb__delta-val">-{wordsCut}</span>
+                <span className="hw-ss-wb__delta-lbl">Words Cut</span>
+              </div>
+              <div className="hw-ss-wb__delta">
+                <span className={`hw-ss-wb__delta-val ${isLocked ? "is-ok" : ""}`}>-{trimPct}%</span>
+                <span className="hw-ss-wb__delta-lbl">Trim Ratio</span>
+              </div>
+            </div>
+
+            <div className="hw-ss-wb__cadence">
+              <div className="hw-ss-wb__cad-head">
+                <span>Sentence Cadence</span>
+                <span>{sentences.length} lines</span>
+              </div>
+              <div className="hw-ss-wb__cad-bars">
+                {sentences.slice(0, 6).map((s, idx) => {
+                  const sw = countWords(s);
+                  const wPct = Math.min(100, Math.round((sw / maxSentW) * 100));
+                  return (
+                    <div key={idx} className="hw-ss-wb__cad-row">
+                      <span>S{idx + 1}</span>
+                      <div className="hw-ss-wb__cad-track">
+                        <div className={`hw-ss-wb__cad-fill ${sw <= 18 ? "is-ok" : ""}`} style={{ width: `${wPct}%` }} />
+                      </div>
+                      <span>{sw}w</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </aside>
         </div>
       </section>
     );
   }
 
   /* ============================================================
-     5. EPISTOLARY DESK — LIVE TWO-SPEAKER CHAT INTERFACE
+     5. BACK & FORTH (EPISTOLARY DESK)
   ============================================================ */
   if (activeActivity === "epistolary_desk") {
     const sendMsg = () => {
       const clean = chatInput.trim();
       if (!clean) return;
+      playStudioCue("tick");
       const name = activeSpeaker === "A" ? speakerA : speakerB;
       setMessages((prev) => [...prev, { speaker: activeSpeaker, name, text: clean }]);
       setChatInput("");
@@ -650,7 +871,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
             <div className="hw-ss__hud">
               <span><b>{speakerA}</b> ↔ <b>{speakerB}</b></span>
               <span className="hw-ss__hud-sep" />
-              <span><b>{messages.length}</b> messages</span>
+              <span><b>{messages.length}</b> lines</span>
               {toast && <span className="hw-ss__toast">{toast}</span>}
               <button
                 type="button"
@@ -665,15 +886,15 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
                   )
                 }
               >
-                Export to Story
+                Export to Story →
               </button>
             </div>
           </div>
 
           <div className="hw-ss-chat__stream">
             {messages.length === 0 ? (
-              <div style={{ margin: "auto", color: "var(--faint)", fontFamily: "var(--acc)", fontSize: "1.05rem" }}>
-                Send the first line below to begin the exchange between {speakerA} and {speakerB}.
+              <div className="hw-ss-chat__empty">
+                Write the first line below to start the exchange between {speakerA} and {speakerB}.
               </div>
             ) : (
               messages.map((m, idx) => (
@@ -696,18 +917,10 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
             }}
           >
             <div className="hw-ss-chat__toggle">
-              <button
-                type="button"
-                className={activeSpeaker === "A" ? "is-active" : ""}
-                onClick={() => setActiveSpeaker("A")}
-              >
+              <button type="button" className={activeSpeaker === "A" ? "is-active" : ""} onClick={() => setActiveSpeaker("A")}>
                 {speakerA}
               </button>
-              <button
-                type="button"
-                className={activeSpeaker === "B" ? "is-active" : ""}
-                onClick={() => setActiveSpeaker("B")}
-              >
+              <button type="button" className={activeSpeaker === "B" ? "is-active" : ""} onClick={() => setActiveSpeaker("B")}>
                 {speakerB}
               </button>
             </div>
@@ -726,13 +939,17 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
   }
 
   /* ============================================================
-     6. FLOW SPRINT — LIVE KINETIC CANVAS + END SCREEN WPM GRAPH
+     6. WRITING SPRINT (FLOW SPRINT)
   ============================================================ */
   if (activeActivity === "flow_sprint") {
     if (sprintSummary) {
-      const samples = sprintSummary.wpmSamples.length >= 2
-        ? sprintSummary.wpmSamples
-        : [{ sec: 0, wpm: 0 }, { sec: Math.max(1, sprintSummary.durationSeconds), wpm: sprintSummary.avgWpm }];
+      const samples =
+        sprintSummary.wpmSamples.length >= 2
+          ? sprintSummary.wpmSamples
+          : [
+              { sec: 0, wpm: 0 },
+              { sec: Math.max(1, sprintSummary.durationSeconds), wpm: sprintSummary.avgWpm },
+            ];
       const maxWpm = Math.max(40, ...samples.map((s) => s.wpm));
       const maxSec = Math.max(1, samples[samples.length - 1].sec);
       const pts = samples.map((s) => {
@@ -750,7 +967,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
               <button type="button" className="hw-ss__btn-clay" onClick={() => setActiveActivity(null)}>
                 ← Solo Studio
               </button>
-              <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+              <div className="hw-ss__row-actions">
                 {toast && <span className="hw-ss__toast">{toast}</span>}
                 <button type="button" className="hw-ss__btn-clay" onClick={() => setSprintSummary(null)}>
                   Sprint Again
@@ -762,7 +979,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
                     void saveOutput(
                       "flow_sprint",
                       sprintSummary.title,
-                      { ...sprintSummary },
+                      { ...sprintSummary, text: sprintSummary.body },
                       selectedStoryId > 0 ? "chapter" : undefined,
                     )
                   }
@@ -772,8 +989,8 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
               </div>
             </div>
 
-            <div className="hw-ss__well" style={{ display: "grid", gap: "22px" }}>
-              <h2 className="hw-ss__modal-title" style={{ textAlign: "left" }}>{sprintSummary.title}</h2>
+            <div className="hw-ss__well hw-ss__stack">
+              <h2 className="hw-ss__modal-title">{sprintSummary.title}</h2>
               <div className="hw-ss-sprint__end-grid">
                 <div className="hw-ss-sprint__end-slab">
                   <span className="hw-ss-sprint__end-val">{sprintSummary.totalWords}</span>
@@ -793,15 +1010,13 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
                 </div>
               </div>
 
-              <div className="hw-ss__slab" style={{ display: "grid", gap: "14px" }}>
+              <div className="hw-ss__slab hw-ss__stack-sm">
                 <div className="hw-ss__topbar">
-                  <h3 className="hw-ss-distill__axis-title" style={{ fontSize: "1.45rem" }}>Typing Speed Over Time</h3>
-                  <span style={{ color: "var(--muted)", fontSize: "0.8rem", fontWeight: 600 }}>
-                    Peak {sprintSummary.peakWpm} WPM
-                  </span>
+                  <h3 className="hw-ss-distill__axis-title">Typing Speed Over Time</h3>
+                  <span className="hw-ss__meta-line">Peak {sprintSummary.peakWpm} WPM</span>
                 </div>
                 <div className="hw-ss__well">
-                  <svg className="hw-ss-sprint__graph-svg" viewBox="0 0 900 220">
+                  <svg className="hw-ss-sprint__graph-svg" viewBox="0 0 900 220" aria-hidden="true">
                     <defs>
                       <linearGradient id="hwSprintFill" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="var(--cbtn-hi)" stopOpacity="0.35" />
@@ -825,108 +1040,86 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
         forwardOnly={sprintForwardOnly}
         onExit={() => setActiveActivity(null)}
         onFinish={(result) => {
+          playStudioCue("complete");
           setSprintSummary(result);
-          void saveOutput("flow_sprint", result.title, { ...result });
+          void saveOutput("flow_sprint", result.title, { ...result, text: result.body });
         }}
       />
     );
   }
 
   /* ============================================================
-     DEFAULT: 6-TILE SOLO STUDIO ARCADE + START MODALS
+     SOLO STUDIO DASHBOARD HUB (v8 / v10 LOCKED)
+     Clean top focal container + 6 bottom tiles with Satin-Heirloom Seals & progress bars
   ============================================================ */
+  const activeDef = TOOL_TILES.find((t) => t.slug === selectedTool) ?? TOOL_TILES[0];
+  const currentComp = components[compIndex % components.length];
+
   return (
     <section className="hw-ss" aria-label="Solo Studio">
-      <div className="hw-ss__topbar">
-        <div className="hw-ss__hud">
-          <span>Saved Outputs <b>{savedCount}</b></span>
+      <div className="hw-ss__focal">
+        <div className="hw-ss__instrument">
+          <StudioInstrument slug={selectedTool} sprintMinutes={sprintMinutes} />
         </div>
-        {boot.stories.length > 0 && (
-          <select
-            className="hw-ss__select"
-            value={selectedStoryId}
-            onChange={(e) => setSelectedStoryId(Number(e.target.value))}
-            aria-label="Export story"
-          >
-            {boot.stories.map((s) => (
-              <option key={s.id} value={s.id}>{s.title}</option>
-            ))}
-          </select>
-        )}
-      </div>
 
-      <div className="hw-ss__well">
-        <div className="hw-ss__grid">
-          {TILES.map((tile) => (
-            <div
-              key={tile.slug}
-              className="hw-ss__tile"
-              role="button"
-              tabIndex={0}
-              onClick={() => openModal(tile.slug)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  openModal(tile.slug);
-                }
-              }}
-            >
-              <div className="hw-ss__tile-top">
-                <span className="hw-ss__tile-icon" aria-hidden="true">
-                  <ActivityIcon slug={tile.slug} />
-                </span>
-                <span className="hw-ss__tile-tag">{tile.tag}</span>
-              </div>
-              <h3 className="hw-ss__tile-title">{tile.name}</h3>
-              <span className="hw-ss__btn-clay">Start</span>
-            </div>
-          ))}
-        </div>
-      </div>
+        <div className="hw-ss__focal-body">
+          <h1 className="hw-ss__focal-title">{activeDef.name}</h1>
 
-      {/* Activity Start Modals */}
-      {modalActivity && (
-        <div className="hw-ss__backdrop" onClick={() => setModalActivity(null)}>
-          <div
-            className="hw-ss__modal"
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="hw-ss__modal-title">
-              {TILES.find((t) => t.slug === modalActivity)?.name}
-            </h2>
-
-            {modalActivity === "remix_room" && (
-              <div className="hw-ss__locked-box">
-                <span className="hw-ss__locked-kicker">Your Twist · Locked</span>
-                <span className="hw-ss__locked-rule">{remixRule.title}</span>
-              </div>
+          <div className="hw-ss__config-box">
+            {selectedTool === "piece_distiller" && (
+              <>
+                <div>
+                  <div className="hw-ss__locked-text">{currentComp?.name}</div>
+                  <div className="hw-ss__config-meta">
+                    {currentComp?.type} · {currentComp?.storyTitle}
+                  </div>
+                </div>
+                {components.length > 1 && (
+                  <button
+                    type="button"
+                    className="hw-ss__btn-clay"
+                    onClick={() => {
+                      playStudioCue("tick");
+                      setCompIndex((i) => (i + 1) % components.length);
+                    }}
+                  >
+                    Switch Item ▾
+                  </button>
+                )}
+              </>
             )}
 
-            {modalActivity === "character_crucible" && (
-              <div className="hw-ss__locked-box">
-                <span className="hw-ss__locked-kicker">The Situation · Locked</span>
-                <span className="hw-ss__locked-rule">{crucibleCard.title}</span>
-              </div>
+            {selectedTool === "remix_room" && (
+              <div className="hw-ss__locked-text">{remixRule.title}</div>
             )}
 
-            {modalActivity === "cut_room" && (
-              <div className="hw-ss__locked-box">
-                <span className="hw-ss__locked-kicker">Word Limit · ≤ {cutPassage.targetWords} Words</span>
-                <span className="hw-ss__locked-rule">{cutPassage.title}</span>
-              </div>
+            {selectedTool === "character_crucible" && (
+              <div className="hw-ss__locked-text">{crucibleCard.title}</div>
             )}
 
-            {modalActivity === "piece_distiller" && (
-              <div className="hw-ss__locked-box">
-                <span className="hw-ss__locked-kicker">Selected Story Item</span>
-                <span className="hw-ss__locked-rule">{components[compIndex % components.length]?.name}</span>
-              </div>
+            {selectedTool === "cut_room" && (
+              <>
+                <div>
+                  <div className="hw-ss__locked-text">{cutPassage.title}</div>
+                  <div className="hw-ss__config-meta">
+                    Target ≤ {cutPassage.targetWords} words · Start {countWords(cutPassage.text)} words
+                  </div>
+                </div>
+                {selectedStoryId > 0 && (
+                  <button
+                    type="button"
+                    className="hw-ss__btn-clay"
+                    disabled={importingExcerpt}
+                    onClick={() => void importStoryExcerpt()}
+                  >
+                    {importingExcerpt ? "Loading…" : "Import From Story ▾"}
+                  </button>
+                )}
+              </>
             )}
 
-            {modalActivity === "epistolary_desk" && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+            {selectedTool === "epistolary_desk" && (
+              <div className="hw-ss__speaker-pair">
                 <input
                   type="text"
                   className="hw-ss-chat__input"
@@ -934,6 +1127,7 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
                   onChange={(e) => setSpeakerA(e.target.value)}
                   aria-label="First speaker"
                 />
+                <span className="hw-ss__pair-sep" aria-hidden="true">↔</span>
                 <input
                   type="text"
                   className="hw-ss-chat__input"
@@ -944,40 +1138,46 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
               </div>
             )}
 
-            {modalActivity === "flow_sprint" && (
-              <div style={{ display: "grid", gap: "14px" }}>
+            {selectedTool === "flow_sprint" && (
+              <div className="hw-ss__sprint-cfg">
                 <div className="hw-ss__chip-row">
                   {[3, 5, 10, 15].map((m) => (
                     <button
                       key={m}
                       type="button"
                       className={`hw-ss__chip ${sprintMinutes === m ? "is-active" : ""}`}
-                      onClick={() => setSprintMinutes(m)}
+                      onClick={() => {
+                        playStudioCue("tick");
+                        setSprintMinutes(m);
+                      }}
                     >
                       {m} min
                     </button>
                   ))}
                 </div>
-                <label style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px", color: "var(--muted)", cursor: "pointer" }}>
+                <label className="hw-ss__toggle-pill">
                   <input
                     type="checkbox"
                     checked={sprintForwardOnly}
-                    onChange={(e) => setSprintForwardOnly(e.target.checked)}
+                    onChange={(e) => {
+                      playStudioCue("tick");
+                      setSprintForwardOnly(e.target.checked);
+                    }}
                   />
-                  <span>Forward-Only (no backspace)</span>
+                  <span>Forward-Only</span>
                 </label>
               </div>
             )}
+          </div>
 
-            <div className="hw-ss__modal-actions">
-              <button type="button" className="hw-ss__btn-clay" onClick={() => setModalActivity(null)}>
-                Cancel
-              </button>
-              {modalActivity === "remix_room" && !remixRerolled && (
+          <div className="hw-ss__launch-bar">
+            <div className="hw-ss__row-actions">
+              {selectedTool === "remix_room" && !remixRerolled && (
                 <button
                   type="button"
                   className="hw-ss__btn-clay"
                   onClick={() => {
+                    playStudioCue("deal");
                     setRemixRule((prev) => randomItem(REMIX_CONSTRAINTS, prev));
                     setRemixRerolled(true);
                   }}
@@ -985,11 +1185,12 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
                   Reroll Once
                 </button>
               )}
-              {modalActivity === "character_crucible" && !crucibleRerolled && (
+              {selectedTool === "character_crucible" && !crucibleRerolled && (
                 <button
                   type="button"
                   className="hw-ss__btn-clay"
                   onClick={() => {
+                    playStudioCue("deal");
                     setCrucibleCard((prev) => randomItem(CRUCIBLE_PRESSURES, prev));
                     setCrucibleRerolled(true);
                   }}
@@ -997,13 +1198,65 @@ export function SoloStudioApp({ boot }: { boot: SoloStudioBootstrap }) {
                   Reroll Once
                 </button>
               )}
-              <button type="button" className="hw-ss__btn-pri" onClick={() => launchActivity(modalActivity)}>
-                Begin →
-              </button>
+              {selectedTool === "cut_room" && (
+                <button
+                  type="button"
+                  className="hw-ss__btn-clay"
+                  onClick={() => {
+                    playStudioCue("deal");
+                    const p = randomItem(CUT_ROOM_PASSAGES, cutPassage);
+                    setCutPassage(p);
+                    setCutDraft(p.text);
+                  }}
+                >
+                  Another Passage
+                </button>
+              )}
+              {toast && <span className="hw-ss__toast">{toast}</span>}
             </div>
+            <button type="button" className="hw-ss__btn-pri" onClick={() => launchActivity(selectedTool)}>
+              {activeDef.ctaLabel}
+            </button>
           </div>
         </div>
-      )}
+      </div>
+
+      <div className="hw-ss__tool-strip">
+        {TOOL_TILES.map((tile) => {
+          const cnt = counts[tile.slug] ?? 0;
+          const prog = resolveProgressTier(cnt, tile.goalCount);
+          const isSel = tile.slug === selectedTool;
+          return (
+            <button
+              key={tile.slug}
+              type="button"
+              className={`hw-ss__tool-tile ${isSel ? "is-selected" : ""}`}
+              onClick={() => {
+                playStudioCue("tick");
+                setSelectedTool(tile.slug);
+              }}
+            >
+              <BadgeSeal
+                symbol={tile.sealSymbol}
+                shape="hex"
+                tier={prog.tier}
+                locked={prog.locked}
+                size={64}
+                fx={prog.tier === 4 ? "molten" : "none"}
+              />
+              <div className="hw-ss__tool-text">
+                <h2 className="hw-ss__tool-name">{tile.name}</h2>
+                <div className="hw-ss__tool-meta">
+                  {prog.tierName} · {cnt} / {tile.goalCount}
+                </div>
+              </div>
+              <div className="hw-ss__mini-bar">
+                <div className="hw-ss__mini-fill" style={{ width: `${prog.pct}%` }} />
+              </div>
+            </button>
+          );
+        })}
+      </div>
     </section>
   );
 }

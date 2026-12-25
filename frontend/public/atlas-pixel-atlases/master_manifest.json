@@ -1,0 +1,72 @@
+{
+  "version": 2,
+  "pxPerTile": 64,
+  "texturedPass": true,
+  "totalSprites": 865,
+  "atlases": {
+    "fantasy": {
+      "title": "Fantasy / Medieval Atlas",
+      "image": "fantasy_atlas.png",
+      "manifest": "fantasy_atlas.json",
+      "width": 1024,
+      "height": 995,
+      "count": 160
+    },
+    "scifi": {
+      "title": "Sci-Fi / Alien Frontier Atlas",
+      "image": "scifi_atlas.png",
+      "manifest": "scifi_atlas.json",
+      "width": 1024,
+      "height": 846,
+      "count": 125
+    },
+    "contemporary": {
+      "title": "Contemporary / Modern Atlas",
+      "image": "contemporary_atlas.png",
+      "manifest": "contemporary_atlas.json",
+      "width": 1024,
+      "height": 932,
+      "count": 131
+    },
+    "historical": {
+      "title": "Historical / Gaslamp Atlas",
+      "image": "historical_atlas.png",
+      "manifest": "historical_atlas.json",
+      "width": 1024,
+      "height": 966,
+      "count": 111
+    },
+    "postApoc": {
+      "title": "Post-Apocalyptic / Wasteland Atlas",
+      "image": "postApoc_atlas.png",
+      "manifest": "postApoc_atlas.json",
+      "width": 1024,
+      "height": 788,
+      "count": 117
+    },
+    "interiors": {
+      "title": "Interiors & Dungeons Atlas",
+      "image": "interiors_atlas.png",
+      "manifest": "interiors_atlas.json",
+      "width": 1024,
+      "height": 404,
+      "count": 60
+    },
+    "dungeon": {
+      "title": "Dungeon & Crypt Dedicated Atlas (v3)",
+      "image": "dungeon_atlas.png",
+      "manifest": "dungeon_atlas.json",
+      "width": 1024,
+      "height": 441,
+      "count": 97
+    },
+    "cavern": {
+      "title": "Enclosed Subterranean Cave & Mine Atlas (v4)",
+      "image": "cavern_atlas.png",
+      "manifest": "cavern_atlas.json",
+      "width": 1024,
+      "height": 253,
+      "count": 64
+    }
+  }
+}

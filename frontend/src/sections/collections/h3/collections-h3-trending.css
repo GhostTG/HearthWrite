@@ -10,10 +10,10 @@
   align-items: stretch;
 }
 .hw-h3 .ch-side {
-  border-radius: var(--r-tray, 10px);
+  border-radius: var(--r-tray);
   background: var(--tray-bg);
-  box-shadow: var(--raised);
-  padding: 16px 16px 14px;
+  box-shadow: var(--raised), inset 0 1px 0 color-mix(in srgb, var(--ledge-edge) 22%, transparent);
+  padding: 18px 16px 15px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -61,7 +61,7 @@
   color: var(--text);
   font-weight: 700;
 }
-.hw-h3 .ch-nav-item.on b { color: var(--flame); }
+.hw-h3 .ch-nav-item.on b { color: var(--muted); }
 .hw-h3 .ch-side-all {
   display: inline-flex;
   align-items: center;
@@ -77,12 +77,12 @@
 
 .hw-h3 .ch-stage {
   position: relative;
-  border-radius: var(--r-well, 10px);
+  border-radius: var(--r-well);
   background: var(--well);
-  box-shadow: var(--clay-recess);
-  padding: 22px 26px;
+  box-shadow: var(--clay-recess), inset 0 1px 0 color-mix(in srgb, var(--ledge-edge) 18%, transparent);
+  padding: 24px 28px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 460px;
+  grid-template-columns: minmax(0, 1fr) 486px;
   gap: 28px;
   align-items: center;
   overflow: hidden;
@@ -114,7 +114,8 @@
 }
 .hw-h3 .ch-cov-frame .cvl { display: block; width: 100%; height: 100%; }
 .hw-h3 .ch-cov-frame :is(img, .ccov) { display: block; width: 100%; height: 100%; object-fit: cover; }
-.hw-h3 .ch-cov-frame .wtr-pin {
+.hw-h3 .ch-cov-frame .wtr-pin,
+.hw-h3 .ch-mini-cov-wrap .wtr-pin {
   all: unset;
   box-sizing: border-box;
   position: absolute;
@@ -123,7 +124,7 @@
   right: 8px;
   width: 28px;
   height: 28px;
-  border-radius: 999px;
+  border-radius: var(--hw-radius-pill);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -132,10 +133,21 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 24%, transparent);
   transition: opacity 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
 }
-.hw-h3 .ch-cov-frame .wtr-pin:not(.is-on) { opacity: 0; transform: scale(0.86); }
+.hw-h3 .ch-mini-cov-wrap .wtr-pin {
+  top: 5px;
+  right: 5px;
+  width: 24px;
+  height: 24px;
+}
+.hw-h3 .ch-cov-frame .wtr-pin:not(.is-on),
+.hw-h3 .ch-mini-cov-wrap .wtr-pin:not(.is-on) { opacity: 0; transform: scale(0.86); }
 .hw-h3 .ch-cov-frame:is(:hover, :focus-within) .wtr-pin,
-.hw-h3 .ch-cov-frame .wtr-pin.is-on { opacity: 1; transform: none; }
-.hw-h3 .ch-cov-frame .wtr-pin svg { width: 14px; height: 14px; display: block; }
+.hw-h3 .ch-cov-frame .wtr-pin.is-on,
+.hw-h3 .ch-mini-cov-wrap:is(:hover, :focus-within) .wtr-pin,
+.hw-h3 .ch-mini-cov-wrap .wtr-pin.is-on { opacity: 1; transform: none; }
+.hw-h3 .ch-cov-frame .wtr-pin svg,
+.hw-h3 .ch-mini-cov-wrap .wtr-pin svg { width: 14px; height: 14px; display: block; }
+.hw-h3 .ch-mini-cov-wrap .wtr-pin svg { width: 12px; height: 12px; }
 
 .hw-h3 .ch-lead-copy {
   display: flex;
@@ -216,31 +228,36 @@
   box-shadow: inset 0 1px 1.5px color-mix(in srgb, var(--paper) 40%, transparent), 0 8px 18px -5px color-mix(in srgb, var(--cbtn) 55%, transparent), 0 1px 2px var(--shade-clay);
 }
 
-/* Widened 2×3 brass-plank mini bookshelves flush to the inner stage walls */
+/* Widened 2×3 brass-plank mini bookshelves with clear bracket margins */
 .hw-h3 .ch-right-shelves {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 16px;
-  padding-left: 26px;
+  gap: 18px;
+  padding-left: 28px;
   border-left: 1px solid var(--cline-soft);
   min-width: 0;
 }
 .hw-h3 .ch-mini-covers {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
   align-items: end;
-  justify-items: start;
+  justify-items: center;
+  padding: 0 10px 4px;
+}
+.hw-h3 .ch-mini-cov-wrap {
+  position: relative;
+  width: 102px;
 }
 .hw-h3 .ch-mini-cov {
   position: relative;
   display: block;
-  width: 96px;
+  width: 100%;
   aspect-ratio: 2 / 3;
-  border-radius: 5px;
+  border-radius: var(--jacket);
   overflow: hidden;
-  box-shadow: 0 7px 13px -3px var(--shade-clay);
+  box-shadow: var(--clay-cover);
   transition: transform 0.16s ease;
 }
 .hw-h3 .ch-mini-cov:hover { transform: translateY(-2px); }
@@ -249,33 +266,33 @@
   position: relative;
   z-index: 2;
   height: 8px;
-  margin: 0 -26px !important;
+  margin: 0 -28px !important;
   width: auto !important;
   max-width: none !important;
 }
 .hw-h3 .ch-mini-plank .hw-shelf-bracket {
-  transform: scale(0.36);
+  transform: scale(0.32);
   transform-origin: top left;
 }
 .hw-h3 .ch-mini-plank .hw-shelf-bracket--right {
   transform-origin: top right;
 }
 .hw-h3 .ch-mini-plank .hw-shelf-obsidian-hearth {
-  height: 36px;
+  height: 32px;
 }
 .hw-h3 .ch-mini-meta {
   position: relative;
   z-index: 4;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
   margin-top: 0;
-  padding-top: 18px;
+  padding: 15px 10px 0;
 }
 .hw-h3 .ch-mm { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .hw-h3 .ch-mm a {
   display: block;
-  font: 600 12.4px / 1.2 var(--ui);
+  font: 600 12.5px / 1.25 var(--acc);
   color: var(--text);
   text-decoration: none;
   white-space: nowrap;
@@ -297,7 +314,7 @@
   .hw-h3 .ch-tl { font-size: 48px; }
   .hw-h3 .ch-blurb { max-width: 50ch; font-size: 14.5px; }
   .hw-h3 .ch-right-shelves { padding-left: 28px; gap: 18px; }
-  .hw-h3 .ch-mini-cov { width: 118px; }
+  .hw-h3 .ch-mini-cov-wrap { width: 118px; }
   .hw-h3 .ch-mini-covers,
   .hw-h3 .ch-mini-meta { gap: 20px; }
   .hw-h3 .ch-mini-plank { margin: 0 -28px !important; }

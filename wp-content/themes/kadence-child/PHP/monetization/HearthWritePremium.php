@@ -109,22 +109,40 @@ add_filter('body_class', static function ($classes) {
 if (!function_exists('hw_premium_perk_labels')) {
     /**
      * @param array<string,mixed> $perks
+     * @param string $plan_slug
      * @return string[]
      */
-    function hw_premium_perk_labels(array $perks) {
-        $map = [
-            'ad_free' => __('Fewer third-party ads in discovery', 'default'),
-            'early_access_sponsor' => __('Early access to sponsor drops', 'default'),
-            'monthly_embers_stipend' => __('Monthly Ember stipend', 'default'),
-            'seasonal_cosmetics' => __('Seasonal cosmetics', 'default'),
-            'offline_download' => __('Offline chapter downloads', 'default'),
-            'priority_support' => __('Priority support', 'default'),
-            'author_analytics' => __('Author analytics', 'default'),
-            'listing_fee_discount' => __('Listing fee discount', 'default'),
-            'sponsor_pool_discount_capped' => __('Capped sponsor-pool discount', 'default'),
+    function hw_premium_perk_labels(array $perks, $plan_slug = 'reader_premium') {
+        if ($plan_slug === 'author_premium') {
+            $out = [__('Includes all Reader Premium perks', 'default')];
+            $author_map = [
+                'atlas_all_packs' => __('All 5 Atlas Map Expansion Packs + 4K print-ready exports', 'default'),
+                'monthly_embers_stipend' => sprintf(__('%d Embers / month Studio Credit', 'default'), (int) ($perks['monthly_embers_stipend_amount'] ?? 300)),
+                'story_manager_pro_exports' => __('Story Manager Pro Exports (typeset EPUB / PDF / DOCX)', 'default'),
+                'author_analytics' => __('Deep audience drop-off & retention analytics', 'default'),
+                'listing_fee_discount' => __('Lower Jobs Board platform fee (10% vs 15%)', 'default'),
+                'sponsor_pool_discount_capped' => __('10% off Studio Ad Marketplace bids (30% organic reserve kept)', 'default'),
+                'author_story_cosmetic_slot' => __('1 Author-Tied Story Cosmetic Slot (70/30 split)', 'default'),
+            ];
+            foreach ($author_map as $key => $label) {
+                if (!empty($perks[$key])) {
+                    $out[] = $label;
+                }
+            }
+            return $out;
+        }
+
+        $reader_map = [
+            'ad_free' => __('Zero external / third-party ads sitewide', 'default'),
+            'monthly_embers_stipend' => sprintf(__('%d Embers / month stipend for tips & cosmetics', 'default'), (int) ($perks['monthly_embers_stipend_amount'] ?? 200)),
+            'cosmetics_discount_pct' => sprintf(__('%d%% off Cosmetics Shop (Ember prices)', 'default'), (int) ($perks['cosmetics_discount_pct'] ?? 10)),
+            'offline_download' => __('Offline & EPUB chapter reading', 'default'),
+            'monthly_streak_freeze' => __('1 free Streak Freeze / month (respects 2-bank cap)', 'default'),
+            'seasonal_cosmetics' => __('1 exclusive seasonal subscriber cosmetic / quarter', 'default'),
+            'extended_reading_stats' => __('Extended reading stats & unlimited custom shelves', 'default'),
         ];
         $out = [];
-        foreach ($map as $key => $label) {
+        foreach ($reader_map as $key => $label) {
             if (!empty($perks[$key])) {
                 $out[] = $label;
             }
@@ -149,11 +167,16 @@ if (!function_exists('hw_premium_shortcode')) {
         $wallet = home_url('/wallet/');
         $check = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>';
         $arrow = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
-        // Locked clay placeholders. Brief: do not invent a new price list.
-        $prices = [
+        // Locked commercial plan pricing (docs/monetization-system.md, 2026-12-24).
+        $prices_monthly = [
             'reader_premium' => '$4.99',
-            'author_premium' => '$7.99',
+            'author_premium' => '$9.99',
         ];
+        $prices_annual = [
+            'reader_premium' => '$49.99',
+            'author_premium' => '$99.99',
+        ];
+        $veil_enabled = (bool) apply_filters('hw_premium_veil_enabled', false);
         $periods = [];
         $bills = [];
         if ($uid > 0 && function_exists('hw_monetization_table')) {
@@ -181,26 +204,35 @@ if (!function_exists('hw_premium_shortcode')) {
         $reader_perks = (array) ($plans['reader_premium']['perks'] ?? []);
         $author_perks = (array) ($plans['author_premium']['perks'] ?? []);
         $compare = [
-            ['ad_free', __('Fewer third-party ads', 'default'), true],
-            ['early_access_sponsor', __('Early access to sponsor drops', 'default'), false],
-            ['monthly_embers_stipend', __('Monthly Ember stipend', 'default'), false],
-            ['seasonal_cosmetics', __('Seasonal cosmetics', 'default'), false],
-            ['offline_download', __('Offline chapter downloads', 'default'), false],
-            ['author_analytics', __('Author analytics', 'default'), false],
-            ['listing_fee_discount', __('Listing fee discount', 'default'), false],
-            ['sponsor_pool_discount_capped', __('Capped sponsor-pool discount', 'default'), false],
-            ['priority_support', __('Priority support', 'default'), false],
+            [__('Core reading, writing & Atlas', 'default'), __('Included', 'default'), __('Included', 'default'), __('Included', 'default')],
+            [__('External / third-party ads', 'default'), __('Standard', 'default'), __('None', 'default'), __('None', 'default')],
+            [__('Monthly Ember stipend', 'default'), '—', __('200 / mo', 'default'), __('300 / mo', 'default')],
+            [__('Cosmetics Shop (Ember prices)', 'default'), __('Standard', 'default'), __('10% off', 'default'), __('10% off', 'default')],
+            [__('Offline / EPUB chapter reading', 'default'), '—', '✓', '✓'],
+            [__('Free Streak Freeze / month', 'default'), '—', __('1 / mo', 'default'), __('1 / mo', 'default')],
+            [__('Seasonal subscriber cosmetic', 'default'), '—', __('Quarterly', 'default'), __('Quarterly', 'default')],
+            [__('Extended stats & custom shelves', 'default'), '—', '✓', '✓'],
+            [__('All 5 Atlas Map Expansion Packs + 4K', 'default'), __('Buy per pack', 'default'), __('Buy per pack', 'default'), __('All unlocked', 'default')],
+            [__('Story Manager Pro Exports', 'default'), '—', '—', '✓'],
+            [__('Deep retention & drop-off analytics', 'default'), '—', '—', '✓'],
+            [__('Jobs Board platform fee', 'default'), '15%', '15%', '10%'],
+            [__('Studio Ad Marketplace bids', 'default'), __('Standard', 'default'), __('Standard', 'default'), __('10% off', 'default')],
+            [__('Author-Tied Story Cosmetic Slot', 'default'), '—', '—', __('1 slot (70/30)', 'default')],
+            [__('Organic ranking boost', 'default'), __('Never', 'default'), __('Never', 'default'), __('Never', 'default')],
         ];
-        $active_perks = $has_reader ? $reader_perks : ($has_author ? $author_perks : []);
+        $active_perks = $has_author ? $author_perks : ($has_reader ? $reader_perks : []);
+        $active_stipend = $has_author
+            ? (int) ($author_perks['monthly_embers_stipend_amount'] ?? 300)
+            : ($has_reader ? (int) ($reader_perks['monthly_embers_stipend_amount'] ?? 200) : 0);
 
         ob_start();
         ?>
-        <div class="hw-premium lib md md-m2 md-premium" data-hw-premium>
+        <div class="hw-premium lib md md-m2 md-premium" data-hw-premium data-billing-interval="month">
             <div class="lib-top">
                 <h1 class="lib-h1"><?php esc_html_e('Premium', 'default'); ?></h1>
                 <div class="lib-top-r">
                     <a class="cbtn" href="<?php echo esc_url($wallet); ?>"><?php esc_html_e('Wallet', 'default'); ?></a>
-                    <button type="button" class="cbtn" data-hw-billing-portal disabled>
+                    <button type="button" class="cbtn" data-hw-billing-portal <?php disabled(!$stripe_live || (!$has_reader && !$has_author)); ?>>
                         <?php esc_html_e('Manage billing', 'default'); ?>
                     </button>
                 </div>
@@ -212,11 +244,15 @@ if (!function_exists('hw_premium_shortcode')) {
             <?php endif; ?>
 
             <div class="hw-premium__veil-stage">
-                <div class="hw-premium__veil-blur" inert aria-hidden="true">
+                <div class="<?php echo $veil_enabled ? 'hw-premium__veil-blur' : 'hw-premium__live-body'; ?>"<?php echo $veil_enabled ? ' inert aria-hidden="true"' : ''; ?>>
                     <section class="lib-slab">
                         <header class="csh">
                             <h2 class="cst"><?php esc_html_e('Plans', 'default'); ?></h2>
                             <div class="cshr">
+                                <div class="md-well m2p-seg" role="group" aria-label="<?php esc_attr_e('Billing interval', 'default'); ?>">
+                                    <button type="button" class="m2p-seg-btn is-active" data-hw-interval="month" aria-pressed="true"><?php esc_html_e('Monthly', 'default'); ?></button>
+                                    <button type="button" class="m2p-seg-btn" data-hw-interval="year" aria-pressed="false"><?php esc_html_e('Annual · 2 mo free', 'default'); ?></button>
+                                </div>
                                 <a class="clay-pill section-link" href="<?php echo esc_url($guide); ?>"><?php esc_html_e('Guidebook', 'default'); ?><?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
                             </div>
                         </header>
@@ -226,18 +262,26 @@ if (!function_exists('hw_premium_shortcode')) {
                                 if ($plan === null) {
                                     continue;
                                 }
-                                $owned = ($slug === 'reader_premium' && $has_reader) || ($slug === 'author_premium' && $has_author);
-                                $labels = hw_premium_perk_labels((array) ($plan['perks'] ?? []));
+                                $owned = ($slug === 'reader_premium' && $has_reader && !$has_author) || ($slug === 'author_premium' && $has_author);
+                                $included_via_author = ($slug === 'reader_premium' && $has_author);
+                                $labels = hw_premium_perk_labels((array) ($plan['perks'] ?? []), $slug);
                                 $renew = isset($periods[$slug]) ? mysql2date(get_option('date_format') ?: 'M j', $periods[$slug]) : '';
                                 ?>
-                                <article class="md-well m2p-plan<?php echo $owned ? ' on' : ''; ?>">
+                                <article class="md-well m2p-plan<?php echo ($owned || $slug === 'author_premium') ? ' on' : ''; ?>">
                                     <div class="m2p-h">
                                         <h3><?php echo esc_html((string) ($plan['label'] ?? $slug)); ?></h3>
                                         <?php if ($owned) : ?>
                                             <span class="md-chip ember"><?php esc_html_e('Active', 'default'); ?></span>
+                                        <?php elseif ($included_via_author) : ?>
+                                            <span class="md-chip"><?php esc_html_e('Included', 'default'); ?></span>
+                                        <?php elseif ($slug === 'author_premium') : ?>
+                                            <span class="md-chip ember"><?php esc_html_e('All Atlas Packs', 'default'); ?></span>
                                         <?php endif; ?>
                                     </div>
-                                    <div class="m2p-price"><b><?php echo esc_html($prices[$slug]); ?></b><span><?php esc_html_e('/ month', 'default'); ?></span></div>
+                                    <div class="m2p-price" data-price-month="<?php echo esc_attr($prices_monthly[$slug]); ?>" data-price-year="<?php echo esc_attr($prices_annual[$slug]); ?>">
+                                        <b data-hw-price-val><?php echo esc_html($prices_monthly[$slug]); ?></b>
+                                        <span data-hw-price-unit><?php esc_html_e('/ month', 'default'); ?></span>
+                                    </div>
                                     <?php if ($labels) : ?>
                                         <ul>
                                             <?php foreach ($labels as $label) : ?>
@@ -253,6 +297,8 @@ if (!function_exists('hw_premium_shortcode')) {
                                         <?php endif; ?>
                                         <?php if ($owned) : ?>
                                             <button type="button" class="cbtn sm" data-hw-billing-portal <?php disabled(!$stripe_live); ?>><?php esc_html_e('Manage billing', 'default'); ?></button>
+                                        <?php elseif ($included_via_author) : ?>
+                                            <span class="md-chip"><?php esc_html_e('Included with Author Premium', 'default'); ?></span>
                                         <?php elseif ($logged_in) : ?>
                                             <button type="button" class="cbtn pri sm" data-hw-subscribe="<?php echo esc_attr($slug); ?>" <?php disabled(!$stripe_live); ?>>
                                                 <?php echo $stripe_live ? esc_html__('Subscribe', 'default') : esc_html__('Coming soon', 'default'); ?>
@@ -274,32 +320,19 @@ if (!function_exists('hw_premium_shortcode')) {
                                     <tr>
                                         <th><?php esc_html_e('Perk', 'default'); ?></th>
                                         <th><?php esc_html_e('Free', 'default'); ?></th>
-                                        <th><?php esc_html_e('Reader', 'default'); ?></th>
-                                        <th><?php esc_html_e('Author', 'default'); ?></th>
+                                        <th><?php esc_html_e('Reader ($4.99)', 'default'); ?></th>
+                                        <th><?php esc_html_e('Author ($9.99)', 'default'); ?></th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php foreach ($compare as $row) :
-                                        $key = $row[0];
-                                        $on_reader = !empty($reader_perks[$key]);
-                                        $on_author = !empty($author_perks[$key]);
-                                        if (!$row[2] && !$on_reader && !$on_author) {
-                                            continue;
-                                        }
-                                        ?>
+                                    <?php foreach ($compare as $row) : ?>
                                         <tr>
+                                            <td><?php echo esc_html($row[0]); ?></td>
                                             <td><?php echo esc_html($row[1]); ?></td>
-                                            <td><?php echo $row[2] ? '✓' : '—'; ?></td>
-                                            <td><?php echo $on_reader ? '✓' : '—'; ?></td>
-                                            <td><?php echo $on_author ? '✓' : '—'; ?></td>
+                                            <td><?php echo esc_html($row[2]); ?></td>
+                                            <td><?php echo esc_html($row[3]); ?></td>
                                         </tr>
                                     <?php endforeach; ?>
-                                    <tr>
-                                        <td><?php esc_html_e('Organic ranking boost', 'default'); ?></td>
-                                        <td><?php esc_html_e('Never', 'default'); ?></td>
-                                        <td><?php esc_html_e('Never', 'default'); ?></td>
-                                        <td><?php esc_html_e('Never', 'default'); ?></td>
-                                    </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -315,23 +348,23 @@ if (!function_exists('hw_premium_shortcode')) {
                         <div class="m2p-perks">
                             <div class="md-well m2p-pk">
                                 <div class="pc-kick"><?php esc_html_e('Ember stipend', 'default'); ?></div>
-                                <b><?php echo !empty($active_perks['monthly_embers_stipend']) ? esc_html__('Included', 'default') : '—'; ?></b>
-                                <span><?php echo $has_reader || $has_author ? esc_html__('On your active plan', 'default') : esc_html__('Subscribe to credit a stipend', 'default'); ?></span>
+                                <b><?php echo $active_stipend > 0 ? esc_html(sprintf(__('%d EMB', 'default'), $active_stipend)) : '—'; ?></b>
+                                <span><?php echo $active_stipend > 0 ? esc_html__('Monthly creator-support stipend', 'default') : esc_html__('200 EMB Reader · 300 EMB Author', 'default'); ?></span>
                             </div>
                             <div class="md-well m2p-pk">
-                                <div class="pc-kick"><?php esc_html_e('Seasonal cosmetic', 'default'); ?></div>
-                                <b><?php echo !empty($active_perks['seasonal_cosmetics']) ? esc_html__('Included', 'default') : '—'; ?></b>
-                                <span><?php esc_html_e('Claimed from Cosmetics when a season is live', 'default'); ?></span>
+                                <div class="pc-kick"><?php esc_html_e('Cosmetics Shop', 'default'); ?></div>
+                                <b><?php echo !empty($active_perks['cosmetics_discount_pct']) ? esc_html__('10% off', 'default') : '—'; ?></b>
+                                <span><?php esc_html_e('Automatic discount on Ember items', 'default'); ?></span>
                             </div>
                             <div class="md-well m2p-pk">
-                                <div class="pc-kick"><?php esc_html_e('Ads', 'default'); ?></div>
-                                <b><?php echo !empty($active_perks['ad_free']) ? esc_html__('Reduced', 'default') : '—'; ?></b>
-                                <span><?php esc_html_e('Fewer third-party ads in discovery', 'default'); ?></span>
+                                <div class="pc-kick"><?php esc_html_e('Atlas Map Packs', 'default'); ?></div>
+                                <b><?php echo !empty($active_perks['atlas_all_packs']) ? esc_html__('All 5 unlocked', 'default') : '—'; ?></b>
+                                <span><?php esc_html_e('Sci-Fi, Modern, Historical, Wasteland & Dungeon', 'default'); ?></span>
                             </div>
                             <div class="md-well m2p-pk">
-                                <div class="pc-kick"><?php esc_html_e('Offline downloads', 'default'); ?></div>
-                                <b><?php echo !empty($active_perks['offline_download']) ? esc_html__('Included', 'default') : '—'; ?></b>
-                                <span><?php esc_html_e('Chapters saved on this account', 'default'); ?></span>
+                                <div class="pc-kick"><?php esc_html_e('External ads', 'default'); ?></div>
+                                <b><?php echo !empty($active_perks['ad_free']) ? esc_html__('None', 'default') : '—'; ?></b>
+                                <span><?php esc_html_e('Zero third-party ads sitewide', 'default'); ?></span>
                             </div>
                         </div>
                     </section>
@@ -363,10 +396,12 @@ if (!function_exists('hw_premium_shortcode')) {
                         </div>
                     </section>
                 </div>
-                <div class="hw-premium__coming-soon">
-                    <h2><?php esc_html_e('Coming soon', 'default'); ?></h2>
-                    <a class="cbtn hw-premium__phone-guide" href="<?php echo esc_url($guide); ?>"><?php esc_html_e('Guidebook', 'default'); ?></a>
-                </div>
+                <?php if ($veil_enabled) : ?>
+                    <div class="hw-premium__coming-soon">
+                        <h2><?php esc_html_e('Coming soon', 'default'); ?></h2>
+                        <a class="cbtn hw-premium__phone-guide" href="<?php echo esc_url($guide); ?>"><?php esc_html_e('Guidebook', 'default'); ?></a>
+                    </div>
+                <?php endif; ?>
             </div>
             <p class="m2p-note" data-hw-premium-msg hidden></p>
         </div>

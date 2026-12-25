@@ -424,7 +424,8 @@ html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .rail-frame > .cplank {
   font: 400 13.2px / 1.48 var(--acc);
   color: var(--muted);
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

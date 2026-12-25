@@ -1,0 +1,982 @@
+{
+  "version": 3,
+  "genre": "dungeon",
+  "title": "Dungeon & Cavern Dedicated Atlas (v3)",
+  "atlasImage": "dungeon_atlas.png",
+  "width": 1024,
+  "height": 441,
+  "pxPerTile": 64,
+  "count": 97,
+  "sprites": [
+    {
+      "slug": "d01-floor-flagstone",
+      "name": "d01-floor-flagstone",
+      "category": "core",
+      "kind": "tile",
+      "x": 2,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d02-floor-cracked",
+      "name": "d02-floor-cracked",
+      "category": "core",
+      "kind": "tile",
+      "x": 68,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d03-floor-mossy",
+      "name": "d03-floor-mossy",
+      "category": "core",
+      "kind": "tile",
+      "x": 134,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d04-floor-cavern",
+      "name": "d04-floor-cavern",
+      "category": "core",
+      "kind": "tile",
+      "x": 200,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d05-floor-rubble",
+      "name": "d05-floor-rubble",
+      "category": "core",
+      "kind": "tile",
+      "x": 266,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d05b-floor-ash",
+      "name": "d05b-floor-ash",
+      "category": "core",
+      "kind": "tile",
+      "x": 332,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d05c-floor-crypt",
+      "name": "d05c-floor-crypt",
+      "category": "core",
+      "kind": "tile",
+      "x": 398,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d06-lava-deep",
+      "name": "d06-lava-deep",
+      "category": "core",
+      "kind": "tile",
+      "x": 464,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d06b-water-subterranean",
+      "name": "d06b-water-subterranean",
+      "category": "core",
+      "kind": "tile",
+      "x": 530,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d06c-acid-pool",
+      "name": "d06c-acid-pool",
+      "category": "core",
+      "kind": "tile",
+      "x": 596,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d07-lava-bank-n",
+      "name": "d07-lava-bank-n",
+      "category": "core",
+      "kind": "tile",
+      "x": 662,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d08-lava-bank-s",
+      "name": "d08-lava-bank-s",
+      "category": "core",
+      "kind": "tile",
+      "x": 728,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d09-lava-bank-w",
+      "name": "d09-lava-bank-w",
+      "category": "core",
+      "kind": "tile",
+      "x": 794,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d10-lava-bank-e",
+      "name": "d10-lava-bank-e",
+      "category": "core",
+      "kind": "tile",
+      "x": 860,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d07b-water-bank-n",
+      "name": "d07b-water-bank-n",
+      "category": "core",
+      "kind": "tile",
+      "x": 926,
+      "y": 2,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d08b-water-bank-s",
+      "name": "d08b-water-bank-s",
+      "category": "core",
+      "kind": "tile",
+      "x": 2,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d09b-water-bank-w",
+      "name": "d09b-water-bank-w",
+      "category": "core",
+      "kind": "tile",
+      "x": 68,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d10b-water-bank-e",
+      "name": "d10b-water-bank-e",
+      "category": "core",
+      "kind": "tile",
+      "x": 134,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d11-chasm-void",
+      "name": "d11-chasm-void",
+      "category": "core",
+      "kind": "tile",
+      "x": 200,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d12-chasm-edge-n",
+      "name": "d12-chasm-edge-n",
+      "category": "core",
+      "kind": "tile",
+      "x": 266,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d13-chasm-edge-s",
+      "name": "d13-chasm-edge-s",
+      "category": "core",
+      "kind": "tile",
+      "x": 332,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d14-wall-masonry-h",
+      "name": "d14-wall-masonry-h",
+      "category": "core",
+      "kind": "tile",
+      "x": 398,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d15-wall-masonry-v",
+      "name": "d15-wall-masonry-v",
+      "category": "core",
+      "kind": "tile",
+      "x": 464,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d16-wall-masonry-c",
+      "name": "d16-wall-masonry-c",
+      "category": "core",
+      "kind": "tile",
+      "x": 530,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d14b-wall-mossy-h",
+      "name": "d14b-wall-mossy-h",
+      "category": "core",
+      "kind": "tile",
+      "x": 596,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d15b-wall-mossy-v",
+      "name": "d15b-wall-mossy-v",
+      "category": "core",
+      "kind": "tile",
+      "x": 662,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d17-wall-cavern-h",
+      "name": "d17-wall-cavern-h",
+      "category": "core",
+      "kind": "tile",
+      "x": 728,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d18-wall-cavern-v",
+      "name": "d18-wall-cavern-v",
+      "category": "core",
+      "kind": "tile",
+      "x": 794,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d17b-wall-basalt-h",
+      "name": "d17b-wall-basalt-h",
+      "category": "core",
+      "kind": "tile",
+      "x": 860,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d18b-wall-basalt-v",
+      "name": "d18b-wall-basalt-v",
+      "category": "core",
+      "kind": "tile",
+      "x": 926,
+      "y": 68,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d19-bridge-stone-h",
+      "name": "d19-bridge-stone-h",
+      "category": "core",
+      "kind": "tile",
+      "x": 2,
+      "y": 134,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d20-bridge-stone-v",
+      "name": "d20-bridge-stone-v",
+      "category": "core",
+      "kind": "tile",
+      "x": 68,
+      "y": 134,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d21-stairs-down",
+      "name": "d21-stairs-down",
+      "category": "core",
+      "kind": "tile",
+      "x": 134,
+      "y": 134,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d22-stairs-up",
+      "name": "d22-stairs-up",
+      "category": "core",
+      "kind": "tile",
+      "x": 200,
+      "y": 134,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d54-rail-h",
+      "name": "d54-rail-h",
+      "category": "core",
+      "kind": "tile",
+      "x": 266,
+      "y": 134,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d55-rail-v",
+      "name": "d55-rail-v",
+      "category": "core",
+      "kind": "tile",
+      "x": 332,
+      "y": 134,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "slug": "d23-portcullis-h",
+      "name": "d23-portcullis-h",
+      "category": "heroes",
+      "kind": "building",
+      "x": 398,
+      "y": 134,
+      "w": 58,
+      "h": 40
+    },
+    {
+      "slug": "d24-portcullis-open-h",
+      "name": "d24-portcullis-open-h",
+      "category": "heroes",
+      "kind": "building",
+      "x": 458,
+      "y": 134,
+      "w": 58,
+      "h": 40
+    },
+    {
+      "slug": "d25-portcullis-v",
+      "name": "d25-portcullis-v",
+      "category": "heroes",
+      "kind": "building",
+      "x": 518,
+      "y": 134,
+      "w": 24,
+      "h": 57
+    },
+    {
+      "slug": "d26-door-heavy-h",
+      "name": "d26-door-heavy-h",
+      "category": "heroes",
+      "kind": "building",
+      "x": 544,
+      "y": 134,
+      "w": 58,
+      "h": 40
+    },
+    {
+      "slug": "d27-door-open-h",
+      "name": "d27-door-open-h",
+      "category": "heroes",
+      "kind": "building",
+      "x": 604,
+      "y": 134,
+      "w": 58,
+      "h": 59
+    },
+    {
+      "slug": "d28-door-heavy-v",
+      "name": "d28-door-heavy-v",
+      "category": "heroes",
+      "kind": "building",
+      "x": 664,
+      "y": 134,
+      "w": 24,
+      "h": 57
+    },
+    {
+      "slug": "d26b-door-iron-h",
+      "name": "d26b-door-iron-h",
+      "category": "heroes",
+      "kind": "building",
+      "x": 690,
+      "y": 134,
+      "w": 58,
+      "h": 40
+    },
+    {
+      "slug": "d29-prison-bars-h",
+      "name": "d29-prison-bars-h",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 750,
+      "y": 134,
+      "w": 58,
+      "h": 29
+    },
+    {
+      "slug": "d30-prison-bars-v",
+      "name": "d30-prison-bars-v",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 810,
+      "y": 134,
+      "w": 14,
+      "h": 57
+    },
+    {
+      "slug": "d31-pillar-intact",
+      "name": "d31-pillar-intact",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 826,
+      "y": 134,
+      "w": 32,
+      "h": 46
+    },
+    {
+      "slug": "d31b-pillar-mossy",
+      "name": "d31b-pillar-mossy",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 860,
+      "y": 134,
+      "w": 32,
+      "h": 46
+    },
+    {
+      "slug": "d31c-pillar-obsidian",
+      "name": "d31c-pillar-obsidian",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 894,
+      "y": 134,
+      "w": 32,
+      "h": 46
+    },
+    {
+      "slug": "d32-pillar-broken",
+      "name": "d32-pillar-broken",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 928,
+      "y": 134,
+      "w": 37,
+      "h": 37
+    },
+    {
+      "slug": "d33-pillar-chained",
+      "name": "d33-pillar-chained",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 967,
+      "y": 134,
+      "w": 35,
+      "h": 46
+    },
+    {
+      "slug": "d34-brazier-lit",
+      "name": "d34-brazier-lit",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 2,
+      "y": 200,
+      "w": 36,
+      "h": 42
+    },
+    {
+      "slug": "d34b-brazier-soulfire",
+      "name": "d34b-brazier-soulfire",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 40,
+      "y": 200,
+      "w": 36,
+      "h": 42
+    },
+    {
+      "slug": "d34c-brazier-fel",
+      "name": "d34c-brazier-fel",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 78,
+      "y": 200,
+      "w": 36,
+      "h": 42
+    },
+    {
+      "slug": "d35-brazier-unlit",
+      "name": "d35-brazier-unlit",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 116,
+      "y": 200,
+      "w": 36,
+      "h": 42
+    },
+    {
+      "slug": "d36-crystal-cyan",
+      "name": "d36-crystal-cyan",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 154,
+      "y": 200,
+      "w": 30,
+      "h": 33
+    },
+    {
+      "slug": "d36b-crystal-amethyst",
+      "name": "d36b-crystal-amethyst",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 186,
+      "y": 200,
+      "w": 30,
+      "h": 33
+    },
+    {
+      "slug": "d36c-crystal-amber",
+      "name": "d36c-crystal-amber",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 218,
+      "y": 200,
+      "w": 30,
+      "h": 33
+    },
+    {
+      "slug": "d36d-crystal-crimson",
+      "name": "d36d-crystal-crimson",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 250,
+      "y": 200,
+      "w": 30,
+      "h": 33
+    },
+    {
+      "slug": "d37-mushroom-giant-teal",
+      "name": "d37-mushroom-giant-teal",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 282,
+      "y": 200,
+      "w": 45,
+      "h": 43
+    },
+    {
+      "slug": "d37b-mushroom-giant-violet",
+      "name": "d37b-mushroom-giant-violet",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 329,
+      "y": 200,
+      "w": 45,
+      "h": 43
+    },
+    {
+      "slug": "d37c-mushroom-giant-amber",
+      "name": "d37c-mushroom-giant-amber",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 376,
+      "y": 200,
+      "w": 45,
+      "h": 43
+    },
+    {
+      "slug": "d38-mushroom-patch-teal",
+      "name": "d38-mushroom-patch-teal",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 423,
+      "y": 200,
+      "w": 41,
+      "h": 35
+    },
+    {
+      "slug": "d38b-mushroom-patch-violet",
+      "name": "d38b-mushroom-patch-violet",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 466,
+      "y": 200,
+      "w": 41,
+      "h": 35
+    },
+    {
+      "slug": "d38c-mushroom-patch-crimson",
+      "name": "d38c-mushroom-patch-crimson",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 509,
+      "y": 200,
+      "w": 41,
+      "h": 35
+    },
+    {
+      "slug": "d39-stalagmite-lg",
+      "name": "d39-stalagmite-lg",
+      "category": "heroes",
+      "kind": "rock",
+      "x": 552,
+      "y": 200,
+      "w": 40,
+      "h": 39
+    },
+    {
+      "slug": "d39b-stalagmite-basalt",
+      "name": "d39b-stalagmite-basalt",
+      "category": "heroes",
+      "kind": "rock",
+      "x": 594,
+      "y": 200,
+      "w": 40,
+      "h": 39
+    },
+    {
+      "slug": "d40-stalagmite-sm",
+      "name": "d40-stalagmite-sm",
+      "category": "heroes",
+      "kind": "rock",
+      "x": 636,
+      "y": 200,
+      "w": 36,
+      "h": 29
+    },
+    {
+      "slug": "d41-boulder-cracked",
+      "name": "d41-boulder-cracked",
+      "category": "heroes",
+      "kind": "rock",
+      "x": 674,
+      "y": 200,
+      "w": 47,
+      "h": 35
+    },
+    {
+      "slug": "d41b-boulder-mossy",
+      "name": "d41b-boulder-mossy",
+      "category": "heroes",
+      "kind": "rock",
+      "x": 723,
+      "y": 200,
+      "w": 47,
+      "h": 35
+    },
+    {
+      "slug": "d42-sarcophagus-closed",
+      "name": "d42-sarcophagus-closed",
+      "category": "heroes",
+      "kind": "building",
+      "x": 772,
+      "y": 200,
+      "w": 30,
+      "h": 46
+    },
+    {
+      "slug": "d42b-sarcophagus-royal",
+      "name": "d42b-sarcophagus-royal",
+      "category": "heroes",
+      "kind": "building",
+      "x": 804,
+      "y": 200,
+      "w": 30,
+      "h": 46
+    },
+    {
+      "slug": "d43-sarcophagus-open",
+      "name": "d43-sarcophagus-open",
+      "category": "heroes",
+      "kind": "building",
+      "x": 836,
+      "y": 200,
+      "w": 43,
+      "h": 43
+    },
+    {
+      "slug": "d44-bone-pile",
+      "name": "d44-bone-pile",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 881,
+      "y": 200,
+      "w": 34,
+      "h": 28
+    },
+    {
+      "slug": "d45-boss-altar-arcane",
+      "name": "d45-boss-altar-arcane",
+      "category": "heroes",
+      "kind": "building",
+      "x": 917,
+      "y": 200,
+      "w": 102,
+      "h": 88
+    },
+    {
+      "slug": "d45b-boss-altar-blood",
+      "name": "d45b-boss-altar-blood",
+      "category": "heroes",
+      "kind": "building",
+      "x": 2,
+      "y": 290,
+      "w": 102,
+      "h": 88
+    },
+    {
+      "slug": "d45c-boss-altar-gold",
+      "name": "d45c-boss-altar-gold",
+      "category": "heroes",
+      "kind": "building",
+      "x": 106,
+      "y": 290,
+      "w": 102,
+      "h": 88
+    },
+    {
+      "slug": "d46-rune-circle-arcane",
+      "name": "d46-rune-circle-arcane",
+      "category": "heroes",
+      "kind": "tile",
+      "x": 210,
+      "y": 290,
+      "w": 110,
+      "h": 110
+    },
+    {
+      "slug": "d46b-rune-circle-blood",
+      "name": "d46b-rune-circle-blood",
+      "category": "heroes",
+      "kind": "tile",
+      "x": 322,
+      "y": 290,
+      "w": 110,
+      "h": 110
+    },
+    {
+      "slug": "d46c-rune-circle-gold",
+      "name": "d46c-rune-circle-gold",
+      "category": "heroes",
+      "kind": "tile",
+      "x": 434,
+      "y": 290,
+      "w": 110,
+      "h": 110
+    },
+    {
+      "slug": "d47-spike-trap-armed",
+      "name": "d47-spike-trap-armed",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 546,
+      "y": 290,
+      "w": 52,
+      "h": 45
+    },
+    {
+      "slug": "d48-spike-trap-safe",
+      "name": "d48-spike-trap-safe",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 600,
+      "y": 290,
+      "w": 52,
+      "h": 44
+    },
+    {
+      "slug": "d49-treasure-hoard",
+      "name": "d49-treasure-hoard",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 654,
+      "y": 290,
+      "w": 52,
+      "h": 39
+    },
+    {
+      "slug": "d49b-treasure-silver",
+      "name": "d49b-treasure-silver",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 708,
+      "y": 290,
+      "w": 52,
+      "h": 39
+    },
+    {
+      "slug": "d50-chest-closed",
+      "name": "d50-chest-closed",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 762,
+      "y": 290,
+      "w": 36,
+      "h": 34
+    },
+    {
+      "slug": "d50b-chest-iron",
+      "name": "d50b-chest-iron",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 800,
+      "y": 290,
+      "w": 36,
+      "h": 34
+    },
+    {
+      "slug": "d51-chest-open",
+      "name": "d51-chest-open",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 838,
+      "y": 290,
+      "w": 36,
+      "h": 45
+    },
+    {
+      "slug": "d52-minecart-h",
+      "name": "d52-minecart-h",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 876,
+      "y": 290,
+      "w": 38,
+      "h": 36
+    },
+    {
+      "slug": "d52b-minecart-crystal-h",
+      "name": "d52b-minecart-crystal-h",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 916,
+      "y": 290,
+      "w": 38,
+      "h": 37
+    },
+    {
+      "slug": "d53-minecart-v",
+      "name": "d53-minecart-v",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 956,
+      "y": 290,
+      "w": 30,
+      "h": 41
+    },
+    {
+      "slug": "d56-cauldron-slime",
+      "name": "d56-cauldron-slime",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 988,
+      "y": 290,
+      "w": 34,
+      "h": 35
+    },
+    {
+      "slug": "d56b-cauldron-arcane",
+      "name": "d56b-cauldron-arcane",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 2,
+      "y": 402,
+      "w": 34,
+      "h": 35
+    },
+    {
+      "slug": "d56c-cauldron-ember",
+      "name": "d56c-cauldron-ember",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 38,
+      "y": 402,
+      "w": 34,
+      "h": 35
+    },
+    {
+      "slug": "d57-weapon-rack",
+      "name": "d57-weapon-rack",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 74,
+      "y": 402,
+      "w": 42,
+      "h": 30
+    },
+    {
+      "slug": "d58-crates-barrels",
+      "name": "d58-crates-barrels",
+      "category": "heroes",
+      "kind": "prop",
+      "x": 118,
+      "y": 402,
+      "w": 42,
+      "h": 37
+    },
+    {
+      "slug": "d59-statue-gargoyle",
+      "name": "d59-statue-gargoyle",
+      "category": "heroes",
+      "kind": "building",
+      "x": 162,
+      "y": 402,
+      "w": 46,
+      "h": 37
+    },
+    {
+      "slug": "d59b-statue-mossy",
+      "name": "d59b-statue-mossy",
+      "category": "heroes",
+      "kind": "building",
+      "x": 210,
+      "y": 402,
+      "w": 46,
+      "h": 37
+    },
+    {
+      "slug": "d59c-statue-gold",
+      "name": "d59c-statue-gold",
+      "category": "heroes",
+      "kind": "building",
+      "x": 258,
+      "y": 402,
+      "w": 46,
+      "h": 37
+    }
+  ]
+}

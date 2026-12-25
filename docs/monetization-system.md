@@ -140,16 +140,43 @@ Earned from **milestones**, not from raw activity volume. Restricted so soft cur
 
 ---
 
-# Reader Monetization
+# Reader & Author Monetization — Locked Commercial Plan (2026-12-24)
 
-## Premium subscriptions (two products)
+## Premium Subscriptions (Two Products)
 
-| Plan slug | Audience | Candidate perks (flexible JSON; not hard-coded forever) |
-|-----------|----------|--------------------------------------------------------|
-| `reader_premium` | Readers | Removes all **external / third-party ads** (internal promotions / boosted stories remain in discovery grids), monthly Embers stipend (cash-accounted, spendable on authors/tips/chapters/books), seasonal cosmetics, offline/download, priority support, capped sponsor-pool discount. **Decoupled from author early-access chapters** (advance chapters belong to Author Memberships, Season Passes, and one-off unlocks). |
-| `author_premium` | Authors | Advanced analytics, capped ad-bid discount, priority Jobs Board placement, expanded customization, lower Jobs platform fee, early features, verified badge |
+| Plan slug | Price | Included Perks (Locked v1 Commercial Blueprint) |
+|-----------|-------|-------------------------------------------------|
+| `reader_premium` | **`$4.99 / mo`** (`$49.99 / yr`, 2 months free) | Zero **external / third-party ads** sitewide (internal promos/boosted stories remain in discovery grids); **200 Embers/month stipend** (`$2.00` real creator-support value spendable on tips, advance chapters, or cosmetics); **10% off Cosmetics Shop** (Ember prices); offline / EPUB chapter reading; **1 free Streak Freeze/month** (respects 2-bank cap); 1 exclusive seasonal subscriber cosmetic/quarter; extended reading stats & unlimited custom shelves. **Decoupled from author early-access chapters.** |
+| `author_premium` | **`$9.99 / mo`** (`$99.99 / yr`, 2 months free) | **Includes all `reader_premium` perks**; **All Atlas Map Expansion Packs unlocked** (Sci-Fi, Modern, Historical, Post-Apoc, Dungeon/Cave + 4K print-ready exports); **300 Embers/month Studio Credit** (`$3.00` value for Studio ad boosts, Jobs Board, or tips); Story Manager Pro Exports (typeset EPUB/PDF/DOCX with embedded Atlas maps & ornaments); deep audience drop-off & retention analytics; **lower Jobs Board platform fee (`10%` vs `15%`)**; **10% off Studio Ad Marketplace bids** (still obeys `30%` organic reserve); 1 **Author-Tied Story Cosmetic Slot** (`70/30` split). |
 
 **Hard rule:** subscription perks must never change organic ranking or discovery placement.
+
+## Atlas Map Expansion Packs (Hybrid Buy-Once OR Author Premium)
+
+Free authors retain the complete core Story Manager Atlas (Regional World, Fantasy City, Fantasy Wilds, Core Interiors, Main-Sequence Solar System, and Terran Planetary Globe). Specialized genre expansions & print tooling are monetized without degrading free users:
+- **Genre Tileset Packs (`500 EMB` / `$4.99` each, or `1,500 EMB` All-Genre Bundle):** *Sci-Fi & Starport*, *Modern / Contemporary*, *Historical / Victorian*, *Post-Apocalyptic Wasteland*, and *Dungeon & Cavern*.
+- **Cartographer's Print & Lore Pack (`400 EMB`):** 4K high-DPI exports, parchment/blueprint export frames, and interactive map embeds inside reader chapters.
+- **Included with `author_premium`:** All map packs remain unlocked while subscribed, creating a clear upgrade anchor from individual `$4.99` packs to `$9.99/mo`.
+
+## Cosmetic Rarity & Dual-Currency Economy (Locked 2026-12-24)
+
+- **`common` — Always Free (`0 Wisps`, `0 Embers`):** Starter frames and baseline unlocks are always free for every account.
+- **`uncommon` & `rare` — Earnable in Wisps (`450–1,400 Wisps`):** All non-flagship items and current v3 archetype modular cosmetics are purchasable with **Wisps** at a deliberate long-term grind (`~1.5–6 weeks` of steady free activity per item) so free users can earn them over time without trivializing paid packs.
+- **`epic` — High Wisp Grind OR Embers:** Reserved for future high-craft animated kits (`2,500–3,500 Wisps` or Embers).
+- **`legendary` (Highest Rarities) — Embers-Only or Exclusive Grant:** Reserved for flagship Grand Collection Bundles (`1,200–1,800 EMB`), Author-Tied Story Flair (`200–350 EMB`, `70/30`), and Founder/Event exclusives (e.g., `first-hearth`).
+
+## Affiliate Marketing Commission Structure (Target)
+
+- **Recurring Premium Commission:** **20–25%** on `reader_premium` (`~$1.00–$1.25/mo`) and **25–30%** on `author_premium` (`~$2.50–$3.00/mo`) for 12 months (or equivalent upfront on annual plans).
+- **Ember Pack Conversion Bonus:** **10%** on a referred user's first Ember pack purchase.
+- **Unit Economics Headroom:** Blended net margins (`~65%` Reader Premium, `~84%` Author Premium) cleanly absorb affiliate payouts while keeping Embers collateralized.
+
+## Partner & Marketing Pages (Shipped 2026-12-25)
+
+Implemented in `wp-content/themes/kadence-child/PHP/content/HearthWritePartnerPages.php` (paired with `CSS/HearthWritePartnerPages.css` and `JS/HearthWritePartnerPages.js`), linked from the global `More` menu and Clay footer, and registered in `infra/baselines/route-manifest.json`:
+
+- **Founding Authors (`/founding-authors/`, `[hearthwrite_founding_authors]`):** Live animated showcase of the 8-piece First Hearth Legendary Grand Bundle (`assets/cosmetics/backdrops/first-hearth.webp` + `frames/first-hearth.webp`), locked author splits (`90/10` direct support, `70/30` ads/flair, `30%` organic reserve, `$0` core Studio), First 100 Authors qualification guidelines (`1` original story reaching `5,000+` words or `3+` published chapters; original human-crafted fiction only), and direct `Start Publishing` CTA (`/studio/` or `/register/?redirect_to=/studio/`).
+- **Affiliates & Creator Kit (`/affiliates/`, `[hearthwrite_affiliates]`):** Locked commission structure + interactive 12-month recurring earnings estimator, playable `1920×1080` 30fps silent master site-tour B-roll MP4 (`assets/marketing/hearthwrite-broll-master-1080p.mp4`), downloadable full creator kit ZIP (`assets/marketing/hearthwrite-affiliate-kit.zip` containing 7 pre-cut 1080p feature clips, 6 1080p PNG stills, dark/light/flame vector SVG logos, and `TALKING-POINTS.txt`), one-click copyable talking-point cards, and hardened AJAX affiliate partner application (`hw_affiliate_apply` with nonce, honeypot, IP-hashed 3/hr rate limit, stored in private WP Admin CPT `hw_affiliate_app`).
 
 Premium should feel cleaner and more immersive — not mandatory for basic enjoyment.
 

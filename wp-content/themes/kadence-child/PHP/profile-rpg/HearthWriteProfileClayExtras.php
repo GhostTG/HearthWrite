@@ -558,7 +558,7 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
                         'botanical-herbarium' => 'botanical',
                         'neon-outrun' => 'neon',
                         'gothic-ash' => 'gothic',
-                        'first-hearth' => 'cozy',
+                        'first-hearth' => 'phoenix',
                     ];
                     $owned_packs = [];
                     $owned_pack_styles = [];

@@ -1,4 +1,11 @@
-/* HearthWrite Gamification v5 — Unified Satin-Heirloom 3D SVG Seals (tokens only) */
+/* HearthWrite Gamification v5 — Unified Satin-Heirloom 3D SVG Seals (tokens only)
+ * 5-Stage Progressive Hover Choreography (clipped strictly to exact SVG badge geometry):
+ *   Locked (T0) -> Barely anything
+ *   Bronze (T1) -> Shine (diagonal metallic sheen clipped to exact badge silhouette)
+ *   Silver (T2) -> Twinkle (shine + crisp specular star glints on bezel corners)
+ *   Gold   (T3) -> Slight Ember (contour-exact ember rim glow + gentle rising embers)
+ *   Ember  (T4) -> Blaze (contour-exact molten rim blaze + vivid flame drop-shadow + sparks)
+ */
 
 .hw-satin-seal {
   position: relative;
@@ -7,8 +14,17 @@
   justify-content: center;
   flex-shrink: 0;
   overflow: visible;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
+  isolation: isolate;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
   will-change: transform;
+}
+
+.hw-satin-seal__svg-wrap {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .hw-satin-seal__svg {
@@ -19,19 +35,504 @@
   user-select: none;
   pointer-events: none;
   filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ink-0, var(--bg-base, var(--well))) 56%, transparent));
+  transition: opacity 0.28s ease, filter 0.3s ease;
 }
 
 .hw-satin-seal.is-locked .hw-satin-seal__svg {
-  opacity: 0.76;
+  opacity: 0.74;
 }
 
-.hw-satin-seal:not(.is-locked):hover {
+/* ============================================================
+   SVG-NATIVE HOVER LAYERS (inactive at rest, ignited on hover)
+============================================================ */
+.hw-satin-seal__svg-sheen {
+  opacity: 0;
+  transform: translateX(0);
+  pointer-events: none;
+}
+
+.hw-satin-seal__svg-glint {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.2) rotate(0deg);
+  pointer-events: none;
+}
+
+.hw-satin-seal__svg-rim {
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+}
+
+/* Rising ember / blaze sparks lifting directly off the badge's top rim */
+.hw-satin-seal__sparks {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.hw-satin-seal__spark {
+  position: absolute;
+  width: 4.5%;
+  height: 4.5%;
+  min-width: 3px;
+  min-height: 3px;
+  border-radius: 50%;
+  opacity: 0;
+  background: var(--gold);
+  box-shadow: 0 0 6px var(--ember);
+}
+
+.hw-satin-seal.is-t4 .hw-satin-seal__spark {
+  width: 5.5%;
+  height: 5.5%;
+  min-width: 3.5px;
+  min-height: 3.5px;
+  background: var(--paper);
+  box-shadow:
+    0 0 5px var(--gold),
+    0 0 11px var(--flame);
+}
+
+.hw-satin-seal__spark--1 { left: 32%; top: 34%; }
+.hw-satin-seal__spark--2 { left: 50%; top: 26%; }
+.hw-satin-seal__spark--3 { left: 66%; top: 34%; }
+.hw-satin-seal__spark--4 { left: 26%; top: 44%; }
+.hw-satin-seal__spark--5 { left: 58%; top: 30%; }
+.hw-satin-seal__spark--6 { left: 72%; top: 42%; }
+
+/* ============================================================
+   STAGE 0: LOCKED — Barely anything
+============================================================ */
+.hw-satin-seal.is-locked:hover,
+.hw-cs__disc-card:hover .hw-satin-seal.is-locked,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-locked,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-locked,
+.hw-sl__row:hover .hw-satin-seal.is-locked,
+button:hover > .hw-satin-seal.is-locked,
+a:hover > .hw-satin-seal.is-locked {
+  transform: translateY(-1px) scale(1.015);
+}
+
+.hw-satin-seal.is-locked:hover .hw-satin-seal__svg,
+.hw-cs__disc-card:hover .hw-satin-seal.is-locked .hw-satin-seal__svg,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-locked .hw-satin-seal__svg,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-locked .hw-satin-seal__svg,
+.hw-sl__row:hover .hw-satin-seal.is-locked .hw-satin-seal__svg,
+button:hover > .hw-satin-seal.is-locked .hw-satin-seal__svg,
+a:hover > .hw-satin-seal.is-locked .hw-satin-seal__svg {
+  opacity: 0.84;
+}
+
+/* ============================================================
+   STAGE 1: BRONZE (is-t1) — A Shine (clipped to exact badge shape)
+============================================================ */
+.hw-satin-seal.is-t1:hover,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t1,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t1,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t1,
+.hw-sl__row:hover .hw-satin-seal.is-t1,
+button:hover > .hw-satin-seal.is-t1,
+a:hover > .hw-satin-seal.is-t1 {
   transform: translateY(-2px) scale(1.045);
-  filter: brightness(1.06);
+  filter: brightness(1.08);
+}
+
+.hw-satin-seal.is-t1:hover .hw-satin-seal__svg-sheen,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t1 .hw-satin-seal__svg-sheen,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t1 .hw-satin-seal__svg-sheen,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t1 .hw-satin-seal__svg-sheen,
+.hw-sl__row:hover .hw-satin-seal.is-t1 .hw-satin-seal__svg-sheen,
+button:hover > .hw-satin-seal.is-t1 .hw-satin-seal__svg-sheen,
+a:hover > .hw-satin-seal.is-t1 .hw-satin-seal__svg-sheen {
+  animation: hw-seal-svg-sheen 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ============================================================
+   STAGE 2: SILVER (is-t2) — A Twinkle
+============================================================ */
+.hw-satin-seal.is-t2:hover,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t2,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t2,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t2,
+.hw-sl__row:hover .hw-satin-seal.is-t2,
+button:hover > .hw-satin-seal.is-t2,
+a:hover > .hw-satin-seal.is-t2 {
+  transform: translateY(-3px) scale(1.055);
+  filter: brightness(1.1);
+}
+
+.hw-satin-seal.is-t2:hover .hw-satin-seal__svg,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg,
+.hw-sl__row:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg,
+button:hover > .hw-satin-seal.is-t2 .hw-satin-seal__svg,
+a:hover > .hw-satin-seal.is-t2 .hw-satin-seal__svg {
+  filter:
+    drop-shadow(0 6px 10px color-mix(in srgb, var(--well) 56%, transparent))
+    drop-shadow(0 0 8px color-mix(in srgb, var(--paper) 34%, transparent));
+}
+
+.hw-satin-seal.is-t2:hover .hw-satin-seal__svg-sheen,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg-sheen,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg-sheen,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg-sheen,
+.hw-sl__row:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg-sheen,
+button:hover > .hw-satin-seal.is-t2 .hw-satin-seal__svg-sheen,
+a:hover > .hw-satin-seal.is-t2 .hw-satin-seal__svg-sheen {
+  animation: hw-seal-svg-sheen 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hw-satin-seal.is-t2:hover .hw-satin-seal__svg-glint--a,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg-glint--a,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg-glint--a,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg-glint--a,
+.hw-sl__row:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg-glint--a,
+button:hover > .hw-satin-seal.is-t2 .hw-satin-seal__svg-glint--a,
+a:hover > .hw-satin-seal.is-t2 .hw-satin-seal__svg-glint--a {
+  animation: hw-seal-twinkle 1.3s ease-in-out infinite;
+}
+
+.hw-satin-seal.is-t2:hover .hw-satin-seal__svg-glint--b,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg-glint--b,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg-glint--b,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg-glint--b,
+.hw-sl__row:hover .hw-satin-seal.is-t2 .hw-satin-seal__svg-glint--b,
+button:hover > .hw-satin-seal.is-t2 .hw-satin-seal__svg-glint--b,
+a:hover > .hw-satin-seal.is-t2 .hw-satin-seal__svg-glint--b {
+  animation: hw-seal-twinkle 1.3s ease-in-out 0.45s infinite;
+}
+
+/* ============================================================
+   STAGE 3: GOLD (is-t3) — A Slight Ember (follows exact badge contour)
+============================================================ */
+.hw-satin-seal.is-t3:hover,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t3,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t3,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t3,
+.hw-sl__row:hover .hw-satin-seal.is-t3,
+button:hover > .hw-satin-seal.is-t3,
+a:hover > .hw-satin-seal.is-t3 {
+  transform: translateY(-3px) scale(1.065);
+  filter: brightness(1.12);
+}
+
+.hw-satin-seal.is-t3:hover .hw-satin-seal__svg,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg,
+.hw-sl__row:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg,
+button:hover > .hw-satin-seal.is-t3 .hw-satin-seal__svg,
+a:hover > .hw-satin-seal.is-t3 .hw-satin-seal__svg {
+  filter:
+    drop-shadow(0 6px 10px color-mix(in srgb, var(--well) 56%, transparent))
+    drop-shadow(0 0 11px color-mix(in srgb, var(--ember) 54%, transparent));
+}
+
+.hw-satin-seal.is-t3:hover .hw-satin-seal__svg-rim,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg-rim,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg-rim,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg-rim,
+.hw-sl__row:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg-rim,
+button:hover > .hw-satin-seal.is-t3 .hw-satin-seal__svg-rim,
+a:hover > .hw-satin-seal.is-t3 .hw-satin-seal__svg-rim {
+  animation: hw-seal-rim-ember 2s ease-in-out infinite;
+}
+
+.hw-satin-seal.is-t3:hover .hw-satin-seal__svg-sheen,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg-sheen,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg-sheen,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg-sheen,
+.hw-sl__row:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg-sheen,
+button:hover > .hw-satin-seal.is-t3 .hw-satin-seal__svg-sheen,
+a:hover > .hw-satin-seal.is-t3 .hw-satin-seal__svg-sheen {
+  animation: hw-seal-svg-sheen 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hw-satin-seal.is-t3:hover .hw-satin-seal__svg-glint--a,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg-glint--a,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg-glint--a,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg-glint--a,
+.hw-sl__row:hover .hw-satin-seal.is-t3 .hw-satin-seal__svg-glint--a,
+button:hover > .hw-satin-seal.is-t3 .hw-satin-seal__svg-glint--a,
+a:hover > .hw-satin-seal.is-t3 .hw-satin-seal__svg-glint--a {
+  animation: hw-seal-twinkle 1.5s ease-in-out infinite;
+}
+
+.hw-satin-seal.is-t3:hover .hw-satin-seal__spark--1,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t3 .hw-satin-seal__spark--1,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t3 .hw-satin-seal__spark--1,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t3 .hw-satin-seal__spark--1,
+.hw-sl__row:hover .hw-satin-seal.is-t3 .hw-satin-seal__spark--1,
+button:hover > .hw-satin-seal.is-t3 .hw-satin-seal__spark--1,
+a:hover > .hw-satin-seal.is-t3 .hw-satin-seal__spark--1 {
+  animation: hw-seal-ember-rise 1.9s ease-out 0.05s infinite;
+}
+
+.hw-satin-seal.is-t3:hover .hw-satin-seal__spark--2,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t3 .hw-satin-seal__spark--2,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t3 .hw-satin-seal__spark--2,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t3 .hw-satin-seal__spark--2,
+.hw-sl__row:hover .hw-satin-seal.is-t3 .hw-satin-seal__spark--2,
+button:hover > .hw-satin-seal.is-t3 .hw-satin-seal__spark--2,
+a:hover > .hw-satin-seal.is-t3 .hw-satin-seal__spark--2 {
+  animation: hw-seal-ember-rise 2.1s ease-out 0.65s infinite;
+}
+
+.hw-satin-seal.is-t3:hover .hw-satin-seal__spark--3,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t3 .hw-satin-seal__spark--3,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t3 .hw-satin-seal__spark--3,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t3 .hw-satin-seal__spark--3,
+.hw-sl__row:hover .hw-satin-seal.is-t3 .hw-satin-seal__spark--3,
+button:hover > .hw-satin-seal.is-t3 .hw-satin-seal__spark--3,
+a:hover > .hw-satin-seal.is-t3 .hw-satin-seal__spark--3 {
+  animation: hw-seal-ember-rise 1.8s ease-out 1.15s infinite;
+}
+
+/* ============================================================
+   STAGE 4: EMBER (is-t4) — A Blaze (follows exact badge contour)
+============================================================ */
+.hw-satin-seal.is-t4:hover,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t4,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t4,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t4,
+.hw-sl__row:hover .hw-satin-seal.is-t4,
+button:hover > .hw-satin-seal.is-t4,
+a:hover > .hw-satin-seal.is-t4 {
+  transform: translateY(-4px) scale(1.085);
+  filter: brightness(1.16) saturate(1.14);
+}
+
+.hw-satin-seal.is-t4:hover .hw-satin-seal__svg,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg,
+.hw-sl__row:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg,
+button:hover > .hw-satin-seal.is-t4 .hw-satin-seal__svg,
+a:hover > .hw-satin-seal.is-t4 .hw-satin-seal__svg {
+  animation: hw-seal-blaze-glow 1.1s ease-in-out infinite;
+}
+
+.hw-satin-seal.is-t4:hover .hw-satin-seal__svg-rim,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-rim,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-rim,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-rim,
+.hw-sl__row:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-rim,
+button:hover > .hw-satin-seal.is-t4 .hw-satin-seal__svg-rim,
+a:hover > .hw-satin-seal.is-t4 .hw-satin-seal__svg-rim {
+  animation: hw-seal-rim-blaze 0.95s ease-in-out infinite;
+}
+
+.hw-satin-seal.is-t4:hover .hw-satin-seal__svg-sheen,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-sheen,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-sheen,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-sheen,
+.hw-sl__row:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-sheen,
+button:hover > .hw-satin-seal.is-t4 .hw-satin-seal__svg-sheen,
+a:hover > .hw-satin-seal.is-t4 .hw-satin-seal__svg-sheen {
+  animation: hw-seal-svg-sheen 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hw-satin-seal.is-t4:hover .hw-satin-seal__svg-glint--a,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-glint--a,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-glint--a,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-glint--a,
+.hw-sl__row:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-glint--a,
+button:hover > .hw-satin-seal.is-t4 .hw-satin-seal__svg-glint--a,
+a:hover > .hw-satin-seal.is-t4 .hw-satin-seal__svg-glint--a {
+  animation: hw-seal-twinkle 1.05s ease-in-out infinite;
+}
+
+.hw-satin-seal.is-t4:hover .hw-satin-seal__svg-glint--b,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-glint--b,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-glint--b,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-glint--b,
+.hw-sl__row:hover .hw-satin-seal.is-t4 .hw-satin-seal__svg-glint--b,
+button:hover > .hw-satin-seal.is-t4 .hw-satin-seal__svg-glint--b,
+a:hover > .hw-satin-seal.is-t4 .hw-satin-seal__svg-glint--b {
+  animation: hw-seal-twinkle 1.05s ease-in-out 0.35s infinite;
+}
+
+.hw-satin-seal.is-t4:hover .hw-satin-seal__spark--1,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--1,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--1,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--1,
+.hw-sl__row:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--1,
+button:hover > .hw-satin-seal.is-t4 .hw-satin-seal__spark--1,
+a:hover > .hw-satin-seal.is-t4 .hw-satin-seal__spark--1 {
+  animation: hw-seal-blaze-rise 1.15s ease-out 0s infinite;
+}
+
+.hw-satin-seal.is-t4:hover .hw-satin-seal__spark--2,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--2,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--2,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--2,
+.hw-sl__row:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--2,
+button:hover > .hw-satin-seal.is-t4 .hw-satin-seal__spark--2,
+a:hover > .hw-satin-seal.is-t4 .hw-satin-seal__spark--2 {
+  animation: hw-seal-blaze-rise 1.05s ease-out 0.22s infinite;
+}
+
+.hw-satin-seal.is-t4:hover .hw-satin-seal__spark--3,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--3,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--3,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--3,
+.hw-sl__row:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--3,
+button:hover > .hw-satin-seal.is-t4 .hw-satin-seal__spark--3,
+a:hover > .hw-satin-seal.is-t4 .hw-satin-seal__spark--3 {
+  animation: hw-seal-blaze-rise 1.25s ease-out 0.44s infinite;
+}
+
+.hw-satin-seal.is-t4:hover .hw-satin-seal__spark--4,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--4,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--4,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--4,
+.hw-sl__row:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--4,
+button:hover > .hw-satin-seal.is-t4 .hw-satin-seal__spark--4,
+a:hover > .hw-satin-seal.is-t4 .hw-satin-seal__spark--4 {
+  animation: hw-seal-blaze-rise 1.1s ease-out 0.62s infinite;
+}
+
+.hw-satin-seal.is-t4:hover .hw-satin-seal__spark--5,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--5,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--5,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--5,
+.hw-sl__row:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--5,
+button:hover > .hw-satin-seal.is-t4 .hw-satin-seal__spark--5,
+a:hover > .hw-satin-seal.is-t4 .hw-satin-seal__spark--5 {
+  animation: hw-seal-blaze-rise 1.2s ease-out 0.8s infinite;
+}
+
+.hw-satin-seal.is-t4:hover .hw-satin-seal__spark--6,
+.hw-cs__disc-card:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--6,
+.hw-cs__crest-dial:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--6,
+.hw-ss__tool-tile:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--6,
+.hw-sl__row:hover .hw-satin-seal.is-t4 .hw-satin-seal__spark--6,
+button:hover > .hw-satin-seal.is-t4 .hw-satin-seal__spark--6,
+a:hover > .hw-satin-seal.is-t4 .hw-satin-seal__spark--6 {
+  animation: hw-seal-blaze-rise 1.0s ease-out 0.96s infinite;
+}
+
+/* ============================================================
+   KEYFRAMES
+============================================================ */
+@keyframes hw-seal-svg-sheen {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.92;
+  }
+  82% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translateX(460px);
+    opacity: 0;
+  }
+}
+
+@keyframes hw-seal-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.22) rotate(0deg);
+  }
+  42% {
+    opacity: 1;
+    transform: scale(1.12) rotate(45deg);
+  }
+  70% {
+    opacity: 0.35;
+    transform: scale(0.65) rotate(72deg);
+  }
+}
+
+@keyframes hw-seal-rim-ember {
+  0%,
+  100% {
+    opacity: 0.48;
+  }
+  50% {
+    opacity: 0.88;
+  }
+}
+
+@keyframes hw-seal-rim-blaze {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes hw-seal-blaze-glow {
+  0%,
+  100% {
+    filter:
+      drop-shadow(0 6px 10px color-mix(in srgb, var(--well) 56%, transparent))
+      drop-shadow(0 0 12px color-mix(in srgb, var(--flame) 68%, transparent))
+      drop-shadow(0 0 24px color-mix(in srgb, var(--cbtn) 46%, transparent));
+  }
+  50% {
+    filter:
+      drop-shadow(0 6px 10px color-mix(in srgb, var(--well) 56%, transparent))
+      drop-shadow(0 0 18px color-mix(in srgb, var(--gold) 72%, transparent))
+      drop-shadow(0 0 32px color-mix(in srgb, var(--flame) 62%, transparent));
+  }
+}
+
+@keyframes hw-seal-ember-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) scale(0.5);
+  }
+  25% {
+    opacity: 0.85;
+    transform: translate(-3px, -10px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(4px, -30px) scale(0.3);
+  }
+}
+
+@keyframes hw-seal-blaze-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) scale(0.6);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(-5px, -14px) scale(1.15);
+  }
+  65% {
+    opacity: 0.82;
+    transform: translate(5px, -32px) scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-3px, -48px) scale(0.25);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hw-satin-seal {
+  .hw-satin-seal,
+  .hw-satin-seal__svg,
+  .hw-satin-seal__svg-rim {
     transition: none;
+  }
+  .hw-satin-seal__svg-sheen,
+  .hw-satin-seal__svg-glint,
+  .hw-satin-seal__svg-rim,
+  .hw-satin-seal__svg,
+  .hw-satin-seal__spark {
+    animation: none !important;
   }
 }

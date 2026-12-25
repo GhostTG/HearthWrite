@@ -618,66 +618,223 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
 }
 .hw-cosmetics .m2c-s--cozy {
   --v3-bg: var(--hw-cos-cozy-bg);
+  --v3-ground: var(--hw-cos-cozy-ground);
   --v3-panel: var(--hw-cos-cozy-panel);
   --v3-border: var(--hw-cos-cozy-border);
   --v3-ink: var(--hw-cos-cozy-ink);
+  --v3-muted: var(--hw-cos-cozy-muted);
   --v3-acc: var(--hw-cos-cozy-acc);
   --v3-acc2: var(--hw-cos-cozy-acc2);
   --v3-r: var(--radius);
 }
 .hw-cosmetics .m2c-s--pastel {
   --v3-bg: var(--hw-cos-pastel-bg);
+  --v3-ground: var(--hw-cos-pastel-ground);
   --v3-panel: var(--hw-cos-pastel-panel);
   --v3-border: var(--hw-cos-pastel-border);
   --v3-ink: var(--hw-cos-pastel-ink);
+  --v3-muted: var(--hw-cos-pastel-muted);
   --v3-acc: var(--hw-cos-pastel-acc);
   --v3-acc2: var(--hw-cos-pastel-acc2);
   --v3-r: var(--r-shelf);
 }
 .hw-cosmetics .m2c-s--pixel {
   --v3-bg: var(--hw-cos-pixel-bg);
+  --v3-ground: var(--hw-cos-pixel-ground);
   --v3-panel: var(--hw-cos-pixel-panel);
   --v3-border: var(--hw-cos-pixel-border);
   --v3-ink: var(--hw-cos-pixel-ink);
+  --v3-muted: var(--hw-cos-pixel-muted);
   --v3-acc: var(--hw-cos-pixel-acc);
   --v3-acc2: var(--hw-cos-pixel-acc2);
-  --v3-r: 2px;
+  --v3-r: var(--radius-sm);
 }
 .hw-cosmetics .m2c-s--celestial {
   --v3-bg: var(--hw-cos-celestial-bg);
+  --v3-ground: var(--hw-cos-celestial-ground);
   --v3-panel: var(--hw-cos-celestial-panel);
   --v3-border: var(--hw-cos-celestial-border);
   --v3-ink: var(--hw-cos-celestial-ink);
+  --v3-muted: var(--hw-cos-celestial-muted);
   --v3-acc: var(--hw-cos-celestial-acc);
   --v3-acc2: var(--hw-cos-celestial-acc2);
   --v3-r: var(--radius);
 }
 .hw-cosmetics .m2c-s--botanical {
   --v3-bg: var(--hw-cos-botanical-bg);
+  --v3-ground: var(--hw-cos-botanical-ground);
   --v3-panel: var(--hw-cos-botanical-panel);
   --v3-border: var(--hw-cos-botanical-border);
   --v3-ink: var(--hw-cos-botanical-ink);
+  --v3-muted: var(--hw-cos-botanical-muted);
   --v3-acc: var(--hw-cos-botanical-acc);
   --v3-acc2: var(--hw-cos-botanical-acc2);
   --v3-r: var(--radius);
 }
 .hw-cosmetics .m2c-s--neon {
   --v3-bg: var(--hw-cos-neon-bg);
+  --v3-ground: var(--hw-cos-neon-ground);
   --v3-panel: var(--hw-cos-neon-panel);
   --v3-border: var(--hw-cos-neon-border);
   --v3-ink: var(--hw-cos-neon-ink);
+  --v3-muted: var(--hw-cos-neon-muted);
   --v3-acc: var(--hw-cos-neon-acc);
   --v3-acc2: var(--hw-cos-neon-acc2);
   --v3-r: var(--radius-sm);
 }
 .hw-cosmetics .m2c-s--gothic {
   --v3-bg: var(--hw-cos-gothic-bg);
+  --v3-ground: var(--hw-cos-gothic-ground);
   --v3-panel: var(--hw-cos-gothic-panel);
   --v3-border: var(--hw-cos-gothic-border);
   --v3-ink: var(--hw-cos-gothic-ink);
+  --v3-muted: var(--hw-cos-gothic-muted);
   --v3-acc: var(--hw-cos-gothic-acc);
   --v3-acc2: var(--hw-cos-gothic-acc2);
   --v3-r: var(--radius-sm);
+}
+.hw-cosmetics .m2c-s--sakura {
+  --v3-bg: var(--hw-cos-sakura-bg);
+  --v3-ground: var(--hw-cos-sakura-ground);
+  --v3-panel: var(--hw-cos-sakura-panel);
+  --v3-border: var(--hw-cos-sakura-border);
+  --v3-ink: var(--hw-cos-sakura-ink);
+  --v3-muted: var(--hw-cos-sakura-muted);
+  --v3-acc: var(--hw-cos-sakura-acc);
+  --v3-acc2: var(--hw-cos-sakura-acc2);
+  --v3-r: var(--radius-sm);
+}
+.hw-cosmetics .m2c-s--orrery {
+  --v3-bg: var(--hw-cos-orrery-bg);
+  --v3-ground: var(--hw-cos-orrery-ground);
+  --v3-panel: var(--hw-cos-orrery-panel);
+  --v3-border: var(--hw-cos-orrery-border);
+  --v3-ink: var(--hw-cos-orrery-ink);
+  --v3-muted: var(--hw-cos-orrery-muted);
+  --v3-acc: var(--hw-cos-orrery-acc);
+  --v3-acc2: var(--hw-cos-orrery-acc2);
+  --v3-r: var(--radius);
+}
+.hw-cosmetics .m2c-s--signal {
+  --v3-bg: var(--hw-cos-signal-bg);
+  --v3-ground: var(--hw-cos-signal-ground);
+  --v3-panel: var(--hw-cos-signal-panel);
+  --v3-border: var(--hw-cos-signal-border);
+  --v3-ink: var(--hw-cos-signal-ink);
+  --v3-muted: var(--hw-cos-signal-muted);
+  --v3-acc: var(--hw-cos-signal-acc);
+  --v3-acc2: var(--hw-cos-signal-acc2);
+  --v3-r: var(--radius-sm);
+}
+.hw-cosmetics .m2c-s--tiffany {
+  --v3-bg: var(--hw-cos-tiffany-bg);
+  --v3-ground: var(--hw-cos-tiffany-ground);
+  --v3-panel: var(--hw-cos-tiffany-panel);
+  --v3-border: var(--hw-cos-tiffany-border);
+  --v3-ink: var(--hw-cos-tiffany-ink);
+  --v3-muted: var(--hw-cos-tiffany-muted);
+  --v3-acc: var(--hw-cos-tiffany-acc);
+  --v3-acc2: var(--hw-cos-tiffany-acc2);
+  --v3-r: var(--radius);
+}
+.hw-cosmetics .m2c-s--kintsugi {
+  --v3-bg: var(--hw-cos-kintsugi-bg);
+  --v3-ground: var(--hw-cos-kintsugi-ground);
+  --v3-panel: var(--hw-cos-kintsugi-panel);
+  --v3-border: var(--hw-cos-kintsugi-border);
+  --v3-ink: var(--hw-cos-kintsugi-ink);
+  --v3-muted: var(--hw-cos-kintsugi-muted);
+  --v3-acc: var(--hw-cos-kintsugi-acc);
+  --v3-acc2: var(--hw-cos-kintsugi-acc2);
+  --v3-r: var(--radius-sm);
+}
+.hw-cosmetics .m2c-s--phoenix {
+  --v3-bg: var(--hw-cos-phoenix-bg);
+  --v3-ground: var(--hw-cos-phoenix-ground);
+  --v3-panel: var(--hw-cos-phoenix-panel);
+  --v3-border: var(--hw-cos-phoenix-border);
+  --v3-ink: var(--hw-cos-phoenix-ink);
+  --v3-muted: var(--hw-cos-phoenix-muted);
+  --v3-acc: var(--hw-cos-phoenix-acc);
+  --v3-acc2: var(--hw-cos-phoenix-acc2);
+  --v3-r: var(--radius);
+}
+.hw-cosmetics .m2c-s--archive {
+  --v3-bg: var(--hw-cos-archive-bg);
+  --v3-ground: var(--hw-cos-archive-ground);
+  --v3-panel: var(--hw-cos-archive-panel);
+  --v3-border: var(--hw-cos-archive-border);
+  --v3-ink: var(--hw-cos-archive-ink);
+  --v3-muted: var(--hw-cos-archive-muted);
+  --v3-acc: var(--hw-cos-archive-acc);
+  --v3-acc2: var(--hw-cos-archive-acc2);
+  --v3-r: var(--radius);
+}
+.hw-cosmetics .m2c-s--cathedral {
+  --v3-bg: var(--hw-cos-cathedral-bg);
+  --v3-ground: var(--hw-cos-cathedral-ground);
+  --v3-panel: var(--hw-cos-cathedral-panel);
+  --v3-border: var(--hw-cos-cathedral-border);
+  --v3-ink: var(--hw-cos-cathedral-ink);
+  --v3-muted: var(--hw-cos-cathedral-muted);
+  --v3-acc: var(--hw-cos-cathedral-acc);
+  --v3-acc2: var(--hw-cos-cathedral-acc2);
+  --v3-r: var(--radius);
+}
+.hw-cosmetics .m2c-s--solstice {
+  --v3-bg: var(--hw-cos-solstice-bg);
+  --v3-ground: var(--hw-cos-solstice-ground);
+  --v3-panel: var(--hw-cos-solstice-panel);
+  --v3-border: var(--hw-cos-solstice-border);
+  --v3-ink: var(--hw-cos-solstice-ink);
+  --v3-muted: var(--hw-cos-solstice-muted);
+  --v3-acc: var(--hw-cos-solstice-acc);
+  --v3-acc2: var(--hw-cos-solstice-acc2);
+  --v3-r: var(--radius);
+}
+.hw-cosmetics .m2c-s--laurel {
+  --v3-bg: var(--hw-cos-laurel-bg);
+  --v3-ground: var(--hw-cos-laurel-ground);
+  --v3-panel: var(--hw-cos-laurel-panel);
+  --v3-border: var(--hw-cos-laurel-border);
+  --v3-ink: var(--hw-cos-laurel-ink);
+  --v3-muted: var(--hw-cos-laurel-muted);
+  --v3-acc: var(--hw-cos-laurel-acc);
+  --v3-acc2: var(--hw-cos-laurel-acc2);
+  --v3-r: var(--radius);
+}
+.hw-cosmetics .m2c-s--obsidian {
+  --v3-bg: var(--hw-cos-obsidian-bg);
+  --v3-ground: var(--hw-cos-obsidian-ground);
+  --v3-panel: var(--hw-cos-obsidian-panel);
+  --v3-border: var(--hw-cos-obsidian-border);
+  --v3-ink: var(--hw-cos-obsidian-ink);
+  --v3-muted: var(--hw-cos-obsidian-muted);
+  --v3-acc: var(--hw-cos-obsidian-acc);
+  --v3-acc2: var(--hw-cos-obsidian-acc2);
+  --v3-r: var(--radius);
+}
+.hw-cosmetics .m2c-s--alabaster {
+  --v3-bg: var(--hw-cos-alabaster-bg);
+  --v3-ground: var(--hw-cos-alabaster-ground);
+  --v3-panel: var(--hw-cos-alabaster-panel);
+  --v3-border: var(--hw-cos-alabaster-border);
+  --v3-ink: var(--hw-cos-alabaster-ink);
+  --v3-muted: var(--hw-cos-alabaster-muted);
+  --v3-acc: var(--hw-cos-alabaster-acc);
+  --v3-acc2: var(--hw-cos-alabaster-acc2);
+  --v3-r: var(--radius);
+}
+.hw-cosmetics .m2c-s--midnight {
+  --v3-bg: var(--hw-cos-midnight-bg);
+  --v3-ground: var(--hw-cos-midnight-ground);
+  --v3-panel: var(--hw-cos-midnight-panel);
+  --v3-border: var(--hw-cos-midnight-border);
+  --v3-ink: var(--hw-cos-midnight-ink);
+  --v3-muted: var(--hw-cos-midnight-muted);
+  --v3-acc: var(--hw-cos-midnight-acc);
+  --v3-acc2: var(--hw-cos-midnight-acc2);
+  --v3-r: var(--radius);
 }
 
 /* Container Style preview */
@@ -899,9 +1056,11 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
 }
 .hw-cosmetics .m2c-v3-reader__div {
   width: 100%;
-  height: 24px;
+  height: auto;
+  max-height: 36px;
   object-fit: contain;
   display: block;
+  overflow: visible;
 }
 .hw-cosmetics .m2c-it .m2c-pv-badge__medallion {
   width: 88px;
@@ -1417,13 +1576,16 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 8px 0;
+  padding: 10px 0;
+  overflow: visible;
 }
 .hw-cosmetics .m2c-fs-reader-div img {
   width: 100%;
-  max-width: 560px;
-  max-height: 44px;
+  max-width: 600px;
+  height: auto;
+  max-height: 68px;
   object-fit: contain;
+  display: block;
 }
 
 /* Live animated Cursor & Typing FX Preview Stage */
@@ -1671,4 +1833,519 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   }
   .hw-cosmetics .m2c-filters::-webkit-scrollbar { display: none; }
   .hw-cosmetics .m2c-filters select { flex: 0 0 auto; }
+}
+
+/* =========================================================================
+   Compact Shop Overhaul (clean 1-row toolbar, floating rarity badges,
+   pixel-aligned card footers, crisp 4-up / 5-up desktop tracks & grids)
+   ========================================================================= */
+.hw-cosmetics .m2c-shop {
+  padding: 18px 24px 26px;
+}
+
+.hw-cosmetics .m2c-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--cline);
+  flex-wrap: wrap;
+}
+.hw-cosmetics .m2c-cat-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 540px;
+  min-width: 0;
+}
+.hw-cosmetics .m2c-cat-nav {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--cline);
+  border-radius: var(--hw-radius-pill);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--text);
+  font: 700 18px/1 var(--ui);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: opacity 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.hw-cosmetics .m2c-cat-nav:hover:not(:disabled) {
+  border-color: var(--clink);
+  color: var(--clink);
+}
+.hw-cosmetics .m2c-cat-nav:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+.hw-cosmetics .m2c-cat-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px;
+  cursor: grab;
+  user-select: none;
+  -webkit-overflow-scrolling: touch;
+}
+.hw-cosmetics .m2c-cat-pills.is-dragging {
+  cursor: grabbing;
+}
+.hw-cosmetics .m2c-cat-pills.is-dragging .m2c-cat-pill {
+  pointer-events: none;
+}
+.hw-cosmetics .m2c-cat-pills::-webkit-scrollbar { display: none; }
+.hw-cosmetics .m2c-cat-pill {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--cline);
+  border-radius: var(--hw-radius-pill);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--muted);
+  font: 700 12px/1 var(--ui);
+  white-space: nowrap;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.hw-cosmetics .m2c-cat-pill:hover {
+  color: var(--text);
+  border-color: var(--clink);
+}
+.hw-cosmetics .m2c-cat-pill.is-active {
+  border-color: transparent;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  box-shadow: var(--clay-press);
+}
+.hw-cosmetics .m2c-toolbar-r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.hw-cosmetics .m2c-toolbar-r .lib-sort select {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.hw-cosmetics .m2c-cat {
+  margin-top: 22px;
+}
+.hw-cosmetics .m2c-cat:first-child {
+  margin-top: 0;
+}
+.hw-cosmetics .m2c-cat > .csh {
+  min-height: 32px;
+  margin-bottom: 10px;
+}
+.hw-cosmetics .m2c-cat > .csh .cst {
+  font: 600 22px/1.08 var(--disp);
+}
+
+/* Dynamic category-proportioned tracks & full per-card colorway backdrops */
+.hw-cosmetics .m2c-packs,
+.hw-cosmetics .m2c-themes-grid,
+.hw-cosmetics .m2c-grid,
+.hw-cosmetics .m2c-grid--frames,
+.hw-cosmetics .m2c-grid--badges,
+.hw-cosmetics .m2c-grid--backdrop,
+.hw-cosmetics .m2c-grid--strip,
+.hw-cosmetics .m2c-grid--fx,
+.hw-cosmetics .m2c-grid--modular,
+.hw-cosmetics .m2c-grid--wide,
+.hw-cosmetics .m2c-grid--landscape {
+  gap: 14px;
+  padding: 2px 2px 10px;
+}
+
+/* 1. Flagship Grand Bundles (3-up wide, tall dramatic showcase) */
+.hw-cosmetics .m2c-pk {
+  flex: 0 0 calc((100% - 28px) / 3);
+  min-width: 340px;
+  display: flex;
+  flex-direction: column;
+}
+.hw-cosmetics .m2c-pk .m2c-pv { height: 204px; }
+.hw-cosmetics .m2c-pk .m2c-pk-av { width: 132px; height: 132px; }
+.hw-cosmetics .m2c-pk .m2c-pk-av__img { width: 76px; height: 76px; }
+.hw-cosmetics .m2c-pk .m2c-pk-av__frame { width: 132px; height: 132px; }
+
+/* 2. Backdrops & Hover Cards (3-up cinematic widescreen) */
+.hw-cosmetics .m2c-grid--backdrop .m2c-it,
+.hw-cosmetics .m2c-it[data-shape="backdrop"] {
+  flex: 0 0 calc((100% - 28px) / 3);
+  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+}
+.hw-cosmetics .m2c-pv--backdrop { height: 184px; }
+
+/* 3. Site-wide Themes & Medium Modular Cards (4-up) */
+.hw-cosmetics .m2c-theme-card,
+.hw-cosmetics .m2c-grid--modular .m2c-it,
+.hw-cosmetics .m2c-grid--landscape .m2c-it,
+.hw-cosmetics .m2c-it {
+  flex: 0 0 calc((100% - 42px) / 4);
+  min-width: 256px;
+  display: flex;
+  flex-direction: column;
+}
+.hw-cosmetics .m2c-theme-card .m2c-pv { height: 148px; }
+.hw-cosmetics .m2c-pv,
+.hw-cosmetics .m2c-pv--landscape { height: 138px; }
+
+/* 4. Sleek Horizontal Strips — Nameplate Kits & Reader Editions (4-up, low profile) */
+.hw-cosmetics .m2c-grid--strip .m2c-it,
+.hw-cosmetics .m2c-grid--wide .m2c-it,
+.hw-cosmetics .m2c-it[data-shape="strip"] {
+  flex: 0 0 calc((100% - 42px) / 4);
+  min-width: 260px;
+}
+.hw-cosmetics .m2c-pv--strip,
+.hw-cosmetics .m2c-pv--wide { height: 106px; }
+
+/* 5. Cursor & Interaction FX (4-up sleek low-profile kinetic cards with breathing room) */
+.hw-cosmetics .m2c-grid--fx .m2c-it,
+.hw-cosmetics .m2c-it[data-shape="fx"] {
+  flex: 0 0 calc((100% - 42px) / 4);
+  min-width: 248px;
+}
+.hw-cosmetics .m2c-pv--fx { height: 108px; }
+
+/* 6. Profile Borders / Avatar Frames (6-up compact square jewel-cases — clearly smaller than Grand Bundles) */
+.hw-cosmetics .m2c-grid--frames .m2c-it,
+.hw-cosmetics .m2c-it[data-shape="square"] {
+  flex: 0 0 calc((100% - 70px) / 6);
+  min-width: 184px;
+}
+.hw-cosmetics .m2c-pv--square { height: 150px; }
+.hw-cosmetics .m2c-it[data-shape="square"] .m2c-pk-av { width: 104px; height: 104px; }
+.hw-cosmetics .m2c-it[data-shape="square"] .m2c-pk-av__img { width: 60px; height: 60px; }
+.hw-cosmetics .m2c-it[data-shape="square"] .m2c-pk-av__frame { width: 104px; height: 104px; }
+
+/* 7. Badges (7-up tight collector medallions) */
+.hw-cosmetics .m2c-grid--badges .m2c-it,
+.hw-cosmetics .m2c-it[data-shape="badge"] {
+  flex: 0 0 calc((100% - 84px) / 7);
+  min-width: 164px;
+}
+.hw-cosmetics .m2c-pv--badge { height: 112px; }
+
+/* Filtered single-category grid preserves each category's dynamic column count */
+.hw-cosmetics .is-filtered-cat .m2c-packs,
+.hw-cosmetics .is-filtered-cat .m2c-grid--backdrop {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow-x: visible;
+  cursor: default;
+}
+.hw-cosmetics .is-filtered-cat .m2c-themes-grid,
+.hw-cosmetics .is-filtered-cat .m2c-grid,
+.hw-cosmetics .is-filtered-cat .m2c-grid--modular,
+.hw-cosmetics .is-filtered-cat .m2c-grid--strip,
+.hw-cosmetics .is-filtered-cat .m2c-grid--wide,
+.hw-cosmetics .is-filtered-cat .m2c-grid--landscape {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow-x: visible;
+  cursor: default;
+}
+.hw-cosmetics .is-filtered-cat .m2c-grid--fx {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow-x: visible;
+  cursor: default;
+}
+.hw-cosmetics .is-filtered-cat .m2c-grid--frames {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  overflow-x: visible;
+  cursor: default;
+}
+.hw-cosmetics .is-filtered-cat .m2c-grid--badges {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow-x: visible;
+  cursor: default;
+}
+.hw-cosmetics .is-filtered-cat .m2c-gal-nav { display: none; }
+
+/* Every item card & profile border gets its own full colorway backdrop */
+.hw-cosmetics .m2c-card-themed {
+  background: var(--v3-ground, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--v3-border, var(--cline)) 64%, var(--cline));
+  box-shadow: var(--raised);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.hw-cosmetics .m2c-card-themed:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--v3-acc, var(--clink)) 68%, var(--v3-border, var(--cline)));
+}
+.hw-cosmetics .m2c-card-themed .m2c-pv {
+  background: var(--v3-bg, var(--well));
+}
+.hw-cosmetics .m2c-item-frame-preview,
+.hw-cosmetics .m2c-pv-badge {
+  background: var(--v3-bg, var(--well));
+  position: relative;
+  overflow: hidden;
+}
+.hw-cosmetics .m2c-item-frame-preview::before,
+.hw-cosmetics .m2c-pv-badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--v3-acc, var(--clink)) 22%, transparent) 0%, transparent 66%);
+  pointer-events: none;
+}
+.hw-cosmetics .m2c-item-frame-preview .m2c-pk-av,
+.hw-cosmetics .m2c-pv-badge .m2c-pv-badge__medallion {
+  position: relative;
+  z-index: 1;
+}
+
+/* Editorial Foundry Rarity Hallmarks — zero glowing pills, zero AI diamonds */
+.hw-cosmetics .m2c-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hw-cosmetics .m2c-meta-row::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: color-mix(in srgb, var(--v3-border, var(--cline)) 45%, transparent);
+}
+.hw-cosmetics .m2c-rarity {
+  --rar-bg: var(--hw-rar-common-bg);
+  --rar-ink: var(--hw-rar-common-ink);
+  --rar-line: var(--hw-rar-common-line);
+  --rar-rule: var(--hw-rar-common-rule);
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+  background: var(--rar-bg);
+  color: var(--rar-ink);
+  border: 1px solid var(--rar-line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  line-height: 1;
+}
+.hw-cosmetics .m2c-rarity__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  padding: 3px 5px;
+  font: 700 11px/1 var(--disp);
+  font-style: normal;
+  color: var(--rar-ink);
+  background: color-mix(in srgb, var(--rar-rule) 18%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--rar-line) 75%, transparent);
+}
+.hw-cosmetics .m2c-rarity__lbl {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px 3px 6px;
+  font: 700 9.5px/1 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hw-cosmetics .m2c-rarity--uncommon {
+  --rar-bg: var(--hw-rar-uncommon-bg);
+  --rar-ink: var(--hw-rar-uncommon-ink);
+  --rar-line: var(--hw-rar-uncommon-line);
+  --rar-rule: var(--hw-rar-uncommon-rule);
+}
+.hw-cosmetics .m2c-rarity--rare {
+  --rar-bg: var(--hw-rar-rare-bg);
+  --rar-ink: var(--hw-rar-rare-ink);
+  --rar-line: var(--hw-rar-rare-line);
+  --rar-rule: var(--hw-rar-rare-rule);
+}
+.hw-cosmetics .m2c-rarity--epic {
+  --rar-bg: var(--hw-rar-epic-bg);
+  --rar-ink: var(--hw-rar-epic-ink);
+  --rar-line: var(--hw-rar-epic-line);
+  --rar-rule: var(--hw-rar-epic-rule);
+}
+.hw-cosmetics .m2c-rarity--legendary {
+  --rar-bg: var(--hw-rar-legendary-bg);
+  --rar-ink: var(--hw-rar-legendary-ink);
+  --rar-line: var(--hw-rar-legendary-line);
+  --rar-rule: var(--hw-rar-legendary-rule);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hw-rar-legendary-rule) 42%, transparent);
+}
+
+/* Colorway-backed card body & harmonized typography/controls */
+.hw-cosmetics .m2c-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 7px;
+  padding: 10px 12px 11px;
+  background: var(--surface);
+  border-top: 1px solid var(--cline);
+}
+.hw-cosmetics .m2c-card-themed .m2c-card-body {
+  background: linear-gradient(180deg, var(--v3-panel, var(--surface)) 0%, var(--v3-ground, var(--surface)) 100%);
+  border-top: 2px solid color-mix(in srgb, var(--v3-acc, var(--cline)) 42%, var(--v3-border, var(--cline)));
+  color: var(--v3-ink, var(--text));
+}
+.hw-cosmetics .m2c-pk .m2c-card-body {
+  padding: 12px 14px 13px;
+  gap: 8px;
+}
+.hw-cosmetics .m2c-ih {
+  display: block;
+}
+.hw-cosmetics .m2c-pk h3,
+.hw-cosmetics .m2c-theme-card h3,
+.hw-cosmetics .m2c-ih h3 {
+  font: 700 14px/1.25 var(--ui);
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hw-cosmetics .m2c-pk h3 {
+  font: 600 18px/1.15 var(--disp);
+}
+.hw-cosmetics .m2c-card-themed h3,
+.hw-cosmetics .m2c-card-themed .m2c-p {
+  color: var(--v3-ink, var(--text));
+}
+.hw-cosmetics .m2c-card-themed .m2c-note {
+  color: var(--v3-muted, var(--muted));
+}
+.hw-cosmetics .m2c-card-themed .m2c-actions .cbtn:not(.pri) {
+  background: color-mix(in srgb, var(--v3-panel, var(--control)) 76%, var(--v3-acc, var(--control)) 14%);
+  border-color: color-mix(in srgb, var(--v3-border, var(--cline)) 68%, transparent);
+  color: var(--v3-ink, var(--text));
+  box-shadow: none;
+}
+.hw-cosmetics .m2c-card-themed .m2c-actions .cbtn:not(.pri):hover {
+  background: color-mix(in srgb, var(--v3-panel, var(--control)) 62%, var(--v3-acc, var(--control)) 26%);
+}
+.hw-cosmetics .m2c-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+/* Compact 6-up profile borders & 7-up badges stack price cleanly above actions so buttons never clip */
+.hw-cosmetics .m2c-it[data-shape="square"] .m2c-foot,
+.hw-cosmetics .m2c-it[data-shape="badge"] .m2c-foot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.hw-cosmetics .m2c-it[data-shape="square"] .m2c-actions,
+.hw-cosmetics .m2c-it[data-shape="badge"] .m2c-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.hw-cosmetics .m2c-it[data-shape="square"] .m2c-actions .cbtn.sm,
+.hw-cosmetics .m2c-it[data-shape="badge"] .m2c-actions .cbtn.sm {
+  width: 100%;
+  padding: 0 6px;
+}
+.hw-cosmetics .m2c-pr {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.hw-cosmetics .m2c-p {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 700 12.5px/1 var(--ui);
+  color: var(--text);
+  white-space: nowrap;
+}
+.hw-cosmetics .m2c-p .hw-currency-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.hw-cosmetics .m2c-note {
+  font: 600 11.5px/1 var(--ui);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.hw-cosmetics .m2c-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 0;
+  flex: none;
+}
+.hw-cosmetics .m2c-actions .cbtn.sm {
+  min-height: 28px;
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+
+@media (max-width: 1180px) {
+  .hw-cosmetics .m2c-pk,
+  .hw-cosmetics .m2c-grid--backdrop .m2c-it,
+  .hw-cosmetics .m2c-it[data-shape="backdrop"] { flex: 0 0 calc((100% - 14px) / 2); min-width: 280px; }
+  .hw-cosmetics .m2c-theme-card,
+  .hw-cosmetics .m2c-grid--modular .m2c-it,
+  .hw-cosmetics .m2c-grid--strip .m2c-it,
+  .hw-cosmetics .m2c-it { flex: 0 0 calc((100% - 28px) / 3); }
+  .hw-cosmetics .m2c-grid--frames .m2c-it,
+  .hw-cosmetics .m2c-it[data-shape="square"] { flex: 0 0 calc((100% - 42px) / 4); }
+  .hw-cosmetics .m2c-grid--badges .m2c-it,
+  .hw-cosmetics .m2c-it[data-shape="badge"] { flex: 0 0 calc((100% - 56px) / 5); }
+  .hw-cosmetics .is-filtered-cat .m2c-packs,
+  .hw-cosmetics .is-filtered-cat .m2c-grid--backdrop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hw-cosmetics .is-filtered-cat .m2c-themes-grid,
+  .hw-cosmetics .is-filtered-cat .m2c-grid,
+  .hw-cosmetics .is-filtered-cat .m2c-grid--modular,
+  .hw-cosmetics .is-filtered-cat .m2c-grid--strip,
+  .hw-cosmetics .is-filtered-cat .m2c-grid--fx { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hw-cosmetics .is-filtered-cat .m2c-grid--frames { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hw-cosmetics .is-filtered-cat .m2c-grid--badges { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .hw-cosmetics .m2c-shop { padding: 14px 14px 18px; }
+  .hw-cosmetics .m2c-pk,
+  .hw-cosmetics .m2c-grid--backdrop .m2c-it,
+  .hw-cosmetics .m2c-it[data-shape="backdrop"] { flex: 0 0 86%; min-width: 0; }
+  .hw-cosmetics .m2c-theme-card,
+  .hw-cosmetics .m2c-grid--modular .m2c-it,
+  .hw-cosmetics .m2c-grid--strip .m2c-it,
+  .hw-cosmetics .m2c-grid--fx .m2c-it,
+  .hw-cosmetics .m2c-it { flex: 0 0 74%; min-width: 0; }
+  .hw-cosmetics .m2c-grid--frames .m2c-it,
+  .hw-cosmetics .m2c-it[data-shape="square"] { flex: 0 0 54%; min-width: 0; }
+  .hw-cosmetics .m2c-grid--badges .m2c-it,
+  .hw-cosmetics .m2c-it[data-shape="badge"] { flex: 0 0 46%; min-width: 0; }
+  .hw-cosmetics .is-filtered-cat .m2c-packs,
+  .hw-cosmetics .is-filtered-cat .m2c-grid--backdrop { grid-template-columns: minmax(0, 1fr); }
+  .hw-cosmetics .is-filtered-cat .m2c-themes-grid,
+  .hw-cosmetics .is-filtered-cat .m2c-grid,
+  .hw-cosmetics .is-filtered-cat .m2c-grid--modular,
+  .hw-cosmetics .is-filtered-cat .m2c-grid--strip,
+  .hw-cosmetics .is-filtered-cat .m2c-grid--fx,
+  .hw-cosmetics .is-filtered-cat .m2c-grid--frames,
+  .hw-cosmetics .is-filtered-cat .m2c-grid--badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

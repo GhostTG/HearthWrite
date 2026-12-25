@@ -168,6 +168,18 @@ export const BUILDER_TOOLS_BY_PRESET: Record<string, ReadonlyArray<BuilderToolDe
     { id: "orb_warpgate", label: "Warp Gate", mode: "asset", category: "Infrastructure", defaultRadius: 0.040, rotatable: true },
     { id: "orb_shipyard", label: "Orbital Shipyard", mode: "asset", category: "Infrastructure", defaultRadius: 0.044, rotatable: true },
   ],
+  planet: [
+    // Orbital Routes & Hazards
+    { id: "orb_lane", label: "Orbital Corridor", mode: "path", category: "Routes", defaultRadius: 0.012 },
+    { id: "orb_nebula", label: "Atmospheric Storm", mode: "area", category: "Clouds", defaultRadius: 0.072 },
+    { id: "orb_belt", label: "Debris / Ring Arc", mode: "path", category: "Routes", defaultRadius: 0.018 },
+    // Satellites & Infrastructure
+    { id: "orb_station", label: "Orbital Station", mode: "asset", category: "Infrastructure", defaultRadius: 0.032, rotatable: true },
+    { id: "orb_warpgate", label: "Jump Beacon", mode: "asset", category: "Infrastructure", defaultRadius: 0.036, rotatable: true },
+    { id: "orb_shipyard", label: "Drydock Ring", mode: "asset", category: "Infrastructure", defaultRadius: 0.040, rotatable: true },
+    { id: "orb_moon", label: "Moon", mode: "asset", category: "Satellites", defaultRadius: 0.028, rotatable: false },
+    { id: "orb_comet", label: "Comet / Probe", mode: "asset", category: "Satellites", defaultRadius: 0.030, rotatable: true },
+  ],
 };
 
 export const SCULPT_BRUSHES: ReadonlyArray<readonly [SculptBrush, string]> =
@@ -180,7 +192,13 @@ export const BUILDER_BRUSHES_BY_PRESET: Record<string, ReadonlyArray<readonly [S
 
 export function getBuilderToolDef(preset: string, brushId: SculptBrush): BuilderToolDef {
   const list = BUILDER_TOOLS_BY_PRESET[preset] ?? BUILDER_TOOLS_BY_PRESET.world;
-  return list.find((t) => t.id === brushId) ?? list[0];
+  const direct = list.find((t) => t.id === brushId);
+  if (direct) return direct;
+  for (const tools of Object.values(BUILDER_TOOLS_BY_PRESET)) {
+    const cross = tools.find((t) => t.id === brushId);
+    if (cross) return cross;
+  }
+  return list[0];
 }
 
 let _opSeq = 1;

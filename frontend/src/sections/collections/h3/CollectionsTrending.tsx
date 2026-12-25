@@ -58,15 +58,17 @@ function MiniTier({
     <div className="ch-mini-tier">
       <div className="ch-mini-covers">
         {items.map((s) => (
-          <a
-            key={s.id}
-            className="ch-mini-cov"
-            href={s.url || "#"}
-            aria-label={decode(s.title)}
-            onClick={(e) => onOpen(s, e.currentTarget, e)}
-          >
-            <CoverFace s={s} w={92} />
-          </a>
+          <div className="ch-mini-cov-wrap" key={s.id}>
+            <a
+              className="ch-mini-cov"
+              href={s.url || "#"}
+              aria-label={decode(s.title)}
+              onClick={(e) => onOpen(s, e.currentTarget, e)}
+            >
+              <CoverFace s={s} w={104} />
+            </a>
+            <WantToReadPin card={s} />
+          </div>
         ))}
       </div>
       <Plank l={1} lx="30%" className="cplank ch-mini-plank">

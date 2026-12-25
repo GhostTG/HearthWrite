@@ -118,6 +118,8 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_story_manager_snapshot_delete' => ['nonce' => 'hw_story_manager', 'limit' => 30],
             'hw_story_manager_snapshot_list' => ['mutating' => false, 'nonce' => 'hw_story_manager', 'limit' => 120],
             'hw_story_manager_snapshot_save' => ['nonce' => 'hw_story_manager', 'limit' => 60],
+            'hw_story_manager_guide_seen' => ['nonce' => 'hw_story_manager', 'limit' => 30],
+            'hw_story_manager_atlas_pack_purchase' => ['nonce' => 'hw_story_manager', 'limit' => 15, 'window' => 300],
 
             /* Author dashboard — community moderation */
             'hw_ad_community_open_story_room' => ['limit' => 20],
@@ -344,6 +346,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_ui_theme_parts_save' => ['limit' => 60],
             'hw_cursor_fx_save' => ['limit' => 30],
             'hw_cosmetics_loadout' => ['mutating' => false, 'limit' => 120],
+            'hw_cosmetics_purchase_pack' => ['limit' => 15, 'window' => 300],
             'hw_dm_edit' => ['limit' => 30],
             'hw_dm_delete' => ['limit' => 30],
 
@@ -355,8 +358,14 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_author_export_optin_emails' => ['mutating' => false, 'limit' => 10, 'window' => 300],
             'hw_import_sync_new_chapters' => ['limit' => 10, 'window' => 300],
 
-            /* Profile layout */
+            /* Profile layout & stats */
             'hw_profile_save_layout' => ['limit' => 30],
+            'hw_profile_save_selected_stats' => ['nonce' => 'hw_story_nonce', 'limit' => 30],
+
+            /* Partner pages & studio/calling helpers */
+            'hw_affiliate_apply' => ['auth' => 'guest', 'nonce' => 'hw_affiliate_apply_nonce', 'limit' => 5, 'window' => 300],
+            'hw_calling_story_sample' => ['mutating' => false, 'nonce' => 'hw_quest_board', 'limit' => 60],
+            'hw_studio_story_excerpt' => ['mutating' => false, 'limit' => 60],
 
             /* Monetization: advance chapters, memberships & Stripe Elements checkout */
             'hw_chapter_set_advance_gate' => ['limit' => 30],

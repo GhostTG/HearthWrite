@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
+import type { Editor } from "@tiptap/react";
 import type { useDesk } from "./deskContext";
 import type { ChapterRow, EntityRow, SaveState } from "./types";
 import type { TemporalDraft } from "./views/atlas/temporal";
@@ -57,6 +58,9 @@ export type DeskScope = Pick<ReturnType<typeof useDesk>, "boot" | "payload" | "m
   setPlaybackEpoch: Dispatch<SetStateAction<number>>;
   spatialMode: boolean;
   activeUtility: ReturnType<typeof useDesk>["utility"];
-  writeTab: "chapter" | "reference" | "snapshots";
-  setWriteTab: Dispatch<SetStateAction<"chapter" | "reference" | "snapshots">>;
+  writeTab: "chapter" | "reference" | "insights";
+  setWriteTab: Dispatch<SetStateAction<"chapter" | "reference" | "insights">>;
+  chapterEditor: Editor | null;
+  setChapterEditor: Dispatch<SetStateAction<Editor | null>>;
+  initialChapterHtml: string;
 };

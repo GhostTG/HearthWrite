@@ -24,6 +24,11 @@ if (is_readable($hw_story_manager_maps)) {
     require_once $hw_story_manager_maps;
 }
 
+$hw_atlas_packs = dirname(__DIR__) . '/monetization/HearthWriteAtlasPacks.php';
+if (is_readable($hw_atlas_packs)) {
+    require_once $hw_atlas_packs;
+}
+
 require_once __DIR__ . '/HearthWriteStoryManagerIndexCategories.php';
 require_once __DIR__ . '/HearthWriteStoryManagerSnapshots.php';
 require_once __DIR__ . '/HearthWriteStoryManagerOutline.php';
@@ -1070,6 +1075,7 @@ if (!function_exists('hw_story_manager_render_root')) {
             'focusEnabled' => $focus_on,
             'focusUrl' => function_exists('hw_story_manager_focus_url') ? hw_story_manager_focus_url($story_id) : '',
             'manageUrl' => $manage_url,
+            'atlasEntitlements' => function_exists('hw_atlas_packs_user_state') ? hw_atlas_packs_user_state(get_current_user_id()) : null,
             'initialPayload' => ($story_id > 0 && function_exists('hw_story_manager_bootstrap_payload')) ? hw_story_manager_bootstrap_payload($story_id) : null,
         ];
         ob_start();

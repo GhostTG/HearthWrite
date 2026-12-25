@@ -15,8 +15,8 @@ if (!function_exists('hw_studio_shell_title')) {
         $map = [
             'stories' => __('Your Stories', 'default'),
             'analytics' => __('Analytics', 'default'),
-            'craft-studies' => __('Craft Studies', 'default'),
-            'writing-studio' => __('Solo Studio', 'default'),
+            'craft-studies' => __('Craft & Studio', 'default'),
+            'writing-studio' => __('Craft & Studio', 'default'),
             'almanac' => __('Almanac', 'default'),
             'community' => __('Community Studio', 'default'),
             'art' => __('Story art', 'default'),

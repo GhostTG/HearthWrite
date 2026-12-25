@@ -357,6 +357,17 @@ if (!function_exists('hw_story_manager_prepare_entity')) {
             return $parent;
         }
         $attrs = hw_story_manager_sanitize_attrs($input['attrs'] ?? []);
+        if ($type === 'map' && $id === 0) {
+            $uid = get_current_user_id();
+            $req_setting = (string) ($attrs['map_setting'] ?? 'fantasy');
+            $req_preset = (string) ($attrs['preset'] ?? 'world');
+            if (function_exists('hw_atlas_packs_setting_unlocked') && !hw_atlas_packs_setting_unlocked($uid, $req_setting)) {
+                return new WP_Error('atlas_pack_locked', __('Unlock this genre Atlas Expansion Pack or Author Premium to create maps in this setting.', 'default'), ['status' => 403]);
+            }
+            if (function_exists('hw_atlas_packs_preset_unlocked') && !hw_atlas_packs_preset_unlocked($uid, $req_preset)) {
+                return new WP_Error('atlas_pack_locked', __('Unlock the Dungeon & Cavern Atlas Expansion Pack or Author Premium to create dungeon maps.', 'default'), ['status' => 403]);
+            }
+        }
         if ($type === 'map_marker') {
             $kind = $attrs['kind'] ?? 'pin';
             $attrs['kind'] = in_array($kind, ['region', 'route'], true) ? $kind : 'pin';

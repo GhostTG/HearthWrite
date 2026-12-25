@@ -61,7 +61,25 @@ export function BadgeSeal({
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      dangerouslySetInnerHTML={{ __html: svgMarkup }}
-    />
+    >
+      <span
+        className="hw-satin-seal__svg-wrap"
+        dangerouslySetInnerHTML={{ __html: svgMarkup }}
+      />
+      {!locked && safeTier >= 3 && (
+        <span className="hw-satin-seal__sparks" aria-hidden="true">
+          <span className="hw-satin-seal__spark hw-satin-seal__spark--1" />
+          <span className="hw-satin-seal__spark hw-satin-seal__spark--2" />
+          <span className="hw-satin-seal__spark hw-satin-seal__spark--3" />
+          {safeTier === 4 && (
+            <>
+              <span className="hw-satin-seal__spark hw-satin-seal__spark--4" />
+              <span className="hw-satin-seal__spark hw-satin-seal__spark--5" />
+              <span className="hw-satin-seal__spark hw-satin-seal__spark--6" />
+            </>
+          )}
+        </span>
+      )}
+    </span>
   );
 }
