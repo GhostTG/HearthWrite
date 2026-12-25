@@ -599,6 +599,124 @@ if (!function_exists('hw_cosmetics_render_pack_preview')) {
     }
 }
 
+if (!function_exists('hw_cosmetics_resolve_style_key')) {
+    /**
+     * Resolve every cosmetic item, pack, border, badge, or site theme to a canonical colorway key.
+     *
+     * @param array<string,mixed> $item
+     * @return string
+     */
+    function hw_cosmetics_resolve_style_key(array $item) {
+        $explicit = sanitize_key((string) ($item['meta']['style'] ?? ''));
+        if ($explicit !== '') {
+            return $explicit;
+        }
+        $candidates = [
+            sanitize_key((string) ($item['pack_id'] ?? '')),
+            sanitize_key((string) ($item['asset_key'] ?? '')),
+            sanitize_key((string) ($item['slug'] ?? '')),
+        ];
+        $exact_map = [
+            'first-hearth' => 'phoenix',
+            'pack-first-hearth' => 'phoenix',
+            'sakura-shrine' => 'sakura',
+            'moonlit-sakura-shrine' => 'sakura',
+            'astral-orrery' => 'orrery',
+            'neon-signal-1989' => 'signal',
+            'tiffany-conservatory' => 'tiffany',
+            'kintsugi-ink-ember' => 'kintsugi',
+            'cozy-meadow' => 'cozy',
+            'pastel-cliffs' => 'pastel',
+            'pastel-cloudberry' => 'pastel',
+            'pixel-dusk' => 'pixel',
+            'pixel-dusk-crown' => 'pixel',
+            'celestial-astrolabe' => 'celestial',
+            'botanical-herbarium' => 'botanical',
+            'botanical-study' => 'botanical',
+            'neon-outrun' => 'neon',
+            'neon-outrun-ring' => 'neon',
+            'gothic-ash' => 'gothic',
+            'key-to-the-archive' => 'archive',
+            'cathedral-rose-mosaic' => 'cathedral',
+            'solstice-repousse' => 'solstice',
+            'sovereign-imperial-laurel' => 'laurel',
+            'obsidian' => 'obsidian',
+            'alabaster' => 'alabaster',
+            'midnight-slate' => 'midnight',
+        ];
+        foreach ($candidates as $cand) {
+            if ($cand !== '' && isset($exact_map[$cand])) {
+                return $exact_map[$cand];
+            }
+        }
+        $hay = implode(' ', $candidates);
+        $substr_map = [
+            'first-hearth' => 'phoenix',
+            'phoenix' => 'phoenix',
+            'sakura' => 'sakura',
+            'orrery' => 'orrery',
+            'signal' => 'signal',
+            'tiffany' => 'tiffany',
+            'kintsugi' => 'kintsugi',
+            'cozy' => 'cozy',
+            'pastel' => 'pastel',
+            'cloudberry' => 'pastel',
+            'pixel' => 'pixel',
+            'celestial' => 'celestial',
+            'astrolabe' => 'celestial',
+            'botanical' => 'botanical',
+            'outrun' => 'neon',
+            'neon' => 'neon',
+            'gothic' => 'gothic',
+            'archive' => 'archive',
+            'cathedral' => 'cathedral',
+            'solstice' => 'solstice',
+            'laurel' => 'laurel',
+            'obsidian' => 'obsidian',
+            'alabaster' => 'alabaster',
+            'midnight' => 'midnight',
+        ];
+        foreach ($substr_map as $needle => $style) {
+            if (strpos($hay, $needle) !== false) {
+                return $style;
+            }
+        }
+        return 'cozy';
+    }
+}
+
+if (!function_exists('hw_cosmetics_render_rarity_tag')) {
+    /**
+     * Render editorial Foundry Edition Hallmark rarity stamp (zero glowing pills/AI diamonds).
+     *
+     * @param string $rarity
+     * @return string
+     */
+    function hw_cosmetics_render_rarity_tag($rarity) {
+        $key = sanitize_html_class(strtolower((string) ($rarity ?: 'common')));
+        $numerals = [
+            'common' => 'I',
+            'uncommon' => 'II',
+            'rare' => 'III',
+            'epic' => 'IV',
+            'legendary' => 'V',
+        ];
+        $labels = [
+            'common' => __('Common', 'default'),
+            'uncommon' => __('Uncommon', 'default'),
+            'rare' => __('Rare', 'default'),
+            'epic' => __('Epic', 'default'),
+            'legendary' => __('Legendary', 'default'),
+        ];
+        $num = $numerals[$key] ?? 'I';
+        $lbl = $labels[$key] ?? ucfirst($key);
+        return '<span class="m2c-rarity m2c-rarity--' . esc_attr($key) . '">'
+            . '<i class="m2c-rarity__num" aria-hidden="true">' . esc_html($num) . '</i>'
+            . '<span class="m2c-rarity__lbl">' . esc_html($lbl) . '</span>'
+            . '</span>';
+    }
+}
+
 if (!function_exists('hw_cosmetics_render_item_preview')) {
     /**
      * Render rich visual artwork/flair for any non-pack cosmetic item card.
@@ -611,7 +729,7 @@ if (!function_exists('hw_cosmetics_render_item_preview')) {
     function hw_cosmetics_render_item_preview(array $item, $uid = 0) {
         $cat = sanitize_key((string) ($item['category'] ?? ''));
         $asset_key = sanitize_html_class((string) ($item['asset_key'] ?? ''));
-        $style_key = sanitize_html_class((string) ($item['meta']['style'] ?? $asset_key));
+        $style_key = sanitize_html_class(hw_cosmetics_resolve_style_key($item));
         $name = (string) ($item['name'] ?? '');
         $img = (string) ($item['image_url'] ?? ($item['meta']['image_url'] ?? ''));
         $frame_url = (string) ($item['frame_url'] ?? '');
@@ -624,7 +742,7 @@ if (!function_exists('hw_cosmetics_render_item_preview')) {
         if ($frame_url !== '' || $cat === 'avatar_frame' || $cat === 'border') {
             ob_start();
             ?>
-            <div class="m2c-pk-preview m2c-item-frame-preview" aria-hidden="true">
+            <div class="m2c-pk-preview m2c-item-frame-preview m2c-s--<?php echo esc_attr($style_key); ?>" aria-hidden="true">
                 <span class="m2c-pk-av">
                     <?php if ($av_cur !== '') : ?>
                         <img class="m2c-pk-av__img" src="<?php echo esc_url($av_cur); ?>" alt="" width="76" height="76" loading="lazy" decoding="async" />
@@ -695,7 +813,7 @@ if (!function_exists('hw_cosmetics_render_item_preview')) {
             $b_url = $badge_url !== '' ? $badge_url : $img;
             ob_start();
             ?>
-            <div class="m2c-pv-badge m2c-pv-badge--<?php echo esc_attr($asset_key); ?>" aria-hidden="true">
+            <div class="m2c-pv-badge m2c-pv-badge--<?php echo esc_attr($asset_key); ?> m2c-s--<?php echo esc_attr($style_key); ?>" aria-hidden="true">
                 <span class="m2c-pv-badge__medallion">
                     <?php if ($b_url !== '') : ?>
                         <img src="<?php echo esc_url($b_url); ?>" alt="" width="48" height="48" loading="lazy" decoding="async" />
@@ -760,9 +878,19 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
                 $card_class .= ' eq on';
             }
             $cat_key = sanitize_key((string) ($item['category'] ?? ''));
+            $style_key = sanitize_html_class(hw_cosmetics_resolve_style_key($item));
+            $card_class .= ' m2c-card-themed m2c-s--' . $style_key . ' m2c-tier--' . $rarity;
             $pv_shape = 'landscape';
-            if ($cat_key === 'avatar_frame' || $cat_key === 'border' || $cat_key === 'badge') {
+            if ($cat_key === 'avatar_frame' || $cat_key === 'border') {
                 $pv_shape = 'square';
+            } elseif ($cat_key === 'badge') {
+                $pv_shape = 'badge';
+            } elseif ($cat_key === 'profile_backdrop' || $cat_key === 'profile_banner' || $cat_key === 'banner') {
+                $pv_shape = 'backdrop';
+            } elseif (in_array($cat_key, ['nameplate_kit', 'reader_kit', 'username_fx', 'username_effect', 'reader_divider'], true)) {
+                $pv_shape = 'strip';
+            } elseif (in_array($cat_key, ['interaction_fx', 'typing_fx', 'action_fx'], true)) {
+                $pv_shape = 'fx';
             }
             $pv_img = '';
             foreach ([$item['theme_url'] ?? '', $item['frame_url'] ?? '', $item['badge_url'] ?? '', $item['image_url'] ?? '', $item['meta']['image_url'] ?? ''] as $cand) {
@@ -775,7 +903,9 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
             $price_label = '';
             if ($source === 'free' && $price === 0) {
                 $price_label = __('Free', 'default');
-            } elseif ($currency === 'site_currency') {
+            } elseif ($source === 'grant') {
+                $price_label = '';
+            } elseif ($price > 0 && $currency === 'site_currency') {
                 $price_label = sprintf(/* translators: %d price */ __('%d Wisps', 'default'), $price);
             } elseif ($price > 0) {
                 $price_label = sprintf(/* translators: %d price */ __('%d Embers', 'default'), $price);
@@ -785,10 +915,11 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
                      data-item-id="<?php echo esc_attr((string) $id); ?>"
                      <?php if ($is_pack) : ?>data-pack-id="<?php echo esc_attr($pack_id); ?>"<?php endif; ?>
                      data-category="<?php echo esc_attr((string) ($item['category'] ?? '')); ?>"
+                     data-style="<?php echo esc_attr($style_key); ?>"
+                     data-rarity="<?php echo esc_attr($rarity); ?>"
                      data-shape="<?php echo esc_attr($pv_shape); ?>"
                      data-owned="<?php echo $owned ? '1' : '0'; ?>">
                 <div class="m2c-pv m2c-pv--<?php echo esc_attr($pv_shape); ?>">
-                    <span class="md-chip m2c-pv__rarity r-<?php echo esc_attr($rarity); ?>"><?php echo esc_html(ucfirst((string) ($item['rarity'] ?? ''))); ?></span>
                     <?php
                     if ($is_pack) {
                         echo hw_cosmetics_render_pack_preview($item); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -798,6 +929,9 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
                     ?>
                 </div>
                 <div class="m2c-card-body">
+                    <div class="m2c-meta-row">
+                        <?php echo hw_cosmetics_render_rarity_tag($rarity); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    </div>
                     <div class="m2c-ih">
                         <h3 title="<?php echo esc_attr((string) ($item['name'] ?? '')); ?>"><?php echo esc_html((string) ($item['name'] ?? '')); ?></h3>
                     </div>
@@ -814,6 +948,8 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
                                 </span>
                             <?php elseif ($is_room_theme) : ?>
                                 <span class="m2c-p"><?php esc_html_e('Free', 'default'); ?></span>
+                            <?php elseif ($source === 'grant') : ?>
+                                <span class="m2c-note"><?php esc_html_e('Founding Author', 'default'); ?></span>
                             <?php elseif ($source === 'earned' || $source === 'author_tied') : ?>
                                 <span class="m2c-note"><?php echo esc_html((string) ($item['acquisition_label'] ?? __('Earn only', 'default'))); ?></span>
                             <?php endif; ?>
@@ -902,13 +1038,17 @@ if (!function_exists('hw_cosmetics_render_shop_groups')) {
         }
         foreach ($cats as $cat => $rows) {
             $label = $labels[$cat] ?? ucfirst(str_replace('_', ' ', (string) $cat));
-            $grid_mod = '';
-            if ($cat === 'avatar_frame') {
+            $grid_mod = ' m2c-grid--modular';
+            if ($cat === 'avatar_frame' || $cat === 'border') {
                 $grid_mod = ' m2c-grid--frames';
-            } elseif (in_array($cat, ['username_fx', 'username_effect', 'reader_divider', 'typing_fx', 'action_fx'], true)) {
-                $grid_mod = ' m2c-grid--wide';
-            } elseif (in_array($cat, ['profile_banner', 'banner', 'window_scene', 'bg_texture', 'shelf_material', 'reader_paper'], true)) {
-                $grid_mod = ' m2c-grid--landscape';
+            } elseif ($cat === 'badge') {
+                $grid_mod = ' m2c-grid--badges';
+            } elseif (in_array($cat, ['profile_backdrop', 'profile_banner', 'banner', 'window_scene', 'bg_texture'], true)) {
+                $grid_mod = ' m2c-grid--backdrop';
+            } elseif (in_array($cat, ['nameplate_kit', 'reader_kit', 'username_fx', 'username_effect', 'reader_divider', 'reader_paper'], true)) {
+                $grid_mod = ' m2c-grid--strip';
+            } elseif (in_array($cat, ['interaction_fx', 'typing_fx', 'action_fx'], true)) {
+                $grid_mod = ' m2c-grid--fx';
             }
             echo '<section class="m2c-cat"><header class="csh"><h2 class="cst">' . esc_html($label) . '</h2><div class="cshr"><span class="clay-pill lib-count">' . esc_html(number_format_i18n(count($rows))) . '</span>' . $gal_nav . '</div></header>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             echo '<div class="m2c-grid' . esc_attr($grid_mod) . '" data-hw-gal-track>' . hw_cosmetics_render_item_cards($rows, 'shop') . '</div></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

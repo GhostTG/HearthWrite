@@ -385,7 +385,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
      * new modular v2 items are seeded idempotently as collections are approved.
      */
     function hw_cosmetics_seed_catalog($force = false) {
-        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 11) {
+        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 15) {
             return;
         }
         global $wpdb;
@@ -467,23 +467,23 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
 
         $items = [
             // Founding Author Exclusive Flagship Animated Avatar Frame
-            $founder_item('first-hearth', __('First Hearth Phoenix Sovereign Ring', 'default'), 'avatar_frame', 'first-hearth', ['asset_path' => 'assets/cosmetics/frames/first-hearth.webp', 'frame_scale' => 1.92, 'animated' => true, 'grant' => 'early_supporter'], 1),
+            $founder_item('first-hearth', __('First Hearth Phoenix Sovereign Ring', 'default'), 'avatar_frame', 'first-hearth', ['asset_path' => 'assets/cosmetics/frames/first-hearth.webp', 'style' => 'phoenix', 'frame_scale' => 1.92, 'animated' => true, 'grant' => 'early_supporter'], 1),
             // Flagship Legendary Animated Avatar Frames (Embers-only)
-            $ember_item('moonlit-sakura-shrine', __('Moonlit Sakura Shrine Ring', 'default'), 'avatar_frame', 'legendary', 450, 'moonlit-sakura-shrine', ['asset_path' => 'assets/cosmetics/frames/moonlit-sakura-shrine.webp', 'frame_scale' => 1.72, 'animated' => true, 'pixel_art' => true], 5),
-            $ember_item('astral-orrery', __('Astral Orrery Brass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'astral-orrery', ['asset_path' => 'assets/cosmetics/frames/astral-orrery.webp', 'frame_scale' => 1.74, 'animated' => true], 6),
-            $ember_item('neon-signal-1989', __('Neon Signal 1989 HUD Ring', 'default'), 'avatar_frame', 'legendary', 450, 'neon-signal-1989', ['asset_path' => 'assets/cosmetics/frames/neon-signal-1989.webp', 'frame_scale' => 1.76, 'animated' => true], 7),
-            $ember_item('tiffany-conservatory', __('Tiffany Conservatory Stained-Glass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/frames/tiffany-conservatory.webp', 'frame_scale' => 1.76, 'animated' => true], 8),
-            $ember_item('kintsugi-ink-ember', __('Kintsugi Ink & Ember Gold-Mended Ring', 'default'), 'avatar_frame', 'legendary', 450, 'kintsugi-ink-ember', ['asset_path' => 'assets/cosmetics/frames/kintsugi-ink-ember.webp', 'frame_scale' => 1.76, 'animated' => true], 9),
+            $ember_item('moonlit-sakura-shrine', __('Moonlit Sakura Shrine Ring', 'default'), 'avatar_frame', 'legendary', 450, 'moonlit-sakura-shrine', ['asset_path' => 'assets/cosmetics/frames/moonlit-sakura-shrine.webp', 'style' => 'sakura', 'frame_scale' => 1.72, 'animated' => true, 'pixel_art' => true], 5),
+            $ember_item('astral-orrery', __('Astral Orrery Brass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'astral-orrery', ['asset_path' => 'assets/cosmetics/frames/astral-orrery.webp', 'style' => 'orrery', 'frame_scale' => 1.74, 'animated' => true], 6),
+            $ember_item('neon-signal-1989', __('Neon Signal 1989 HUD Ring', 'default'), 'avatar_frame', 'legendary', 450, 'neon-signal-1989', ['asset_path' => 'assets/cosmetics/frames/neon-signal-1989.webp', 'style' => 'signal', 'frame_scale' => 1.76, 'animated' => true], 7),
+            $ember_item('tiffany-conservatory', __('Tiffany Conservatory Stained-Glass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'tiffany-conservatory', ['asset_path' => 'assets/cosmetics/frames/tiffany-conservatory.webp', 'style' => 'tiffany', 'frame_scale' => 1.76, 'animated' => true], 8),
+            $ember_item('kintsugi-ink-ember', __('Kintsugi Ink & Ember Gold-Mended Ring', 'default'), 'avatar_frame', 'legendary', 450, 'kintsugi-ink-ember', ['asset_path' => 'assets/cosmetics/frames/kintsugi-ink-ember.webp', 'style' => 'kintsugi', 'frame_scale' => 1.76, 'animated' => true], 9),
             // 4 Free Starter Avatar Frames (Common = always free)
-            $free_item('key-to-the-archive', __('Key to the Archive', 'default'), 'avatar_frame', 'key-to-the-archive', ['asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp', 'frame_scale' => 1.72], 10),
-            $free_item('cathedral-rose-mosaic', __('Cathedral Rose Mosaic', 'default'), 'avatar_frame', 'cathedral-rose-mosaic', ['asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp', 'frame_scale' => 1.63], 20),
-            $free_item('solstice-repousse', __('Solstice Repoussé', 'default'), 'avatar_frame', 'solstice-repousse', ['asset_path' => 'assets/cosmetics/frames/solstice-repousse.webp', 'frame_scale' => 1.68], 30),
-            $free_item('sovereign-imperial-laurel', __('Sovereign Imperial Laurel', 'default'), 'avatar_frame', 'sovereign-imperial-laurel', ['asset_path' => 'assets/cosmetics/frames/sovereign-imperial-laurel.webp', 'frame_scale' => 1.82], 40),
+            $free_item('key-to-the-archive', __('Key to the Archive', 'default'), 'avatar_frame', 'key-to-the-archive', ['asset_path' => 'assets/cosmetics/frames/key-to-the-archive.webp', 'style' => 'archive', 'frame_scale' => 1.72], 10),
+            $free_item('cathedral-rose-mosaic', __('Cathedral Rose Mosaic', 'default'), 'avatar_frame', 'cathedral-rose-mosaic', ['asset_path' => 'assets/cosmetics/frames/cathedral-rose-mosaic.webp', 'style' => 'cathedral', 'frame_scale' => 1.63], 20),
+            $free_item('solstice-repousse', __('Solstice Repoussé', 'default'), 'avatar_frame', 'solstice-repousse', ['asset_path' => 'assets/cosmetics/frames/solstice-repousse.webp', 'style' => 'solstice', 'frame_scale' => 1.68], 30),
+            $free_item('sovereign-imperial-laurel', __('Sovereign Imperial Laurel', 'default'), 'avatar_frame', 'sovereign-imperial-laurel', ['asset_path' => 'assets/cosmetics/frames/sovereign-imperial-laurel.webp', 'style' => 'laurel', 'frame_scale' => 1.82], 40),
             // 4 v3 Bespoke Circular SVG Avatar Frames (re-evaluated across Uncommon & Rare, priced in Wisps)
-            $wisp_item('pastel-cloudberry', __('Cloudberry Blossom Halo', 'default'), 'avatar_frame', 'uncommon', 750, 'pastel-cloudberry', ['asset_path' => 'assets/cosmetics/frames/pastel-cloudberry.svg', 'frame_scale' => 1.72], 50),
-            $wisp_item('pixel-dusk-crown', __('Dusk Cartridge Pixel Ring', 'default'), 'avatar_frame', 'rare', 1350, 'pixel-dusk-crown', ['asset_path' => 'assets/cosmetics/frames/pixel-dusk-crown.svg', 'frame_scale' => 1.72], 60),
-            $wisp_item('celestial-astrolabe', __('Starlight Astrolabe Ring', 'default'), 'avatar_frame', 'rare', 1400, 'celestial-astrolabe', ['asset_path' => 'assets/cosmetics/frames/celestial-astrolabe.svg', 'frame_scale' => 1.72], 70),
-            $wisp_item('neon-outrun-ring', __('Warped Outrun Cyber Ring', 'default'), 'avatar_frame', 'rare', 1350, 'neon-outrun-ring', ['asset_path' => 'assets/cosmetics/frames/neon-outrun-ring.svg', 'frame_scale' => 1.74], 80),
+            $wisp_item('pastel-cloudberry', __('Cloudberry Blossom Halo', 'default'), 'avatar_frame', 'uncommon', 750, 'pastel-cloudberry', ['asset_path' => 'assets/cosmetics/frames/pastel-cloudberry.svg', 'style' => 'pastel', 'frame_scale' => 1.72], 50),
+            $wisp_item('pixel-dusk-crown', __('Dusk Cartridge Pixel Ring', 'default'), 'avatar_frame', 'rare', 1350, 'pixel-dusk-crown', ['asset_path' => 'assets/cosmetics/frames/pixel-dusk-crown.svg', 'style' => 'pixel', 'frame_scale' => 1.72], 60),
+            $wisp_item('celestial-astrolabe', __('Starlight Astrolabe Ring', 'default'), 'avatar_frame', 'rare', 1400, 'celestial-astrolabe', ['asset_path' => 'assets/cosmetics/frames/celestial-astrolabe.svg', 'style' => 'celestial', 'frame_scale' => 1.72], 70),
+            $wisp_item('neon-outrun-ring', __('Warped Outrun Cyber Ring', 'default'), 'avatar_frame', 'rare', 1350, 'neon-outrun-ring', ['asset_path' => 'assets/cosmetics/frames/neon-outrun-ring.svg', 'style' => 'neon', 'frame_scale' => 1.74], 80),
         ];
 
         // 7 Approved v3 Archetype Modular Kits — distributed purposefully across Uncommon & Rare and priced in Wisps.
@@ -612,11 +612,11 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 14, false);
+        update_option('hw_cosmetics_seed_v', 15, false);
     }
 }
 add_action('init', static function () {
-    if ((int) get_option('hw_cosmetics_seed_v', 0) < 14 && function_exists('hw_cosmetics_seed_catalog')) {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 15 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
 }, 20);

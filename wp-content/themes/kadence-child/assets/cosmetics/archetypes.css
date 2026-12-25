@@ -204,6 +204,101 @@
   --hw-cos-phoenix-r: 10px;
   --hw-cos-phoenix-shadow: 0 20px 52px rgba(8, 2, 1, 0.82), 0 0 24px rgba(242, 92, 36, 0.16), inset 0 1px 0 rgba(255, 224, 140, 0.34);
 
+  /* Starter & Standalone Frame Colorways */
+  /* Key to the Archive — Aged Vellum Umber & Antique Library Brass */
+  --hw-cos-archive-bg: radial-gradient(circle at 50% 24%, #35291c, #16100a);
+  --hw-cos-archive-ground: #150f0a;
+  --hw-cos-archive-panel: rgba(33, 25, 17, 0.94);
+  --hw-cos-archive-border: rgba(214, 177, 106, 0.50);
+  --hw-cos-archive-ink: #f5ebd9;
+  --hw-cos-archive-muted: #c8b69c;
+  --hw-cos-archive-acc: #d6b16a;
+  --hw-cos-archive-acc2: #a97c46;
+
+  /* Cathedral Rose Mosaic — Leaded Slate-Garnet & Rose Window Amber */
+  --hw-cos-cathedral-bg: radial-gradient(circle at 50% 24%, #381b28, #140b11);
+  --hw-cos-cathedral-ground: #12090f;
+  --hw-cos-cathedral-panel: rgba(30, 15, 24, 0.94);
+  --hw-cos-cathedral-border: rgba(216, 134, 152, 0.48);
+  --hw-cos-cathedral-ink: #f7ebef;
+  --hw-cos-cathedral-muted: #cbb1ba;
+  --hw-cos-cathedral-acc: #e295a8;
+  --hw-cos-cathedral-acc2: #d8a95b;
+
+  /* Solstice Repoussé — Hammered Solar Bronze & Burnished Copper */
+  --hw-cos-solstice-bg: radial-gradient(circle at 50% 22%, #422814, #170e07);
+  --hw-cos-solstice-ground: #150c06;
+  --hw-cos-solstice-panel: rgba(38, 22, 11, 0.94);
+  --hw-cos-solstice-border: rgba(236, 176, 86, 0.54);
+  --hw-cos-solstice-ink: #fbf0dc;
+  --hw-cos-solstice-muted: #d4b995;
+  --hw-cos-solstice-acc: #ecb056;
+  --hw-cos-solstice-acc2: #cf6e34;
+
+  /* Sovereign Imperial Laurel — Deep Roman Olive-Ebony & Chased Gold */
+  --hw-cos-laurel-bg: radial-gradient(circle at 50% 22%, #242b1c, #0f120b);
+  --hw-cos-laurel-ground: #0e110a;
+  --hw-cos-laurel-panel: rgba(22, 27, 17, 0.94);
+  --hw-cos-laurel-border: rgba(212, 182, 102, 0.52);
+  --hw-cos-laurel-ink: #f4f1e4;
+  --hw-cos-laurel-muted: #bcc0a8;
+  --hw-cos-laurel-acc: #d9ba68;
+  --hw-cos-laurel-acc2: #8ea367;
+
+  /* Site-Wide Theme Card Colorways */
+  --hw-cos-obsidian-bg: radial-gradient(circle at 50% 20%, #1d1c22, #09090b);
+  --hw-cos-obsidian-ground: #0b0b0e;
+  --hw-cos-obsidian-panel: rgba(18, 18, 22, 0.95);
+  --hw-cos-obsidian-border: rgba(168, 166, 180, 0.36);
+  --hw-cos-obsidian-ink: #f1f0f5;
+  --hw-cos-obsidian-muted: #a9a7b5;
+  --hw-cos-obsidian-acc: #d4a678;
+  --hw-cos-obsidian-acc2: #8c8a9c;
+
+  --hw-cos-alabaster-bg: linear-gradient(150deg, #f9f6f0 0%, #eae3d8 100%);
+  --hw-cos-alabaster-ground: #f2ece2;
+  --hw-cos-alabaster-panel: rgba(252, 249, 244, 0.94);
+  --hw-cos-alabaster-border: rgba(120, 102, 84, 0.34);
+  --hw-cos-alabaster-ink: #241c16;
+  --hw-cos-alabaster-muted: #695a4d;
+  --hw-cos-alabaster-acc: #b85c3a;
+  --hw-cos-alabaster-acc2: #8c6a4a;
+
+  --hw-cos-midnight-bg: radial-gradient(circle at 50% 20%, #1a263a, #0b101b);
+  --hw-cos-midnight-ground: #0b101b;
+  --hw-cos-midnight-panel: rgba(16, 23, 38, 0.94);
+  --hw-cos-midnight-border: rgba(142, 174, 218, 0.40);
+  --hw-cos-midnight-ink: #eaf1fc;
+  --hw-cos-midnight-muted: #9eb3d1;
+  --hw-cos-midnight-acc: #e5b769;
+  --hw-cos-midnight-acc2: #6c9ad6;
+
+  /* Editorial Foundry Rarity Hallmark Tokens (zero glowing neon AI pills) */
+  --hw-rar-common-bg: #241e19;
+  --hw-rar-common-ink: #c6b7a8;
+  --hw-rar-common-line: #5b4d42;
+  --hw-rar-common-rule: #78675a;
+
+  --hw-rar-uncommon-bg: #16261f;
+  --hw-rar-uncommon-ink: #8dd1ae;
+  --hw-rar-uncommon-line: #3b6f58;
+  --hw-rar-uncommon-rule: #5da985;
+
+  --hw-rar-rare-bg: #132036;
+  --hw-rar-rare-ink: #96c0fa;
+  --hw-rar-rare-line: #3c6094;
+  --hw-rar-rare-rule: #6697db;
+
+  --hw-rar-epic-bg: #251636;
+  --hw-rar-epic-ink: #d7afff;
+  --hw-rar-epic-line: #6d4799;
+  --hw-rar-epic-rule: #a879db;
+
+  --hw-rar-legendary-bg: linear-gradient(135deg, #271a0e 0%, #170e07 100%);
+  --hw-rar-legendary-ink: #f6d37f;
+  --hw-rar-legendary-line: #c99a3e;
+  --hw-rar-legendary-rule: #e6b856;
+
   --hw-cos-shadow-soft: 0 8px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --hw-cos-shadow-neon: 0 0 16px rgba(0, 240, 255, 0.28), inset 0 0 10px rgba(255, 78, 205, 0.16);
   --hw-cos-shadow-plank: 0 6px 14px rgba(0, 0, 0, 0.35);

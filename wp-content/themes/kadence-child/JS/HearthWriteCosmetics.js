@@ -217,10 +217,75 @@
     );
   }
 
+  function resolveStyleKey(item) {
+    var explicit = String((item && item.meta && item.meta.style) || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    if (explicit) return explicit;
+    var exact = {
+      "first-hearth": "phoenix",
+      "pack-first-hearth": "phoenix",
+      "sakura-shrine": "sakura",
+      "moonlit-sakura-shrine": "sakura",
+      "astral-orrery": "orrery",
+      "neon-signal-1989": "signal",
+      "tiffany-conservatory": "tiffany",
+      "kintsugi-ink-ember": "kintsugi",
+      "cozy-meadow": "cozy",
+      "pastel-cliffs": "pastel",
+      "pastel-cloudberry": "pastel",
+      "pixel-dusk": "pixel",
+      "pixel-dusk-crown": "pixel",
+      "celestial-astrolabe": "celestial",
+      "botanical-herbarium": "botanical",
+      "botanical-study": "botanical",
+      "neon-outrun": "neon",
+      "neon-outrun-ring": "neon",
+      "gothic-ash": "gothic",
+      "key-to-the-archive": "archive",
+      "cathedral-rose-mosaic": "cathedral",
+      "solstice-repousse": "solstice",
+      "sovereign-imperial-laurel": "laurel",
+      "obsidian": "obsidian",
+      "alabaster": "alabaster",
+      "midnight-slate": "midnight"
+    };
+    var cands = [item && item.pack_id, item && item.asset_key, item && item.slug];
+    for (var i = 0; i < cands.length; i++) {
+      var k = String(cands[i] || "").toLowerCase();
+      if (k && exact[k]) return exact[k];
+    }
+    var hay = cands.join(" ").toLowerCase();
+    var subs = [
+      ["first-hearth", "phoenix"], ["phoenix", "phoenix"], ["sakura", "sakura"],
+      ["orrery", "orrery"], ["signal", "signal"], ["tiffany", "tiffany"],
+      ["kintsugi", "kintsugi"], ["cozy", "cozy"], ["pastel", "pastel"],
+      ["cloudberry", "pastel"], ["pixel", "pixel"], ["celestial", "celestial"],
+      ["astrolabe", "celestial"], ["botanical", "botanical"], ["outrun", "neon"],
+      ["neon", "neon"], ["gothic", "gothic"], ["archive", "archive"],
+      ["cathedral", "cathedral"], ["solstice", "solstice"], ["laurel", "laurel"],
+      ["obsidian", "obsidian"], ["alabaster", "alabaster"], ["midnight", "midnight"]
+    ];
+    for (var j = 0; j < subs.length; j++) {
+      if (hay.indexOf(subs[j][0]) !== -1) return subs[j][1];
+    }
+    return "cozy";
+  }
+
+  function renderRarityTag(rarity) {
+    var key = String(rarity || "common").toLowerCase().replace(/[^a-z]/g, "") || "common";
+    var nums = { common: "I", uncommon: "II", rare: "III", epic: "IV", legendary: "V" };
+    var lbls = { common: "Common", uncommon: "Uncommon", rare: "Rare", epic: "Epic", legendary: "Legendary" };
+    return (
+      '<span class="m2c-rarity m2c-rarity--' + escapeHtml(key) + '">' +
+      '<i class="m2c-rarity__num" aria-hidden="true">' + (nums[key] || "I") + "</i>" +
+      '<span class="m2c-rarity__lbl">' + escapeHtml(lbls[key] || key) + "</span>" +
+      "</span>"
+    );
+  }
+
   function renderItemPreview(item) {
     var cat = String((item && item.category) || "");
     var asset = String((item && item.asset_key) || "");
-    var styleKey = String((item && item.meta && item.meta.style) || asset).replace(/[^a-z0-9_-]/gi, "");
+    var styleKey = resolveStyleKey(item);
     var img = (item && (item.image_url || (item.meta && item.meta.image_url))) || "";
     var frameUrl = (item && item.frame_url) || "";
     var badgeUrl = (item && item.badge_url) || "";
@@ -229,7 +294,7 @@
 
     if (frameUrl || cat === "avatar_frame" || cat === "border") {
       return (
-        '<div class="m2c-pk-preview m2c-item-frame-preview" aria-hidden="true"><span class="m2c-pk-av">' +
+        '<div class="m2c-pk-preview m2c-item-frame-preview m2c-s--' + escapeHtml(styleKey) + '" aria-hidden="true"><span class="m2c-pk-av">' +
         (av ? '<img class="m2c-pk-av__img" src="' + escapeHtml(av) + '" alt="" width="76" height="76" loading="lazy" decoding="async" />' : "") +
         (frameUrl
           ? '<img class="m2c-pk-av__frame" src="' + escapeHtml(frameUrl) + '" alt="" width="132" height="132" loading="lazy" decoding="async" />'
@@ -280,7 +345,7 @@
     if (cat === "badge") {
       var bUrl = badgeUrl || img;
       return (
-        '<div class="m2c-pv-badge m2c-pv-badge--' + escapeHtml(asset) + '" aria-hidden="true"><span class="m2c-pv-badge__medallion">' +
+        '<div class="m2c-pv-badge m2c-pv-badge--' + escapeHtml(asset) + ' m2c-s--' + escapeHtml(styleKey) + '" aria-hidden="true"><span class="m2c-pv-badge__medallion">' +
         (bUrl ? '<img src="' + escapeHtml(bUrl) + '" alt="" width="48" height="48" loading="lazy" decoding="async" />' : badgeSvg(asset, 46)) +
         "</span></div>"
       );
@@ -300,8 +365,12 @@
 
   function cardShape(item, isRoomTheme) {
     var cat = String((item && item.category) || "");
-    if (!isRoomTheme && (cat === "avatar_frame" || cat === "border" || cat === "badge")) {
-      return "square";
+    if (!isRoomTheme) {
+      if (cat === "avatar_frame" || cat === "border") return "square";
+      if (cat === "badge") return "badge";
+      if (cat === "profile_backdrop" || cat === "profile_banner" || cat === "banner") return "backdrop";
+      if (["nameplate_kit", "reader_kit", "username_fx", "username_effect", "reader_divider"].indexOf(cat) !== -1) return "strip";
+      if (["interaction_fx", "typing_fx", "action_fx"].indexOf(cat) !== -1) return "fx";
     }
     return "landscape";
   }
@@ -352,16 +421,21 @@
       ' data-preview-scale="' + escapeHtml(pvScale) + '">' +
       escapeHtml(i18n.preview || "Preview") +
       "</button>";
-    var cardClass = isRoom ? "m2c-theme-card" : pack ? "m2c-pk" : "md-well m2c-it";
+    var styleKey = resolveStyleKey(item);
+    var cardClass = (isRoom ? "m2c-theme-card" : pack ? "m2c-pk" : "md-well m2c-it") + " m2c-card-themed m2c-s--" + escapeHtml(styleKey) + " m2c-tier--" + rarity;
     var priceHtml = price
       ? '<span class="m2c-p">' + escapeHtml(price) + "</span>"
-      : (isRoom ? '<span class="m2c-p">Free</span>' : "");
+      : (isRoom ? '<span class="m2c-p">Free</span>' : (item.source_type === "grant" ? '<span class="m2c-note">Founding Author</span>' : ""));
     return (
       '<article class="' + cardClass + (item.equipped ? " eq on" : "") + '" data-item-id="' + item.id + '"' +
       (pack ? ' data-pack-id="' + escapeHtml(item.pack_id) + '"' : "") +
+      ' data-category="' + escapeHtml(item.category || "") + '"' +
+      ' data-style="' + escapeHtml(styleKey) + '"' +
+      ' data-rarity="' + rarity + '"' +
       ' data-shape="' + shape + '">' +
-      '<div class="m2c-pv m2c-pv--' + shape + '"><span class="md-chip m2c-pv__rarity r-' + rarity + '">' + rarity + "</span>" + preview + "</div>" +
+      '<div class="m2c-pv m2c-pv--' + shape + '">' + preview + "</div>" +
       '<div class="m2c-card-body">' +
+      '<div class="m2c-meta-row">' + renderRarityTag(rarity) + "</div>" +
       '<div class="m2c-ih"><h3 title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + "</h3></div>" +
       '<div class="m2c-foot"><div class="m2c-pr">' + priceHtml +
       '</div><div class="m2c-actions">' + previewBtn + action + "</div></div></div></article>"
@@ -383,20 +457,22 @@
     });
     var html = "";
     var galNav = '<div class="m2c-gal-nav" aria-label="Scroll row"><button type="button" class="m2c-gal-btn" data-hw-gal-prev aria-label="Previous items">&#8249;</button><button type="button" class="m2c-gal-btn" data-hw-gal-next aria-label="Next items">&#8250;</button></div>';
-    if (themes.length) {
-      html += '<section class="m2c-cat m2c-cat--themes"><header class="csh"><h2 class="cst">Site-wide themes</h2><div class="cshr"><span class="clay-pill lib-count">' + themes.length + '</span>' + galNav + '</div></header><div class="m2c-themes-grid" data-hw-gal-track>' + themes.map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div></section>";
-    }
     if (packs.length) {
-      html += '<section class="m2c-cat"><header class="csh"><h2 class="cst">Theme packs</h2><div class="cshr"><span class="clay-pill lib-count">' + packs.length + '</span>' + galNav + '</div></header><div class="m2c-packs" data-hw-gal-track>' + packs.map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div></section>";
+      html += '<section class="m2c-cat m2c-cat--packs"><header class="csh"><h2 class="cst">Grand Bundles</h2><div class="cshr"><span class="clay-pill lib-count">' + packs.length + '</span>' + galNav + '</div></header><div class="m2c-packs" data-hw-gal-track>' + packs.map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div></section>";
     }
     Object.keys(cats).forEach(function (cat) {
       var label = CAT_LABELS[cat] || cat.replace(/_/g, " ");
-      var mod = "";
-      if (cat === "avatar_frame") mod = " m2c-grid--frames";
-      else if (["username_fx", "username_effect", "reader_divider", "typing_fx", "action_fx"].indexOf(cat) !== -1) mod = " m2c-grid--wide";
-      else if (["profile_banner", "banner", "window_scene", "bg_texture", "shelf_material", "reader_paper"].indexOf(cat) !== -1) mod = " m2c-grid--landscape";
+      var mod = " m2c-grid--modular";
+      if (cat === "avatar_frame" || cat === "border") mod = " m2c-grid--frames";
+      else if (cat === "badge") mod = " m2c-grid--badges";
+      else if (["profile_backdrop", "profile_banner", "banner", "window_scene", "bg_texture"].indexOf(cat) !== -1) mod = " m2c-grid--backdrop";
+      else if (["nameplate_kit", "reader_kit", "username_fx", "username_effect", "reader_divider", "reader_paper"].indexOf(cat) !== -1) mod = " m2c-grid--strip";
+      else if (["interaction_fx", "typing_fx", "action_fx"].indexOf(cat) !== -1) mod = " m2c-grid--fx";
       html += '<section class="m2c-cat"><header class="csh"><h2 class="cst">' + escapeHtml(label) + '</h2><div class="cshr"><span class="clay-pill lib-count">' + cats[cat].length + '</span>' + galNav + '</div></header><div class="m2c-grid' + mod + '" data-hw-gal-track>' + cats[cat].map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div></section>";
     });
+    if (themes.length) {
+      html += '<section class="m2c-cat m2c-cat--themes"><header class="csh"><h2 class="cst">Site-wide themes</h2><div class="cshr"><span class="clay-pill lib-count">' + themes.length + '</span>' + galNav + '</div></header><div class="m2c-themes-grid" data-hw-gal-track>' + themes.map(function (item) { return renderClayCard(item, "shop"); }).join("") + "</div></section>";
+    }
     return html;
   }
 
