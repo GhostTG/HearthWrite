@@ -139,10 +139,17 @@
   color: var(--pc-muted) !important;
 }
 
-/* Live Seamless Full-Height Backdrop */
+/* Live Seamless Full-Height Backdrop — smooth dissolve into regular site theme (--room) */
 .hw-profile-hybrid[data-cos-backdrop="1"] .steam-backdrop {
   position: relative !important;
   overflow: hidden !important;
+  background: linear-gradient(
+    to bottom,
+    var(--pc-ground, var(--room)) 0%,
+    var(--pc-ground, var(--room)) 42%,
+    color-mix(in srgb, var(--pc-ground, var(--room)) 45%, var(--room)) 74%,
+    var(--room) 100%
+  ) !important;
 }
 .hw-profile-hybrid[data-cos-backdrop="1"] .steam-bg-media {
   position: absolute !important;
@@ -155,8 +162,22 @@
   opacity: 0.92 !important;
   z-index: 0 !important;
   pointer-events: none !important;
-  mask-image: linear-gradient(to bottom, var(--text) 0%, var(--text) 68%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, var(--text) 0%, var(--text) 68%, transparent 100%);
+  mask-image: linear-gradient(
+    to bottom,
+    var(--text) 0%,
+    var(--text) 34%,
+    color-mix(in srgb, var(--text) 55%, transparent) 64%,
+    color-mix(in srgb, var(--text) 16%, transparent) 86%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    var(--text) 0%,
+    var(--text) 34%,
+    color-mix(in srgb, var(--text) 55%, transparent) 64%,
+    color-mix(in srgb, var(--text) 16%, transparent) 86%,
+    transparent 100%
+  );
 }
 .hw-profile-hybrid[data-cos-backdrop="1"] .steam-backdrop::after {
   content: "";
@@ -164,8 +185,8 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 280px;
-  background: linear-gradient(to bottom, transparent 0%, var(--room) 100%);
+  height: 360px;
+  background: linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--room) 62%, transparent) 55%, var(--room) 100%);
   pointer-events: none;
   z-index: 0;
 }

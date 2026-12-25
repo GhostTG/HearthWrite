@@ -935,9 +935,11 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
 }
 .hw-cosmetics .m2c-v3-reader__div {
   width: 100%;
-  height: 24px;
+  height: auto;
+  max-height: 36px;
   object-fit: contain;
   display: block;
+  overflow: visible;
 }
 .hw-cosmetics .m2c-it .m2c-pv-badge__medallion {
   width: 88px;
@@ -1453,13 +1455,16 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 8px 0;
+  padding: 10px 0;
+  overflow: visible;
 }
 .hw-cosmetics .m2c-fs-reader-div img {
   width: 100%;
-  max-width: 560px;
-  max-height: 44px;
+  max-width: 600px;
+  height: auto;
+  max-height: 68px;
   object-fit: contain;
+  display: block;
 }
 
 /* Live animated Cursor & Typing FX Preview Stage */

@@ -732,15 +732,21 @@
     if (!imgUrl) return;
     var t = styleKey ? V3_STYLE_TOKENS[styleKey] : null;
     var ground = t ? t.bg : "var(--room)";
+    var siteRoom = "var(--room)";
+    try {
+      var cs = doc.defaultView && doc.defaultView.getComputedStyle(doc.documentElement);
+      var rv = cs ? cs.getPropertyValue("--room").trim() : "";
+      if (rv) siteRoom = rv;
+    } catch (e) {}
     var imgRendering = t && t.pixel ? "image-rendering: pixelated !important; " : "";
     injectV3PreviewCss(
       doc,
       "hw-pv-backdrop-style",
-      ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: " + ground + " !important; overflow: hidden !important; }" +
+      ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: linear-gradient(to bottom, " + ground + " 0%, " + ground + " 42%, " + siteRoom + " 100%) !important; overflow: hidden !important; }" +
       ".hw-profile-hybrid .steam-bg-media, .steam-backdrop .hw-pv-bg-img { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: min(100vh, 860px) !important; object-fit: cover !important; object-position: center top !important; opacity: 0.92 !important; z-index: 0 !important; pointer-events: none !important; " + imgRendering +
-      "mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.45) 88%, transparent 100%) !important; " +
-      "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.45) 88%, transparent 100%) !important; }" +
-      ".hw-profile-hybrid .steam-backdrop::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 220px; background: linear-gradient(to bottom, transparent 0%, " + ground + " 100%); pointer-events: none; z-index: 0; }" +
+      "mask-image: linear-gradient(to bottom, #000 0%, #000 34%, rgba(0,0,0,0.55) 64%, rgba(0,0,0,0.16) 86%, transparent 100%) !important; " +
+      "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 34%, rgba(0,0,0,0.55) 64%, rgba(0,0,0,0.16) 86%, transparent 100%) !important; }" +
+      ".hw-profile-hybrid .steam-backdrop::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 360px; background: linear-gradient(to bottom, transparent 0%, " + siteRoom + " 100%); pointer-events: none; z-index: 0; }" +
       ".hw-profile-hybrid .steam-stage, .hw-profile-hybrid .steam-panel { position: relative !important; z-index: 1 !important; }"
     );
     var backdrops = doc.querySelectorAll(".steam-backdrop, .pf-banner, .hw-profile-banner, .hw-profile-hero__banner, [data-hw-profile-banner]");
@@ -778,7 +784,7 @@
       doc,
       "hw-pv-container-style",
       ".hw-profile-hybrid, .hw-profile-hybrid .steam-backdrop { " +
-        "--room: " + t.bg + "; --surface: " + t.tile + "; --well: " + t.well + "; --control: " + t.control + "; " +
+        "--pc-ground: " + t.bg + "; --surface: " + t.tile + "; --well: " + t.well + "; --control: " + t.control + "; " +
         "--text: " + t.ink + "; --muted: " + t.muted + "; --cline: " + t.border + "; --clink: " + t.acc + "; --cbtn: " + t.acc + "; " +
         "--radius: " + t.r + "; --r-shelf: " + t.r + "; color: " + t.ink + "; " +
       "}" +
@@ -863,7 +869,7 @@
           "hw-pv-reader-kit",
           ".hw-chapter-content, .hw-reader-body, .hw-rd-article, .entry-content { background: " + t.panel + " !important; color: " + t.ink + " !important; border: 1.5px solid " + t.border + " !important; border-radius: " + t.r + " !important; padding: 32px 36px !important; box-shadow: " + t.shadow + " !important; }" +
           ".hw-chapter-content :is(h1,h2,h3,p), .hw-reader-body :is(h1,h2,h3,p), .entry-content :is(h1,h2,h3,p) { color: " + t.ink + " !important; }" +
-          ".hw-chapter-content p:first-of-type::first-letter, .hw-reader-body p:first-of-type::first-letter, .entry-content p:first-of-type::first-letter { float: left; font-size: 3.1em; line-height: 0.85; padding-right: 8px; color: " + t.acc + " !important; font-weight: 700; }"
+          ".hw-chapter-content > p:first-of-type::first-letter, .hw-reader-body > p:first-of-type::first-letter, .hw-rd-article > p:first-of-type::first-letter { float: left; font-size: 3.1em; line-height: 0.85; padding-right: 8px; color: " + t.acc + " !important; font-weight: 700; }"
         );
       } else if (cat === "reader_paper" && assetKey) {
         doc.body.classList.add("hw-reader-paper--" + assetKey);
@@ -876,9 +882,9 @@
           if (target && !body.querySelector("[data-hw-pv-divider]")) {
             var div = doc.createElement("div");
             div.setAttribute("data-hw-pv-divider", "1");
-            div.style.cssText = "display:flex;justify-content:center;align-items:center;margin:28px auto;width:100%;";
+            div.style.cssText = "display:flex;justify-content:center;align-items:center;margin:28px auto;width:100%;overflow:visible;";
             div.innerHTML = imgUrl
-              ? '<img src="' + escapeHtml(imgUrl) + '" alt="" style="width:94%;max-width:640px;max-height:42px;object-fit:contain;" />'
+              ? '<img src="' + escapeHtml(imgUrl) + '" alt="" style="width:94%;max-width:640px;height:auto;max-height:68px;object-fit:contain;display:block;" />'
               : '<span style="color:var(--clink);font-size:20px;">✦</span>';
             target.insertAdjacentElement("afterend", div);
           }

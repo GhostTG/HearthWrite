@@ -514,12 +514,29 @@ function hashString(str: string): number {
   return h >>> 0;
 }
 
+const VALID_PIXEL_GENRES: ReadonlySet<string> = new Set<PixelAtlasGenre>([
+  "fantasy",
+  "contemporary",
+  "scifi",
+  "historical",
+  "postApoc",
+  "interiors",
+  "dungeon",
+  "cavern",
+]);
+
 /**
- * Resolves ANY HearthWrite Tier 3 Asset ID to a guaranteed v2 pixel atlas
- * sprite (explicit 1:1 mapping first, deterministic genre pool fallback second)
- * so generated maps never mix old procedural stamps with new pixel sprites.
+ * Resolves ANY HearthWrite Tier 3 Asset ID or direct `px:<genre>:<slug>` ID to a
+ * guaranteed v2 pixel atlas sprite (direct `px:` first, explicit 1:1 mapping second,
+ * deterministic genre pool fallback third).
  */
 export function resolvePixelAtlasMapping(assetId: string): PixelAtlasMapping | null {
+  if (assetId.startsWith("px:")) {
+    const parts = assetId.split(":");
+    if (parts.length === 3 && VALID_PIXEL_GENRES.has(parts[1]) && parts[2]) {
+      return { genre: parts[1] as PixelAtlasGenre, slug: parts[2] };
+    }
+  }
   const direct = TIER3_TO_PIXEL_ATLAS[assetId];
   if (direct) return direct;
   for (const [prefix, pool] of Object.entries(FALLBACK_POOLS)) {
