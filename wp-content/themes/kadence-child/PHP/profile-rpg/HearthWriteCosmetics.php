@@ -865,9 +865,17 @@ if (!function_exists('hw_cosmetics_purchase')) {
             if (!function_exists('hw_embers_spend')) {
                 return ['ok' => false, 'message' => __('Embers unavailable.', 'default')];
             }
-            $debit = hw_embers_spend($user_id, $price, 'cosmetic_purchase', $ref, [
+            $charge_price = $price;
+            $premium_discount = false;
+            if ($charge_price > 0 && function_exists('hw_user_has_premium') && hw_user_has_premium($user_id)) {
+                $charge_price = max(1, (int) round($charge_price * 0.90));
+                $premium_discount = true;
+            }
+            $debit = hw_embers_spend($user_id, $charge_price, 'cosmetic_purchase', $ref, [
                 'sku' => $item['slug'],
                 'item_id' => (int) $item['id'],
+                'catalog_price' => $price,
+                'premium_discount_10pct' => $premium_discount,
             ]);
         }
 

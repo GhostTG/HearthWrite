@@ -519,13 +519,17 @@ if (!function_exists('hw_subscription_plans')) {
                 'label' => __('Reader Premium', 'default'),
                 'audience' => 'reader',
                 'price_cents' => 499,
+                'annual_price_cents' => 4999,
                 'perks' => [
                     'ad_free' => true,
                     'early_access_sponsor' => false,
                     'monthly_embers_stipend' => true,
                     'monthly_embers_stipend_amount' => 200,
-                    'seasonal_cosmetics' => true,
+                    'cosmetics_discount_pct' => 10,
                     'offline_download' => true,
+                    'monthly_streak_freeze' => true,
+                    'seasonal_cosmetics' => true,
+                    'extended_reading_stats' => true,
                     'priority_support' => true,
                     'organic_ranking' => false,
                 ],
@@ -533,12 +537,26 @@ if (!function_exists('hw_subscription_plans')) {
             'author_premium' => [
                 'label' => __('Author Premium', 'default'),
                 'audience' => 'author',
-                'price_cents' => 799,
+                'price_cents' => 999,
+                'annual_price_cents' => 9999,
+                'includes_reader_premium' => true,
                 'perks' => [
                     'ad_free' => true,
+                    'monthly_embers_stipend' => true,
+                    'monthly_embers_stipend_amount' => 300,
+                    'cosmetics_discount_pct' => 10,
+                    'offline_download' => true,
+                    'monthly_streak_freeze' => true,
+                    'seasonal_cosmetics' => true,
+                    'extended_reading_stats' => true,
+                    'atlas_all_packs' => true,
+                    'story_manager_pro_exports' => true,
                     'author_analytics' => true,
                     'listing_fee_discount' => true,
+                    'jobs_board_fee_bps' => 1000,
                     'sponsor_pool_discount_capped' => true,
+                    'ad_marketplace_discount_pct' => 10,
+                    'author_story_cosmetic_slot' => true,
                     'priority_support' => true,
                     'organic_ranking' => false,
                 ],
@@ -546,6 +564,10 @@ if (!function_exists('hw_subscription_plans')) {
         ];
         $stored = get_option('hw_subscription_plans', []);
         if (is_array($stored) && $stored !== []) {
+            // Migrate legacy $7.99 Author Premium placeholder to locked $9.99 pricing.
+            if (isset($stored['author_premium']['price_cents']) && (int) $stored['author_premium']['price_cents'] === 799) {
+                $stored['author_premium']['price_cents'] = 999;
+            }
             $defaults = array_replace_recursive($defaults, $stored);
         }
         return (array) apply_filters('hw_subscription_plans', $defaults);
@@ -604,8 +626,9 @@ if (!function_exists('hw_user_has_plan')) {
 }
 
 if (!function_exists('hw_user_has_reader_premium')) {
+    /** Author Premium includes all Reader Premium perks. */
     function hw_user_has_reader_premium($user_id = 0) {
-        return hw_user_has_plan($user_id, 'reader_premium');
+        return hw_user_has_plan($user_id, 'reader_premium') || hw_user_has_plan($user_id, 'author_premium');
     }
 }
 

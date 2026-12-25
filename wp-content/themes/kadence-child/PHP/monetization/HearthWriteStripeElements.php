@@ -64,21 +64,26 @@ if (!function_exists('hw_checkout_plan_quote')) {
     /**
      * @return array{plan_slug:string,title:string,price_cents:int,interval:string}|null
      */
-    function hw_checkout_plan_quote($plan_slug) {
+    function hw_checkout_plan_quote($plan_slug, $interval = 'month') {
         $plan_slug = sanitize_key((string) $plan_slug);
         if ($plan_slug === 'premium') {
             $plan_slug = 'reader_premium';
         }
+        $interval = sanitize_key((string) $interval) === 'year' ? 'year' : 'month';
         $plan = function_exists('hw_subscription_plan') ? hw_subscription_plan($plan_slug) : null;
         if (!$plan || !empty($plan['perks']['organic_ranking'])) {
             return null;
         }
-        $cents = max(100, (int) ($plan['price_cents'] ?? ($plan_slug === 'author_premium' ? 799 : 499)));
+        if ($interval === 'year') {
+            $cents = max(100, (int) ($plan['annual_price_cents'] ?? ($plan_slug === 'author_premium' ? 9999 : 4999)));
+        } else {
+            $cents = max(100, (int) ($plan['price_cents'] ?? ($plan_slug === 'author_premium' ? 999 : 499)));
+        }
         return [
             'plan_slug' => $plan_slug,
             'title' => (string) ($plan['label'] ?? $plan_slug),
             'price_cents' => $cents,
-            'interval' => 'month',
+            'interval' => $interval,
         ];
     }
 }
@@ -393,21 +398,27 @@ if (!function_exists('hw_checkout_fulfill_ember_intent')) {
 }
 
 if (!function_exists('hw_checkout_credit_reader_stipend')) {
-    /** Monthly Reader Premium Embers, once per paid invoice. */
-    function hw_checkout_credit_reader_stipend($user_id, $invoice_id, $subscription_id = '') {
+    /** Monthly Premium Embers stipend (200 EMB Reader / 300 EMB Author), once per paid invoice. */
+    function hw_checkout_credit_reader_stipend($user_id, $invoice_id, $subscription_id = '', $plan_slug = 'reader_premium') {
         $user_id = absint($user_id);
         $invoice_id = sanitize_text_field((string) $invoice_id);
+        $plan_slug = sanitize_key((string) $plan_slug);
+        if ($plan_slug === '' || $plan_slug === 'premium') {
+            $plan_slug = 'reader_premium';
+        }
         if ($user_id <= 0 || $invoice_id === '' || !function_exists('hw_embers_credit_purchase')) {
             return false;
         }
-        $plan = function_exists('hw_subscription_plan') ? hw_subscription_plan('reader_premium') : null;
-        $default = (int) ($plan['perks']['monthly_embers_stipend_amount'] ?? 200);
-        $stipend = max(0, (int) apply_filters('hw_stripe_reader_premium_monthly_embers', $default, $user_id));
+        $plan = function_exists('hw_subscription_plan') ? hw_subscription_plan($plan_slug) : null;
+        $fallback = $plan_slug === 'author_premium' ? 300 : 200;
+        $default = (int) ($plan['perks']['monthly_embers_stipend_amount'] ?? $fallback);
+        $stipend = max(0, (int) apply_filters('hw_stripe_reader_premium_monthly_embers', $default, $user_id, $plan_slug));
         if ($stipend <= 0) {
             return false;
         }
         $r = hw_embers_credit_purchase($user_id, $stipend, 'stripe:stipend:' . $invoice_id, [
-            'source' => 'reader_premium_stipend',
+            'source' => $plan_slug . '_stipend',
+            'plan_slug' => $plan_slug,
             'invoice_id' => $invoice_id,
             'subscription_id' => sanitize_text_field((string) $subscription_id),
         ]);
@@ -451,8 +462,8 @@ if (!function_exists('hw_checkout_fulfill_subscription')) {
             'current_period_end' => function_exists('hw_stripe_period_end_mysql') ? hw_stripe_period_end_mysql($end) : null,
         ]);
         $inv = $sub['latest_invoice'] ?? null;
-        if ($ok && $plan_slug === 'reader_premium' && is_array($inv) && ($inv['status'] ?? '') === 'paid') {
-            hw_checkout_credit_reader_stipend($user_id, (string) ($inv['id'] ?? ''), (string) ($sub['id'] ?? ''));
+        if ($ok && in_array($plan_slug, ['reader_premium', 'author_premium'], true) && is_array($inv) && ($inv['status'] ?? '') === 'paid') {
+            hw_checkout_credit_reader_stipend($user_id, (string) ($inv['id'] ?? ''), (string) ($sub['id'] ?? ''), $plan_slug);
         }
         return ['ok' => (bool) $ok, 'error' => $ok ? '' : 'upsert_failed'];
     }
