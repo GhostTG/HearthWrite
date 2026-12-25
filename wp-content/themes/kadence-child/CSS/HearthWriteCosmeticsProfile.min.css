@@ -880,6 +880,14 @@
 .pf-cos-chip__swatch.s--phoenix   { background: linear-gradient(135deg, var(--hw-cos-phoenix-acc2), var(--hw-cos-phoenix-acc)); }
 .hw-profile-hybrid[data-cos-backdrop="sakura-shrine"] .steam-bg-media,
 .hw-profile-hybrid[data-cos-frame="moonlit-sakura-shrine"] .hw-cosmetic-frame__img { image-rendering: pixelated; }
+.hw-profile-hybrid[data-cos-backdrop="first-hearth"] .steam-bg-media {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center top;
+  background: var(--hw-cos-phoenix-ground);
+}
 .pf-cos-chip__name {
   font: 700 12px/1.2 var(--ui);
   color: var(--text);
