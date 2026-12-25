@@ -10,13 +10,19 @@ body.hw-partner-page :is(.entry-hero, .entry-header, .entry-title) {
   display: none !important;
 }
 
-body.hw-partner-page :is(.site, #wrapper, #inner-wrap, .site-content, #content, .content-bg, .content-container, .entry-content, .entry-content-wrap, article.page) {
+body.hw-partner-page :is(.site, #wrapper, #inner-wrap, .site-content, #content, .content-bg, .content-area, .content-container, .site-container, .entry-content, .entry-content-wrap, article.page, main.site-main) {
+  max-width: none !important;
+  width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+  border: 0 !important;
 }
 
 body.hw-partner-page :is(.entry-content-wrap, .entry-content) {
-  max-width: none !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
 }
@@ -24,9 +30,9 @@ body.hw-partner-page :is(.entry-content-wrap, .entry-content) {
 .hw-partner.md {
   box-sizing: border-box;
   width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 16px max(48px, calc((100vw - 1600px) / 2)) 44px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 18px clamp(16px, 3.5vw, 48px) 48px;
   color: var(--text);
   font: 500 14px/1.5 var(--ui);
   font-variant-numeric: tabular-nums;
