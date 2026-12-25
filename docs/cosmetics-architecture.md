@@ -10,6 +10,11 @@
 1. **No nickel-and-diming (Buy Once, Toggle & Mix Freely):** Every buyable cosmetic is a generous, self-contained package (e.g., an *Avatar Frame & Aura* includes both the frame and ambient aura; a *Cursor & Interaction FX* kit includes pointer visual, trail/click, typing FX, and action micro-effects). Users can independently toggle individual sub-parts on/off or mix sub-parts across any owned items in their Loadout.
 2. **Profile Canvas Sandbox (Scoped Clay Exception):** The global HearthWrite navigation bar and all non-profile site surfaces remain anchored in HearthWrite’s Clay system. Inside `.steam-backdrop` / `.steam-panel` on `/profile/`, user-equipped cosmetics (`profile_backdrop`, `container_style`, `shelf_style`, `nameplate_kit`, `sticker_pack`, `spotlight_fx`) are **explicitly permitted to break out of Clay** into contrasting aesthetics (pixel art, pastels, synthwave, bookbinder brass, etc.) and mix freely per Bento tile.
 3. **Pure Flair Firewall:** Cosmetics remain strictly decorative — never conferring trust, verification, XP, discovery rank, or moderation authority (see [`docs/monetization-system.md`](monetization-system.md)).
+4. **Locked Rarity & Currency Policy (2026-12-24):**
+   - **`common`:** Always **Free** (`0 Wisps`, `0 Embers`). Used for starter frames and baseline account unlocks.
+   - **`uncommon` (`450–750 Wisps`) & `rare` (`900–1,400 Wisps`):** Current v3 modular expansion cosmetics are distributed purposefully across `uncommon` and `rare` based on visual scope and craft, and are earnable with **Wisps** at a deliberate multi-week grind.
+   - **`epic`:** Reserved for future high-craft animated kits (high Wisp grind `2,500–3,500 Wisps` or Embers).
+   - **`legendary` (Highest Rarities):** **Embers-only** (flagship Grand Collection Bundles & premium editions) or permanent exclusive grants (e.g., `first-hearth` Founder pack).
 
 ---
 

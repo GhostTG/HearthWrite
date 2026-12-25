@@ -953,6 +953,8 @@ export function drawMarketPlazaFeatures(
     historical: "15-newsstand",
     postApoc: "13-barrel-fire",
     interiors: "17-stone-hearth",
+    dungeon: "d46-rune-circle-arcane",
+    cavern: "c46-campfire-lit",
   };
   const stallSlug: Record<PixelAtlasGenre, string> = {
     fantasy: "f13-market-stall",
@@ -961,6 +963,8 @@ export function drawMarketPlazaFeatures(
     historical: "15-newsstand",
     postApoc: "10-tent",
     interiors: "14-table-chairs",
+    dungeon: "d34-brazier-lit",
+    cavern: "c48-lantern-post",
   };
   const focalDrawn = drawPixelAtlasSprite(ctx, pixelGenre, focalSlug[pixelGenre], px, py, Math.max(24, Math.min(44, plazaR * 0.92)));
   if (focalDrawn) {
@@ -1882,6 +1886,16 @@ function renderCityInner(scene: Scene): void {
       civic: ["17-stone-hearth"],
       keep:  ["17-stone-hearth"],
     },
+    dungeon: {
+      house: ["d58-crates-barrels", "d42-sarcophagus-closed"],
+      civic: ["d59-statue-gargoyle", "d34-brazier-lit"],
+      keep:  ["d45-boss-altar-arcane"],
+    },
+    cavern: {
+      house: ["c47-explorer-tent-tan", "c50-mining-crates"],
+      civic: ["c53-cave-shrine", "c38-ore-gold"],
+      keep:  ["c34-mine-timber"],
+    },
   };
   const towerSlugByGenre: Record<PixelAtlasGenre, string> = {
     fantasy: "f04-watchtower",
@@ -1890,6 +1904,8 @@ function renderCityInner(scene: Scene): void {
     historical: "05-clocktower",
     postApoc: "06-watchtower",
     interiors: "17-stone-hearth",
+    dungeon: "d31-pillar-intact",
+    cavern: "c40-cave-column",
   };
 
   lots.sort((a, b) => a.y + a.h - (b.y + b.h));

@@ -419,12 +419,13 @@ if (!function_exists('hw_stripe_create_premium_checkout_session')) {
     /**
      * @return array{ok:bool,url:string,id:string,error:string,coming_soon?:bool}
      */
-    function hw_stripe_create_premium_checkout_session($user_id, $plan_slug) {
+    function hw_stripe_create_premium_checkout_session($user_id, $plan_slug, $interval = 'month') {
         $user_id = absint($user_id);
         $plan_slug = sanitize_key((string) $plan_slug);
         if ($plan_slug === 'premium') {
             $plan_slug = 'reader_premium';
         }
+        $interval = sanitize_key((string) $interval) === 'year' ? 'year' : 'month';
         $plan = hw_subscription_plan($plan_slug);
         if (!$plan) {
             return ['ok' => false, 'url' => '', 'id' => '', 'error' => 'unknown_plan'];
@@ -439,7 +440,7 @@ if (!function_exists('hw_stripe_create_premium_checkout_session')) {
         if (function_exists('hw_checkout_subscription_row_active') && hw_checkout_subscription_row_active($user_id, $plan_slug)) {
             return ['ok' => false, 'url' => '', 'id' => '', 'error' => 'already_active'];
         }
-        $price_id = hw_stripe_subscription_price_id($plan_slug);
+        $price_id = $interval === 'month' ? hw_stripe_subscription_price_id($plan_slug) : '';
         $customer = hw_stripe_ensure_customer($user_id);
         $success = add_query_arg('sub', 'success', home_url('/premium/'));
         $cancel = add_query_arg('sub', 'cancel', home_url('/premium/'));
@@ -448,17 +449,22 @@ if (!function_exists('hw_stripe_create_premium_checkout_session')) {
                 ['price' => $price_id, 'quantity' => 1],
             ];
         } else {
-            $unit_amount = max(100, (int) ($plan['price_cents'] ?? ($plan_slug === 'author_premium' ? 799 : 499)));
+            if ($interval === 'year') {
+                $unit_amount = max(100, (int) ($plan['annual_price_cents'] ?? ($plan_slug === 'author_premium' ? 9999 : 4999)));
+            } else {
+                $unit_amount = max(100, (int) ($plan['price_cents'] ?? ($plan_slug === 'author_premium' ? 999 : 499)));
+            }
             $line_items = [
                 [
                     'price_data' => [
                         'currency' => 'usd',
                         'unit_amount' => $unit_amount,
-                        'recurring' => ['interval' => 'month'],
+                        'recurring' => ['interval' => $interval],
                         'product_data' => [
-                            'name' => sprintf('HearthWrite %s', (string) ($plan['label'] ?? ucfirst(str_replace('_', ' ', $plan_slug)))),
+                            'name' => sprintf('HearthWrite %s (%s)', (string) ($plan['label'] ?? ucfirst(str_replace('_', ' ', $plan_slug))), $interval === 'year' ? 'Annual' : 'Monthly'),
                             'metadata' => [
                                 'plan_slug' => $plan_slug,
+                                'billing_interval' => $interval,
                             ],
                         ],
                     ],
@@ -1009,9 +1015,9 @@ if (!function_exists('hw_stripe_payment_webhook_event')) {
             if ($plan_slug === 'premium') {
                 $plan_slug = 'reader_premium';
             }
-            // Monthly Reader Premium Ember stipend, once per paid invoice (v3.4).
-            if ($ok && $plan_slug === 'reader_premium' && $user_id > 0 && function_exists('hw_checkout_credit_reader_stipend')) {
-                hw_checkout_credit_reader_stipend($user_id, (string) ($object['id'] ?? $event_id), $sub_id);
+            // Monthly Premium Ember stipend (200 EMB Reader / 300 EMB Author), once per paid invoice.
+            if ($ok && in_array($plan_slug, ['reader_premium', 'author_premium'], true) && $user_id > 0 && function_exists('hw_checkout_credit_reader_stipend')) {
+                hw_checkout_credit_reader_stipend($user_id, (string) ($object['id'] ?? $event_id), $sub_id, $plan_slug);
             }
             return $ok;
         }
@@ -1050,7 +1056,8 @@ add_action('wp_ajax_hw_create_premium_checkout', static function () {
         wp_send_json_error(['message' => __('Login required', 'default')], 401);
     }
     $plan_slug = isset($_POST['plan_slug']) ? sanitize_key(wp_unslash((string) $_POST['plan_slug'])) : 'reader_premium';
-    $result = hw_stripe_create_premium_checkout_session(get_current_user_id(), $plan_slug);
+    $interval = isset($_POST['billing_interval']) ? sanitize_key(wp_unslash((string) $_POST['billing_interval'])) : 'month';
+    $result = hw_stripe_create_premium_checkout_session(get_current_user_id(), $plan_slug, $interval);
     if (!empty($result['coming_soon']) || ($result['error'] ?? '') === 'coming_soon') {
         wp_send_json_error([
             'message' => __('Premium checkout is coming soon. External author support links are available today.', 'default'),

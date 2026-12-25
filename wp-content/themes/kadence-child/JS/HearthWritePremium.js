@@ -32,6 +32,33 @@
     if (ev && ev.detail && ev.detail.success) window.location.reload();
   });
 
+  var currentInterval = root.getAttribute("data-billing-interval") || "month";
+
+  root.querySelectorAll("[data-hw-interval]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var next = btn.getAttribute("data-hw-interval") === "year" ? "year" : "month";
+      currentInterval = next;
+      root.setAttribute("data-billing-interval", next);
+      root.querySelectorAll("[data-hw-interval]").forEach(function (b) {
+        var active = b.getAttribute("data-hw-interval") === next;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      root.querySelectorAll(".m2p-price").forEach(function (priceEl) {
+        var valEl = priceEl.querySelector("[data-hw-price-val]");
+        var unitEl = priceEl.querySelector("[data-hw-price-unit]");
+        if (valEl) {
+          valEl.textContent = next === "year"
+            ? (priceEl.getAttribute("data-price-year") || valEl.textContent)
+            : (priceEl.getAttribute("data-price-month") || valEl.textContent);
+        }
+        if (unitEl) {
+          unitEl.textContent = next === "year" ? "/ year" : "/ month";
+        }
+      });
+    });
+  });
+
   root.querySelectorAll("[data-hw-subscribe]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var plan = btn.getAttribute("data-hw-subscribe");
@@ -41,7 +68,7 @@
         return;
       }
       btn.disabled = true;
-      post("hw_create_premium_checkout", { plan_slug: plan })
+      post("hw_create_premium_checkout", { plan_slug: plan, billing_interval: currentInterval })
         .then(function (json) {
           if (json && json.success && json.data && json.data.url) {
             window.location.href = json.data.url;

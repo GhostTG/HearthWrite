@@ -6,6 +6,7 @@ import {
   type WorldClimate, type WorldSeaLevel, type WorldStyle, type WorldTheme,
 } from "./presets";
 import { LIGHTING_MOODS, WORLD_SETTINGS, type LightingMood, type WorldSetting } from "./mapModel";
+import { isPresetUnlocked, isPrintExportUnlocked, isSettingUnlocked, type AtlasEntitlements } from "./atlasPacks";
 import { calculateTerrainTravel, TRAVEL_MODES, type TravelMode } from "./atlasTravel";
 import { simulateWorld } from "./worldSim";
 import { applySculptOps, type SculptOp } from "./worldSculpt";
@@ -17,7 +18,7 @@ const STORY_OVERLAYS: readonly (readonly [Layer, string])[] = [
   ["labels", "Labels"],
 ];
 
-export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = "fantasy", floor = 0, lighting = "day", theme = "parchment", climate, seaLevel, layers, features, busy, readerVisible, temporal, listView, mapWidthKm, pins, sculptOps, onLayer, onFeature, onPreset, onStyle, onSetting, onFloor, onLighting, onTheme, onClimate, onSeaLevel, onSeed, onToggleTemporal, onToggleMarkers, onNewSubmap, onUpload, onReaderVisible, onExportPrint }: {
+export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = "fantasy", floor = 0, lighting = "day", theme = "parchment", climate, seaLevel, layers, features, busy, readerVisible, temporal, listView, mapWidthKm, pins, sculptOps, entitlements, onLayer, onFeature, onPreset, onStyle, onSetting, onFloor, onLighting, onTheme, onClimate, onSeaLevel, onSeed, onToggleTemporal, onToggleMarkers, onNewSubmap, onUpload, onReaderVisible, onExportPrint }: {
   preset: AtlasBase; seed: string; style: string; styleOptions?: ReadonlyArray<readonly [string, string]>; setting?: WorldSetting; floor?: number; lighting?: LightingMood; theme?: WorldTheme; climate: WorldClimate; seaLevel: WorldSeaLevel; layers: Layers; features: GeneratedFeatures; busy: boolean;
   readerVisible?: boolean;
   temporal?: boolean;
@@ -25,6 +26,7 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
   mapWidthKm?: number;
   pins?: Array<{ id: number; name: string; x: number; y: number }>;
   sculptOps?: SculptOp[];
+  entitlements?: AtlasEntitlements;
   onLayer: (id: Layer, patch: Partial<LayerState>) => void;
   onFeature: (id: GeneratedFeature, enabled: boolean) => void;
   onPreset: (preset: Preset) => void;
@@ -69,7 +71,10 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
           if (next) onPreset(next.id);
         }}>
           {preset === "sketch" ? <option value="sketch">Sketch</option> : null}
-          {PRESETS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          {PRESETS.map(({ id, name }) => {
+            const locked = entitlements ? !isPresetUnlocked(entitlements, id) : false;
+            return <option key={id} value={id}>{locked ? `${name} (500 EMB)` : name}</option>;
+          })}
         </select></label>
         {styleOptions.length > 0 && onStyle ? (
           <label>{preset === "world" ? "Landmass" : preset === "floorplan" ? "Building" : preset === "dungeon" ? "Environment" : "Layout"} <select aria-label="Map layout" value={style} onChange={(event) => onStyle(event.target.value)}>
@@ -78,7 +83,10 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
         ) : null}
         {preset !== "image" && preset !== "sketch" && onSetting ? (
           <label>Genre <select aria-label="Genre setting" value={setting} onChange={(event) => onSetting(event.target.value as WorldSetting)}>
-            {WORLD_SETTINGS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            {WORLD_SETTINGS.map(([id, name]) => {
+              const locked = entitlements ? !isSettingUnlocked(entitlements, id) : false;
+              return <option key={id} value={id}>{locked ? `${name} (500 EMB)` : name}</option>;
+            })}
           </select></label>
         ) : null}
         {preset === "floorplan" && onFloor ? (
@@ -182,7 +190,7 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
             className="btn sm pri"
             onClick={() => onExportPrint({ grayscale: printGrayscale, cartouche: printCartouche, bookGutter: printGutter })}
           >
-            Export 300 DPI PNG
+            {entitlements && !isPrintExportUnlocked(entitlements) ? "Unlock 300 DPI Export (400 EMB)" : "Export 300 DPI PNG"}
           </button>
         </>
       ) : null}

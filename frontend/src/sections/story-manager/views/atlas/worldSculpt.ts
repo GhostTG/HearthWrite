@@ -192,7 +192,13 @@ export const BUILDER_BRUSHES_BY_PRESET: Record<string, ReadonlyArray<readonly [S
 
 export function getBuilderToolDef(preset: string, brushId: SculptBrush): BuilderToolDef {
   const list = BUILDER_TOOLS_BY_PRESET[preset] ?? BUILDER_TOOLS_BY_PRESET.world;
-  return list.find((t) => t.id === brushId) ?? list[0];
+  const direct = list.find((t) => t.id === brushId);
+  if (direct) return direct;
+  for (const tools of Object.values(BUILDER_TOOLS_BY_PRESET)) {
+    const cross = tools.find((t) => t.id === brushId);
+    if (cross) return cross;
+  }
+  return list[0];
 }
 
 let _opSeq = 1;

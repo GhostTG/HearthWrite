@@ -679,6 +679,42 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   --v3-acc2: var(--hw-cos-gothic-acc2);
   --v3-r: var(--radius-sm);
 }
+.hw-cosmetics .m2c-s--sakura {
+  --v3-bg: var(--hw-cos-sakura-bg);
+  --v3-panel: var(--hw-cos-sakura-panel);
+  --v3-border: var(--hw-cos-sakura-border);
+  --v3-ink: var(--hw-cos-sakura-ink);
+  --v3-acc: var(--hw-cos-sakura-acc);
+  --v3-acc2: var(--hw-cos-sakura-acc2);
+  --v3-r: var(--radius-sm);
+}
+.hw-cosmetics .m2c-s--orrery {
+  --v3-bg: var(--hw-cos-orrery-bg);
+  --v3-panel: var(--hw-cos-orrery-panel);
+  --v3-border: var(--hw-cos-orrery-border);
+  --v3-ink: var(--hw-cos-orrery-ink);
+  --v3-acc: var(--hw-cos-orrery-acc);
+  --v3-acc2: var(--hw-cos-orrery-acc2);
+  --v3-r: var(--radius);
+}
+.hw-cosmetics .m2c-s--signal {
+  --v3-bg: var(--hw-cos-signal-bg);
+  --v3-panel: var(--hw-cos-signal-panel);
+  --v3-border: var(--hw-cos-signal-border);
+  --v3-ink: var(--hw-cos-signal-ink);
+  --v3-acc: var(--hw-cos-signal-acc);
+  --v3-acc2: var(--hw-cos-signal-acc2);
+  --v3-r: var(--radius-sm);
+}
+.hw-cosmetics .m2c-s--tiffany {
+  --v3-bg: var(--hw-cos-tiffany-bg);
+  --v3-panel: var(--hw-cos-tiffany-panel);
+  --v3-border: var(--hw-cos-tiffany-border);
+  --v3-ink: var(--hw-cos-tiffany-ink);
+  --v3-acc: var(--hw-cos-tiffany-acc);
+  --v3-acc2: var(--hw-cos-tiffany-acc2);
+  --v3-r: var(--radius);
+}
 
 /* Container Style preview */
 .hw-cosmetics .m2c-v3-box {
@@ -899,9 +935,11 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
 }
 .hw-cosmetics .m2c-v3-reader__div {
   width: 100%;
-  height: 24px;
+  height: auto;
+  max-height: 36px;
   object-fit: contain;
   display: block;
+  overflow: visible;
 }
 .hw-cosmetics .m2c-it .m2c-pv-badge__medallion {
   width: 88px;
@@ -1417,13 +1455,16 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 8px 0;
+  padding: 10px 0;
+  overflow: visible;
 }
 .hw-cosmetics .m2c-fs-reader-div img {
   width: 100%;
-  max-width: 560px;
-  max-height: 44px;
+  max-width: 600px;
+  height: auto;
+  max-height: 68px;
   object-fit: contain;
+  display: block;
 }
 
 /* Live animated Cursor & Typing FX Preview Stage */
@@ -1671,4 +1712,246 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   }
   .hw-cosmetics .m2c-filters::-webkit-scrollbar { display: none; }
   .hw-cosmetics .m2c-filters select { flex: 0 0 auto; }
+}
+
+/* =========================================================================
+   Compact Shop Overhaul (clean 1-row toolbar, floating rarity badges,
+   pixel-aligned card footers, crisp 4-up / 5-up desktop tracks & grids)
+   ========================================================================= */
+.hw-cosmetics .m2c-shop {
+  padding: 18px 24px 26px;
+}
+
+.hw-cosmetics .m2c-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--cline);
+  flex-wrap: wrap;
+}
+.hw-cosmetics .m2c-cat-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 540px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.hw-cosmetics .m2c-cat-pills::-webkit-scrollbar { display: none; }
+.hw-cosmetics .m2c-cat-pill {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--cline);
+  border-radius: var(--hw-radius-pill);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--muted);
+  font: 700 12px/1 var(--ui);
+  white-space: nowrap;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.hw-cosmetics .m2c-cat-pill:hover {
+  color: var(--text);
+  border-color: var(--clink);
+}
+.hw-cosmetics .m2c-cat-pill.is-active {
+  border-color: transparent;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  box-shadow: var(--clay-press);
+}
+.hw-cosmetics .m2c-toolbar-r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.hw-cosmetics .m2c-toolbar-r .lib-sort select {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.hw-cosmetics .m2c-cat {
+  margin-top: 22px;
+}
+.hw-cosmetics .m2c-cat:first-child {
+  margin-top: 0;
+}
+.hw-cosmetics .m2c-cat > .csh {
+  min-height: 32px;
+  margin-bottom: 10px;
+}
+.hw-cosmetics .m2c-cat > .csh .cst {
+  font: 600 22px/1.08 var(--disp);
+}
+
+/* Exact 4-up (bundles/themes/landscape) and 5-up (frames/modular) desktop tracks — zero awkward half-cut cards */
+.hw-cosmetics .m2c-packs,
+.hw-cosmetics .m2c-themes-grid,
+.hw-cosmetics .m2c-grid,
+.hw-cosmetics .m2c-grid--frames,
+.hw-cosmetics .m2c-grid--wide,
+.hw-cosmetics .m2c-grid--landscape {
+  gap: 14px;
+  padding: 2px 2px 10px;
+}
+.hw-cosmetics .m2c-pk,
+.hw-cosmetics .m2c-theme-card {
+  flex: 0 0 calc((100% - 42px) / 4);
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+}
+.hw-cosmetics .m2c-it {
+  flex: 0 0 calc((100% - 56px) / 5);
+  min-width: 204px;
+  display: flex;
+  flex-direction: column;
+}
+.hw-cosmetics .m2c-it[data-shape="square"] {
+  flex: 0 0 calc((100% - 56px) / 5);
+  min-width: 204px;
+}
+
+/* When filtered to a single category, show a clean dense multi-row grid */
+.hw-cosmetics .is-filtered-cat .m2c-packs,
+.hw-cosmetics .is-filtered-cat .m2c-themes-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow-x: visible;
+  cursor: default;
+}
+.hw-cosmetics .is-filtered-cat .m2c-grid,
+.hw-cosmetics .is-filtered-cat .m2c-grid--frames,
+.hw-cosmetics .is-filtered-cat .m2c-grid--wide,
+.hw-cosmetics .is-filtered-cat .m2c-grid--landscape {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow-x: visible;
+  cursor: default;
+}
+.hw-cosmetics .is-filtered-cat .m2c-gal-nav { display: none; }
+
+/* Compact preview heights */
+.hw-cosmetics .m2c-pk .m2c-pv { height: 138px; }
+.hw-cosmetics .m2c-theme-card .m2c-pv { height: 124px; }
+.hw-cosmetics .m2c-pv { height: 128px; }
+.hw-cosmetics .m2c-pv--square { height: 138px; }
+.hw-cosmetics .m2c-pv--landscape { height: 124px; }
+.hw-cosmetics .m2c-pv--wide { height: 96px; }
+.hw-cosmetics .m2c-pk-av { width: 112px; height: 112px; }
+.hw-cosmetics .m2c-pk-av__img { width: 64px; height: 64px; }
+.hw-cosmetics .m2c-pk-av__frame { width: 112px; height: 112px; }
+
+/* Floating rarity chip on top-right of preview — zero title squeezing */
+.hw-cosmetics .m2c-pv__rarity {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  padding: 4px 8px !important;
+  border-radius: var(--hw-radius-pill) !important;
+  background: color-mix(in srgb, var(--room) 82%, transparent) !important;
+  border: 1px solid var(--cline);
+  backdrop-filter: blur(4px);
+  font: 700 9.5px/1 var(--ui) !important;
+  letter-spacing: 0.06em;
+}
+.hw-cosmetics .md-chip.r-uncommon { color: var(--clink); }
+
+/* Compact, pixel-aligned card body & single bottom footer row */
+.hw-cosmetics .m2c-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 8px;
+  padding: 10px 12px 11px;
+  background: var(--surface);
+  border-top: 1px solid var(--cline);
+}
+.hw-cosmetics .m2c-ih {
+  display: block;
+}
+.hw-cosmetics .m2c-pk h3,
+.hw-cosmetics .m2c-theme-card h3,
+.hw-cosmetics .m2c-ih h3 {
+  font: 700 14px/1.25 var(--ui);
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hw-cosmetics .m2c-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+.hw-cosmetics .m2c-pr {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.hw-cosmetics .m2c-p {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 700 12.5px/1 var(--ui);
+  color: var(--text);
+  white-space: nowrap;
+}
+.hw-cosmetics .m2c-p .hw-currency-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.hw-cosmetics .m2c-note {
+  font: 600 11.5px/1 var(--ui);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.hw-cosmetics .m2c-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 0;
+  flex: none;
+}
+.hw-cosmetics .m2c-actions .cbtn.sm {
+  min-height: 28px;
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+
+@media (max-width: 1120px) {
+  .hw-cosmetics .m2c-pk,
+  .hw-cosmetics .m2c-theme-card { flex: 0 0 calc((100% - 28px) / 3); }
+  .hw-cosmetics .m2c-it,
+  .hw-cosmetics .m2c-it[data-shape="square"] { flex: 0 0 calc((100% - 42px) / 4); }
+  .hw-cosmetics .is-filtered-cat .m2c-packs,
+  .hw-cosmetics .is-filtered-cat .m2c-themes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hw-cosmetics .is-filtered-cat .m2c-grid,
+  .hw-cosmetics .is-filtered-cat .m2c-grid--frames { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .hw-cosmetics .m2c-shop { padding: 14px 14px 18px; }
+  .hw-cosmetics .m2c-pk,
+  .hw-cosmetics .m2c-theme-card { flex: 0 0 82%; }
+  .hw-cosmetics .m2c-it,
+  .hw-cosmetics .m2c-it[data-shape="square"] { flex: 0 0 68%; }
+  .hw-cosmetics .is-filtered-cat .m2c-packs,
+  .hw-cosmetics .is-filtered-cat .m2c-themes-grid,
+  .hw-cosmetics .is-filtered-cat .m2c-grid,
+  .hw-cosmetics .is-filtered-cat .m2c-grid--frames { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -1,4 +1,5 @@
 import type { StoryManagerPayload } from "../../sections/story-manager/types";
+import type { AtlasEntitlements } from "../../sections/story-manager/views/atlas/atlasPacks";
 
 export type StoryManagerShell = "embedded" | "focus";
 
@@ -12,6 +13,7 @@ export type StoryManagerBoot = {
   focusEnabled: boolean;
   focusUrl: string;
   manageUrl: string;
+  atlasEntitlements?: AtlasEntitlements | null;
   initialPayload?: StoryManagerPayload | null;
 };
 
@@ -45,6 +47,7 @@ export function getStoryManagerBoot(rootEl?: HTMLElement | null): StoryManagerBo
     focusEnabled: boot.focusEnabled !== false,
     focusUrl: String(boot.focusUrl || ""),
     manageUrl: String(boot.manageUrl || ""),
+    atlasEntitlements: boot.atlasEntitlements ?? null,
     initialPayload: payload,
   };
 }

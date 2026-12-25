@@ -8,6 +8,16 @@ import { locationForPin, mapBreadcrumb } from "../mapLinks";
 import { mapMarkerAttrs, markerPoint, MARKER_NAMES, parseSketch, ROUTE_LINE_STYLES, type MapPoint, type RouteLineStyle } from "../mapMarkers";
 import { AtlasCanvas } from "./AtlasCanvas";
 import { AtlasStudio } from "./AtlasStudio";
+import { AtlasPackModal } from "./AtlasPackModal";
+import {
+  isPresetUnlocked,
+  isPrintExportUnlocked,
+  isSettingUnlocked,
+  normalizeAtlasEntitlements,
+  packIdForPreset,
+  packIdForSetting,
+  type AtlasEntitlements,
+} from "./atlasPacks";
 import { lightingMoodOf, worldSettingOf } from "./mapModel";
 import {
   newSeed, PRESETS, presetOf, readFeatures, readLayers, styleOf, stylesForPreset,
@@ -31,7 +41,7 @@ import {
 import { isProceduralOpId } from "./atlasPresetExtract";
 import { type StampKind } from "./worldStamps";
 import { AtlasAssetBrowser, AtlasInspectorPanel, AtlasToolRail, type EditMode } from "./AtlasWorkstationPanels";
-import { getTier3VariantsForBrush } from "./tier3BrushMap";
+import { getAllTier3VariantsForBrush } from "./tier3BrushMap";
 import { simulateWorld } from "./worldSim";
 import type { WorldStyle } from "./presets";
 import { exportAtlasPrintPng } from "./atlasExport";
@@ -91,6 +101,10 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const [hoveredOpId, setHoveredOpId] = useState<string | null>(null);
   const [previewOp, setPreviewOp] = useState<SculptOp | null>(null);
   const [spacePanning, setSpacePanning] = useState(false);
+  const [entitlements, setEntitlements] = useState<AtlasEntitlements>(() =>
+    normalizeAtlasEntitlements(desk.boot.atlasEntitlements),
+  );
+  const [unlockModal, setUnlockModal] = useState<{ packId: string; onAfter?: () => void } | null>(null);
   const [warn3dOpen, setWarn3dOpen] = useState(false);
   const [submapMenu, setSubmapMenu] = useState<{ left: number; top: number; xPct: number; yPct: number } | null>(null);
   const rightClickRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -245,16 +259,16 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     const dir = event.deltaY < 0 ? 1 : -1;
 
     // Mouse wheel controls in Edit mode:
-    // Shift/Alt + Wheel = Rotate active asset preview or selected object (15° steps)
+    // Shift/Alt + Wheel = Rotate active asset preview or selected object (15° steps, clamped 0°..360°)
     // Ctrl + Wheel = Resize active asset/brush or selected object
     if (sculptMode && canEditMap && (event.shiftKey || event.altKey)) {
       const stepDeg = dir * 15;
       if (editMode === "select_obj" && selectedOp) {
-        const nextRot = (((selectedOp.rot || 0) + stepDeg) % 360 + 360) % 360;
+        const nextRot = Math.max(0, Math.min(360, (selectedOp.rot || 0) + stepDeg));
         updateSelectedOp({ rot: nextRot });
       } else {
         setSculptRotation((prev) => {
-          const next = ((prev + stepDeg) % 360 + 360) % 360;
+          const next = Math.max(0, Math.min(360, prev + stepDeg));
           setPreviewOp((p) => (p ? { ...p, rot: next } : p));
           return next;
         });
@@ -373,10 +387,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       event.preventDefault();
       const step = k === "q" ? -15 : 15;
       if (editMode === "select_obj" && selectedOp) {
-        updateSelectedOp({ rot: (((selectedOp.rot || 0) + step) % 360 + 360) % 360 });
+        const nextRot = Math.max(0, Math.min(360, (selectedOp.rot || 0) + step));
+        updateSelectedOp({ rot: nextRot });
       } else {
         setSculptRotation((prev) => {
-          const next = ((prev + step) % 360 + 360) % 360;
+          const next = Math.max(0, Math.min(360, prev + step));
           setPreviewOp((p) => (p ? { ...p, rot: next } : p));
           return next;
         });
@@ -465,10 +480,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const presetTools = BUILDER_TOOLS_BY_PRESET[preset] ?? BUILDER_TOOLS_BY_PRESET.world;
   const activeDef: BuilderToolDef = getBuilderToolDef(preset, sculptBrush);
   const effectiveBrush: SculptBrush = activeDef.id;
-  const activeVariants = useMemo(
-    () => getTier3VariantsForBrush(effectiveBrush, mapSetting),
+  const activeVariantsBundle = useMemo(
+    () => getAllTier3VariantsForBrush(effectiveBrush, mapSetting),
     [effectiveBrush, mapSetting],
   );
+  const activeVariants = activeVariantsBundle.all;
   const activeVariant = activeVariants.length
     ? activeVariants[selectedVariantIdx % activeVariants.length]
     : undefined;
@@ -801,7 +817,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           y: pt.y,
           r: sculptRadius,
           s: 1,
-          ...(activeDef.rotatable && sculptRotation !== 0 ? { rot: sculptRotation } : {}),
+          ...(sculptRotation !== 0 ? { rot: sculptRotation } : {}),
           ...(effectiveBrush === "stamp" ? { st: sculptStamp } : {}),
           ...(activeVariant ? { a: activeVariant.id } : {}),
         };
@@ -874,7 +890,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             y: pt.y,
             r: sculptRadius,
             s: 1,
-            ...(activeDef.rotatable && sculptRotation !== 0 ? { rot: sculptRotation } : {}),
+            ...(sculptRotation !== 0 ? { rot: sculptRotation } : {}),
             ...(effectiveBrush === "stamp" ? { st: sculptStamp } : {}),
             ...(activeVariant ? { a: activeVariant.id } : {}),
           };
@@ -1437,15 +1453,34 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           mapWidthKm={Math.max(10, Number.parseInt(map.attrs.width_km || "1000", 10) || 1000)}
           pins={markers.filter((m) => m.point.kind === "pin").map((m) => ({ id: m.row.id, name: m.name, x: m.point.x, y: m.point.y }))}
           sculptOps={sculptOps}
+          entitlements={entitlements}
           onLayer={(id, patch) => editMap({ layers: JSON.stringify({ ...layers, [id]: { ...layers[id], ...patch } }) })}
           onFeature={(id, enabled) => editMap({ features: JSON.stringify({ ...features, [id]: enabled }) })}
-          onPreset={choosePreset}
+          onPreset={(nextPreset) => {
+            if (!isPresetUnlocked(entitlements, nextPreset)) {
+              const pid = packIdForPreset(nextPreset);
+              if (pid) {
+                setUnlockModal({ packId: pid, onAfter: () => choosePreset(nextPreset) });
+                return;
+              }
+            }
+            choosePreset(nextPreset);
+          }}
           onStyle={(nextStyle) => {
             setSculptOps([]);
             setSculptRedo([]);
             editMap({ map_style: nextStyle, sculpt_ops: "" });
           }}
-          onSetting={(nextSetting) => editMap({ map_setting: nextSetting })}
+          onSetting={(nextSetting) => {
+            if (!isSettingUnlocked(entitlements, nextSetting)) {
+              const pid = packIdForSetting(nextSetting);
+              if (pid) {
+                setUnlockModal({ packId: pid, onAfter: () => editMap({ map_setting: nextSetting }) });
+                return;
+              }
+            }
+            editMap({ map_setting: nextSetting });
+          }}
           onFloor={(nextFloor) => editMap({ floor: String(nextFloor) })}
           onLighting={(next) => editMap({ map_lighting: next })}
           onTheme={(next) => editMap({ map_theme: next })}
@@ -1461,15 +1496,37 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           onUpload={() => file.current?.click()}
           onReaderVisible={(visible) => editMap({ reader_visible: visible ? "1" : "0" })}
           onExportPrint={(opts) => {
-            const canvas = stage.current?.querySelector("canvas.atlas-raster") as HTMLCanvasElement | null;
-            if (!canvas) return;
-            exportAtlasPrintPng({
-              sourceCanvas: canvas,
-              title: map.name || "HearthWrite Atlas",
-              mapWidthKm: Math.max(10, Number.parseInt(map.attrs.width_km || "1000", 10) || 1000),
-              ...opts,
-            });
+            const runExport = () => {
+              const canvas = stage.current?.querySelector("canvas.atlas-raster") as HTMLCanvasElement | null;
+              if (!canvas) return;
+              exportAtlasPrintPng({
+                sourceCanvas: canvas,
+                title: map.name || "HearthWrite Atlas",
+                mapWidthKm: Math.max(10, Number.parseInt(map.attrs.width_km || "1000", 10) || 1000),
+                ...opts,
+              });
+            };
+            if (!isPrintExportUnlocked(entitlements)) {
+              setUnlockModal({ packId: "atlas-print-lore", onAfter: runExport });
+              return;
+            }
+            runExport();
           }} /> : null}
+      {unlockModal ? (
+        <AtlasPackModal
+          boot={desk.boot}
+          entitlements={entitlements}
+          packId={unlockModal.packId}
+          onUnlocked={(next) => {
+            setEntitlements(next);
+            desk.boot.atlasEntitlements = next;
+            const cb = unlockModal.onAfter;
+            setUnlockModal(null);
+            cb?.();
+          }}
+          onClose={() => setUnlockModal(null)}
+        />
+      ) : null}
       </div>
       {temporal ? <TemporalBar events={events} playhead={playhead} playing={playing} character={character} compare={compare}
         onSeek={(t) => { setPlaying(false); onPlayhead(t); }}

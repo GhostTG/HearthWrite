@@ -285,37 +285,64 @@ function drawRoomSymbols(
   };
 
   const isTech = style === "station" || style === "bunker" || setting === "scifi";
+  const isModern = setting === "contemporary";
 
   if (isTech) {
-    // SCI-FI STARSHIP & UNDERGROUND BUNKER PROPS (Consistent 24-42px human scale; ZERO medieval furniture!)
+    // SCI-FI STARSHIP & UNDERGROUND BUNKER PROPS (Interiors v3 Sci-Fi Suite)
     if (room.kind === "war_room") {
-      push("scifi", "16-holo-beacon", cx, cy, 34);
+      push("interiors", "i61-holo-table", cx, cy, 40);
+      push("interiors", "i60-bridge-helm", cx, northY(36), 36);
       if (room.w > 110) {
-        push("scifi", "18-cargo-pod", room.x + 28, northY(26), 26);
-        push("scifi", "18-cargo-pod", room.x + room.w - 28, northY(26), 26, true);
+        push("interiors", "i65-server-bank", room.x + 28, northY(30), 30);
+        push("interiors", "i65-server-bank", room.x + room.w - 28, northY(30), 30, true);
       }
     } else if (room.kind === "armory" || room.kind === "treasury") {
-      push("scifi", "12-shield-gen", cx, cy, 42);
+      push("interiors", "i64-warp-core-int", cx, cy, 44);
       if (room.w > 110) {
-        push("scifi", "46-crate", room.x + 26, southY(24), 24);
-        push("scifi", "46-crate", room.x + room.w - 26, southY(24), 24, true);
+        push("interiors", "i66-armory-locker", room.x + 28, northY(32), 32);
+        push("interiors", "i66-armory-locker", room.x + room.w - 28, northY(32), 32, true);
       }
     } else if (room.kind === "study") {
-      push("scifi", "15-crystals", cx - 18, northY(28), 28);
-      push("scifi", "16-holo-beacon", cx + 20, cy + 6, 28);
+      push("interiors", "i69-lab-specimen", cx - 22, northY(32), 32);
+      push("interiors", "i61-holo-table", cx + 22, cy + 6, 34);
     } else if (room.kind === "bedroom" || room.kind === "barracks") {
-      push("scifi", "17-escape-pod", room.x + 30, northY(30), 30);
-      if (room.w > 100) push("scifi", "17-escape-pod", room.x + room.w - 30, northY(30), 30, true);
+      push("interiors", "i63-cryo-chamber", room.x + 30, northY(34), 34);
+      if (room.w > 100) push("interiors", "i68-crew-bunk", room.x + room.w - 30, northY(34), 34, true);
     } else if (room.kind === "storage" || room.kind === "pantry" || room.kind === "cellar") {
-      push("scifi", "18-cargo-pod", room.x + 30, northY(28), 28);
-      push("scifi", "46-crate", room.x + room.w - 28, northY(26), 26);
-      if (floorH > 90) push("scifi", "18-cargo-pod", cx, southY(28), 28, true);
+      push("interiors", "i67-cargo-bay-stack", room.x + 32, northY(34), 34);
+      push("interiors", "i65-server-bank", room.x + room.w - 28, northY(30), 30);
+      if (floorH > 90) push("interiors", "i67-cargo-bay-stack", cx, southY(32), 32, true);
     } else {
-      push("scifi", "16-holo-beacon", cx, northY(28), 28);
+      push("interiors", "i62-medbay-bed", cx, northY(34), 34);
       if (room.w > 120) {
-        push("scifi", "18-cargo-pod", room.x + 28, southY(26), 26);
-        push("scifi", "46-crate", room.x + room.w - 28, southY(24), 24);
+        push("interiors", "i69-lab-specimen", room.x + 28, southY(30), 30);
+        push("interiors", "i65-server-bank", room.x + room.w - 28, southY(30), 30);
       }
+    }
+  } else if (isModern) {
+    // CONTEMPORARY / MODERN INTERIORS (Interiors v3 Modern Suite)
+    if (room.kind === "great_hall" || room.kind === "dining" || room.kind === "war_room") {
+      push("interiors", "i76-conference-table", cx, cy, 46);
+      if (room.w > 110) {
+        push("interiors", "i78-potted-monstera", room.x + 24, northY(26), 26);
+        push("interiors", "i79-vending-coffee", room.x + room.w - 28, northY(30), 30);
+      }
+    } else if (room.kind === "common_room") {
+      push("interiors", "i72-espresso-bar", room.x + room.w * 0.38, northY(44), 44);
+      push("interiors", "i70-modern-sofa", cx + 22, southY(38), 38);
+      if (room.w > 120) push("interiors", "i77-arcade-cabinet", room.x + room.w - 26, northY(30), 30);
+    } else if (room.kind === "bedroom" || room.kind === "master_suite") {
+      const bx = flip > 0 ? room.x + 34 : room.x + room.w - 34;
+      const ox = flip > 0 ? room.x + room.w - 30 : room.x + 30;
+      push("interiors", "i74-modern-bed", bx, northY(38), 38, flip < 0);
+      if (room.w > 88) push("interiors", "i71-office-desk", ox, northY(34), 34, flip > 0);
+      if (floorH > 88) push("interiors", "i75-media-console", cx, southY(34), 34);
+    } else if (room.kind === "kitchen") {
+      push("interiors", "i73-kitchen-island", cx, cy, 42);
+      push("interiors", "i79-vending-coffee", room.x + 26, northY(28), 28);
+    } else {
+      push("interiors", "i70-modern-sofa", cx, cy, 38);
+      if (room.w > 100) push("interiors", "i78-potted-monstera", room.x + 24, northY(26), 26);
     }
   } else if (room.kind === "courtyard") {
     push("fantasy", "f22-fountain", cx, cy, 44);
@@ -327,7 +354,7 @@ function drawRoomSymbols(
     }
   } else if (room.kind === "common_room") {
     push("interiors", "13-tavern-bar", room.x + room.w * 0.36, northY(48), 48);
-    push("fantasy", "45-barrel", room.x + 22, northY(24), 24);
+    push("interiors", "i44-wine-rack", room.x + room.w - 28, northY(34), 34);
     const cols = Math.min(3, Math.max(1, Math.floor((room.w - 40) / 72)));
     const rows = floorH > 135 ? 2 : 1;
     for (let r = 0; r < rows; r++) {
@@ -338,25 +365,29 @@ function drawRoomSymbols(
       }
     }
   } else if (room.kind === "great_hall" || room.kind === "dining" || room.kind === "war_room") {
-    const tblCount = room.w > 170 ? 2 : 1;
-    for (let i = 0; i < tblCount; i++) {
-      const tx = tblCount === 2 ? cx + (i === 0 ? -38 : 38) : cx;
-      push("interiors", "14-table-chairs", tx, cy + 4, 40, i === 1);
+    if (room.kind === "war_room") {
+      push("interiors", "i47-map-table", cx, cy + 4, 44);
+      push("interiors", "i48-armor-stand", room.x + 26, northY(30), 30);
+    } else if (room.kind === "great_hall") {
+      push("interiors", "i40-banquet-table", cx, cy + 6, 48);
+      push("interiors", "i41-royal-throne", cx, northY(36), 36);
+    } else {
+      push("interiors", "i40-banquet-table", cx, cy + 4, 46);
     }
     if (room.w > 110) {
       push("interiors", "15-bookshelf", room.x + 28, northY(34), 34);
-      push("interiors", "15-bookshelf", room.x + room.w - 28, northY(34), 34, true);
+      push("interiors", "i49-grandfather-clock", room.x + room.w - 28, northY(34), 34);
     }
   } else if (room.kind === "bedroom" || room.kind === "master_suite") {
-    const bx = flip > 0 ? room.x + 30 : room.x + room.w - 30;
-    const ox = flip > 0 ? room.x + room.w - 28 : room.x + 28;
-    push("interiors", "18-inn-bed", bx, northY(36), 36, flip < 0);
-    if (room.w > 88) push("interiors", "16-study-desk", ox, northY(32), 32, flip > 0);
+    const bx = flip > 0 ? room.x + 32 : room.x + room.w - 32;
+    const ox = flip > 0 ? room.x + room.w - 30 : room.x + 30;
+    push("interiors", room.kind === "master_suite" ? "i45-canopy-bed" : "18-inn-bed", bx, northY(38), 38, flip < 0);
+    if (room.w > 88) push("interiors", "i46-wardrobe", ox, northY(34), 34, flip > 0);
     if (floorH > 88) push("interiors", "19-treasure-chest", bx, southY(22), 22);
   } else if (room.kind === "kitchen") {
-    push("interiors", "14-table-chairs", cx, cy + 4, 36);
-    push("fantasy", "45-barrel", room.x + 24, northY(24), 24);
-    push("fantasy", "46-crate", room.x + room.w - 24, southY(24), 24);
+    push("interiors", "i43-kitchen-stove", cx, northY(38), 38);
+    push("interiors", "14-table-chairs", cx, southY(34), 34);
+    push("interiors", "i44-wine-rack", room.x + 26, northY(30), 30);
   } else if (room.kind === "pantry" || room.kind === "cellar" || room.kind === "storage") {
     push("fantasy", "45-barrel", room.x + 26, northY(24), 24);
     push("fantasy", "46-crate", room.x + room.w - 26, northY(24), 24);

@@ -12,7 +12,9 @@ export type PixelAtlasGenre =
   | "contemporary"
   | "historical"
   | "postApoc"
-  | "interiors";
+  | "interiors"
+  | "dungeon"
+  | "cavern";
 
 export type PixelAtlasShadowKind = "building" | "vehicle" | "silhouette" | "none";
 
@@ -62,6 +64,8 @@ const ALL_GENRES: readonly PixelAtlasGenre[] = [
   "historical",
   "postApoc",
   "interiors",
+  "dungeon",
+  "cavern",
 ];
 
 /** Slugs present in all 5 exterior genre atlases (shared reskinned core). */
@@ -80,6 +84,8 @@ export function settingToPixelGenre(setting?: string): PixelAtlasGenre {
   if (setting === "contemporary") return "contemporary";
   if (setting === "historical") return "historical";
   if (setting === "post_apoc" || setting === "postApoc") return "postApoc";
+  if (setting === "dungeon") return "dungeon";
+  if (setting === "cavern" || setting === "cave") return "cavern";
   return "fantasy";
 }
 
@@ -99,7 +105,7 @@ export function preloadPixelAtlasGenres(genres: readonly PixelAtlasGenre[] = ALL
  * sprite atlas entry. Unmapped IDs fall back seamlessly to procedural stamps.
  */
 export const TIER3_TO_PIXEL_ATLAS: Readonly<Record<string, PixelAtlasMapping>> = {
-  // --- Nature (Base Nature & Biomes v3 — 54 bespoke high-craft 3D->pixel sprites!) ---
+  // --- Nature (Base Nature & Biomes v5 — 66 bespoke style-locked 3D->pixel sprites!) ---
   nat_oak_tree:       { genre: "fantasy", slug: "n01-ancient-oak" },
   nat_hollow_oak:     { genre: "fantasy", slug: "n01-ancient-oak" },
   nat_birch_grove:    { genre: "fantasy", slug: "n02-birch-grove" },
@@ -141,145 +147,257 @@ export const TIER3_TO_PIXEL_ATLAS: Readonly<Record<string, PixelAtlasMapping>> =
   nat_ruin_pillars:   { genre: "fantasy", slug: "n46-ruined-obelisk" },
   nat_crystal_cluster:{ genre: "fantasy", slug: "n40-ice-spire-cluster" },
 
-  // --- Fantasy ---
-  fan_courtyard_inn:    { genre: "fantasy", slug: "f01-tavern" },
-  fan_cross_guildhall:  { genre: "fantasy", slug: "f01-tavern" },
-  fan_thatched_cottage: { genre: "fantasy", slug: "f02-cottage" },
-  fan_merchant_rowhouses:{ genre: "fantasy", slug: "f06-bakery" },
-  fan_apothecary_shop:  { genre: "fantasy", slug: "f06-bakery" },
-  fan_smithy_forge:     { genre: "fantasy", slug: "f03-blacksmith" },
-  fan_stone_watchtower: { genre: "fantasy", slug: "f04-watchtower" },
-  fan_hillside_windmill:{ genre: "fantasy", slug: "f05-windmill" },
-  fan_windmill:         { genre: "fantasy", slug: "f05-windmill" },
-  fan_copper_chapel:    { genre: "fantasy", slug: "f07-chapel" },
-  fan_grand_abbey:      { genre: "fantasy", slug: "f07-chapel" },
-  fan_canal_watermill:  { genre: "fantasy", slug: "f08-watermill" },
-  fan_stone_keep:       { genre: "fantasy", slug: "f09-keep" },
-  fan_noble_manor:      { genre: "fantasy", slug: "f09-keep" },
-  fan_timber_warehouse: { genre: "fantasy", slug: "f10-barn" },
-  fan_timber_stables:   { genre: "fantasy", slug: "f10-barn" },
-  fan_curtain_wall_seg: { genre: "fantasy", slug: "f15-castle-wall" },
-  fan_gatehouse_twin:   { genre: "fantasy", slug: "f16-castle-gate" },
-  fan_market_stall:     { genre: "fantasy", slug: "f23-market-stall" },
-  fan_market_fountain:  { genre: "fantasy", slug: "f22-fountain" },
-  fan_fountain_plaza:   { genre: "fantasy", slug: "f22-fountain" },
-  fan_covered_wagon:    { genre: "fantasy", slug: "f24-wagon" },
-  fan_cargo_crates:     { genre: "fantasy", slug: "46-crate" },
-  fan_crossroads_post:  { genre: "fantasy", slug: "f26-signpost" },
-  fan_waystone_arch:    { genre: "fantasy", slug: "f27-ruined-arch" },
-  fan_arched_bridge:    { genre: "fantasy", slug: "f12-bridge-span" },
-  fan_harbor_pier:      { genre: "fantasy", slug: "f31-pier" },
-  fan_harbor_skiff:     { genre: "fantasy", slug: "f32-rowboat" },
-  fan_wizard_tower:     { genre: "fantasy", slug: "f33-wizard-tower" },
-  fan_alchemist_tower:  { genre: "fantasy", slug: "f33-wizard-tower" },
+  // --- Fantasy (40/40 explicit 1:1 mappings) ---
+  fan_courtyard_inn:    { genre: "fantasy",    slug: "f01-tavern" },
+  fan_cross_guildhall:  { genre: "historical", slug: "h29-coaching-inn" },
+  fan_thatched_cottage: { genre: "fantasy",    slug: "f02-cottage" },
+  fan_merchant_rowhouses:{ genre: "fantasy",   slug: "f06-bakery" },
+  fan_apothecary_shop:  { genre: "historical", slug: "h26-apothecary" },
+  fan_smithy_forge:     { genre: "fantasy",    slug: "f03-blacksmith" },
+  fan_stone_watchtower: { genre: "fantasy",    slug: "f04-watchtower" },
+  fan_hillside_windmill:{ genre: "fantasy",    slug: "f05-windmill" },
+  fan_windmill:         { genre: "fantasy",    slug: "f05-windmill" },
+  fan_copper_chapel:    { genre: "fantasy",    slug: "f07-chapel" },
+  fan_grand_abbey:      { genre: "historical", slug: "h20-gothic-cathedral" },
+  fan_canal_watermill:  { genre: "fantasy",    slug: "f08-watermill" },
+  fan_stone_keep:       { genre: "fantasy",    slug: "f09-keep" },
+  fan_noble_manor:      { genre: "historical", slug: "h24-victorian-manor" },
+  fan_guard_barracks:   { genre: "fantasy",    slug: "f38-crypt" },
+  fan_amphitheater:     { genre: "historical", slug: "h34-bandstand" },
+  fan_timber_warehouse: { genre: "fantasy",    slug: "f10-barn" },
+  fan_timber_stables:   { genre: "fantasy",    slug: "f10-barn-e" },
+  fan_curtain_wall_seg: { genre: "fantasy",    slug: "f15-castle-wall" },
+  fan_gatehouse_twin:   { genre: "fantasy",    slug: "f16-castle-gate" },
+  fan_market_stall:     { genre: "fantasy",    slug: "f23-market-stall" },
+  fan_market_fountain:  { genre: "fantasy",    slug: "f22-fountain" },
+  fan_fountain_plaza:   { genre: "fantasy",    slug: "f22-fountain" },
+  fan_covered_wagon:    { genre: "fantasy",    slug: "f24-wagon" },
+  fan_cargo_crates:     { genre: "fantasy",    slug: "46-crate" },
+  fan_crossroads_post:  { genre: "fantasy",    slug: "f26-signpost" },
+  fan_waystone_arch:    { genre: "fantasy",    slug: "f27-ruined-arch" },
+  fan_arched_bridge:    { genre: "fantasy",    slug: "f12-bridge-span" },
+  fan_harbor_pier:      { genre: "fantasy",    slug: "f31-pier" },
+  fan_drydock_slipway:  { genre: "fantasy",    slug: "f31-pier-ew" },
+  fan_harbor_skiff:     { genre: "fantasy",    slug: "f32-rowboat" },
+  fan_cargo_cog:        { genre: "historical", slug: "04-schooner" },
+  fan_lateen_sloop:     { genre: "historical", slug: "h42-canal-barge" },
+  fan_wizard_tower:     { genre: "fantasy",    slug: "f33-wizard-tower" },
+  fan_alchemist_tower:  { genre: "fantasy",    slug: "f33-wizard-tower" },
+  fan_siege_trebuchet:  { genre: "historical", slug: "17-cannon" },
+  fan_runic_obelisk:    { genre: "historical", slug: "h35-stone-monument" },
   fan_harbor_lighthouse:{ genre: "historical", slug: "09-lighthouse" },
   fan_harbor_crane:     { genre: "historical", slug: "10-crane" },
   fan_airship_dock:     { genre: "historical", slug: "02-airship" },
 
-  // --- Sci-Fi ---
-  sci_shuttle_craft:    { genre: "scifi", slug: "01-starfighter" },
-  sci_colony_rover:     { genre: "scifi", slug: "02-rover" },
-  sci_trimaran_skimmer: { genre: "scifi", slug: "03-hovercar" },
-  sci_hydro_barge:      { genre: "scifi", slug: "04-hauler" },
-  sci_hab_complex:      { genre: "scifi", slug: "05-hab-dome" },
-  sci_med_center:       { genre: "scifi", slug: "05-hab-dome" },
+  // --- Sci-Fi & Starport (40/40 explicit 1:1 mappings — wired to high-craft v2!) ---
+  sci_shuttle_craft:    { genre: "scifi", slug: "s75-interceptor-ship" },
+  sci_colony_rover:     { genre: "scifi", slug: "s76-cargo-crawler" },
+  sci_trimaran_skimmer: { genre: "scifi", slug: "s35-speeder-h" },
+  sci_hydro_barge:      { genre: "scifi", slug: "s31-freighter-ship" },
+  sci_dredger_drone:    { genre: "scifi", slug: "s37-hover-drone" },
+  sci_hab_complex:      { genre: "scifi", slug: "s29-colony-barrack" },
+  sci_med_center:       { genre: "scifi", slug: "s70-medbay-clinic" },
   sci_geodesic_biodome: { genre: "scifi", slug: "06-biodome" },
-  sci_ag_greenhouses:   { genre: "scifi", slug: "06-biodome" },
-  sci_orbital_relay:    { genre: "scifi", slug: "07-comms-tower" },
-  sci_orbital_uplink:   { genre: "scifi", slug: "07-comms-tower" },
-  sci_hex_citadel:      { genre: "scifi", slug: "08-outpost" },
-  sci_research_lab:     { genre: "scifi", slug: "08-outpost" },
-  sci_mech_bay:         { genre: "scifi", slug: "09-mech-bay" },
-  sci_starship_drydock: { genre: "scifi", slug: "09-mech-bay" },
-  sci_drone_bay:        { genre: "scifi", slug: "09-mech-bay" },
-  sci_starport_pad:     { genre: "scifi", slug: "10-landing-pad" },
-  sci_solar_farm:       { genre: "scifi", slug: "11-solar-array" },
-  sci_shield_pylon:     { genre: "scifi", slug: "12-shield-gen" },
-  sci_fusion_reactor:   { genre: "scifi", slug: "12-shield-gen" },
-  sci_sensor_gate:      { genre: "scifi", slug: "13-airlock-gate" },
-  sci_barrier_wall:     { genre: "scifi", slug: "13-airlock-gate" },
-  sci_beacon_spire:     { genre: "scifi", slug: "16-holo-beacon" },
-  sci_holo_monument:    { genre: "scifi", slug: "16-holo-beacon" },
-  sci_tidal_beacon:     { genre: "scifi", slug: "16-holo-beacon" },
-  sci_cryo_pods:        { genre: "scifi", slug: "17-escape-pod" },
-  sci_cargo_pods:       { genre: "scifi", slug: "18-cargo-pod" },
-  sci_cargo_depot:      { genre: "scifi", slug: "18-cargo-pod" },
+  sci_ag_greenhouses:   { genre: "scifi", slug: "s25-hydroponic-bay" },
+  sci_orbital_relay:    { genre: "scifi", slug: "s21-control-tower" },
+  sci_orbital_uplink:   { genre: "scifi", slug: "s59-radar-dish" },
+  sci_orbital_elevator: { genre: "scifi", slug: "s23-cyber-arcology" },
+  sci_hex_citadel:      { genre: "scifi", slug: "s23-cyber-arcology" },
+  sci_research_lab:     { genre: "scifi", slug: "s24-cryo-lab" },
+  sci_mech_bay:         { genre: "scifi", slug: "s33-heavy-mech" },
+  sci_starship_drydock: { genre: "scifi", slug: "s20-starport-hangar" },
+  sci_drone_bay:        { genre: "scifi", slug: "s32-dropship" },
+  sci_starport_pad:     { genre: "scifi", slug: "s73-landing-pad" },
+  sci_solar_farm:       { genre: "scifi", slug: "s72-solar-powerplant" },
+  sci_shield_pylon:     { genre: "scifi", slug: "s47-energy-pylon" },
+  sci_fusion_reactor:   { genre: "scifi", slug: "s22-fusion-reactor" },
+  sci_hydro_plant:      { genre: "scifi", slug: "s28-refinery-silo" },
+  sci_water_reclaimer:  { genre: "scifi", slug: "s28-refinery-silo" },
+  sci_coolant_tanks:    { genre: "scifi", slug: "s58-fuel-cells" },
+  sci_wind_turbine:     { genre: "scifi", slug: "s74-mining-drill" },
+  sci_shade_pavilion:   { genre: "scifi", slug: "s71-cyber-market" },
+  sci_alloy_pier:       { genre: "scifi", slug: "s42-deck-grate" },
+  sci_gantry_crane:     { genre: "scifi", slug: "s74-mining-drill" },
+  sci_maglev_station:   { genre: "scifi", slug: "s43-monorail-h" },
+  sci_maglev_bridge:    { genre: "scifi", slug: "s43-monorail-h" },
+  sci_plasma_conduit:   { genre: "scifi", slug: "s51-conduit-h" },
+  sci_hydro_tower:      { genre: "scifi", slug: "s21-control-tower" },
+  sci_sensor_gate:      { genre: "scifi", slug: "s79-airlock-bulkhead" },
+  sci_barrier_wall:     { genre: "scifi", slug: "s61-barricade-h" },
+  sci_beacon_spire:     { genre: "scifi", slug: "s30-warp-gate" },
+  sci_holo_monument:    { genre: "scifi", slug: "s65-alien-obelisk" },
+  sci_tidal_beacon:     { genre: "scifi", slug: "s54-holo-billboard" },
+  sci_cryo_pods:        { genre: "scifi", slug: "s55-cryo-pod" },
+  sci_cargo_pods:       { genre: "scifi", slug: "s57-scifi-crates" },
+  sci_cargo_depot:      { genre: "scifi", slug: "s20-starport-hangar" },
 
-  // --- Contemporary / Modern ---
-  con_sedan_car:        { genre: "contemporary", slug: "01-sedan" },
+  // --- Contemporary / Modern (40/40 explicit 1:1 mappings — wired to high-craft v2!) ---
+  con_sedan_car:        { genre: "contemporary", slug: "m39-sports-coupe-h" },
   con_city_bus:         { genre: "contemporary", slug: "03-bus" },
-  con_semi_truck:       { genre: "contemporary", slug: "04-truck" },
-  con_suburban_house:   { genre: "contemporary", slug: "05-suburban" },
-  con_apartment_lwing:  { genre: "contemporary", slug: "06-apartment" },
-  con_midrise_block:    { genre: "contemporary", slug: "06-apartment" },
-  con_coffee_corner:    { genre: "contemporary", slug: "07-cafe" },
-  con_shopping_plaza:   { genre: "contemporary", slug: "07-cafe" },
-  con_gas_station:      { genre: "contemporary", slug: "08-gas-station" },
+  con_semi_truck:       { genre: "contemporary", slug: "m36-box-truck-h" },
+  con_marina_yacht:     { genre: "historical",   slug: "h41-paddle-steamer" },
+  con_suburban_house:   { genre: "contemporary", slug: "m70-colonial-house" },
+  con_apartment_lwing:  { genre: "contemporary", slug: "m72-brick-duplex" },
+  con_midrise_block:    { genre: "contemporary", slug: "m28-townhouse-row" },
+  con_coffee_corner:    { genre: "contemporary", slug: "m76-retro-diner" },
+  con_shopping_plaza:   { genre: "contemporary", slug: "m26-supermarket" },
+  con_gas_station:      { genre: "contemporary", slug: "m78-auto-repair" },
   con_fuel_depot:       { genre: "contemporary", slug: "08-gas-station" },
-  con_glass_tower:      { genre: "contemporary", slug: "09-office" },
-  con_civic_library:    { genre: "contemporary", slug: "09-office" },
-  con_hospital_wing:    { genre: "contemporary", slug: "09-office" },
+  con_glass_tower:      { genre: "contemporary", slug: "m20-glass-skyscraper" },
+  con_civic_library:    { genre: "contemporary", slug: "m74-artdeco-tower" },
+  con_hospital_wing:    { genre: "contemporary", slug: "m21-hospital" },
+  con_courtyard_school: { genre: "contemporary", slug: "m24-school-hall" },
+  con_fire_station:     { genre: "contemporary", slug: "m23-fire-station" },
+  con_metro_entrance:   { genre: "contemporary", slug: "m30-subway-entrance" },
+  con_cell_tower:       { genre: "contemporary", slug: "m31-cell-tower" },
+  con_parking_lot:      { genre: "contemporary", slug: "m27-parking-garage" },
   con_warehouse_dist:   { genre: "contemporary", slug: "10-warehouse" },
+  con_container_yard:   { genre: "contemporary", slug: "10-warehouse-e" },
   con_bus_depot:        { genre: "contemporary", slug: "12-bus-stop" },
+  con_rail_station:     { genre: "historical",   slug: "08-station" },
+  con_city_park:        { genre: "contemporary", slug: "m64-park-gazebo" },
+  con_stadium_arena:    { genre: "contemporary", slug: "m25-cinema-theater" },
+  con_tennis_court:     { genre: "contemporary", slug: "m47-basketball-court" },
+  con_swimming_pool:    { genre: "contemporary", slug: "m29-modern-villa" },
+  con_skate_park:       { genre: "contemporary", slug: "m63-playground" },
+  con_helipad:          { genre: "contemporary", slug: "m38-helicopter" },
+  con_helipad_roof:     { genre: "contemporary", slug: "m38-helicopter" },
+  con_water_tower:      { genre: "historical",   slug: "h33-water-tower" },
+  con_silo_tank:        { genre: "scifi",        slug: "s28-refinery-silo" },
+  con_power_substation: { genre: "contemporary", slug: "m56-ev-charger" },
+  con_radar_array:      { genre: "scifi",        slug: "s59-radar-dish" },
+  con_solar_canopy:     { genre: "scifi",        slug: "s72-solar-powerplant" },
+  con_marina_pier:      { genre: "fantasy",      slug: "f31-pier" },
+  con_highway_overpass: { genre: "contemporary", slug: "21-bridge-v-span" },
   con_steel_bridge:     { genre: "contemporary", slug: "21-bridge-v-span" },
   con_pedestrian_bridge:{ genre: "contemporary", slug: "21-bridge-v-span" },
-  con_plaza_fountain:   { genre: "historical",   slug: "16-fountain" },
+  con_plaza_fountain:   { genre: "contemporary", slug: "m54-park-fountain" },
 
-  // --- Historical / Gaslamp ---
+  // --- Historical / Victorian / Gaslamp (40/40 explicit 1:1 mappings — wired to high-craft v2!) ---
   hist_steam_locomotive:{ genre: "historical", slug: "01-locomotive" },
-  hist_stagecoach:      { genre: "historical", slug: "03-carriage" },
+  hist_stagecoach:      { genre: "historical", slug: "h38-stagecoach-h" },
   hist_brigantine_ship: { genre: "historical", slug: "04-schooner" },
-  hist_galleon_ship:    { genre: "historical", slug: "04-schooner" },
+  hist_galleon_ship:    { genre: "historical", slug: "h41-paddle-steamer" },
+  hist_river_barge:     { genre: "historical", slug: "h42-canal-barge" },
   hist_clocktower:      { genre: "historical", slug: "05-clocktower" },
-  hist_georgian_terrace:{ genre: "historical", slug: "06-townhouse" },
-  hist_customs_house:   { genre: "historical", slug: "06-townhouse" },
-  hist_brick_factory:   { genre: "historical", slug: "07-foundry" },
+  hist_georgian_terrace:{ genre: "historical", slug: "h25-brick-tenement" },
+  hist_roman_villa:     { genre: "historical", slug: "h24-victorian-manor" },
+  hist_customs_house:   { genre: "historical", slug: "h28-classical-bank" },
+  hist_brick_factory:   { genre: "historical", slug: "h22-steam-factory" },
   hist_foundry_stack:   { genre: "historical", slug: "07-foundry" },
   hist_rail_depot:      { genre: "historical", slug: "08-station" },
+  hist_domed_basilica:  { genre: "historical", slug: "h20-gothic-cathedral" },
+  hist_opera_house:     { genre: "historical", slug: "h21-opera-house" },
+  hist_colonnade_temple:{ genre: "historical", slug: "h23-parliament-hall" },
+  hist_citadel_palace:  { genre: "historical", slug: "h23-parliament-hall" },
+  hist_observatory:     { genre: "historical", slug: "h32-observatory" },
+  hist_bathhouse:       { genre: "historical", slug: "h30-conservatory" },
+  hist_stone_granary:   { genre: "historical", slug: "h31-harbor-warehouse" },
+  hist_stone_mill:      { genre: "historical", slug: "h22-steam-factory" },
+  hist_wooden_barrack:  { genre: "historical", slug: "h29-coaching-inn" },
+  hist_pagoda_pavilion: { genre: "historical", slug: "h34-bandstand" },
+  hist_bandstand_gazebo:{ genre: "historical", slug: "h34-bandstand" },
+  hist_stepped_ziggurat:{ genre: "historical", slug: "h35-stone-monument" },
+  hist_parterre_garden: { genre: "historical", slug: "h30-conservatory" },
+  hist_vineyard_rows:   { genre: "fantasy",    slug: "f36-crop-patch" },
+  hist_star_fort:       { genre: "fantasy",    slug: "f09-keep" },
+  hist_coastal_bastion: { genre: "fantasy",    slug: "f04-watchtower" },
+  hist_aqueduct_span:   { genre: "fantasy",    slug: "f12-bridge-span" },
+  hist_viaduct_bridge:  { genre: "fantasy",    slug: "f12-bridge-span" },
+  hist_covered_bridge:  { genre: "fantasy",    slug: "f14-bridge-wood" },
+  hist_canal_lock:      { genre: "historical", slug: "h51-canal-water" },
   hist_lighthouse:      { genre: "historical", slug: "09-lighthouse" },
   hist_stone_wharf:     { genre: "historical", slug: "10-crane" },
   hist_stone_keep_gate: { genre: "historical", slug: "14-gate" },
-  hist_triumphal_arch:  { genre: "historical", slug: "14-gate" },
+  hist_triumphal_arch:  { genre: "historical", slug: "h68-iron-gate" },
   hist_cannon_battery:  { genre: "historical", slug: "17-cannon" },
-  hist_market_cross:    { genre: "historical", slug: "18-milestone" },
-  hist_stone_obelisk:   { genre: "historical", slug: "18-milestone" },
+  hist_market_cross:    { genre: "historical", slug: "h57-clock-pillar" },
+  hist_stone_obelisk:   { genre: "historical", slug: "h35-stone-monument" },
+  hist_obelisk_plaza:   { genre: "historical", slug: "h35-stone-monument" },
 
-  // --- Post-Apocalyptic ---
-  pa_wrecked_car:       { genre: "postApoc", slug: "01-wreck" },
-  pa_buggy_raider:      { genre: "postApoc", slug: "02-buggy" },
-  pa_wrecked_bus:       { genre: "postApoc", slug: "03-bus" },
-  pa_convoy_truck:      { genre: "postApoc", slug: "04-tank" },
-  pa_vault_hatch:       { genre: "postApoc", slug: "05-bunker" },
-  pa_ruined_shell:      { genre: "postApoc", slug: "05-bunker" },
-  pa_watch_outpost:     { genre: "postApoc", slug: "06-watchtower" },
-  pa_collapsed_tower:   { genre: "postApoc", slug: "08-overpass" },
-  pa_shipping_fort:     { genre: "postApoc", slug: "09-container" },
-  pa_tarp_market:       { genre: "postApoc", slug: "10-tent" },
-  pa_shanty_shack:      { genre: "postApoc", slug: "10-tent" },
-  pa_junk_barricade:    { genre: "postApoc", slug: "11-barricade" },
-  pa_water_cistern:     { genre: "postApoc", slug: "12-watertower" },
-  pa_rain_catcher:      { genre: "postApoc", slug: "12-watertower" },
-  pa_bonfire_beacon:    { genre: "postApoc", slug: "13-barrel-fire" },
-  pa_bonfire_pit:       { genre: "postApoc", slug: "13-barrel-fire" },
-  pa_drum_barrels:      { genre: "postApoc", slug: "13-barrel-fire" },
-  pa_radio_mast:        { genre: "postApoc", slug: "14-radio-mast" },
-  pa_signal_dish:       { genre: "postApoc", slug: "14-radio-mast" },
-  pa_toxic_pool:        { genre: "postApoc", slug: "18-pipe" },
+  // --- Post-Apocalyptic Wasteland (40/40 explicit 1:1 mappings — wired to high-craft v3!) ---
+  pa_wrecked_car:       { genre: "postApoc", slug: "p54-interceptor-h" },
+  pa_buggy_raider:      { genre: "postApoc", slug: "p56-dune-buggy-h" },
+  pa_wrecked_bus:       { genre: "postApoc", slug: "p58-armored-bus-h" },
+  pa_convoy_truck:      { genre: "postApoc", slug: "p52-war-rig-h" },
+  pa_armored_train:     { genre: "postApoc", slug: "p52-war-rig-h" },
+  pa_salvage_raft:      { genre: "postApoc", slug: "p60-moto-trike-h" },
+  pa_rusted_hulk:       { genre: "postApoc", slug: "p24-crashed-airliner" },
+  pa_vault_hatch:       { genre: "postApoc", slug: "p20-vault-bunker" },
+  pa_rusted_bunker:     { genre: "postApoc", slug: "p20-vault-bunker" },
+  pa_ruined_shell:      { genre: "postApoc", slug: "p22-ruined-skyscraper" },
+  pa_collapsed_tower:   { genre: "postApoc", slug: "p22-ruined-skyscraper" },
+  pa_cracked_overpass:  { genre: "postApoc", slug: "p23-ruined-overpass" },
+  pa_scrap_bridge:      { genre: "postApoc", slug: "p23-ruined-overpass" },
+  pa_scrap_gate:        { genre: "postApoc", slug: "p37-bunker-gate" },
+  pa_scaffold_tower:    { genre: "postApoc", slug: "p30-raider-watchtower" },
+  pa_watch_outpost:     { genre: "postApoc", slug: "p30-raider-watchtower" },
+  pa_shipping_fort:     { genre: "postApoc", slug: "p21-scrap-citadel" },
+  pa_shanty_shack:      { genre: "postApoc", slug: "p31-shipping-shanty" },
+  pa_tarp_market:       { genre: "postApoc", slug: "p26-scrap-market" },
+  pa_overgrown_greenhouse:{ genre: "postApoc", slug: "p35-greenhouse-dome" },
+  pa_jury_rig_wind:     { genre: "postApoc", slug: "p27-wind-generator" },
+  pa_refinery_still:    { genre: "postApoc", slug: "p28-hydro-purifier" },
+  pa_fuel_silos:        { genre: "postApoc", slug: "p36-oil-derrick" },
+  pa_water_cistern:     { genre: "postApoc", slug: "p25-water-tower" },
+  pa_rain_catcher:      { genre: "postApoc", slug: "p68-water-cistern" },
+  pa_solar_scav:        { genre: "postApoc", slug: "p71-solar-rig" },
+  pa_arena_pit:         { genre: "postApoc", slug: "p32-scrap-garage" },
+  pa_sunken_pier:       { genre: "postApoc", slug: "p29-gas-station-ruin" },
+  pa_crater_plaza:      { genre: "postApoc", slug: "p51-rubble-floor" },
+  pa_crater_pond:       { genre: "postApoc", slug: "p44-rad-sludge" },
+  pa_toxic_pool:        { genre: "postApoc", slug: "p44-rad-sludge" },
+  pa_rubble_mound:      { genre: "postApoc", slug: "p64-scrap-pile" },
+  pa_junk_barricade:    { genre: "postApoc", slug: "p63-sandbag-wall" },
+  pa_scrap_turret:      { genre: "postApoc", slug: "p59-tank-wreck" },
+  pa_bonfire_beacon:    { genre: "postApoc", slug: "p62-barrel-fire" },
+  pa_bonfire_pit:       { genre: "postApoc", slug: "p69-tent-camp" },
+  pa_drum_barrels:      { genre: "postApoc", slug: "p65-rad-barrels" },
+  pa_radio_mast:        { genre: "postApoc", slug: "p34-radio-relay" },
+  pa_signal_dish:       { genre: "postApoc", slug: "p34-radio-relay" },
+  pa_fungal_spores:     { genre: "cavern",   slug: "c44b-mushroom-violet" },
 
-  // --- Interiors & Dungeons ---
+  // --- Interiors & Dungeons (40/40 explicit 1:1 mappings — wired to high-craft v3!) ---
   int_bar_counter:      { genre: "interiors", slug: "13-tavern-bar" },
-  int_banquet_table:    { genre: "interiors", slug: "14-table-chairs" },
+  int_banquet_table:    { genre: "interiors", slug: "i40-banquet-table" },
   int_round_table:      { genre: "interiors", slug: "14-table-chairs" },
-  int_conference_table: { genre: "interiors", slug: "14-table-chairs" },
+  int_conference_table: { genre: "interiors", slug: "i76-conference-table" },
   int_bookshelf:        { genre: "interiors", slug: "15-bookshelf" },
   int_writing_desk:     { genre: "interiors", slug: "16-study-desk" },
   int_scribing_desk:    { genre: "interiors", slug: "16-study-desk" },
   int_hearth_fire:      { genre: "interiors", slug: "17-stone-hearth" },
   int_bed_single:       { genre: "interiors", slug: "18-inn-bed" },
-  int_bed_canopy:       { genre: "interiors", slug: "18-inn-bed" },
+  int_bed_canopy:       { genre: "interiors", slug: "i45-canopy-bed" },
+  int_throne_dais:      { genre: "interiors", slug: "i41-royal-throne" },
+  int_woven_rug:        { genre: "interiors", slug: "i36-rug-ornate" },
+  int_hearth_rug:       { genre: "interiors", slug: "i36-rug-ornate" },
+  int_stairs_straight:  { genre: "interiors", slug: "i34-stairs-wood-up" },
+  int_stairs_spiral:    { genre: "interiors", slug: "i35-stairs-spiral" },
+  int_spiral_stair:     { genre: "interiors", slug: "i35-stairs-spiral" },
+  int_stone_pillar:     { genre: "dungeon",   slug: "d31-pillar-intact" },
   int_alchemy_bench:    { genre: "interiors", slug: "20-alchemy-bench" },
-  int_lab_counter:      { genre: "interiors", slug: "20-alchemy-bench" },
+  int_lab_counter:      { genre: "interiors", slug: "i69-lab-specimen" },
+  int_altar_shrine:     { genre: "dungeon",   slug: "d45-boss-altar-arcane" },
   int_storage_barrels:  { genre: "interiors", slug: "19-treasure-chest" },
+  int_grain_sacks:      { genre: "dungeon",   slug: "d58-crates-barrels" },
+  int_holotable:        { genre: "interiors", slug: "i61-holo-table" },
+  int_command_console:  { genre: "interiors", slug: "i60-bridge-helm" },
+  int_cryopod_bay:      { genre: "interiors", slug: "i63-cryo-chamber" },
+  int_airlock_bulkhead: { genre: "interiors", slug: "i32-door-scifi-h" },
+  int_reactor_core:     { genre: "interiors", slug: "i64-warp-core-int" },
+  int_med_biobed:       { genre: "interiors", slug: "i62-medbay-bed" },
+  int_server_rack:      { genre: "interiors", slug: "i65-server-bank" },
+  int_lounge_sofa:      { genre: "interiors", slug: "i70-modern-sofa" },
+  int_kitchen_stove:    { genre: "interiors", slug: "i43-kitchen-stove" },
+  int_cast_iron_stove:  { genre: "interiors", slug: "i43-kitchen-stove" },
+  int_generator_unit:   { genre: "interiors", slug: "i64-warp-core-int" },
+  int_sandbag_cover:    { genre: "postApoc",  slug: "p63-sandbag-wall" },
+  int_wood_door:        { genre: "interiors", slug: "i31-door-wood-h" },
+  int_war_table:        { genre: "interiors", slug: "i47-map-table" },
+  int_weapon_rack:      { genre: "dungeon",   slug: "d57-weapon-rack" },
+  int_grand_harp:       { genre: "interiors", slug: "i42-grand-piano" },
+  int_wine_rack:        { genre: "interiors", slug: "i44-wine-rack" },
+  int_wardrobe_cabinet: { genre: "interiors", slug: "i46-wardrobe" },
   int_fountain_basin:   { genre: "fantasy",   slug: "f22-fountain" },
 };
 
@@ -396,12 +514,29 @@ function hashString(str: string): number {
   return h >>> 0;
 }
 
+const VALID_PIXEL_GENRES: ReadonlySet<string> = new Set<PixelAtlasGenre>([
+  "fantasy",
+  "contemporary",
+  "scifi",
+  "historical",
+  "postApoc",
+  "interiors",
+  "dungeon",
+  "cavern",
+]);
+
 /**
- * Resolves ANY HearthWrite Tier 3 Asset ID to a guaranteed v2 pixel atlas
- * sprite (explicit 1:1 mapping first, deterministic genre pool fallback second)
- * so generated maps never mix old procedural stamps with new pixel sprites.
+ * Resolves ANY HearthWrite Tier 3 Asset ID or direct `px:<genre>:<slug>` ID to a
+ * guaranteed v2 pixel atlas sprite (direct `px:` first, explicit 1:1 mapping second,
+ * deterministic genre pool fallback third).
  */
 export function resolvePixelAtlasMapping(assetId: string): PixelAtlasMapping | null {
+  if (assetId.startsWith("px:")) {
+    const parts = assetId.split(":");
+    if (parts.length === 3 && VALID_PIXEL_GENRES.has(parts[1]) && parts[2]) {
+      return { genre: parts[1] as PixelAtlasGenre, slug: parts[2] };
+    }
+  }
   const direct = TIER3_TO_PIXEL_ATLAS[assetId];
   if (direct) return direct;
   for (const [prefix, pool] of Object.entries(FALLBACK_POOLS)) {
@@ -506,6 +641,8 @@ export function drawCrispPixelRoadTile(
     scifi:        { base: "#53606c", alt: "#4b5762", mortar: "#36404a", curb: "#7d90a0", curbDark: "#273038", lane: "#62d4e8" },
     postApoc:     { base: "#6c665c", alt: "#615b52", mortar: "#49443d", curb: "#80796d", curbDark: "#38342e" },
     interiors:    { base: "#9b9384", alt: "#8d8577", mortar: "#6c655a", curb: "#b4ac9c", curbDark: "#534d44" },
+    dungeon:      { base: "#6a6672", alt: "#5e5a66", mortar: "#3c3944", curb: "#84808c", curbDark: "#2b2832" },
+    cavern:       { base: "#3e3a42", alt: "#35313a", mortar: "#25222a", curb: "#544f5a", curbDark: "#1c1921" },
   };
   const st = styles[genre];
   const m = isPlaza ? 0 : 3; // 3px verge inset -> 26px road width everywhere (including junctions!)
@@ -533,7 +670,7 @@ export function drawCrispPixelRoadTile(
   ctx.fillRect(x, y, size, size);
 
   // 2) Genre-authentic pixel texture (zero Moire!)
-  if (genre === "fantasy" || genre === "historical" || genre === "interiors") {
+  if (genre === "fantasy" || genre === "historical" || genre === "interiors" || genre === "dungeon") {
     // Staggered 8x6 cobblestone ashlar pattern at crisp 2px pixel scale
     const bw = 8;
     const bh = 6;
@@ -761,6 +898,8 @@ export function createPixelGroundPattern(
       historical:   ["#58753e", "#4d6835", "#648348", "#425a2d"],
       postApoc:     ["#6d6644", "#60593b", "#7a734f", "#524c32"],
       interiors:    ["#4c7f3b", "#437233", "#588d45", "#3b652d"],
+      dungeon:      ["#383542", "#2f2c38", "#433f4e", "#26232e"],
+      cavern:       ["#2a2730", "#221f28", "#332f3a", "#1b1820"],
     };
     const [base, dark, light, accent] = palettes[genre];
     gctx.fillStyle = base;
