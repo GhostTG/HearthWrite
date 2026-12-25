@@ -220,7 +220,7 @@ return static function (callable $topic, callable $section): array {
 <ul>
 <li><strong>Left rail:</strong> Switch between <strong>Manuscript</strong> (ordered acts/volumes/chapters), <strong>Index</strong> (your Story Bible for Characters, Locations, Threads, World notes, and Outlines), and <strong>Boards</strong> (visual Outline, Timeline, and Map).</li>
 <li><strong>Center surface:</strong> Rich-text chapter editor with formatting bar, live autosave, Zen distraction-free mode, and typed <strong>@mentions</strong> that link directly to your Index entries.</li>
-<li><strong>Right inspector:</strong> View and edit metadata, linked entities, continuity checks, and Story Bible health (highlighting orphaned characters or unresolved threads).</li>
+<li><strong>Right inspector:</strong> View and edit metadata, linked entities, continuity checks, Story Bible health (highlighting orphaned characters or unresolved threads), and live <a href="' . $topic('writing-insights') . '">Writing Insights</a> for pacing, vocabulary, readability, and POV.</li>
 </ul>
 
 <h2>Timeline &amp; Atlas Maps</h2>
@@ -234,6 +234,69 @@ return static function (callable $topic, callable $section): array {
 <li><strong>File import:</strong> Upload <code>.docx</code>, <code>.epub</code>, <code>.odt</code>, <code>.rtf</code>, <code>.txt</code>, or <code>.md</code> files; detected chapters save cleanly as drafts for review.</li>
 <li><strong>URL import:</strong> Bring existing serials over from 11 supported web-fiction platforms (including Royal Road, ScribbleHub, AO3, Wattpad, Inkitt, Tapas, Webnovel, and generic chapter URLs) via chunked draft import.</li>
 <li><strong>Export anytime:</strong> Export all chapters, published only, or drafts as <strong>Markdown (.md)</strong>, <strong>Plain Text (.txt)</strong>, <strong>Print-ready HTML (.html)</strong>, or a native <strong>EPUB (.epub)</strong> ebook—paired with an 8-point Story Health checklist.</li>
+</ul>',
+
+        'writing-insights' => '
+<p><strong>Writing Insights</strong> lives in the right inspector of the Story Manager editor. Everything runs locally in your browser as you draft—no prose is sent to external services, and highlights never modify your saved chapter text.</p>
+
+<h2>Overview metrics</h2>
+<ul>
+<li><strong>Word count &amp; reading time:</strong> Live chapter length and estimated reading time in minutes (shown at the top of Overview).</li>
+<li><strong>Grade (Readability):</strong> Estimates the U.S. school grade level needed to read the chapter comfortably (Flesch–Kincaid), based on average words per sentence and syllables per word. Reading ease bands appear underneath:
+  <ul>
+  <li><em>Easy:</em> Fast, conversational pacing (typical for punchy dialogue and action chapters).</li>
+  <li><em>Standard:</em> The sweet spot for most web serials and commercial fiction (roughly grades 6–9).</li>
+  <li><em>Dense:</em> Longer sentences and multi-syllable vocabulary (common in epic fantasy, worldbuilding, or literary prose).</li>
+  <li><em>Academic:</em> Very heavy syntax—worth scanning for run-on sentences if that wasn’t your goal.</li>
+  </ul>
+</li>
+<li><strong>Vocab (Lexical diversity):</strong> The percentage of <em>unique words</em> out of your total word count, alongside the raw unique word count underneath. Very short drafts naturally show a high percentage (since few words have had a chance to repeat); on full chapters, a sharp drop usually points to overused verbs or scene nouns.</li>
+<li><strong>Dialogue:</strong> The share of chapter words inside quotation marks versus narration. Click the <strong>Dialogue</strong> card to highlight every spoken passage in the editor.</li>
+<li><strong>Avg para:</strong> Average words per paragraph (plus total paragraph count). Web and mobile readers scan most easily around <strong>35–75 words</strong> per paragraph.</li>
+<li><strong>Edit-pass deltas:</strong> Once you start revising, small pill chips appear under Overview comparing your current draft against how it looked when you opened the chapter (for example, <code>+140w</code> or <code>-3 passive</code>).</li>
+</ul>
+
+<h2>Craft highlights</h2>
+<p>Click any toggle in <strong>Craft</strong> to highlight every match directly inside your chapter and step forward or backward through them with the top match bar:</p>
+<ul>
+<li><strong>Passive voice:</strong> Spots forms of “be” paired with a past participle (such as <em>was struck</em> or <em>were broken</em>), while filtering out common descriptive adjectives like <em>tired</em> or <em>ready</em>. Passive voice isn’t forbidden—use it when the target matters more than the actor—but trimming accidental passive phrasing sharpens action.</li>
+<li><strong>Adverbs:</strong> Flags <code>-ly</code> modifiers (excluding everyday non-adverbs like <em>early</em>, <em>friendly</em>, or <em>lonely</em>). Handy for spotting places where one stronger verb can replace a weak verb plus an adverb.</li>
+<li><strong>Filter words:</strong> Highlights perception verbs (<em>saw, felt, heard, noticed, realized, wondered, seemed, appeared, knew, thought, watched, looked</em>) that place a narrator pane between the reader and the scene. Removing extra filter words pulls the reader straight into close POV.</li>
+<li><strong>Walls of text:</strong> Flags paragraphs longer than <strong>110 words</strong> so you can break dense blocks for phone and browser readability.</li>
+<li><strong>Said-bookisms:</strong> Flags ornate dialogue tags (<em>barked, proclaimed, retorted, hissed, thundered</em>) sitting next to quotes, while leaving invisible tags (<em>said, asked, replied, answered, told</em>) and action beats alone.</li>
+<li><strong>Punctuation:</strong> Tracks expressive punctuation—<strong>em dashes (—)</strong>, <strong>semicolons (;)</strong>, <strong>exclamations (!)</strong>, <strong>ellipses (…)</strong>, and <strong>parentheses ()</strong>. Click the main toggle or any individual mark chip to inspect its rhythm across the chapter.</li>
+</ul>
+
+<h2>Sentence Rhythm</h2>
+<p><strong>Sentence Rhythm</strong> visualizes your chapter’s pacing from sentence to sentence:</p>
+<ul>
+<li><strong>Cadence bars:</strong> Each slim vertical bar represents one sentence in order (showing up to the latest 40 sentences). Taller bars mean longer sentences.</li>
+<li><strong>Length bands:</strong> Bars and footer counts group every sentence into four lengths: <strong>≤8w</strong> (short punchy beats), <strong>9–20w</strong> (standard narrative stride), <strong>21–34w</strong> (flowing descriptive sentences), and <strong>35w+</strong> (extended sentences worth checking for breathability).</li>
+<li><strong>Pacing label:</strong> Summarizes how much your sentence lengths vary—<strong>Monotone</strong> (very uniform lengths or fewer than 3 sentences), <strong>Steady</strong>, <strong>Varied</strong>, or <strong>Dynamic</strong>.</li>
+</ul>
+
+<h2>Point of View (POV)</h2>
+<p><strong>Point of View</strong> checks narrative consistency by tallying which pronoun family leads each narration sentence:</p>
+<ul>
+<li><strong>1st person:</strong> <em>I, me, my, we, us, our</em>.</li>
+<li><strong>2nd person:</strong> <em>you, your, yourself</em>.</li>
+<li><strong>3rd person:</strong> <em>he, him, his, she, her, they, them, their</em>.</li>
+</ul>
+<p>Quoted dialogue is excluded whenever a sentence also has narration, so characters saying “I” or “you” inside speech won’t distort a third-person chapter. If one perspective accounts for at least <strong>60%</strong> of pronoun-bearing sentences, it appears as your dominant POV; otherwise it reads <strong>Mixed POV</strong> (useful for catching accidental head-hopping or tense/pronoun slips).</p>
+
+<h2>Repetition &amp; Openers</h2>
+<ul>
+<li><strong>Word echoes:</strong> Meaningful words repeated within <strong>25 words</strong> of each other (ignoring common filler words like <em>the</em>, <em>and</em>, or <em>said</em>).</li>
+<li><strong>Repeated phrases:</strong> Two-to-six-word phrases appearing twice or more inside the chapter.</li>
+<li><strong>Top words:</strong> Your most frequent content words across the chapter, giving a quick thematic snapshot.</li>
+<li><strong>Openers:</strong> Words or two-word pairs that begin multiple sentences—great for catching runs of sentences all starting with <em>He</em>, <em>She</em>, or <em>The</em>.</li>
+</ul>
+
+<h2>Index &amp; Watch List</h2>
+<ul>
+<li><strong>Unlinked entries:</strong> Finds characters, locations, or lore entries from your Story Manager <strong>Index</strong> mentioned in your prose without an <code>@</code>-link yet. Click any row to highlight mentions, or click <strong>Link</strong> to attach the entry in one click.</li>
+<li><strong>Near-miss spellings:</strong> Catches words that are one or two letters off from an Index entry name so subtle character or place typos never slip into a published chapter.</li>
+<li><strong>Watch list:</strong> Add your own personal crutch words or pet phrases (for example, <em>suddenly</em> or <em>shrugged</em>). Your list saves locally in your browser and highlights matches in any chapter you edit.</li>
 </ul>',
 
         'reader-anti-piracy' => '
