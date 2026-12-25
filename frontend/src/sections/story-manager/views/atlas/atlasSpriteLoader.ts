@@ -126,8 +126,18 @@ const LISTENERS = new Set<() => void>();
 
 export function spriteBaseUrl(): string {
   const win = typeof window !== "undefined" ? (window as unknown as Record<string, unknown>) : null;
-  const themeUrl = typeof win?.HW_THEME_URL === "string" ? win.HW_THEME_URL : "/WordPressWebsite/wp-content/themes/kadence-child";
-  return `${themeUrl.replace(/\/$/, "")}/app/atlas-sprites`;
+  if (typeof win?.HW_THEME_URL === "string" && win.HW_THEME_URL.trim() !== "") {
+    return `${win.HW_THEME_URL.replace(/\/$/, "")}/app/atlas-sprites`;
+  }
+  try {
+    const resolved = new URL("../atlas-sprites", import.meta.url).href.replace(/\/$/, "");
+    if (/^https?:\/\//i.test(resolved) && resolved.includes("/app/atlas-sprites")) {
+      return resolved;
+    }
+  } catch {
+    // Non-browser / unit-test fallback
+  }
+  return "/wp-content/themes/kadence-child/app/atlas-sprites";
 }
 
 export function spriteUrlOf(key: SpriteKey): string {

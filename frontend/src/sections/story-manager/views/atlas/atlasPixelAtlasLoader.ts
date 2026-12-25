@@ -403,11 +403,18 @@ export const TIER3_TO_PIXEL_ATLAS: Readonly<Record<string, PixelAtlasMapping>> =
 
 export function pixelAtlasBaseUrl(): string {
   const win = typeof window !== "undefined" ? (window as unknown as Record<string, unknown>) : null;
-  const themeUrl =
-    typeof win?.HW_THEME_URL === "string"
-      ? win.HW_THEME_URL
-      : "/WordPressWebsite/wp-content/themes/kadence-child";
-  return `${themeUrl.replace(/\/$/, "")}/app/atlas-pixel-atlases`;
+  if (typeof win?.HW_THEME_URL === "string" && win.HW_THEME_URL.trim() !== "") {
+    return `${win.HW_THEME_URL.replace(/\/$/, "")}/app/atlas-pixel-atlases`;
+  }
+  try {
+    const resolved = new URL("../atlas-pixel-atlases", import.meta.url).href.replace(/\/$/, "");
+    if (/^https?:\/\//i.test(resolved) && resolved.includes("/app/atlas-pixel-atlases")) {
+      return resolved;
+    }
+  } catch {
+    // Non-browser / unit-test fallback
+  }
+  return "/wp-content/themes/kadence-child/app/atlas-pixel-atlases";
 }
 
 export function onPixelAtlasReady(cb: () => void): () => void {
