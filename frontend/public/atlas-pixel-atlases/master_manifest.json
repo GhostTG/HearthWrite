@@ -2,7 +2,7 @@
   "version": 2,
   "pxPerTile": 64,
   "texturedPass": true,
-  "totalSprites": 699,
+  "totalSprites": 751,
   "atlases": {
     "fantasy": {
       "title": "Fantasy / Medieval Atlas",
@@ -41,8 +41,8 @@
       "image": "postApoc_atlas.png",
       "manifest": "postApoc_atlas.json",
       "width": 1024,
-      "height": 461,
-      "count": 65
+      "height": 788,
+      "count": 117
     },
     "interiors": {
       "title": "Interiors & Dungeons Atlas",
