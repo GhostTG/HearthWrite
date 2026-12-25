@@ -146,16 +146,17 @@
 }
 .hw-profile-hybrid[data-cos-backdrop="1"] .steam-bg-media {
   position: absolute !important;
-  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
   width: 100% !important;
-  height: 100% !important;
+  height: min(100vh, 860px) !important;
   object-fit: cover !important;
   object-position: center top !important;
-  opacity: 0.88 !important;
+  opacity: 0.92 !important;
   z-index: 0 !important;
   pointer-events: none !important;
-  mask-image: linear-gradient(to bottom, var(--text) 0%, var(--text) 56%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, var(--text) 0%, var(--text) 56%, transparent 100%);
+  mask-image: linear-gradient(to bottom, var(--text) 0%, var(--text) 68%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, var(--text) 0%, var(--text) 68%, transparent 100%);
 }
 .hw-profile-hybrid[data-cos-backdrop="1"] .steam-backdrop::after {
   content: "";

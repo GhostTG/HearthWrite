@@ -131,6 +131,11 @@ if (!function_exists('hw_cosmetics_enqueue_assets')) {
                         continue;
                     }
                     $pack_style_map = [
+                        'sakura-shrine' => 'sakura',
+                        'astral-orrery' => 'orrery',
+                        'neon-signal-1989' => 'signal',
+                        'tiffany-conservatory' => 'tiffany',
+                        'kintsugi-ink-ember' => 'kintsugi',
                         'cozy-meadow' => 'cozy',
                         'pastel-cliffs' => 'pastel',
                         'pixel-dusk' => 'pixel',
@@ -835,6 +840,8 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
                                     <button type="button" class="cbtn sm<?php echo $is_eq ? '' : ' pri'; ?>" data-hw-room-theme-equip="<?php echo esc_attr($pack_id); ?>" <?php disabled($is_eq); ?>><?php echo $is_eq ? esc_html__('Equipped', 'default') : esc_html__('Equip', 'default'); ?></button>
                                 <?php elseif ($owned) : ?>
                                     <button type="button" class="cbtn sm" disabled><?php esc_html_e('Owned', 'default'); ?></button>
+                                <?php elseif ($purchasable && $is_pack && $pack_id !== '') : ?>
+                                    <button type="button" class="cbtn pri sm" data-hw-buy-pack="<?php echo esc_attr($pack_id); ?>"><?php esc_html_e('Buy', 'default'); ?></button>
                                 <?php elseif ($purchasable) : ?>
                                     <button type="button" class="cbtn pri sm" data-hw-buy="<?php echo esc_attr((string) $id); ?>"><?php echo ($source === 'free' && $price === 0) ? esc_html__('Claim', 'default') : esc_html__('Buy', 'default'); ?></button>
                                 <?php elseif ($source === 'earned' || $source === 'author_tied') : ?>

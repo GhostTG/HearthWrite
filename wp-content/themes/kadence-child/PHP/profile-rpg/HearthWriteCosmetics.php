@@ -1266,6 +1266,8 @@ if (!function_exists('hw_cosmetics_pack_item_payload')) {
         $acq = !empty($pack['exclusive_label'])
             ? (string) $pack['exclusive_label']
             : __('Starter pack', 'default');
+        $pack_price = max(0, (int) ($pack['price'] ?? ($pack['price_embers'] ?? 0)));
+        $is_purchasable = ($pack_price > 0 && !$owned && empty($pack['grant']));
         return [
             'id' => 0,
             'pack_id' => $pack_id,
@@ -1274,10 +1276,10 @@ if (!function_exists('hw_cosmetics_pack_item_payload')) {
             'name' => (string) ($pack['title'] ?? $pack_id),
             'category' => 'theme_pack',
             'rarity' => $rarity,
-            'source_type' => !empty($pack['grant']) ? 'earned' : 'owned',
-            'currency_type' => 'none',
-            'price' => 0,
-            'purchasable' => false,
+            'source_type' => !empty($pack['grant']) ? 'earned' : ($pack_price > 0 ? 'shop' : 'owned'),
+            'currency_type' => $pack_price > 0 ? 'real_money' : 'none',
+            'price' => $pack_price,
+            'purchasable' => $is_purchasable,
             'owned' => $owned,
             'equipped' => $equipped,
             'acquisition_label' => $acq,
@@ -1302,7 +1304,7 @@ if (!function_exists('hw_cosmetics_pack_shop_items')) {
         }
         $rarity = sanitize_key((string) ($args['rarity'] ?? ''));
         $currency = sanitize_key((string) ($args['currency'] ?? ''));
-        if ($currency === 'wisps' || $currency === 'site_currency' || $currency === 'embers' || $currency === 'real_money') {
+        if ($currency === 'wisps' || $currency === 'site_currency') {
             return [];
         }
         $out = [];
@@ -1311,7 +1313,13 @@ if (!function_exists('hw_cosmetics_pack_shop_items')) {
             if ($rarity !== '' && $item['rarity'] !== $rarity) {
                 continue;
             }
+            if (($currency === 'embers' || $currency === 'real_money') && ($item['currency_type'] ?? '') !== 'real_money') {
+                continue;
+            }
             $out[] = $item;
+        }
+        if ($currency === 'embers' || $currency === 'real_money') {
+            return $out;
         }
         /* Include site-wide Theme Packs in the Shop alongside Settings → Appearance. */
         if (function_exists('hw_ui_theme_catalog') && empty($args['exclude_room_themes'])) {
@@ -1414,6 +1422,82 @@ if (!function_exists('hw_cosmetics_inventory_list_for_hub')) {
         }
         $items = hw_cosmetics_filter_retired_look_items(hw_cosmetics_inventory_list($user_id));
         return array_merge($packs, $items);
+    }
+}
+
+if (!function_exists('hw_cosmetics_purchase_pack')) {
+    /**
+     * Purchase a Grand Bundle pack with Embers (10% off for Premium), record ownership,
+     * and grant all bundled modular items for that pack.
+     *
+     * @return array{ok:bool,message?:string,pack_id?:string,balance?:int}
+     */
+    function hw_cosmetics_purchase_pack($user_id, $pack_id) {
+        $user_id = absint($user_id);
+        $pack_id = function_exists('hw_cosmetic_pack_sanitize') ? hw_cosmetic_pack_sanitize($pack_id) : sanitize_key((string) $pack_id);
+        if ($user_id <= 0 || $pack_id === '') {
+            return ['ok' => false, 'message' => __('Invalid bundle.', 'default')];
+        }
+        $catalog = function_exists('hw_cosmetic_packs_catalog') ? hw_cosmetic_packs_catalog() : [];
+        if (!isset($catalog[$pack_id]) || !is_array($catalog[$pack_id])) {
+            return ['ok' => false, 'message' => __('Bundle not found.', 'default')];
+        }
+        if (function_exists('hw_cosmetic_pack_user_owns') && hw_cosmetic_pack_user_owns($user_id, $pack_id)) {
+            return ['ok' => false, 'message' => __('Already owned.', 'default')];
+        }
+        $pack = $catalog[$pack_id];
+        $price = max(0, (int) ($pack['price'] ?? ($pack['price_embers'] ?? 0)));
+        if ($price <= 0 || !empty($pack['grant'])) {
+            return ['ok' => false, 'message' => __('Not available for purchase.', 'default')];
+        }
+        if (!function_exists('hw_embers_spend')) {
+            return ['ok' => false, 'message' => __('Embers unavailable.', 'default')];
+        }
+        $charge = $price;
+        $premium_discount = false;
+        if (function_exists('hw_user_has_premium') && hw_user_has_premium($user_id)) {
+            $charge = max(1, (int) round($charge * 0.90));
+            $premium_discount = true;
+        }
+        $ref = function_exists('hw_ledger_key')
+            ? hw_ledger_key(['cosmetic_pack', $user_id, $pack_id])
+            : 'cosmetic_pack_' . $user_id . '_' . $pack_id;
+        $debit = hw_embers_spend($user_id, $charge, 'cosmetic_purchase', $ref, [
+            'sku' => 'pack-' . $pack_id,
+            'pack_id' => $pack_id,
+            'catalog_price' => $price,
+            'premium_discount_10pct' => $premium_discount,
+        ]);
+        if (empty($debit['ok'])) {
+            return [
+                'ok' => false,
+                'message' => (string) ($debit['message'] ?? __('Insufficient Embers.', 'default')),
+                'balance' => isset($debit['balance']) ? (int) $debit['balance'] : null,
+            ];
+        }
+        $owned = get_user_meta($user_id, 'hw_cosmetic_packs_owned', true);
+        if (!is_array($owned)) {
+            $owned = [];
+        }
+        if (!in_array($pack_id, $owned, true)) {
+            $owned[] = $pack_id;
+            update_user_meta($user_id, 'hw_cosmetic_packs_owned', array_values(array_unique(array_map('sanitize_key', $owned))));
+        }
+        // Grant all individual modular items whose asset_key matches this bundle.
+        hw_cosmetics_ensure_tables();
+        foreach (hw_cosmetics_shop_list([]) as $it) {
+            $ak = sanitize_key((string) ($it['asset_key'] ?? ''));
+            if ($ak === $pack_id || ($pack_id === 'sakura-shrine' && $ak === 'moonlit-sakura-shrine')) {
+                if (!hw_cosmetics_user_owns($user_id, (int) $it['id'])) {
+                    hw_cosmetics_grant($user_id, (int) $it['id'], 'bundle');
+                }
+            }
+        }
+        return [
+            'ok' => true,
+            'pack_id' => $pack_id,
+            'balance' => isset($debit['balance']) ? (int) $debit['balance'] : null,
+        ];
     }
 }
 

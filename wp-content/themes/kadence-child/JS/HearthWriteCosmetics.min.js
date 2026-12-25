@@ -321,7 +321,9 @@
       if (isRoom) {
         action = '<button type="button" class="cbtn sm' + (item.equipped ? "" : " pri") + '" data-hw-room-theme-equip="' + escapeHtml(item.pack_id || "") + '"' + (item.equipped ? " disabled" : "") + ">" + (item.equipped ? "Equipped" : "Equip") + "</button>";
       } else if (owned) action = '<button type="button" class="cbtn sm" disabled>Owned</button>';
-      else if (item.purchasable) {
+      else if (item.purchasable && pack && item.pack_id) {
+        action = '<button type="button" class="cbtn pri sm" data-hw-buy-pack="' + escapeHtml(item.pack_id) + '">' + escapeHtml(i18n.buy || "Buy") + "</button>";
+      } else if (item.purchasable) {
         var buyLabel = item.source_type === "free" && !item.price ? "Claim" : (i18n.buy || "Buy");
         action = '<button type="button" class="cbtn pri sm" data-hw-buy="' + item.id + '">' + escapeHtml(buyLabel) + "</button>";
       }
@@ -545,6 +547,30 @@
         });
       });
     });
+    (scope || root).querySelectorAll("[data-hw-buy-pack]").forEach(function (btn) {
+      if (btn.dataset.hwBoundBuyPack) return;
+      btn.dataset.hwBoundBuyPack = "1";
+      btn.addEventListener("click", function () {
+        var packId = btn.getAttribute("data-hw-buy-pack") || "";
+        if (!packId) return;
+        btn.disabled = true;
+        showMsg("");
+        post("hw_cosmetics_purchase_pack", { pack_id: packId }).then(function (json) {
+          if (json && json.data && json.data.balances) setBalances(json.data.balances);
+          if (!json || !json.success) {
+            btn.disabled = false;
+            showMsg((json && json.data && json.data.message) || (cfg.i18n && cfg.i18n.error) || "Purchase failed.", false);
+            return;
+          }
+          btn.classList.remove("pri");
+          btn.textContent = (cfg.i18n && cfg.i18n.owned) || "Owned";
+          showMsg((cfg.i18n && cfg.i18n.bought) || "Added to your inventory.", true);
+        }).catch(function () {
+          btn.disabled = false;
+          showMsg((cfg.i18n && cfg.i18n.error) || "Something went wrong.", false);
+        });
+      });
+    });
     (scope || root).querySelectorAll("[data-hw-preview]").forEach(function (btn) {
       if (btn.dataset.hwBoundPreview) return;
       btn.dataset.hwBoundPreview = "1";
@@ -661,9 +687,14 @@
   }
 
   var V3_STYLE_TOKENS = {
+    sakura:    { tone: "dark",  bg: "#0b0a1a", panel: "rgba(18,14,34,0.92)",  tile: "rgba(26,19,46,0.94)",  well: "#130f26", control: "#291d42", border: "rgba(255,158,194,0.48)", ink: "#fff4f8", muted: "#d4b8c8", acc: "#ff9ec2", acc2: "#fa9e38", r: "10px", shadow: "0 14px 36px rgba(6,4,18,0.62)", pixel: true },
+    orrery:    { tone: "dark",  bg: "#050918", panel: "rgba(10,18,40,0.92)",  tile: "rgba(15,25,54,0.94)",  well: "#091128", control: "#182852", border: "rgba(245,200,82,0.52)",  ink: "#f4f7ff", muted: "#b4c4e2", acc: "#f5c852", acc2: "#4aa8ff", r: "14px", shadow: "0 16px 40px rgba(2,6,20,0.68)" },
+    signal:    { tone: "dark",  bg: "#070814", panel: "rgba(13,11,30,0.93)",  tile: "rgba(20,16,44,0.95)",  well: "#0d0a22", control: "#24194a", border: "#2bf0ff",                ink: "#f2fbff", muted: "#b6c4e6", acc: "#2bf0ff", acc2: "#ff2e97", r: "6px",  shadow: "0 0 24px rgba(43,240,255,0.28)" },
+    tiffany:   { tone: "dark",  bg: "#07120e", panel: "rgba(11,27,21,0.92)",  tile: "rgba(16,38,29,0.94)",  well: "#0b1c15", control: "#1a3c2e", border: "rgba(240,190,88,0.52)",  ink: "#f3faf5", muted: "#b6d2c3", acc: "#f0be58", acc2: "#3ed69c", r: "14px", shadow: "0 16px 38px rgba(3,12,8,0.62)" },
+    kintsugi:  { tone: "dark",  bg: "#0e0b0a", panel: "rgba(22,18,16,0.93)",  tile: "rgba(31,25,22,0.95)",  well: "#161210", control: "#322722", border: "rgba(242,194,86,0.52)",  ink: "#faf3ea", muted: "#cfc0b2", acc: "#f2c256", acc2: "#e86b2a", r: "8px",  shadow: "0 16px 40px rgba(0,0,0,0.68)" },
     cozy:      { tone: "dark",  bg: "#18100c", panel: "rgba(34,23,17,0.92)",  tile: "rgba(46,31,22,0.94)",  well: "#1e140f", control: "#3a271c", border: "rgba(240,194,123,0.46)", ink: "#faf0e4", muted: "#d2beaa", acc: "#f0c27b", acc2: "#d9824c", r: "16px", shadow: "0 14px 34px rgba(0,0,0,0.42)" },
     pastel:    { tone: "light", bg: "#f4e9ff", panel: "rgba(255,252,255,0.88)", tile: "rgba(255,248,254,0.95)", well: "#f5e8fa", control: "#ffffff", border: "rgba(216,130,188,0.55)", ink: "#342044", muted: "#6c537e", acc: "#e85d8a", acc2: "#5aaee8", r: "22px", shadow: "0 12px 30px rgba(120,70,150,0.16)" },
-    pixel:     { tone: "dark",  bg: "#100820", panel: "rgba(22,14,44,0.95)",  tile: "rgba(30,19,58,0.96)",  well: "#150c2b", control: "#291a52", border: "#5be7ff",                ink: "#f7f3ff", muted: "#c4b8e6", acc: "#5be7ff", acc2: "#ffd166", r: "2px",  shadow: "4px 4px 0 #ffd166" },
+    pixel:     { tone: "dark",  bg: "#100820", panel: "rgba(22,14,44,0.95)",  tile: "rgba(30,19,58,0.96)",  well: "#150c2b", control: "#291a52", border: "#5be7ff",                ink: "#f7f3ff", muted: "#c4b8e6", acc: "#5be7ff", acc2: "#ffd166", r: "2px",  shadow: "4px 4px 0 #ffd166", pixel: true },
     celestial: { tone: "dark",  bg: "#080c18", panel: "rgba(13,20,38,0.92)",  tile: "rgba(19,28,52,0.94)",  well: "#0d1428", control: "#1c2a4d", border: "rgba(235,208,137,0.52)", ink: "#eef4ff", muted: "#b6c7e3", acc: "#ebd089", acc2: "#8cb8f5", r: "16px", shadow: "0 14px 36px rgba(4,8,24,0.58)" },
     botanical: { tone: "dark",  bg: "#0a140e", panel: "rgba(16,32,23,0.92)",  tile: "rgba(22,42,30,0.94)",  well: "#102117", control: "#213f2d", border: "rgba(207,166,102,0.50)", ink: "#edf6ee", muted: "#b6cfb9", acc: "#cfa666", acc2: "#7ed195", r: "14px", shadow: "0 14px 34px rgba(4,14,8,0.48)" },
     neon:      { tone: "dark",  bg: "#080312", panel: "rgba(15,8,32,0.93)",   tile: "rgba(22,11,46,0.95)",  well: "#110726", control: "#26124d", border: "#00f0ff",                ink: "#f0f9ff", muted: "#b5c6e8", acc: "#00f0ff", acc2: "#ff4ecd", r: "6px",  shadow: "0 0 22px rgba(0,240,255,0.28)" },
@@ -673,6 +704,11 @@
   function resolveV3StyleKey(opts) {
     if (opts.style && V3_STYLE_TOKENS[opts.style]) return opts.style;
     var s = String((opts.pack || "") + " " + (opts.asset || "") + " " + (opts.name || "")).toLowerCase();
+    if (/sakura|shrine/.test(s)) return "sakura";
+    if (/orrery|astral/.test(s)) return "orrery";
+    if (/signal|1989/.test(s)) return "signal";
+    if (/tiffany|conservatory|stained-glass/.test(s)) return "tiffany";
+    if (/kintsugi|kiln|lacquer/.test(s)) return "kintsugi";
     if (/pastel|cloudberry|macaron/.test(s)) return "pastel";
     if (/pixel|dusk|cartridge|16-bit|8-bit|arcade/.test(s)) return "pixel";
     if (/celestial|astrolabe|nebula|starlight|lunar|frost/.test(s)) return "celestial";
@@ -696,14 +732,15 @@
     if (!imgUrl) return;
     var t = styleKey ? V3_STYLE_TOKENS[styleKey] : null;
     var ground = t ? t.bg : "var(--room)";
+    var imgRendering = t && t.pixel ? "image-rendering: pixelated !important; " : "";
     injectV3PreviewCss(
       doc,
       "hw-pv-backdrop-style",
       ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: " + ground + " !important; overflow: hidden !important; }" +
-      ".hw-profile-hybrid .steam-bg-media, .steam-backdrop .hw-pv-bg-img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center top !important; opacity: 0.88 !important; z-index: 0 !important; pointer-events: none !important; " +
-      "mask-image: linear-gradient(to bottom, #000 0%, #000 54%, rgba(0,0,0,0.45) 80%, transparent 100%) !important; " +
-      "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 54%, rgba(0,0,0,0.45) 80%, transparent 100%) !important; }" +
-      ".hw-profile-hybrid .steam-backdrop::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 280px; background: linear-gradient(to bottom, transparent 0%, var(--room) 100%); pointer-events: none; z-index: 0; }" +
+      ".hw-profile-hybrid .steam-bg-media, .steam-backdrop .hw-pv-bg-img { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: min(100vh, 860px) !important; object-fit: cover !important; object-position: center top !important; opacity: 0.92 !important; z-index: 0 !important; pointer-events: none !important; " + imgRendering +
+      "mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.45) 88%, transparent 100%) !important; " +
+      "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.45) 88%, transparent 100%) !important; }" +
+      ".hw-profile-hybrid .steam-backdrop::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 220px; background: linear-gradient(to bottom, transparent 0%, " + ground + " 100%); pointer-events: none; z-index: 0; }" +
       ".hw-profile-hybrid .steam-stage, .hw-profile-hybrid .steam-panel { position: relative !important; z-index: 1 !important; }"
     );
     var backdrops = doc.querySelectorAll(".steam-backdrop, .pf-banner, .hw-profile-banner, .hw-profile-hero__banner, [data-hw-profile-banner]");
@@ -731,6 +768,12 @@
 
   function injectContainerStyleIntoDoc(doc, styleKey) {
     var t = V3_STYLE_TOKENS[styleKey] || V3_STYLE_TOKENS.cozy;
+    doc.querySelectorAll(".hw-profile-hybrid").forEach(function (el) {
+      el.setAttribute("data-cos-container", styleKey);
+      el.setAttribute("data-cos-nameplate", styleKey);
+      el.setAttribute("data-cos-shelf", styleKey);
+      el.setAttribute("data-cos-spotlight", styleKey);
+    });
     injectV3PreviewCss(
       doc,
       "hw-pv-container-style",
