@@ -12,7 +12,9 @@ export type PixelAtlasGenre =
   | "contemporary"
   | "historical"
   | "postApoc"
-  | "interiors";
+  | "interiors"
+  | "dungeon"
+  | "cavern";
 
 export type PixelAtlasShadowKind = "building" | "vehicle" | "silhouette" | "none";
 
@@ -62,6 +64,8 @@ const ALL_GENRES: readonly PixelAtlasGenre[] = [
   "historical",
   "postApoc",
   "interiors",
+  "dungeon",
+  "cavern",
 ];
 
 /** Slugs present in all 5 exterior genre atlases (shared reskinned core). */
@@ -80,6 +84,8 @@ export function settingToPixelGenre(setting?: string): PixelAtlasGenre {
   if (setting === "contemporary") return "contemporary";
   if (setting === "historical") return "historical";
   if (setting === "post_apoc" || setting === "postApoc") return "postApoc";
+  if (setting === "dungeon") return "dungeon";
+  if (setting === "cavern" || setting === "cave") return "cavern";
   return "fantasy";
 }
 
@@ -506,6 +512,8 @@ export function drawCrispPixelRoadTile(
     scifi:        { base: "#53606c", alt: "#4b5762", mortar: "#36404a", curb: "#7d90a0", curbDark: "#273038", lane: "#62d4e8" },
     postApoc:     { base: "#6c665c", alt: "#615b52", mortar: "#49443d", curb: "#80796d", curbDark: "#38342e" },
     interiors:    { base: "#9b9384", alt: "#8d8577", mortar: "#6c655a", curb: "#b4ac9c", curbDark: "#534d44" },
+    dungeon:      { base: "#6a6672", alt: "#5e5a66", mortar: "#3c3944", curb: "#84808c", curbDark: "#2b2832" },
+    cavern:       { base: "#3e3a42", alt: "#35313a", mortar: "#25222a", curb: "#544f5a", curbDark: "#1c1921" },
   };
   const st = styles[genre];
   const m = isPlaza ? 0 : 3; // 3px verge inset -> 26px road width everywhere (including junctions!)
@@ -533,7 +541,7 @@ export function drawCrispPixelRoadTile(
   ctx.fillRect(x, y, size, size);
 
   // 2) Genre-authentic pixel texture (zero Moire!)
-  if (genre === "fantasy" || genre === "historical" || genre === "interiors") {
+  if (genre === "fantasy" || genre === "historical" || genre === "interiors" || genre === "dungeon") {
     // Staggered 8x6 cobblestone ashlar pattern at crisp 2px pixel scale
     const bw = 8;
     const bh = 6;
@@ -761,6 +769,8 @@ export function createPixelGroundPattern(
       historical:   ["#58753e", "#4d6835", "#648348", "#425a2d"],
       postApoc:     ["#6d6644", "#60593b", "#7a734f", "#524c32"],
       interiors:    ["#4c7f3b", "#437233", "#588d45", "#3b652d"],
+      dungeon:      ["#383542", "#2f2c38", "#433f4e", "#26232e"],
+      cavern:       ["#2a2730", "#221f28", "#332f3a", "#1b1820"],
     };
     const [base, dark, light, accent] = palettes[genre];
     gctx.fillStyle = base;

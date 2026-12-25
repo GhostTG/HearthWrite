@@ -2,7 +2,7 @@
   "version": 2,
   "pxPerTile": 64,
   "texturedPass": true,
-  "totalSprites": 388,
+  "totalSprites": 549,
   "atlases": {
     "fantasy": {
       "title": "Fantasy / Medieval Atlas",
@@ -51,6 +51,22 @@
       "width": 1024,
       "height": 103,
       "count": 12
+    },
+    "dungeon": {
+      "title": "Dungeon & Crypt Dedicated Atlas (v3)",
+      "image": "dungeon_atlas.png",
+      "manifest": "dungeon_atlas.json",
+      "width": 1024,
+      "height": 441,
+      "count": 97
+    },
+    "cavern": {
+      "title": "Enclosed Subterranean Cave & Mine Atlas (v4)",
+      "image": "cavern_atlas.png",
+      "manifest": "cavern_atlas.json",
+      "width": 1024,
+      "height": 253,
+      "count": 64
     }
   }
 }

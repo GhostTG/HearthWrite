@@ -22,6 +22,8 @@ const GENRES: PixelAtlasGenre[] = [
   "historical",
   "postApoc",
   "interiors",
+  "dungeon",
+  "cavern",
 ];
 
 describe("atlasPixelAtlasLoader", () => {
