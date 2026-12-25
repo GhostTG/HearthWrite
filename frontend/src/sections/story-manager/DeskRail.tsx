@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Tree, TreePart, TreeRow } from "../../shared/h3/TreeRow";
 import { useDesk } from "./deskContext";
-import { noteChapterId } from "./format";
+import { flattenChapters, noteChapterId } from "./format";
 import type { RailTab } from "./deskState";
 import type { DeskMode, EntityRow, IndexCategory } from "./types";
 import { FeatureTag } from "./views/FeatureTag";
@@ -132,7 +132,6 @@ export function DeskRail({ manuscript, onNewComponent }: { manuscript: ReactNode
       <div className="pane-b">
         {railTab === "manuscript" ? (
           <>
-            <h3 className="section-label">{payload.story?.title || "Manuscript"}</h3>
             {manuscript}
           </>
         ) : null}
@@ -317,6 +316,24 @@ export function DeskRail({ manuscript, onNewComponent }: { manuscript: ReactNode
           </>
         ) : null}
       </div>
+      {railTab === "manuscript" ? (() => {
+        const allChapters = flattenChapters(payload.tree);
+        const totalWords = allChapters.reduce((sum, ch) => sum + (Number(ch.word_count) || 0), 0);
+        const pubCount = allChapters.filter((ch) => ch.status === "publish").length;
+        const draftCount = Math.max(0, allChapters.length - pubCount);
+        return (
+          <div className="hw-sm-binder-foot">
+            <div className="hw-sm-binder-stat">
+              <span>Manuscript</span>
+              <b>{totalWords.toLocaleString()} words</b>
+            </div>
+            <div className="hw-sm-binder-stat">
+              <span>Chapters</span>
+              <b>{pubCount} published · {draftCount} draft</b>
+            </div>
+          </div>
+        );
+      })() : null}
       {railTab === "codex" && <div className="hw-sm-index-footer">
         <button type="button" className="hw-sm-btn" onClick={() => onNewComponent(indexCategory?.id)}>+ New component</button>
       </div>}

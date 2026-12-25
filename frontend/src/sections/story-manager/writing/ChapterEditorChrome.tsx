@@ -1,4 +1,7 @@
+import type { Editor } from "@tiptap/react";
+
 type SelectionCaptureProps = {
+  editor?: Editor | null;
   selection: { text: string; top: number; left: number };
   linkOpen: boolean;
   href: string;
@@ -9,6 +12,7 @@ type SelectionCaptureProps = {
 };
 
 export function SelectionCapturePopover({
+  editor,
   selection,
   linkOpen,
   href,
@@ -17,26 +21,85 @@ export function SelectionCapturePopover({
   onSetLink,
   onApplyLink,
 }: SelectionCaptureProps) {
+  const keepSel = (event: React.MouseEvent) => event.preventDefault();
   return (
-    <div className="pop anchor" role="dialog" aria-label="Add to Index" style={{ top: selection.top, left: selection.left }}>
-      <h3>Add to Index</h3>
-      <div className="row">
-        <button type="button" className="btn" onMouseDown={(event) => event.preventDefault()} onClick={() => onCapture(selection.text, "character")}>Character</button>
-        <button type="button" className="btn" onMouseDown={(event) => event.preventDefault()} onClick={() => onCapture(selection.text, "location")}>Place</button>
-        <button type="button" className="btn" onMouseDown={(event) => event.preventDefault()} onClick={onSetLink}>Link</button>
+    <div className="hw-sm-sel-bubble" role="toolbar" aria-label="Quick formatting" style={{ top: selection.top, left: selection.left }}>
+      <div className="hw-sm-sel-row">
+        {editor ? (
+          <>
+            <button
+              type="button"
+              className={`hw-sm-sel-btn${editor.isActive("bold") ? " is-on" : ""}`}
+              aria-label="Bold"
+              aria-pressed={editor.isActive("bold")}
+              onMouseDown={keepSel}
+              onClick={() => editor.chain().focus().toggleBold().run()}
+            >
+              <strong>B</strong>
+            </button>
+            <button
+              type="button"
+              className={`hw-sm-sel-btn${editor.isActive("italic") ? " is-on" : ""}`}
+              aria-label="Italic"
+              aria-pressed={editor.isActive("italic")}
+              onMouseDown={keepSel}
+              onClick={() => editor.chain().focus().toggleItalic().run()}
+            >
+              <em>I</em>
+            </button>
+            <button
+              type="button"
+              className={`hw-sm-sel-btn${editor.isActive("underline") ? " is-on" : ""}`}
+              aria-label="Underline"
+              aria-pressed={editor.isActive("underline")}
+              onMouseDown={keepSel}
+              onClick={() => editor.chain().focus().toggleUnderline().run()}
+            >
+              <span style={{ textDecoration: "underline" }}>U</span>
+            </button>
+            <button
+              type="button"
+              className={`hw-sm-sel-btn${editor.isActive("strike") ? " is-on" : ""}`}
+              aria-label="Strikethrough"
+              aria-pressed={editor.isActive("strike")}
+              onMouseDown={keepSel}
+              onClick={() => editor.chain().focus().toggleStrike().run()}
+            >
+              <span style={{ textDecoration: "line-through" }}>S</span>
+            </button>
+            <span className="hw-sm-sel-div" aria-hidden="true" />
+          </>
+        ) : null}
+        <button
+          type="button"
+          className={`hw-sm-sel-btn${editor?.isActive("link") ? " is-on" : ""}`}
+          aria-label="Link"
+          onMouseDown={keepSel}
+          onClick={onSetLink}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+          </svg>
+        </button>
+        <span className="hw-sm-sel-div" aria-hidden="true" />
+        <button type="button" className="hw-sm-sel-btn hw-sm-sel-btn--at" onMouseDown={keepSel} onClick={() => onCapture(selection.text, "character")}>
+          @ Character
+        </button>
+        <button type="button" className="hw-sm-sel-btn hw-sm-sel-btn--at" onMouseDown={keepSel} onClick={() => onCapture(selection.text, "location")}>
+          @ Place
+        </button>
       </div>
       {linkOpen ? (
         <form
+          className="hw-sm-sel-link"
           onSubmit={(event) => {
             event.preventDefault();
             onApplyLink(href);
           }}
         >
-          <label className="field">
-            <span>Address</span>
-            <input aria-label="Link address" value={href} onChange={(event) => onHrefChange(event.target.value)} />
-          </label>
-          <button type="submit" className="btn">Apply</button>
+          <input aria-label="Link address" placeholder="https://…" value={href} onChange={(event) => onHrefChange(event.target.value)} />
+          <button type="submit" className="hw-sm-btn">Apply</button>
         </form>
       ) : null}
     </div>
@@ -81,54 +144,57 @@ export function ChapterEditorFooter({
   onOpenGoal,
   onCloseGoal,
   onSaveGoal,
-  typewriter,
-  saveLabel,
   linkOpen,
   hasSelection,
   href,
   onHrefChange,
   onApplyLink,
-  published,
   onPreview,
-  onPublish,
 }: ChapterEditorFooterProps) {
   if (zen) {
+    const zenRadius = 13;
+    const zenCirc = 2 * Math.PI * zenRadius;
+    const zenRatio = wordGoal > 0 ? Math.min(1, words / wordGoal) : 0;
+    const zenOffset = zenCirc * (1 - zenRatio);
+    const goalLabel = wordGoal > 0
+      ? `${words.toLocaleString()} / ${wordGoal.toLocaleString()} words (${Math.round(zenRatio * 100)}%)`
+      : `${words.toLocaleString()} ${words === 1 ? "word" : "words"}`;
     return (
-      <div className="hw-sm-focus-dock" role="status" aria-label="Writing progress">
-        <button
-          type="button"
-          className="hw-sm-goal-chip"
-          onClick={() => onOpenGoal(true)}
-        >
-          <svg className={`hw-sm-goal-ring${wordGoal > 0 && words >= wordGoal ? " is-met" : ""}`} viewBox="0 0 24 24" aria-hidden="true">
-            <circle className="track" cx="12" cy="12" r="9" />
-            <circle className="fill" cx="12" cy="12" r="9" strokeDasharray={ringCircumference} strokeDashoffset={ringOffset} transform="rotate(-90 12 12)" />
-          </svg>
-          <span className="hw-sm-goal-nums">
-            <strong>{words.toLocaleString()}</strong>
-            {wordGoal > 0 ? <span>/ {wordGoal.toLocaleString()}</span> : <span>words</span>}
-            {sessionDelta > 0 ? <em className="hw-sm-session-delta">+{sessionDelta.toLocaleString()} session</em> : null}
-          </span>
-        </button>
+      <div className="hw-sm-focus-ring-wrap" role="status" aria-label={goalLabel}>
         {editingGoal ? (
-          <form className="hw-sm-goal-pop" onSubmit={(event) => { event.preventDefault(); onSaveGoal(goalInput); }}>
+          <form className="hw-sm-goal-pop hw-sm-focus-goal-pop" onSubmit={(event) => { event.preventDefault(); onSaveGoal(goalInput); }}>
             <input type="number" min={0} max={200000} step={100} aria-label="Chapter word target" placeholder="Target" value={goalInput} autoFocus onChange={(e) => onGoalInputChange(e.target.value)} />
             <button type="submit" className="hw-sm-btn">Set</button>
+            <button type="button" className="hw-sm-btn" onClick={onCloseGoal}>×</button>
           </form>
-        ) : (
-          <>
-            <span className="hw-sm-focus-dock-div" aria-hidden="true" />
-            <span>{Math.ceil(words / 250)} min read</span>
-            {typewriter ? <><span className="hw-sm-focus-dock-div" aria-hidden="true" /><span style={{ color: "var(--clink)" }}>Typewriter</span></> : null}
-          </>
-        )}
+        ) : null}
+        <button
+          type="button"
+          className="hw-sm-focus-ring-btn"
+          title={goalLabel}
+          aria-label={goalLabel}
+          onClick={() => onOpenGoal(true)}
+        >
+          <svg className={`hw-sm-focus-ring${wordGoal > 0 && words >= wordGoal ? " is-met" : ""}`} viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+            <circle className="track" cx="16" cy="16" r={zenRadius} />
+            <circle
+              className="fill"
+              cx="16"
+              cy="16"
+              r={zenRadius}
+              strokeDasharray={zenCirc}
+              strokeDashoffset={zenOffset}
+              transform="rotate(-90 16 16)"
+            />
+          </svg>
+        </button>
       </div>
     );
   }
 
   return (
     <div className="hw-sm-page-foot">
-      <div className="hw-sm-page-stats">
+      <div className="hw-sm-page-foot-center">
         <span className="hw-sm-goal-wrap">
           {editingGoal ? (
             <form
@@ -165,13 +231,11 @@ export function ChapterEditorFooter({
               <span className="hw-sm-goal-nums">
                 <strong>{words.toLocaleString()}</strong>
                 {wordGoal > 0 ? <span>/ {wordGoal.toLocaleString()}</span> : <span>{words === 1 ? "word" : "words"}</span>}
-                {sessionDelta > 0 ? <em className="hw-sm-session-delta">+{sessionDelta.toLocaleString()} session</em> : null}
+                {sessionDelta > 0 ? <em className="hw-sm-session-delta">+{sessionDelta.toLocaleString()}</em> : null}
               </span>
             </button>
           )}
         </span>
-        <span>{Math.ceil(words / 250)} min read</span>
-        <span role="status">{saveLabel}</span>
       </div>
       <div className="hw-sm-page-actions">
         {linkOpen && !hasSelection ? (
@@ -186,10 +250,7 @@ export function ChapterEditorFooter({
             <button type="submit" className="hw-sm-btn">Apply</button>
           </form>
         ) : null}
-        <button type="button" className="hw-sm-btn" onClick={onPreview}>Preview</button>
-        {published ? null : (
-          <button type="button" className="hw-sm-btn hw-sm-btn--primary" onClick={onPublish}>Publish</button>
-        )}
+        <button type="button" className="hw-sm-bar-ghost" onClick={onPreview}>Preview</button>
       </div>
     </div>
   );

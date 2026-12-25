@@ -8,7 +8,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--surface);
+  background: var(--room);
   padding: 0;
 }
 .hw-sm-desk.hw-sm-desk--write .hw-sm-paper2-col.is-page {
@@ -21,6 +21,13 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
+}
+
+.hw-sm-desk .hw-sm-page-editor {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .hw-sm-desk .hw-sm-page-editor :is(.ProseMirror, .hw-sm-prose, .tiptap, [contenteditable="true"]),
@@ -40,7 +47,22 @@
 
 .hw-sm-desk.hw-sm-desk--write.is-zen .hw-sm-desk-body,
 .hw-sm-desk.hw-sm-desk--write.is-zen .hw-sm-paper2 {
-  background: var(--hw-sm-bar-bg);
+  background: var(--room);
+}
+
+/* Sunken Clay selected chapter row in the Manuscript sidebar */
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-chapter.is-current > .hw-sm-tree-chapter-main {
+  background: var(--well);
+  border: 1px solid var(--cline);
+  box-shadow: var(--recess);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-weight: 600;
+}
+.hw-sm-desk .hw-sm-tree--binder .hw-sm-tree-chapter.is-current .hw-sm-tree-open {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 @media (max-width: 720px), (max-width: 960px) and (max-height: 500px) {

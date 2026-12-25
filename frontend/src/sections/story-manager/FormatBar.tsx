@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { HighlightTone, TextAlignValue } from "./writing/docExtensions";
 import { parseChartItems, type InlineFontKey, type TextColorKey } from "./writing/docRichExtensions";
@@ -19,7 +19,7 @@ type FormatBarProps = {
 };
 
 type StyleName = "body" | "h1" | "h2" | "h3" | "h4";
-type PopoverName = null | "style" | "font" | "color" | "highlight" | "typo" | "table" | "chart" | "symbols";
+type PopoverName = null | "style" | "align" | "font" | "color" | "highlight" | "typo" | "table" | "chart" | "symbols" | "more";
 
 const INLINE_FONTS: Array<{ id: InlineFontKey; label: string }> = [
   { id: "lora", label: "Lora (Serif)" },
@@ -59,7 +59,21 @@ export function FormatBar({ editor, onLink, onUploadImage, prosePrefs, onProsePr
   const [uploadingImg, setUploadingImg] = useState(false);
   const [chartTitle, setChartTitle] = useState("Character Stats");
   const [chartData, setChartData] = useState("Strength: 42\nAgility: 68\nArcana: 91");
+  const [condensed, setCondensed] = useState(false);
+  const trackRef = useRef<HTMLDivElement | null>(null);
   const imgInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const host = trackRef.current?.parentElement;
+    if (!host || typeof ResizeObserver === "undefined") return undefined;
+    const sync = () => {
+      setCondensed(host.clientWidth > 0 && host.clientWidth < 760);
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, []);
   const style: StyleName = editor?.isActive("heading", { level: 1 })
     ? "h1"
     : editor?.isActive("heading", { level: 2 })
@@ -106,7 +120,7 @@ export function FormatBar({ editor, onLink, onUploadImage, prosePrefs, onProsePr
   };
 
   return (
-    <div className="hw-sm-toolbar hw-sm-format-track hw-sm-format-track--full" role="group" aria-label="Formatting">
+    <div ref={trackRef} className={`hw-sm-toolbar hw-sm-format-track hw-sm-format-track--full${condensed ? " is-condensed" : ""}`} role="group" aria-label="Formatting">
       <div className="hw-sm-tool-group">
         <Tool label="Undo" active={false} onMouseDown={keepFocus(() => editor?.chain().focus().undo().run())}>
           <UndoIcon />
@@ -284,24 +298,38 @@ export function FormatBar({ editor, onLink, onUploadImage, prosePrefs, onProsePr
       </div>
 
       <div className="hw-sm-tool-group">
-        <Tool label="Align left" active={activeAlign === "left"} onMouseDown={keepFocus(() => editor?.chain().focus().setDocTextAlign("left").run())}>
-          <AlignIcon mode="left" />
-        </Tool>
-        <Tool label="Align center" active={activeAlign === "center"} onMouseDown={keepFocus(() => editor?.chain().focus().setDocTextAlign("center").run())}>
-          <AlignIcon mode="center" />
-        </Tool>
-        <Tool label="Align right" active={activeAlign === "right"} onMouseDown={keepFocus(() => editor?.chain().focus().setDocTextAlign("right").run())}>
-          <AlignIcon mode="right" />
-        </Tool>
-        <Tool label="Justify" active={activeAlign === "justify"} onMouseDown={keepFocus(() => editor?.chain().focus().setDocTextAlign("justify").run())}>
-          <AlignIcon mode="justify" />
-        </Tool>
-        <Tool label="Decrease indent" active={false} onMouseDown={keepFocus(() => editor?.chain().focus().outdentBlock().run())}>
-          <IndentIcon dir="out" />
-        </Tool>
-        <Tool label="Increase indent" active={false} onMouseDown={keepFocus(() => editor?.chain().focus().indentBlock().run())}>
-          <IndentIcon dir="in" />
-        </Tool>
+        <div className="hw-sm-style">
+          <Tool label="Alignment" active={openMenu === "align" || activeAlign !== "left"} onMouseDown={keepFocus(() => toggleMenu("align"))}>
+            <AlignIcon mode={activeAlign} />
+          </Tool>
+          {openMenu === "align" ? (
+            <div className="hw-sm-style-menu" role="menu">
+              {(["left", "center", "right", "justify"] as TextAlignValue[]).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  role="menuitem"
+                  className={activeAlign === mode ? "is-active" : ""}
+                  onMouseDown={keepFocus(() => {
+                    editor?.chain().focus().setDocTextAlign(mode).run();
+                    setOpenMenu(null);
+                  })}
+                >
+                  <AlignIcon mode={mode} />
+                  <span style={{ textTransform: "capitalize" }}>{mode}</span>
+                </button>
+              ))}
+              <button type="button" role="menuitem" onMouseDown={keepFocus(() => { editor?.chain().focus().indentBlock().run(); setOpenMenu(null); })}>
+                <IndentIcon dir="in" />
+                <span>Indent</span>
+              </button>
+              <button type="button" role="menuitem" onMouseDown={keepFocus(() => { editor?.chain().focus().outdentBlock().run(); setOpenMenu(null); })}>
+                <IndentIcon dir="out" />
+                <span>Outdent</span>
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <div className="hw-sm-tool-group">
@@ -397,14 +425,14 @@ export function FormatBar({ editor, onLink, onUploadImage, prosePrefs, onProsePr
         <div className="hw-sm-style">
           <button
             type="button"
-            className={`hw-sm-tool hw-sm-tool--wide${openMenu === "color" ? " is-active" : ""}`}
+            className={`hw-sm-tool${openMenu === "color" ? " is-active" : ""}`}
             aria-haspopup="menu"
             aria-expanded={openMenu === "color"}
             aria-label="Text color"
             title="Text color"
             onMouseDown={keepFocus(() => toggleMenu("color"))}
           >
-            Color
+            <span className="hw-sm-color-a" aria-hidden="true">A<i /></span>
           </button>
           {openMenu === "color" ? (
             <div className="hw-sm-style-menu hw-sm-color-menu" role="menu">
@@ -453,13 +481,18 @@ export function FormatBar({ editor, onLink, onUploadImage, prosePrefs, onProsePr
             />
             <button
               type="button"
-              className="hw-sm-tool hw-sm-tool--wide"
+              className="hw-sm-tool"
               disabled={uploadingImg}
-              title="Insert image"
+              aria-label="Insert image"
+              title={uploadingImg ? "Uploading image…" : "Insert image"}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => imgInputRef.current?.click()}
             >
-              {uploadingImg ? "Uploading…" : "Image"}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <circle cx="9" cy="10" r="1.6" />
+                <path d="m21 16-5-5-6 6-2-2-5 5" />
+              </svg>
             </button>
           </>
         ) : null}
@@ -467,13 +500,18 @@ export function FormatBar({ editor, onLink, onUploadImage, prosePrefs, onProsePr
         <div className="hw-sm-style">
           <button
             type="button"
-            className={`hw-sm-tool hw-sm-tool--wide${openMenu === "table" ? " is-active" : ""}`}
+            className={`hw-sm-tool${openMenu === "table" ? " is-active" : ""}`}
             aria-haspopup="menu"
             aria-expanded={openMenu === "table"}
+            aria-label="Insert or edit table"
             title="Insert or edit table"
             onMouseDown={keepFocus(() => toggleMenu("table"))}
           >
-            Table
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+              <line x1="10" y1="4" x2="10" y2="20" />
+            </svg>
           </button>
           {openMenu === "table" ? (
             <div className="hw-sm-style-menu" role="menu">
@@ -496,13 +534,18 @@ export function FormatBar({ editor, onLink, onUploadImage, prosePrefs, onProsePr
         <div className="hw-sm-style">
           <button
             type="button"
-            className={`hw-sm-tool hw-sm-tool--wide${openMenu === "chart" ? " is-active" : ""}`}
+            className={`hw-sm-tool${openMenu === "chart" ? " is-active" : ""}`}
             aria-haspopup="menu"
             aria-expanded={openMenu === "chart"}
+            aria-label="Insert inline chart"
             title="Insert inline chart"
             onMouseDown={keepFocus(() => toggleMenu("chart"))}
           >
-            Chart
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="6" y1="20" x2="6" y2="12" />
+              <line x1="12" y1="20" x2="12" y2="6" />
+              <line x1="18" y1="20" x2="18" y2="10" />
+            </svg>
           </button>
           {openMenu === "chart" ? (
             <div className="hw-sm-style-menu hw-sm-chart-pop" role="menu" onMouseDown={(e) => e.stopPropagation()}>
@@ -531,6 +574,32 @@ export function FormatBar({ editor, onLink, onUploadImage, prosePrefs, onProsePr
         </div>
       </div>
 
+      {condensed ? (
+        <div className="hw-sm-style">
+          <Tool label="More tools" active={openMenu === "more"} onMouseDown={keepFocus(() => toggleMenu("more"))}>
+            <span className="hw-sm-tool-txt" aria-hidden="true">⋯</span>
+          </Tool>
+          {openMenu === "more" ? (
+            <div className="hw-sm-style-menu" role="menu">
+              <button type="button" role="menuitem" onMouseDown={keepFocus(() => { editor?.chain().focus().setHorizontalRule().run(); setOpenMenu(null); })}>
+                Scene break
+              </button>
+              <button type="button" role="menuitem" onMouseDown={keepFocus(() => { editor?.chain().focus().insertDocTable({ rows: 3, cols: 3 }).run(); setOpenMenu(null); })}>
+                Insert 3×3 table
+              </button>
+              <button type="button" role="menuitem" onMouseDown={keepFocus(() => { editor?.chain().focus().unsetAllMarks().unsetDocTextAlign().run(); setOpenMenu(null); })}>
+                Clear formatting
+              </button>
+              {onUploadImage ? (
+                <button type="button" role="menuitem" onMouseDown={(e) => e.preventDefault()} onClick={() => { setOpenMenu(null); imgInputRef.current?.click(); }}>
+                  Insert image
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <button
         type="button"
         className="hw-sm-format-mention"
@@ -542,7 +611,7 @@ export function FormatBar({ editor, onLink, onUploadImage, prosePrefs, onProsePr
           editor.chain().focus().insertContent(previous && !/\s/.test(previous) ? " @" : "@").run();
         }}
       >
-        @ Mention
+        @ Index
       </button>
     </div>
   );

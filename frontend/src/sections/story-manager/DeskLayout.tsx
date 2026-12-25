@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Editor } from "@tiptap/react";
 import type { TemporalDraft } from "./views/atlas/temporal";
 import { Pane } from "../../shared/h3/Pane";
 import { BackIcon, SearchIcon } from "../../shared/h3/desk-icons";
@@ -25,6 +26,7 @@ import {
 
 const SmCoach = lazy(() => import("./SmCoach").then((m) => ({ default: m.SmCoach })));
 const NewComponentModal = lazy(() => import("./views/NewComponentModal"));
+const SnapshotPanel = lazy(() => import("./writing/SnapshotPanel").then((m) => ({ default: m.SnapshotPanel })));
 
 export function DeskLayout() {
   const desk = useDesk();
@@ -38,9 +40,14 @@ export function DeskLayout() {
   const [playbackEpoch, setPlaybackEpoch] = useState(0);
   const [temporalDraft, setTemporalDraft] = useState<TemporalDraft | null>(null);
   const [split, setSplit] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [snapshotsOpen, setSnapshotsOpen] = useState(false);
+  const snapshotsWrapRef = useRef<HTMLDivElement | null>(null);
   const [newCategory, setNewCategory] = useState<string | null>(null);
   const [piecesEpoch, setPiecesEpoch] = useState(0);
-  const [writeTab, setWriteTab] = useState<"chapter" | "reference" | "snapshots">("chapter");
+  const [writeTab, setWriteTab] = useState<"chapter" | "reference" | "insights">("chapter");
+  const [chapterEditor, setChapterEditor] = useState<Editor | null>(null);
+  const [initialHtmlByChapter, setInitialHtmlByChapter] = useState<Record<number, string>>({});
   const [restorePayload, setRestorePayload] = useState<{ key: number; title: string; html: string } | null>(null);
   const [guideDismissed, setGuideDismissed] = useState<boolean>(() => hasSeenStoryGuide(payload.guide_seen));
   const [manualGuideMode, setManualGuideMode] = useState<typeof mode | null>(null);
@@ -80,7 +87,35 @@ export function DeskLayout() {
   const toggleSplit = () => setSplit((open) => !open);
   const enterFocus = () => desk.patch({ zen: true, ...(phone ? { railCollapsed: true, inspectorCollapsed: true } : {}) });
   const writing = mode === "write" && !activeUtility;
-  const editorOpen = writing && !!chapter && loadedChapter === chapter.id && !previewHtml;
+  const canSnapshots = writing && Boolean(chapter);
+  const showSnapshotsPop = canSnapshots && snapshotsOpen;
+
+  if (chapter && loadedChapter === chapter.id && !(chapter.id in initialHtmlByChapter)) {
+    setInitialHtmlByChapter((prev) => (chapter.id in prev ? prev : { ...prev, [chapter.id]: chapterHtml }));
+  }
+  const initialChapterHtml = chapter ? (initialHtmlByChapter[chapter.id] ?? chapterHtml) : chapterHtml;
+
+  useEffect(() => {
+    if (!showSnapshotsPop) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (snapshotsWrapRef.current?.contains(target)) return;
+      if (target.closest(".hw-sm-snap-modal-backdrop")) return;
+      setSnapshotsOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      setSnapshotsOpen(false);
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showSnapshotsPop]);
 
   function closePhoneRail() {
     if (phone) desk.patch({ railCollapsed: true });
@@ -110,7 +145,7 @@ export function DeskLayout() {
     notesAddToken, notesFocusId, phone, chapters, stages, chapter, entity, storyTitle, storyId, focusUrl, noChapters,
     restorePayload, setRestorePayload, scheduleEditId, setScheduleEditId, isSplit, canSplit, toggleSplit,
     playhead, seek, enterFocus, temporalDraft, setTemporalDraft, setPlaybackEpoch, spatialMode, activeUtility,
-    writeTab, setWriteTab,
+    writeTab, setWriteTab, chapterEditor, setChapterEditor, initialChapterHtml,
   };
 
   const [visitedModes, setVisitedModes] = useState<Set<string>>(() => new Set([mode]));
@@ -173,9 +208,9 @@ export function DeskLayout() {
 
   const chip = (
     <div className="hw-sm-chip-wrap">
-      {!editorOpen && <p className={`hw-sm-chip is-${saveState}`} role="status" aria-live="polite">
+      <p className={`hw-sm-chip is-${saveState}`} role="status" aria-live="polite">
         <span className="hw-sm-chip-state">{saveLabel(saveState)}</span>
-      </p>}
+      </p>
       {chipError ? <p className="hw-sm-chip-error" role="alert">{chipError}</p> : null}
     </div>
   );
@@ -223,40 +258,44 @@ export function DeskLayout() {
   return (
     <div className={rootClass}>
       {zen ? (
-        <div className="hw-sm-zen-bar">
-          <button type="button" className="hw-sm-zen-edge" onClick={() => desk.patch({ zen: false })} aria-label="Show the rail and modes">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" rx="2.5" />
-              <line x1="9" y1="4" x2="9" y2="20" />
-              <polyline points="13 9 16 12 13 15" />
-            </svg>
-            <span>Show tools</span>
-          </button>
-          <div className="hw-sm-zen-chip">{chip}</div>
-        </div>
+        <button
+          type="button"
+          className="hw-sm-zen-exit"
+          onClick={() => desk.patch({ zen: false })}
+          aria-label="Exit focus mode"
+          title="Exit focus mode"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
       ) : homeOnly ? null : (
         <header className="hw-sm-bar topbar" aria-label="Story Manager">
-          {phone ? (
+          <div className="hw-sm-bar-start">
+            {shell === "focus" && manageUrl ? (
+              <a className="back" href={manageUrl} aria-label="Back to overview" title="Back to overview">
+                <BackIcon />
+              </a>
+            ) : mode !== "overview" ? (
+              <button type="button" className="back" onClick={() => desk.goMode("overview")} aria-label="Back to overview" title="Back to overview">
+                <BackIcon />
+              </button>
+            ) : null}
             <button
               type="button"
-              className="hw-sm-iconbtn hw-sm-iconbtn--binder"
-              aria-label={railCollapsed ? "Open rail" : "Close rail"}
+              className={`hw-sm-bar-icon${railCollapsed ? "" : " is-on"}`}
+              aria-label={railCollapsed ? "Show left sidebar" : "Hide left sidebar"}
+              title={railCollapsed ? "Show left sidebar" : "Hide left sidebar"}
               aria-expanded={!railCollapsed}
-              onClick={() => desk.patch({ railCollapsed: !railCollapsed, ...(railCollapsed ? { inspectorCollapsed: true } : {}) })}
-            />
-          ) : null}
-          {shell === "focus" && manageUrl ? (
-            <a className="back" href={manageUrl}>
-              <BackIcon />
-              Back to overview
-            </a>
-          ) : mode !== "overview" ? (
-            <button type="button" className="back" onClick={() => desk.goMode("overview")}>
-              <BackIcon />
-              Back to overview
+              onClick={() => desk.patch({ railCollapsed: !railCollapsed, ...(phone && railCollapsed ? { inspectorCollapsed: true } : {}) })}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <line x1="9" y1="4" x2="9" y2="20" />
+              </svg>
             </button>
-          ) : null}
-          <span className="hw-sm-bar-story story-name" title={storyTitle}>{storyTitle}</span>
+            <span className="hw-sm-bar-story story-name" title={storyTitle}>{storyTitle}</span>
+          </div>
           <nav className="hw-sm-modes seg" role="tablist" aria-label="Modes">
             {DESK_MODES.map((item) => (
               <button
@@ -273,48 +312,116 @@ export function DeskLayout() {
               </button>
             ))}
           </nav>
-          <QuietBoundary>
-            <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
-              <DeskSearch
-                label="Search chapters and Index"
-                placeholder="Search chapters and Index"
-              />
-            </Suspense>
-          </QuietBoundary>
-          <span className="sp" />
-          {chip}
-          {phone ? (
-            <button
-              type="button"
-              className={`hw-sm-btn hw-sm-inspector-toggle${inspectorCollapsed ? "" : " is-active"}`}
-              aria-expanded={!inspectorCollapsed}
-              aria-controls="hw-sm-phone-inspector"
-              onClick={() => desk.patch({
-                inspectorCollapsed: !inspectorCollapsed,
-                ...(inspectorCollapsed ? { railCollapsed: true } : {}),
-              })}
-            >
-              Inspector
-            </button>
-          ) : null}
-          <div className="hw-sm-bar-end">
-            <button
-              type="button"
-              className="btn hw-sm-help-btn"
-              aria-label="Tab guide"
-              title="Tab guide"
-              onClick={() => setManualGuideMode(mode)}
-            >
-              ?
-            </button>
-            {canSplit && mode === "map" && !isSplit ? <button type="button" className="btn" aria-pressed={isSplit} onClick={toggleSplit}>Split view</button> : null}
-            {!editorOpen && <button
-              type="button"
-              className="btn"
-              onClick={enterFocus}
-            >
-              Focus
-            </button>}
+          <div className="hw-sm-bar-right">
+            {chip}
+            <div className="hw-sm-bar-search-wrap">
+              <button
+                type="button"
+                className={`hw-sm-bar-icon${searchOpen ? " is-on" : ""}`}
+                aria-label="Search chapters and Index"
+                title="Search chapters and Index"
+                aria-expanded={searchOpen}
+                onClick={() => {
+                  setSnapshotsOpen(false);
+                  setSearchOpen((prev) => !prev);
+                }}
+              >
+                <SearchIcon />
+              </button>
+              {searchOpen ? (
+                <div className="hw-sm-bar-search-pop">
+                  <QuietBoundary>
+                    <Suspense fallback={<div className="cmd"><SearchIcon /><input type="search" placeholder="Search chapters and Index" aria-label="Search chapters and Index" readOnly /></div>}>
+                      <DeskSearch
+                        label="Search chapters and Index"
+                        placeholder="Search chapters and Index"
+                      />
+                    </Suspense>
+                  </QuietBoundary>
+                </div>
+              ) : null}
+            </div>
+            {canSnapshots && chapter ? (
+              <div ref={snapshotsWrapRef} className="hw-sm-bar-snap-wrap">
+                <button
+                  type="button"
+                  className={`hw-sm-bar-icon${showSnapshotsPop ? " is-on" : ""}`}
+                  aria-label="Snapshots"
+                  title="Snapshots"
+                  aria-expanded={showSnapshotsPop}
+                  onClick={() => {
+                    setSearchOpen(false);
+                    setSnapshotsOpen((prev) => !prev);
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                </button>
+                {showSnapshotsPop ? (
+                  <div className="hw-sm-bar-snap-pop" role="dialog" aria-label="Chapter snapshots">
+                    <QuietBoundary>
+                      <Suspense fallback={<p className="hw-sm-page-loading" role="status">Loading snapshots…</p>}>
+                        <SnapshotPanel
+                          boot={boot}
+                          chapterId={chapter.id}
+                          currentTitle={chapter.title || ""}
+                          currentHtml={chapterHtml}
+                          onRestore={(nextTitle, nextHtml) => {
+                            setRestorePayload({ key: Date.now(), title: nextTitle, html: nextHtml });
+                            setSnapshotsOpen(false);
+                          }}
+                          onClose={() => setSnapshotsOpen(false)}
+                        />
+                      </Suspense>
+                    </QuietBoundary>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="hw-sm-bar-end">
+              {canSplit && mode === "map" && !isSplit ? <button type="button" className="hw-sm-bar-ghost" aria-pressed={isSplit} onClick={toggleSplit}>Split</button> : null}
+              <button
+                type="button"
+                className="hw-sm-bar-ghost"
+                onClick={enterFocus}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9" />
+                  <polyline points="9 21 3 21 3 15" />
+                  <line x1="21" y1="3" x2="14" y2="10" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
+                </svg>
+                <span>Focus</span>
+              </button>
+              <button
+                type="button"
+                className="hw-sm-bar-icon"
+                aria-label="Tab guide"
+                title="Tab guide"
+                onClick={() => setManualGuideMode(mode)}
+              >
+                ?
+              </button>
+              <button
+                type="button"
+                className={`hw-sm-bar-icon${inspectorCollapsed ? "" : " is-on"}`}
+                aria-label={inspectorCollapsed ? "Show right sidebar" : "Hide right sidebar"}
+                title={inspectorCollapsed ? "Show right sidebar" : "Hide right sidebar"}
+                aria-expanded={!inspectorCollapsed}
+                onClick={() => desk.patch({
+                  inspectorCollapsed: !inspectorCollapsed,
+                  ...(phone && inspectorCollapsed ? { railCollapsed: true } : {}),
+                })}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <line x1="15" y1="4" x2="15" y2="20" />
+                </svg>
+              </button>
+            </div>
           </div>
         </header>
       )}

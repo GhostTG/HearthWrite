@@ -14,7 +14,7 @@ const OutlineBoard = lazy(() => import("./outline/OutlineBoard").then((m) => ({ 
 const ExportPanel = lazy(() => import("./export/ExportPanel").then((m) => ({ default: m.ExportPanel })));
 
 export function WriteSurface({ scope: s }: { scope: DeskScope }) {
-  const { desk, boot, payload, chapter, chapterId, zen, chapterHtml, loadedChapter, saveState, previewHtml, noChapters, restorePayload, enterFocus } = s;
+  const { desk, boot, payload, chapter, chapterId, zen, chapterHtml, loadedChapter, saveState, previewHtml, noChapters, restorePayload, enterFocus, setChapterEditor } = s;
   return noChapters ? (
     <DeskEmpty sentence="No chapters yet." verb="Add chapter" placeholder="Chapter title" onAdd={(title) => desk.addChapter(title, null).catch(desk.fail)} />
   ) : !chapterId ? (
@@ -43,6 +43,7 @@ export function WriteSurface({ scope: s }: { scope: DeskScope }) {
       onFocusMode={zen ? undefined : enterFocus}
       onState={(next) => desk.patch({ saveState: next })}
       onError={(message) => desk.patch({ saveError: message })}
+      onEditorReady={setChapterEditor}
       onSaved={(id, modifiedGmt, wordCount, title, html) => {
         desk.patch({ chapterHtml: html });
         desk.patchChapterRow(id, { title, modified_gmt: modifiedGmt, word_count: wordCount });

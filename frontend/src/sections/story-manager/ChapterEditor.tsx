@@ -25,6 +25,7 @@ import { FindReplaceBar } from "./writing/FindReplaceBar";
 import { ChapterEditorFooter, SelectionCapturePopover } from "./writing/ChapterEditorChrome";
 import { useChapterMentions } from "./writing/useChapterMentions";
 import { useChapterSave } from "./writing/useChapterSave";
+import { InsightsHighlight } from "./writing/insightsHighlight";
 import "./writing/writing-studio.css";
 
 type ChapterEditorProps = {
@@ -48,6 +49,8 @@ type ChapterEditorProps = {
   onWords?: (count: number) => void;
   /** One quiet line under the save chip; never a modal. */
   onError?: (message: string) => void;
+  /** Expose Tiptap editor instance for read-only Writing Insights decorations. */
+  onEditorReady?: (editor: Editor | null) => void;
 };
 
 export function ChapterEditor({
@@ -58,7 +61,6 @@ export function ChapterEditor({
   content,
   entities,
   saveLabel,
-  onFocusMode,
   onSaved,
   onLinks,
   onState,
@@ -69,6 +71,7 @@ export function ChapterEditor({
   onPreview,
   onWords,
   onError,
+  onEditorReady,
 }: ChapterEditorProps) {
   const [title, setTitle] = useState(chapter.title || "");
   const titleRef = useRef(title);
@@ -132,6 +135,7 @@ export function ChapterEditor({
       DocTableCell,
       DocChart,
       CodexMention,
+      InsightsHighlight,
     ],
     editorProps: {
       attributes: { class: "hw-sm-prose", "aria-label": "Chapter manuscript" },
@@ -145,6 +149,11 @@ export function ChapterEditor({
     onTransaction: () => setTick((n) => n + 1),
     onUpdate: ({ editor: ed }) => onUpdateRef.current(ed),
   });
+
+  useEffect(() => {
+    onEditorReady?.(editor);
+    return () => onEditorReady?.(null);
+  }, [editor, onEditorReady]);
 
   const {
     liveWords,
@@ -240,11 +249,11 @@ export function ChapterEditor({
         setSelection(null);
         return;
       }
-      const coords = ed.view.coordsAtPos(to);
+      const coords = ed.view.coordsAtPos(from);
       setSelection({
         text,
-        top: coords.bottom - box.top + 8,
-        left: Math.max(8, Math.min(coords.left - box.left, box.width - 220)),
+        top: Math.max(8, coords.top - box.top - 48),
+        left: Math.max(8, Math.min(coords.left - box.left, box.width - 280)),
       });
     };
   });
@@ -344,26 +353,39 @@ export function ChapterEditor({
         }
       }}
     >
-      <div className="hw-sm-page-tools">
-        <FormatBar editor={editor} onLink={setLink} prosePrefs={prosePrefs} onProsePrefsChange={updateProsePrefs} onUploadImage={handleUploadImage} />
-        <div className="hw-sm-editor-toggles">
-          <button type="button" className={`hw-sm-btn${findOpen ? " is-active" : ""}`} aria-pressed={findOpen} onClick={() => setFindOpen((v) => !v)}>
-            <svg className="hw-sm-editor-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>
-            Find
-          </button>
-          <button type="button" className={`hw-sm-btn${typewriter ? " is-active" : ""}`} aria-pressed={typewriter} onClick={toggleTypewriter}>
-            <svg className="hw-sm-editor-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M5 4h6M5 12h6" /></svg>
-            Typewriter
-          </button>
-          {onFocusMode && <button type="button" className="hw-sm-btn" onClick={onFocusMode}>Focus mode</button>}
+      {!zen ? (
+        <div className="hw-sm-page-tools">
+          <FormatBar editor={editor} onLink={setLink} prosePrefs={prosePrefs} onProsePrefsChange={updateProsePrefs} onUploadImage={handleUploadImage} />
+          <div className="hw-sm-editor-toggles">
+            <button
+              type="button"
+              className={`hw-sm-tool${findOpen ? " is-active" : ""}`}
+              aria-label="Find and replace"
+              title="Find and replace"
+              aria-pressed={findOpen}
+              onClick={() => setFindOpen((v) => !v)}
+            >
+              <svg className="hw-sm-editor-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>
+            </button>
+            <button
+              type="button"
+              className={`hw-sm-tool${typewriter ? " is-active" : ""}`}
+              aria-label="Typewriter scrolling"
+              title="Typewriter scrolling"
+              aria-pressed={typewriter}
+              onClick={toggleTypewriter}
+            >
+              <svg className="hw-sm-editor-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M5 4h6M5 12h6" /></svg>
+            </button>
+          </div>
         </div>
-      </div>
-      {wordGoal > 0 ? (
+      ) : null}
+      {!zen && wordGoal > 0 ? (
         <div className={`hw-sm-goal-hairline${words >= wordGoal ? " is-met" : ""}`} aria-hidden="true">
           <i style={{ transform: `scaleX(${goalRatio})` }} />
         </div>
       ) : null}
-      {findOpen ? <FindReplaceBar editor={editor} onClose={() => setFindOpen(false)} /> : null}
+      {!zen && findOpen ? <FindReplaceBar editor={editor} onClose={() => setFindOpen(false)} /> : null}
       <div
         ref={canvasRef}
         className={`hw-sm-prose-canvas${typewriter ? " is-typewriter" : ""}${prosePrefs.bookIndent ? " is-book-indent" : ""}`}
@@ -427,8 +449,9 @@ export function ChapterEditor({
           }}
         />
       ) : null}
-      {selection && !menuOpen ? (
+      {!zen && selection && !menuOpen ? (
         <SelectionCapturePopover
+          editor={editor}
           selection={selection}
           linkOpen={linkOpen}
           href={href}
