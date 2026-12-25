@@ -1,7 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../../tokens/clay.css";
-import { CraftStudiesApp, type CraftStudiesBootstrap } from "./CraftStudiesApp";
+import type { CraftStudiesBootstrap } from "./CraftStudiesApp";
+import { CraftStudioWorkspace } from "./CraftStudioWorkspace";
+import type { SoloStudioBootstrap } from "../solo-studio/SoloStudioApp";
 
 declare global {
   interface Window {
@@ -11,9 +13,15 @@ declare global {
 
 const rootEl = document.getElementById("hw-craft-studies-root");
 if (rootEl && window.__HW_CRAFT_STUDIES__) {
+  const craftBoot = window.__HW_CRAFT_STUDIES__;
+  const studioBoot = craftBoot.soloStudio as SoloStudioBootstrap | undefined;
   createRoot(rootEl).render(
     <StrictMode>
-      <CraftStudiesApp boot={window.__HW_CRAFT_STUDIES__} />
+      <CraftStudioWorkspace
+        initialTab={craftBoot.initialTab ?? "craft"}
+        craftBoot={craftBoot}
+        studioBoot={studioBoot}
+      />
     </StrictMode>,
   );
 }

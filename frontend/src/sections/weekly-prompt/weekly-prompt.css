@@ -383,20 +383,28 @@ a.wp2-pill--link:hover {
 .wp2-hero__title {
   margin: 16px 0 12px;
   color: var(--text);
-  font: 600 clamp(46px, 5.4vw, 68px) / 1 var(--disp);
+  font: 600 clamp(38px, 4vw, 58px) / 1.04 var(--disp);
   letter-spacing: 0;
 }
 
 .wp2-hero__body {
-  max-width: 720px;
+  max-width: none;
   margin-top: 0;
   color: var(--text);
-  font: 400 20px/1.55 var(--acc);
+  font: 400 19px/1.58 var(--acc);
   text-wrap: pretty;
 }
 
+.wp2-hero__body p {
+  display: inline;
+}
+
 .wp2-hero__body p + p {
-  margin-top: 0.6em;
+  margin-top: 0;
+}
+
+.wp2-hero__body p + p::before {
+  content: " ";
 }
 
 .wp2-hero__actions {
