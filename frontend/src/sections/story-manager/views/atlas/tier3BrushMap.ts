@@ -623,6 +623,38 @@ export function getTier3VariantsForBrush(
   }
 }
 
+const ALL_WORLD_SETTINGS: readonly WorldSetting[] = [
+  "fantasy",
+  "contemporary",
+  "scifi",
+  "historical",
+  "post_apoc",
+];
+
+/**
+ * Returns variants for a brush with the current setting's assets FIRST,
+ * followed by all unique variants from every other setting below so authors
+ * are never locked out of cross-genre assets during manual placement.
+ */
+export function getAllTier3VariantsForBrush(
+  brush: SculptBrush,
+  setting: WorldSetting = "fantasy",
+): { primary: readonly Tier3VariantOption[]; others: readonly Tier3VariantOption[]; all: readonly Tier3VariantOption[] } {
+  const primary = getTier3VariantsForBrush(brush, setting);
+  const seen = new Set(primary.map((v) => v.id));
+  const others: Tier3VariantOption[] = [];
+  for (const s of ALL_WORLD_SETTINGS) {
+    if (s === setting) continue;
+    for (const v of getTier3VariantsForBrush(brush, s)) {
+      if (!seen.has(v.id)) {
+        seen.add(v.id);
+        others.push(v);
+      }
+    }
+  }
+  return { primary, others, all: [...primary, ...others] };
+}
+
 export function defaultTier3AssetForBrush(
   brush: SculptBrush,
   setting: WorldSetting = "fantasy",

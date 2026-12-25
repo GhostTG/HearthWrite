@@ -3,7 +3,7 @@ import type { AtlasBase } from "./presets";
 import type { WorldSetting } from "./mapModel";
 import { drawTier3Asset } from "./tier3Assets";
 import { onPixelAtlasReady } from "./atlasPixelAtlasLoader";
-import { defaultTier3AssetForBrush, getTier3VariantsForBrush } from "./tier3BrushMap";
+import { defaultTier3AssetForBrush, getAllTier3VariantsForBrush } from "./tier3BrushMap";
 import {
   BUILDER_TOOLS_BY_PRESET,
   SCULPT_BIOMES,
@@ -240,10 +240,11 @@ export function AtlasAssetBrowser({
   onDeleteOp: (id: string) => void;
 }) {
   const tools = BUILDER_TOOLS_BY_PRESET[preset] ?? BUILDER_TOOLS_BY_PRESET.world;
-  const activeVariants = useMemo(
-    () => getTier3VariantsForBrush(activeBrush, setting),
+  const variantBundle = useMemo(
+    () => getAllTier3VariantsForBrush(activeBrush, setting),
     [activeBrush, setting],
   );
+  const activeVariants = variantBundle.all;
 
   const grouped = useMemo(() => {
     const filtered =
@@ -263,6 +264,29 @@ export function AtlasAssetBrowser({
     }
     return [...map.entries()];
   }, [tools, editMode]);
+
+  const otherPresetGroups = useMemo(() => {
+    if (editMode !== "place") return [] as Array<[string, BuilderToolDef[]]>;
+    const seen = new Set(tools.map((t) => t.id));
+    const labels: Record<string, string> = {
+      city: "City & Settlements",
+      floorplan: "Interiors & Furnishings",
+      environment: "Dungeon, Cavern & Wilds",
+      world: "World & Landmarks",
+      solar: "Space & Orbital",
+      planet: "Planetary & Orbital",
+    };
+    const groups: Array<[string, BuilderToolDef[]]> = [];
+    for (const [pKey, pTools] of Object.entries(BUILDER_TOOLS_BY_PRESET)) {
+      if (pKey === preset) continue;
+      const uniqueAssets = pTools.filter((t) => t.mode === "asset" && !seen.has(t.id));
+      for (const t of uniqueAssets) seen.add(t.id);
+      if (uniqueAssets.length) {
+        groups.push([labels[pKey] ?? pKey, uniqueAssets]);
+      }
+    }
+    return groups;
+  }, [preset, tools, editMode]);
 
   const placedList = useMemo(
     () => sculptOps.filter((o) => o.k !== "blank" && o.k !== "clear_zone").slice().reverse(),
@@ -394,6 +418,34 @@ export function AtlasAssetBrowser({
               </div>
             </section>
           ))}
+          {otherPresetGroups.length > 0 ? (
+            <div className="atlas-prop-divider" style={{ margin: "10px 0" }} />
+          ) : null}
+          {otherPresetGroups.map(([groupLabel, items]) => (
+            <section key={`other-${groupLabel}`} className="atlas-cat">
+              <h4 className="atlas-cat__title">{groupLabel}</h4>
+              <div className="atlas-asset-grid">
+                {items.map((def) => {
+                  const active = activeBrush === def.id;
+                  const thumbAssetId = active && activeVariantId ? activeVariantId : defaultTier3AssetForBrush(def.id, setting);
+                  return (
+                    <button
+                      key={def.id}
+                      type="button"
+                      className={`atlas-asset-card${active ? " is-active" : ""}`}
+                      aria-pressed={active}
+                      onClick={() => onPickBrush(def)}
+                    >
+                      <span className="atlas-asset-card__thumb">
+                        {thumbAssetId ? <Tier3MiniThumb assetId={thumbAssetId} /> : <AssetGlyph id={def.id} />}
+                      </span>
+                      <span className="atlas-asset-card__label">{def.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </aside>
@@ -482,15 +534,15 @@ export function AtlasInspectorPanel({
               <input
                 type="range"
                 min={0}
-                max={355}
+                max={360}
                 step={5}
-                value={Math.round((((selectedOp.rot || 0) % 360) + 360) % 360)}
-                onChange={(e) => onUpdateSelected({ rot: Number(e.target.value) })}
+                value={Math.max(0, Math.min(360, Math.round(selectedOp.rot || 0)))}
+                onChange={(e) => onUpdateSelected({ rot: Math.max(0, Math.min(360, Number(e.target.value))) })}
               />
             </label>
             <div className="atlas-prop-row">
-              <button type="button" className="btn sm" onClick={() => onUpdateSelected({ rot: (((selectedOp.rot || 0) - 45) % 360 + 360) % 360 })}>−45°</button>
-              <button type="button" className="btn sm" onClick={() => onUpdateSelected({ rot: ((selectedOp.rot || 0) + 45) % 360 })}>+45°</button>
+              <button type="button" className="btn sm" disabled={(selectedOp.rot || 0) <= 0} onClick={() => onUpdateSelected({ rot: Math.max(0, (selectedOp.rot || 0) - 45) })}>−45°</button>
+              <button type="button" className="btn sm" disabled={(selectedOp.rot || 0) >= 360} onClick={() => onUpdateSelected({ rot: Math.min(360, (selectedOp.rot || 0) + 45) })}>+45°</button>
               <button type="button" className="btn sm" onClick={() => onUpdateSelected({ rot: 0 })}>0°</button>
             </div>
             <div className="atlas-prop-row">
@@ -515,22 +567,22 @@ export function AtlasInspectorPanel({
               />
             </label>
 
-            {activeDef.rotatable ? (
+            {activeDef.mode === "asset" || activeDef.rotatable ? (
               <>
                 <label className="atlas-prop">
                   <span>Rotation <b>{rotation}°</b></span>
                   <input
                     type="range"
                     min={0}
-                    max={355}
+                    max={360}
                     step={5}
-                    value={rotation}
-                    onChange={(e) => onRotation(Number(e.target.value))}
+                    value={Math.max(0, Math.min(360, rotation))}
+                    onChange={(e) => onRotation(Math.max(0, Math.min(360, Number(e.target.value))))}
                   />
                 </label>
                 <div className="atlas-prop-row">
-                  <button type="button" className="btn sm" onClick={() => onRotation((rotation - 45 + 360) % 360)}>−45°</button>
-                  <button type="button" className="btn sm" onClick={() => onRotation((rotation + 45) % 360)}>+45°</button>
+                  <button type="button" className="btn sm" disabled={rotation <= 0} onClick={() => onRotation(Math.max(0, rotation - 45))}>−45°</button>
+                  <button type="button" className="btn sm" disabled={rotation >= 360} onClick={() => onRotation(Math.min(360, rotation + 45))}>+45°</button>
                   <button type="button" className="btn sm" onClick={() => onRotation(0)}>0°</button>
                 </div>
               </>

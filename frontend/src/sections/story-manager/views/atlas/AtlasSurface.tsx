@@ -41,7 +41,7 @@ import {
 import { isProceduralOpId } from "./atlasPresetExtract";
 import { type StampKind } from "./worldStamps";
 import { AtlasAssetBrowser, AtlasInspectorPanel, AtlasToolRail, type EditMode } from "./AtlasWorkstationPanels";
-import { getTier3VariantsForBrush } from "./tier3BrushMap";
+import { getAllTier3VariantsForBrush } from "./tier3BrushMap";
 import { simulateWorld } from "./worldSim";
 import type { WorldStyle } from "./presets";
 import { exportAtlasPrintPng } from "./atlasExport";
@@ -259,16 +259,16 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     const dir = event.deltaY < 0 ? 1 : -1;
 
     // Mouse wheel controls in Edit mode:
-    // Shift/Alt + Wheel = Rotate active asset preview or selected object (15° steps)
+    // Shift/Alt + Wheel = Rotate active asset preview or selected object (15° steps, clamped 0°..360°)
     // Ctrl + Wheel = Resize active asset/brush or selected object
     if (sculptMode && canEditMap && (event.shiftKey || event.altKey)) {
       const stepDeg = dir * 15;
       if (editMode === "select_obj" && selectedOp) {
-        const nextRot = (((selectedOp.rot || 0) + stepDeg) % 360 + 360) % 360;
+        const nextRot = Math.max(0, Math.min(360, (selectedOp.rot || 0) + stepDeg));
         updateSelectedOp({ rot: nextRot });
       } else {
         setSculptRotation((prev) => {
-          const next = ((prev + stepDeg) % 360 + 360) % 360;
+          const next = Math.max(0, Math.min(360, prev + stepDeg));
           setPreviewOp((p) => (p ? { ...p, rot: next } : p));
           return next;
         });
@@ -387,10 +387,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       event.preventDefault();
       const step = k === "q" ? -15 : 15;
       if (editMode === "select_obj" && selectedOp) {
-        updateSelectedOp({ rot: (((selectedOp.rot || 0) + step) % 360 + 360) % 360 });
+        const nextRot = Math.max(0, Math.min(360, (selectedOp.rot || 0) + step));
+        updateSelectedOp({ rot: nextRot });
       } else {
         setSculptRotation((prev) => {
-          const next = ((prev + step) % 360 + 360) % 360;
+          const next = Math.max(0, Math.min(360, prev + step));
           setPreviewOp((p) => (p ? { ...p, rot: next } : p));
           return next;
         });
@@ -479,10 +480,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const presetTools = BUILDER_TOOLS_BY_PRESET[preset] ?? BUILDER_TOOLS_BY_PRESET.world;
   const activeDef: BuilderToolDef = getBuilderToolDef(preset, sculptBrush);
   const effectiveBrush: SculptBrush = activeDef.id;
-  const activeVariants = useMemo(
-    () => getTier3VariantsForBrush(effectiveBrush, mapSetting),
+  const activeVariantsBundle = useMemo(
+    () => getAllTier3VariantsForBrush(effectiveBrush, mapSetting),
     [effectiveBrush, mapSetting],
   );
+  const activeVariants = activeVariantsBundle.all;
   const activeVariant = activeVariants.length
     ? activeVariants[selectedVariantIdx % activeVariants.length]
     : undefined;
@@ -815,7 +817,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
           y: pt.y,
           r: sculptRadius,
           s: 1,
-          ...(activeDef.rotatable && sculptRotation !== 0 ? { rot: sculptRotation } : {}),
+          ...(sculptRotation !== 0 ? { rot: sculptRotation } : {}),
           ...(effectiveBrush === "stamp" ? { st: sculptStamp } : {}),
           ...(activeVariant ? { a: activeVariant.id } : {}),
         };
@@ -888,7 +890,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             y: pt.y,
             r: sculptRadius,
             s: 1,
-            ...(activeDef.rotatable && sculptRotation !== 0 ? { rot: sculptRotation } : {}),
+            ...(sculptRotation !== 0 ? { rot: sculptRotation } : {}),
             ...(effectiveBrush === "stamp" ? { st: sculptStamp } : {}),
             ...(activeVariant ? { a: activeVariant.id } : {}),
           };

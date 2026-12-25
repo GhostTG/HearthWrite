@@ -120,11 +120,13 @@ export function renderSingleBuilderOp2D(
   const opRng = random(`${mapSeed}:op:${opSeed}`);
   const cityTheme = getCityTheme(setting, random(`${mapSeed}:theme`));
 
-  // --- TIER 3 PROCEDURAL ASSETS (for Floorplan furniture, Environment props, and non-city stamps) ---
-  // City 1-click assets bypass this branch and use the EXACT locked renderCity.ts 3/4 primitives below!
+  // --- TIER 3 / PIXEL ATLAS ASSETS ---
+  // Any op with an explicit asset ID (`op.a`, including `px:<genre>:<slug>` expansion sprites)
+  // ALWAYS renders that exact sprite with full rotation (`rotRad`). Non-city brushes also fall
+  // back to their default Tier 3 asset.
   const tier3Id =
-    !hasPts && !op.w && !UNIFIED_CITY_ASSET_KINDS.has(op.k)
-      ? op.a || defaultTier3AssetForBrush(op.k)
+    !hasPts && !op.w
+      ? op.a || (!UNIFIED_CITY_ASSET_KINDS.has(op.k) ? defaultTier3AssetForBrush(op.k, setting) : undefined)
       : undefined;
   if (tier3Id) {
     drawTier3Asset(ctx, tier3Id, x, y, Math.max(22, r * 2.15), rotRad, opSeed, settingToPixelGenre(setting));
@@ -286,7 +288,7 @@ export function renderSingleBuilderOp2D(
     const bh = Math.round(Math.max(34, Math.min(58, r * 0.92)));
     const pg = settingToPixelGenre(setting);
     const houseSlug = pg === "scifi" ? "05-hab-dome" : pg === "contemporary" ? "05-suburban" : pg === "historical" ? "06-townhouse" : pg === "postApoc" ? "09-container" : "f02-cottage";
-    if (!drawPixelAtlasSprite(ctx, pg, houseSlug, x, y, Math.max(bw, bh) * 1.08)) {
+    if (!drawPixelAtlasSprite(ctx, pg, houseSlug, x, y, Math.max(bw, bh) * 1.08, rotRad)) {
       drawRimWorldBuilding(
         ctx,
         { x: Math.round(x - bw * 0.5), y: Math.round(y - bh * 0.5), w: bw, h: bh, kind: "house", orient, facing },
@@ -300,7 +302,7 @@ export function renderSingleBuilderOp2D(
     const bh = Math.round(Math.max(52, Math.min(78, r * 1.15)));
     const pg = settingToPixelGenre(setting);
     const civicSlug = pg === "scifi" ? "09-mech-bay" : pg === "contemporary" ? "06-apartment" : pg === "historical" ? "08-station" : pg === "postApoc" ? "05-bunker" : "f01-tavern";
-    if (!drawPixelAtlasSprite(ctx, pg, civicSlug, x, y, Math.max(bw, bh) * 1.05)) {
+    if (!drawPixelAtlasSprite(ctx, pg, civicSlug, x, y, Math.max(bw, bh) * 1.05, rotRad)) {
       drawRimWorldBuilding(
         ctx,
         { x: Math.round(x - bw * 0.5), y: Math.round(y - bh * 0.5), w: bw, h: bh, kind: "civic", orient: "h", facing: "south" },
@@ -313,7 +315,7 @@ export function renderSingleBuilderOp2D(
     const pg = settingToPixelGenre(setting);
     const tSlug = pg === "scifi" ? "07-comms-tower" : pg === "contemporary" ? "09-office" : pg === "historical" ? "05-clocktower" : pg === "postApoc" ? "06-watchtower" : "f04-watchtower";
     const tr = Math.max(10, Math.min(18, r * 0.36));
-    if (!drawPixelAtlasSprite(ctx, pg, tSlug, x, y, tr * 2.6)) {
+    if (!drawPixelAtlasSprite(ctx, pg, tSlug, x, y, tr * 2.6, rotRad)) {
       drawCrenellatedTower(ctx, x, y, tr, cityTheme);
     }
   } else if (op.k === "city_keep") {
@@ -321,7 +323,7 @@ export function renderSingleBuilderOp2D(
     const kh = Math.round(Math.max(56, Math.min(86, r * 1.25)));
     const pg = settingToPixelGenre(setting);
     const keepSlug = pg === "scifi" ? "08-outpost" : pg === "contemporary" ? "09-office" : pg === "historical" ? "05-clocktower" : pg === "postApoc" ? "05-bunker" : "f09-keep";
-    if (!drawPixelAtlasSprite(ctx, pg, keepSlug, x, y, Math.max(kw, kh) * 1.1)) {
+    if (!drawPixelAtlasSprite(ctx, pg, keepSlug, x, y, Math.max(kw, kh) * 1.1, rotRad)) {
       drawRimWorldBuilding(
         ctx,
         { x: Math.round(x - kw * 0.5), y: Math.round(y - kh * 0.5), w: kw, h: kh, kind: "keep", orient: "h", facing: "south" },
