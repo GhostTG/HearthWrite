@@ -16,6 +16,7 @@
 .hw-profile-hybrid[data-cos-container="signal"],    .pf-customize-modal[data-cos-container="signal"]    { --pc-ground: var(--hw-cos-signal-ground); --pc-panel: var(--hw-cos-signal-panel); --pc-tile: var(--hw-cos-signal-tile); --pc-well: var(--hw-cos-signal-well); --pc-control: var(--hw-cos-signal-control); --pc-border: var(--hw-cos-signal-border); --pc-ink: var(--hw-cos-signal-ink); --pc-muted: var(--hw-cos-signal-muted); --pc-acc: var(--hw-cos-signal-acc); --pc-acc2: var(--hw-cos-signal-acc2); --pc-pri-ink: var(--hw-cos-signal-pri-ink); --pc-r: var(--hw-cos-signal-r); --pc-shadow: var(--hw-cos-signal-shadow); }
 .hw-profile-hybrid[data-cos-container="tiffany"],   .pf-customize-modal[data-cos-container="tiffany"]   { --pc-ground: var(--hw-cos-tiffany-ground); --pc-panel: var(--hw-cos-tiffany-panel); --pc-tile: var(--hw-cos-tiffany-tile); --pc-well: var(--hw-cos-tiffany-well); --pc-control: var(--hw-cos-tiffany-control); --pc-border: var(--hw-cos-tiffany-border); --pc-ink: var(--hw-cos-tiffany-ink); --pc-muted: var(--hw-cos-tiffany-muted); --pc-acc: var(--hw-cos-tiffany-acc); --pc-acc2: var(--hw-cos-tiffany-acc2); --pc-pri-ink: var(--hw-cos-tiffany-pri-ink); --pc-r: var(--hw-cos-tiffany-r); --pc-shadow: var(--hw-cos-tiffany-shadow); }
 .hw-profile-hybrid[data-cos-container="kintsugi"],  .pf-customize-modal[data-cos-container="kintsugi"]  { --pc-ground: var(--hw-cos-kintsugi-ground); --pc-panel: var(--hw-cos-kintsugi-panel); --pc-tile: var(--hw-cos-kintsugi-tile); --pc-well: var(--hw-cos-kintsugi-well); --pc-control: var(--hw-cos-kintsugi-control); --pc-border: var(--hw-cos-kintsugi-border); --pc-ink: var(--hw-cos-kintsugi-ink); --pc-muted: var(--hw-cos-kintsugi-muted); --pc-acc: var(--hw-cos-kintsugi-acc); --pc-acc2: var(--hw-cos-kintsugi-acc2); --pc-pri-ink: var(--hw-cos-kintsugi-pri-ink); --pc-r: var(--hw-cos-kintsugi-r); --pc-shadow: var(--hw-cos-kintsugi-shadow); }
+.hw-profile-hybrid[data-cos-container="phoenix"],   .pf-customize-modal[data-cos-container="phoenix"]   { --pc-ground: var(--hw-cos-phoenix-ground); --pc-panel: var(--hw-cos-phoenix-panel); --pc-tile: var(--hw-cos-phoenix-tile); --pc-well: var(--hw-cos-phoenix-well); --pc-control: var(--hw-cos-phoenix-control); --pc-border: var(--hw-cos-phoenix-border); --pc-ink: var(--hw-cos-phoenix-ink); --pc-muted: var(--hw-cos-phoenix-muted); --pc-acc: var(--hw-cos-phoenix-acc); --pc-acc2: var(--hw-cos-phoenix-acc2); --pc-pri-ink: var(--hw-cos-phoenix-pri-ink); --pc-r: var(--hw-cos-phoenix-r); --pc-shadow: var(--hw-cos-phoenix-shadow); }
 
 /* Customize Modal container theme inheritance */
 .pf-customize-modal[data-cos-container] {
@@ -208,6 +209,7 @@
 .hw-profile-hybrid[data-cos-nameplate="signal"]    { --pn-acc: var(--hw-cos-signal-acc); --pn-acc2: var(--hw-cos-signal-acc2); --pn-ink: var(--hw-cos-signal-ink); --pn-border: var(--hw-cos-signal-border); --pn-panel: var(--hw-cos-signal-panel); }
 .hw-profile-hybrid[data-cos-nameplate="tiffany"]   { --pn-acc: var(--hw-cos-tiffany-acc); --pn-acc2: var(--hw-cos-tiffany-acc2); --pn-ink: var(--hw-cos-tiffany-ink); --pn-border: var(--hw-cos-tiffany-border); --pn-panel: var(--hw-cos-tiffany-panel); }
 .hw-profile-hybrid[data-cos-nameplate="kintsugi"]  { --pn-acc: var(--hw-cos-kintsugi-acc); --pn-acc2: var(--hw-cos-kintsugi-acc2); --pn-ink: var(--hw-cos-kintsugi-ink); --pn-border: var(--hw-cos-kintsugi-border); --pn-panel: var(--hw-cos-kintsugi-panel); }
+.hw-profile-hybrid[data-cos-nameplate="phoenix"]   { --pn-acc: var(--hw-cos-phoenix-acc); --pn-acc2: var(--hw-cos-phoenix-acc2); --pn-ink: var(--hw-cos-phoenix-ink); --pn-border: var(--hw-cos-phoenix-border); --pn-panel: var(--hw-cos-phoenix-panel); }
 
 @keyframes hw-sakura-shimmer {
   0%   { background-position: 0% 50%; }
@@ -517,6 +519,45 @@
   color: var(--hw-cos-kintsugi-acc);
 }
 
+/* FOUNDING AUTHOR FLAGSHIP — First Hearth (Phoenix Sovereign): Molten Gold & Solar Ember Display + Gilded Hearth Plaque */
+.hw-profile-hybrid[data-cos-nameplate="phoenix"] .steam-name {
+  font-family: var(--disp) !important;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background-image: linear-gradient(104deg, var(--hw-cos-phoenix-acc2) 0%, var(--hw-cos-phoenix-acc) 24%, var(--hw-cos-phoenix-ink) 50%, var(--hw-cos-phoenix-acc) 76%, var(--hw-cos-phoenix-acc2) 100%) !important;
+  background-size: 240% 100% !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  animation: hw-sakura-shimmer 4.6s ease-in-out infinite;
+  filter: drop-shadow(0 2px 0 var(--hw-cos-phoenix-ground)) drop-shadow(0 0 18px color-mix(in srgb, var(--hw-cos-phoenix-acc2) 55%, transparent));
+}
+.hw-profile-hybrid[data-cos-nameplate="phoenix"] .hw-cos-epithet-pill {
+  position: relative;
+  border-radius: 0;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  padding: 6px 20px;
+  gap: 8px;
+  font-family: var(--serif);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--hw-cos-phoenix-acc) 26%, transparent), transparent 68%),
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-cos-phoenix-acc2) 22%, var(--hw-cos-phoenix-panel)), var(--hw-cos-phoenix-well));
+  border: 1.5px solid var(--hw-cos-phoenix-acc);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hw-cos-phoenix-ground) 76%, transparent), 0 0 18px color-mix(in srgb, var(--hw-cos-phoenix-acc2) 32%, transparent);
+  color: var(--hw-cos-phoenix-ink);
+}
+.hw-profile-hybrid[data-cos-nameplate="phoenix"] .hw-cos-epithet-pill::before,
+.hw-profile-hybrid[data-cos-nameplate="phoenix"] .hw-cos-epithet-pill::after {
+  content: "✦";
+  font-size: 10px;
+  color: var(--hw-cos-phoenix-acc);
+}
+
 /* Distinct Badge & Crest Container Silhouettes & Surface Textures per Archetype */
 .hw-profile-hybrid[data-cos-container="pixel"] :is(.seal-tile, .steam-crest) {
   border-radius: 0 !important;
@@ -581,6 +622,15 @@
     radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--hw-cos-kintsugi-acc2) 16%, var(--hw-cos-kintsugi-panel)), var(--hw-cos-kintsugi-well)) !important;
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--hw-cos-kintsugi-ground) 78%, transparent), var(--hw-cos-kintsugi-shadow) !important;
 }
+.hw-profile-hybrid[data-cos-container="phoenix"] :is(.seal-tile, .steam-crest) {
+  border-radius: 0 !important;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+  border: 1.5px solid var(--hw-cos-phoenix-acc) !important;
+  background:
+    radial-gradient(circle at 50% 16%, color-mix(in srgb, var(--hw-cos-phoenix-acc) 22%, transparent), transparent 58%),
+    linear-gradient(180deg, color-mix(in srgb, var(--hw-cos-phoenix-acc2) 18%, var(--hw-cos-phoenix-panel)), var(--hw-cos-phoenix-well)) !important;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--hw-cos-phoenix-ground) 75%, transparent), var(--hw-cos-phoenix-shadow) !important;
+}
 
 /* Live Shelf & Spine Styles */
 .hw-profile-hybrid[data-cos-shelf="cozy"]      { --ps-acc: var(--hw-cos-cozy-acc); --ps-panel: var(--hw-cos-cozy-panel); --ps-well: var(--hw-cos-cozy-well); --ps-border: var(--hw-cos-cozy-border); --ps-r: var(--hw-cos-cozy-r); }
@@ -595,6 +645,7 @@
 .hw-profile-hybrid[data-cos-shelf="signal"]    { --ps-acc: var(--hw-cos-signal-acc); --ps-panel: var(--hw-cos-signal-panel); --ps-well: var(--hw-cos-signal-well); --ps-border: var(--hw-cos-signal-border); --ps-r: var(--hw-cos-signal-r); }
 .hw-profile-hybrid[data-cos-shelf="tiffany"]   { --ps-acc: var(--hw-cos-tiffany-acc); --ps-panel: var(--hw-cos-tiffany-panel); --ps-well: var(--hw-cos-tiffany-well); --ps-border: var(--hw-cos-tiffany-border); --ps-r: var(--hw-cos-tiffany-r); }
 .hw-profile-hybrid[data-cos-shelf="kintsugi"]  { --ps-acc: var(--hw-cos-kintsugi-acc); --ps-panel: var(--hw-cos-kintsugi-panel); --ps-well: var(--hw-cos-kintsugi-well); --ps-border: var(--hw-cos-kintsugi-border); --ps-r: var(--hw-cos-kintsugi-r); }
+.hw-profile-hybrid[data-cos-shelf="phoenix"]   { --ps-acc: var(--hw-cos-phoenix-acc); --ps-panel: var(--hw-cos-phoenix-panel); --ps-well: var(--hw-cos-phoenix-well); --ps-border: var(--hw-cos-phoenix-border); --ps-r: var(--hw-cos-phoenix-r); }
 
 .hw-profile-hybrid[data-cos-shelf] .shelf-well {
   background: var(--ps-well) !important;
@@ -624,6 +675,7 @@
 .hw-profile-hybrid[data-cos-spotlight="signal"]    { --pg-acc: var(--hw-cos-signal-acc); --pg-acc2: var(--hw-cos-signal-acc2); --pg-border: var(--hw-cos-signal-border); }
 .hw-profile-hybrid[data-cos-spotlight="tiffany"]   { --pg-acc: var(--hw-cos-tiffany-acc); --pg-acc2: var(--hw-cos-tiffany-acc2); --pg-border: var(--hw-cos-tiffany-border); }
 .hw-profile-hybrid[data-cos-spotlight="kintsugi"]  { --pg-acc: var(--hw-cos-kintsugi-acc); --pg-acc2: var(--hw-cos-kintsugi-acc2); --pg-border: var(--hw-cos-kintsugi-border); }
+.hw-profile-hybrid[data-cos-spotlight="phoenix"]   { --pg-acc: var(--hw-cos-phoenix-acc); --pg-acc2: var(--hw-cos-phoenix-acc2); --pg-border: var(--hw-cos-phoenix-border); }
 
 .hw-profile-hybrid[data-cos-spotlight] .bento-tile:has(.glow-cover-wrap) {
   border-color: var(--pg-acc) !important;
@@ -825,6 +877,7 @@
 .pf-cos-chip__swatch.s--signal    { background: linear-gradient(135deg, var(--hw-cos-signal-acc2), var(--hw-cos-signal-acc)); }
 .pf-cos-chip__swatch.s--tiffany   { background: linear-gradient(135deg, var(--hw-cos-tiffany-acc2), var(--hw-cos-tiffany-acc)); }
 .pf-cos-chip__swatch.s--kintsugi  { background: linear-gradient(135deg, var(--hw-cos-kintsugi-acc2), var(--hw-cos-kintsugi-acc)); }
+.pf-cos-chip__swatch.s--phoenix   { background: linear-gradient(135deg, var(--hw-cos-phoenix-acc2), var(--hw-cos-phoenix-acc)); }
 .hw-profile-hybrid[data-cos-backdrop="sakura-shrine"] .steam-bg-media,
 .hw-profile-hybrid[data-cos-frame="moonlit-sakura-shrine"] .hw-cosmetic-frame__img { image-rendering: pixelated; }
 .pf-cos-chip__name {

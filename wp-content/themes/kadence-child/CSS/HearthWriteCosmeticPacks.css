@@ -221,15 +221,15 @@
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 310px;
+  height: 360px;
   background-image:
-    url("../assets/cosmetics/banners/first-hearth-banner.svg"),
+    url("../assets/cosmetics/backdrops/first-hearth.webp"),
     var(--hw-fh-hero-wash);
   background-size: cover, 100% 100%;
-  background-position: center top, center top;
+  background-position: center 32%, center top;
   background-repeat: no-repeat;
-  -webkit-mask-image: linear-gradient(to bottom, currentColor 0%, currentColor 36%, transparent 100%);
-  mask-image: linear-gradient(to bottom, currentColor 0%, currentColor 36%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, currentColor 0%, currentColor 42%, transparent 100%);
+  mask-image: linear-gradient(to bottom, currentColor 0%, currentColor 42%, transparent 100%);
   pointer-events: none;
   z-index: 0;
 }
@@ -238,8 +238,9 @@ html[data-theme="light"] .steam-panel.hw-cosmetic-pack--first-hearth::before,
 html[data-hw-palette="light"] .steam-panel.hw-cosmetic-pack--first-hearth::before,
 html[data-hw-scheme="light"] .steam-panel.hw-cosmetic-pack--first-hearth::before {
   background-image:
-    url("../assets/cosmetics/banners/first-hearth-banner-light.svg"),
+    url("../assets/cosmetics/backdrops/first-hearth.webp"),
     var(--hw-fh-hero-wash);
+  opacity: 0.92;
 }
 
 .steam-panel.hw-cosmetic-pack--first-hearth > * {

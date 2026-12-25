@@ -692,6 +692,7 @@
     signal:    { tone: "dark",  bg: "#070814", panel: "rgba(13,11,30,0.93)",  tile: "rgba(20,16,44,0.95)",  well: "#0d0a22", control: "#24194a", border: "#2bf0ff",                ink: "#f2fbff", muted: "#b6c4e6", acc: "#2bf0ff", acc2: "#ff2e97", r: "6px",  shadow: "0 0 24px rgba(43,240,255,0.28)" },
     tiffany:   { tone: "dark",  bg: "#07120e", panel: "rgba(11,27,21,0.92)",  tile: "rgba(16,38,29,0.94)",  well: "#0b1c15", control: "#1a3c2e", border: "rgba(240,190,88,0.52)",  ink: "#f3faf5", muted: "#b6d2c3", acc: "#f0be58", acc2: "#3ed69c", r: "14px", shadow: "0 16px 38px rgba(3,12,8,0.62)" },
     kintsugi:  { tone: "dark",  bg: "#0e0b0a", panel: "rgba(22,18,16,0.93)",  tile: "rgba(31,25,22,0.95)",  well: "#161210", control: "#322722", border: "rgba(242,194,86,0.52)",  ink: "#faf3ea", muted: "#cfc0b2", acc: "#f2c256", acc2: "#e86b2a", r: "8px",  shadow: "0 16px 40px rgba(0,0,0,0.68)" },
+    phoenix:   { tone: "dark",  bg: "#0c0504", panel: "rgba(24,10,7,0.90)",   tile: "rgba(34,14,10,0.94)",  well: "#150806", control: "#35160e", border: "rgba(248,206,104,0.62)", ink: "#fff4e2", muted: "#d6b79c", acc: "#f8ce68", acc2: "#f25c24", r: "10px", shadow: "0 20px 52px rgba(8,2,1,0.82)" },
     cozy:      { tone: "dark",  bg: "#18100c", panel: "rgba(34,23,17,0.92)",  tile: "rgba(46,31,22,0.94)",  well: "#1e140f", control: "#3a271c", border: "rgba(240,194,123,0.46)", ink: "#faf0e4", muted: "#d2beaa", acc: "#f0c27b", acc2: "#d9824c", r: "16px", shadow: "0 14px 34px rgba(0,0,0,0.42)" },
     pastel:    { tone: "light", bg: "#f4e9ff", panel: "rgba(255,252,255,0.88)", tile: "rgba(255,248,254,0.95)", well: "#f5e8fa", control: "#ffffff", border: "rgba(216,130,188,0.55)", ink: "#342044", muted: "#6c537e", acc: "#e85d8a", acc2: "#5aaee8", r: "22px", shadow: "0 12px 30px rgba(120,70,150,0.16)" },
     pixel:     { tone: "dark",  bg: "#100820", panel: "rgba(22,14,44,0.95)",  tile: "rgba(30,19,58,0.96)",  well: "#150c2b", control: "#291a52", border: "#5be7ff",                ink: "#f7f3ff", muted: "#c4b8e6", acc: "#5be7ff", acc2: "#ffd166", r: "2px",  shadow: "4px 4px 0 #ffd166", pixel: true },
@@ -709,6 +710,7 @@
     if (/signal|1989/.test(s)) return "signal";
     if (/tiffany|conservatory|stained-glass/.test(s)) return "tiffany";
     if (/kintsugi|kiln|lacquer/.test(s)) return "kintsugi";
+    if (/first-hearth|phoenix|sovereign/.test(s)) return "phoenix";
     if (/pastel|cloudberry|macaron/.test(s)) return "pastel";
     if (/pixel|dusk|cartridge|16-bit|8-bit|arcade/.test(s)) return "pixel";
     if (/celestial|astrolabe|nebula|starlight|lunar|frost/.test(s)) return "celestial";

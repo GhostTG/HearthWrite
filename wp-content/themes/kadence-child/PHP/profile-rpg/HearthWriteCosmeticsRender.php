@@ -143,7 +143,7 @@ if (!function_exists('hw_cosmetics_enqueue_assets')) {
                         'botanical-herbarium' => 'botanical',
                         'neon-outrun' => 'neon',
                         'gothic-ash' => 'gothic',
-                        'first-hearth' => 'cozy',
+                        'first-hearth' => 'phoenix',
                     ];
                     $packs_meta[$pid] = [
                         'style' => $pack_style_map[$pid] ?? 'cozy',

@@ -188,6 +188,22 @@
   --hw-cos-kintsugi-r: 6px;
   --hw-cos-kintsugi-shadow: 0 18px 46px rgba(5, 3, 2, 0.78), inset 0 1px 0 rgba(242, 194, 86, 0.26);
 
+  /* First Hearth — Phoenix Sovereign (Founding Author Flagship Legendary Bundle) */
+  --hw-cos-phoenix-bg: radial-gradient(circle at 50% 18%, #34130a, #0c0504);
+  --hw-cos-phoenix-ground: #0c0504;
+  --hw-cos-phoenix-panel: rgba(24, 10, 7, 0.90);
+  --hw-cos-phoenix-tile: rgba(34, 14, 10, 0.94);
+  --hw-cos-phoenix-well: #150806;
+  --hw-cos-phoenix-control: #35160e;
+  --hw-cos-phoenix-border: rgba(248, 206, 104, 0.62);
+  --hw-cos-phoenix-ink: #fff4e2;
+  --hw-cos-phoenix-muted: #d6b79c;
+  --hw-cos-phoenix-acc: #f8ce68;
+  --hw-cos-phoenix-acc2: #f25c24;
+  --hw-cos-phoenix-pri-ink: #160805;
+  --hw-cos-phoenix-r: 10px;
+  --hw-cos-phoenix-shadow: 0 20px 52px rgba(8, 2, 1, 0.82), 0 0 24px rgba(242, 92, 36, 0.16), inset 0 1px 0 rgba(255, 224, 140, 0.34);
+
   --hw-cos-shadow-soft: 0 8px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --hw-cos-shadow-neon: 0 0 16px rgba(0, 240, 255, 0.28), inset 0 0 10px rgba(255, 78, 205, 0.16);
   --hw-cos-shadow-plank: 0 6px 14px rgba(0, 0, 0, 0.35);

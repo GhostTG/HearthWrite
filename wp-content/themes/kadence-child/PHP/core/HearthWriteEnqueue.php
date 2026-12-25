@@ -416,7 +416,7 @@ add_action('wp_enqueue_scripts', static function () {
                         'botanical-herbarium' => 'botanical',
                         'neon-outrun' => 'neon',
                         'gothic-ash' => 'gothic',
-                        'first-hearth' => 'cozy',
+                        'first-hearth' => 'phoenix',
                     ];
                     $fx_style = $pack_map[(string) ($fx_pack['id'] ?? '')] ?? 'cozy';
                 }

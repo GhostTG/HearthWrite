@@ -447,7 +447,27 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             ];
         };
 
+        // Founding Author exclusive flagship items (permanent grant, never sold).
+        $founder_item = static function (string $slug, string $name, string $category, string $asset_key, array $meta, int $sort): array {
+            return [
+                'slug' => $slug,
+                'name' => $name,
+                'category' => $category,
+                'rarity' => 'legendary',
+                'source_type' => 'grant',
+                'currency_type' => 'site_currency',
+                'price' => 0,
+                'tier' => 'legendary',
+                'acquisition_badge' => 'Founding Author',
+                'asset_key' => $asset_key,
+                'meta_json' => wp_json_encode($meta),
+                'sort_order' => $sort,
+            ];
+        };
+
         $items = [
+            // Founding Author Exclusive Flagship Animated Avatar Frame
+            $founder_item('first-hearth', __('First Hearth Phoenix Sovereign Ring', 'default'), 'avatar_frame', 'first-hearth', ['asset_path' => 'assets/cosmetics/frames/first-hearth.webp', 'frame_scale' => 1.82, 'animated' => true, 'grant' => 'early_supporter'], 1),
             // Flagship Legendary Animated Avatar Frames (Embers-only)
             $ember_item('moonlit-sakura-shrine', __('Moonlit Sakura Shrine Ring', 'default'), 'avatar_frame', 'legendary', 450, 'moonlit-sakura-shrine', ['asset_path' => 'assets/cosmetics/frames/moonlit-sakura-shrine.webp', 'frame_scale' => 1.72, 'animated' => true, 'pixel_art' => true], 5),
             $ember_item('astral-orrery', __('Astral Orrery Brass Ring', 'default'), 'avatar_frame', 'legendary', 450, 'astral-orrery', ['asset_path' => 'assets/cosmetics/frames/astral-orrery.webp', 'frame_scale' => 1.74, 'animated' => true], 6),
@@ -545,6 +565,15 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
         $items[] = $ember_item('fx-kintsugi-ink-ember', __('Kintsugi Ink & Ember Stylus Cursor FX', 'default'), 'interaction_fx', 'legendary', 300, 'kintsugi-ink-ember', ['asset_path' => 'assets/cosmetics/cursors/kintsugi-ink-ember-cursor.png', 'style' => 'kintsugi'], $sort++);
         $items[] = $ember_item('reader-kintsugi-ink-ember', __('Kintsugi Ink & Ember Reader Edition', 'default'), 'reader_kit', 'legendary', 300, 'kintsugi-ink-ember', ['asset_path' => 'assets/cosmetics/dividers/kintsugi-ink-ember-divider.png', 'style' => 'kintsugi'], $sort++);
 
+        // Founding Author Exclusive Flagship Collection: First Hearth (Phoenix Sovereign & Eternal Hearth)
+        $items[] = $founder_item('backdrop-first-hearth', __('Hall of the First Hearth Sanctuary Backdrop', 'default'), 'profile_backdrop', 'first-hearth', ['asset_path' => 'assets/cosmetics/backdrops/first-hearth.webp', 'style' => 'phoenix', 'animated' => true, 'grant' => 'early_supporter'], $sort++);
+        $items[] = $founder_item('container-first-hearth', __('First Hearth Sovereign Reliquary Container', 'default'), 'container_style', 'first-hearth', ['style' => 'phoenix', 'grant' => 'early_supporter'], $sort++);
+        $items[] = $founder_item('nameplate-first-hearth', __('First Hearth Molten Sovereign Nameplate', 'default'), 'nameplate_kit', 'first-hearth', ['style' => 'phoenix', 'epithet' => 'Founder of the First Hearth', 'grant' => 'early_supporter'], $sort++);
+        $items[] = $founder_item('shelf-first-hearth', __('First Hearth Phoenix-Gilt Shelf & Spines', 'default'), 'shelf_style', 'first-hearth', ['style' => 'phoenix', 'grant' => 'early_supporter'], $sort++);
+        $items[] = $founder_item('spotlight-first-hearth', __('First Hearth Solar Phoenix Spotlight', 'default'), 'spotlight_fx', 'first-hearth', ['style' => 'phoenix', 'grant' => 'early_supporter'], $sort++);
+        $items[] = $founder_item('fx-first-hearth', __('First Hearth Phoenix Quill Cursor FX', 'default'), 'interaction_fx', 'first-hearth', ['asset_path' => 'assets/cosmetics/cursors/first-hearth-cursor.png', 'style' => 'phoenix', 'grant' => 'early_supporter'], $sort++);
+        $items[] = $founder_item('reader-first-hearth', __('First Hearth Phoenix Reader Edition', 'default'), 'reader_kit', 'first-hearth', ['asset_path' => 'assets/cosmetics/dividers/first-hearth-divider.png', 'style' => 'phoenix', 'grant' => 'early_supporter'], $sort++);
+
         foreach ($items as $it) {
             $existing = hw_cosmetics_get_item_by_slug($it['slug']);
             if ($existing) {
@@ -583,11 +612,11 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 11, false);
+        update_option('hw_cosmetics_seed_v', 12, false);
     }
 }
 add_action('init', static function () {
-    if ((int) get_option('hw_cosmetics_seed_v', 0) < 11 && function_exists('hw_cosmetics_seed_catalog')) {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 12 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
 }, 20);
@@ -732,12 +761,23 @@ if (!function_exists('hw_cosmetics_user_owns')) {
         }
         $tbl = hw_cosmetics_table('hw_cosmetic_inventory');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        return (bool) $wpdb->get_var($wpdb->prepare(
+        $owned = (bool) $wpdb->get_var($wpdb->prepare(
             "SELECT id FROM %i WHERE user_id = %d AND item_id = %d LIMIT 1",
             $tbl,
             $user_id,
             $item_id
         ));
+        if ($owned) {
+            return true;
+        }
+        // Founding Authors / early supporters automatically own all First Hearth modular pieces.
+        if (function_exists('hw_cosmetic_pack_user_is_early_supporter') && hw_cosmetic_pack_user_is_early_supporter($user_id)) {
+            $item = hw_cosmetics_get_item($item_id);
+            if ($item && ($item['asset_key'] ?? '') === 'first-hearth' && ($item['source_type'] ?? '') === 'grant') {
+                return true;
+            }
+        }
+        return false;
     }
 }
 

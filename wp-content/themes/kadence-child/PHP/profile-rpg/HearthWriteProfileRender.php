@@ -596,7 +596,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
             'botanical-herbarium' => 'botanical',
             'neon-outrun' => 'neon',
             'gothic-ash' => 'gothic',
-            'first-hearth' => 'cozy',
+            'first-hearth' => 'phoenix',
         ];
         $pack_id_cur = is_array($cosmetic_pack) ? (string) ($cosmetic_pack['id'] ?? '') : '';
         $pack_style_default = $pack_style_map[$pack_id_cur] ?? '';
