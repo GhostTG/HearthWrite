@@ -389,11 +389,15 @@ if (!function_exists('hw_cosmetic_pack_render_frame')) {
         if (!$pack || empty($pack['frame']['url'])) {
             return '';
         }
+        $pack_id = sanitize_html_class((string) ($pack['id'] ?? ''));
         $label = (string) ($pack['frame']['label'] ?? __('Profile frame', 'default'));
+        $scale = $pack_id === 'first-hearth' ? 1.92 : 1.76;
         return sprintf(
-            '<span class="hw-cosmetic-frame" aria-hidden="true"><img class="hw-cosmetic-frame__img" src="%s" alt="" width="128" height="128" loading="lazy" decoding="async" /><span class="screen-reader-text">%s</span></span>',
+            '<span class="hw-cosmetic-frame%1$s" style="--hw-frame-scale:%4$.2f;" aria-hidden="true"><img class="hw-cosmetic-frame__img" src="%2$s" alt="" width="160" height="160" loading="lazy" decoding="async" /><span class="screen-reader-text">%3$s</span></span>',
+            $pack_id !== '' ? ' hw-cosmetic-frame--' . $pack_id : '',
             esc_url((string) $pack['frame']['url']),
-            esc_html($label)
+            esc_html($label),
+            $scale
         );
     }
 }

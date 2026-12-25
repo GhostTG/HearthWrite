@@ -602,8 +602,12 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $pack_style_default = $pack_style_map[$pack_id_cur] ?? '';
 
         $cos_backdrop_url = (string) ($eq_map['profile_backdrop']['image_url'] ?? $eq_map['profile_backdrop']['meta']['image_url'] ?? '');
+        $cos_backdrop_key = sanitize_key((string) ($eq_map['profile_backdrop']['asset_key'] ?? ''));
         if ($cos_backdrop_url === '' && is_array($cosmetic_pack) && !empty($cosmetic_pack['atmosphere']['url'])) {
             $cos_backdrop_url = (string) $cosmetic_pack['atmosphere']['url'];
+            if ($cos_backdrop_key === '') {
+                $cos_backdrop_key = sanitize_key($pack_id_cur);
+            }
         }
         $cos_container_style = sanitize_key((string) ($eq_map['container_style']['meta']['style'] ?? $pack_style_default));
         $cos_nameplate_style = sanitize_key((string) ($eq_map['nameplate_kit']['meta']['style'] ?? $pack_style_default));
@@ -630,7 +634,12 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         ob_start();
         ?>
         <div class="hw-profile-p2d hw-profile-hybrid hw-profile--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?><?php echo esc_attr($cosmetic_pack_class); ?>" data-hw-profile data-display-mode="<?php echo esc_attr($display_mode); ?>" data-dual-mode="1" data-nonce="<?php echo esc_attr($nonce); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-self="<?php echo $is_self ? '1' : '0'; ?>" data-profile-user="<?php echo esc_attr((string) $uid); ?>" data-pending="[]"<?php
-            if ($cos_backdrop_url !== '') { echo ' data-cos-backdrop="1"'; }
+            if ($cos_backdrop_url !== '') {
+                echo ' data-cos-backdrop="1"';
+                if ($cos_backdrop_key !== '') {
+                    echo ' data-cos-backdrop-key="' . esc_attr($cos_backdrop_key) . '"';
+                }
+            }
             if ($cos_container_style !== '') { echo ' data-cos-container="' . esc_attr($cos_container_style) . '"'; }
             if ($cos_nameplate_style !== '') { echo ' data-cos-nameplate="' . esc_attr($cos_nameplate_style) . '"'; }
             if ($cos_shelf_style !== '') { echo ' data-cos-shelf="' . esc_attr($cos_shelf_style) . '"'; }
@@ -640,7 +649,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         ?>>
         <div class="steam-backdrop steam-backdrop--<?php echo esc_attr($preset); ?><?php echo $banner_has_media ? ' has-media' : ''; ?>" data-hw-profile-hero data-banner-preset="<?php echo esc_attr($preset); ?>" data-banner-veil="<?php echo esc_attr($banner_veil); ?>">
             <?php if ($banner_has_media) : ?>
-                <img class="steam-bg-media" src="<?php echo esc_url($effective_banner_url); ?>" alt="" style="object-position:center <?php echo esc_attr((string) (int) ($banner['focal_y'] ?? 40)); ?>%">
+                <img class="steam-bg-media" src="<?php echo esc_url($effective_banner_url); ?>" alt=""<?php if ($cos_backdrop_url === '') : ?> style="object-position:center <?php echo esc_attr((string) (int) ($banner['focal_y'] ?? 40)); ?>%"<?php endif; ?>>
             <?php else : ?>
                 <img class="steam-bg-media" src="" alt="" hidden>
                 <div class="steam-bg-art" aria-hidden="true">

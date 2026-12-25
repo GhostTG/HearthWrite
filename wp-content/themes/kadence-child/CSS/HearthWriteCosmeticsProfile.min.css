@@ -879,14 +879,53 @@
 .pf-cos-chip__swatch.s--kintsugi  { background: linear-gradient(135deg, var(--hw-cos-kintsugi-acc2), var(--hw-cos-kintsugi-acc)); }
 .pf-cos-chip__swatch.s--phoenix   { background: linear-gradient(135deg, var(--hw-cos-phoenix-acc2), var(--hw-cos-phoenix-acc)); }
 .hw-profile-hybrid[data-cos-backdrop="sakura-shrine"] .steam-bg-media,
+.hw-profile-hybrid[data-cos-backdrop-key="sakura-shrine"] .steam-bg-media,
 .hw-profile-hybrid[data-cos-frame="moonlit-sakura-shrine"] .hw-cosmetic-frame__img { image-rendering: pixelated; }
-.hw-profile-hybrid[data-cos-backdrop="first-hearth"] .steam-bg-media {
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  object-fit: contain;
-  object-position: center top;
-  background: var(--hw-cos-phoenix-ground);
+
+/* First Hearth Sanctuary Backdrop: full-width 16:9 reveal with top Winged Solar frieze + both burning braziers 100% visible! */
+.hw-profile-hybrid[data-cos-backdrop="1"]:is([data-cos-backdrop-key="first-hearth"], .hw-cosmetic-pack--first-hearth) .steam-backdrop {
+  padding-top: clamp(92px, 7.6vw, 138px) !important;
+  background: var(--hw-cos-phoenix-ground) !important;
+}
+.hw-profile-hybrid[data-cos-backdrop="1"]:is([data-cos-backdrop-key="first-hearth"], .hw-cosmetic-pack--first-hearth) .steam-bg-media {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  object-position: center top !important;
+  opacity: 1 !important;
+  mask-image: linear-gradient(
+    to bottom,
+    var(--text) 0%,
+    var(--text) 88%,
+    transparent 100%
+  ) !important;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    var(--text) 0%,
+    var(--text) 88%,
+    transparent 100%
+  ) !important;
+}
+.hw-profile-hybrid[data-cos-backdrop="1"]:is([data-cos-backdrop-key="first-hearth"], .hw-cosmetic-pack--first-hearth) .steam-backdrop::after {
+  height: 160px !important;
+}
+@media (min-width: 1280px) {
+  body.hw-profile-page .hw-profile-hybrid[data-cos-backdrop="1"]:is([data-cos-backdrop-key="first-hearth"], .hw-cosmetic-pack--first-hearth) main.steam-stage,
+  .hw-profile-hybrid[data-cos-backdrop="1"]:is([data-cos-backdrop-key="first-hearth"], .hw-cosmetic-pack--first-hearth) .steam-stage {
+    width: min(1140px, calc(100% - 268px)) !important;
+    max-width: 1140px !important;
+  }
+}
+@media (max-width: 760px) {
+  .hw-profile-hybrid.hw-cosmetic-pack--first-hearth .steam-av.pf-av.has-cosmetic-frame,
+  .hw-profile-hybrid .steam-av.pf-av.has-cosmetic-frame {
+    margin: 54px auto 58px !important;
+  }
 }
 .pf-cos-chip__name {
   font: 700 12px/1.2 var(--ui);
