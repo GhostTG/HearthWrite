@@ -2,7 +2,7 @@
   "version": 2,
   "pxPerTile": 64,
   "texturedPass": true,
-  "totalSprites": 549,
+  "totalSprites": 653,
   "atlases": {
     "fantasy": {
       "title": "Fantasy / Medieval Atlas",
@@ -17,8 +17,8 @@
       "image": "scifi_atlas.png",
       "manifest": "scifi_atlas.json",
       "width": 1024,
-      "height": 550,
-      "count": 73
+      "height": 1300,
+      "count": 177
     },
     "contemporary": {
       "title": "Contemporary / Modern Atlas",
