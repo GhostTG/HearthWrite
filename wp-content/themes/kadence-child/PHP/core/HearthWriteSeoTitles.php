@@ -788,6 +788,9 @@ if (!function_exists('hw_seo_open_graph_output')) {
             if ($icon > 0) {
                 $src = wp_get_attachment_image_url($icon, 'full');
                 $image = is_string($src) ? $src : '';
+            } elseif (function_exists('get_site_icon_url')) {
+                $src = (string) get_site_icon_url(512);
+                $image = $src;
             }
         }
 

@@ -33,6 +33,15 @@ add_action('rest_api_init', static function () {
                 if (is_string($src) && $src !== '') {
                     $icons[] = ['src' => $src, 'sizes' => '512x512', 'type' => 'image/png'];
                 }
+            } elseif (function_exists('hw_public_branding_ember_icon_url')) {
+                $i192 = hw_public_branding_ember_icon_url('hearthwrite-ember-192.png');
+                $i512 = hw_public_branding_ember_icon_url('hearthwrite-ember-512.png');
+                if ($i192 !== '') {
+                    $icons[] = ['src' => $i192, 'sizes' => '192x192', 'type' => 'image/png'];
+                }
+                if ($i512 !== '') {
+                    $icons[] = ['src' => $i512, 'sizes' => '512x512', 'type' => 'image/png'];
+                }
             }
             $payload = [
                 'name' => $site ?: 'HearthWrite',

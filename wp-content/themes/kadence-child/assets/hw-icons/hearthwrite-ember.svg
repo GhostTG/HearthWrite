@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="HearthWrite">
+  <defs>
+    <linearGradient id="hw-nav-lg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e87747" />
+      <stop offset="100%" stop-color="#c84f26" />
+    </linearGradient>
+  </defs>
+
+  <!-- Walnut Clay rounded tile -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="#140d0a" />
+  <rect x="22" y="22" width="468" height="468" rx="102" fill="none" stroke="#b85c3a" stroke-opacity="0.42" stroke-width="10" />
+
+  <!-- Exact HearthWrite navbar logo mark (from HearthWriteGlobalNav.php) -->
+  <g transform="translate(64, 62) scale(16)">
+    <path
+      fill="url(#hw-nav-lg)"
+      d="M12 2c.8 4 6 6.2 6 11.6A6 6 0 0 1 12 19.6a6 6 0 0 1-6-6c0-2.8 1.6-4.2 2.8-5.8.4 2 1.2 3 2.2 3.5C10.6 8 11 5 12 2z"
+    />
+    <rect x="4" y="20.7" width="16" height="1.6" rx="0.8" fill="#c84f26" />
+  </g>
+</svg>
