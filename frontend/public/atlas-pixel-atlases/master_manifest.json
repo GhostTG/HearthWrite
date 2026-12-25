@@ -2,7 +2,7 @@
   "version": 2,
   "pxPerTile": 64,
   "texturedPass": true,
-  "totalSprites": 705,
+  "totalSprites": 751,
   "atlases": {
     "fantasy": {
       "title": "Fantasy / Medieval Atlas",
@@ -33,8 +33,8 @@
       "image": "historical_atlas.png",
       "manifest": "historical_atlas.json",
       "width": 1024,
-      "height": 485,
-      "count": 65
+      "height": 966,
+      "count": 111
     },
     "postApoc": {
       "title": "Post-Apocalyptic / Wasteland Atlas",
