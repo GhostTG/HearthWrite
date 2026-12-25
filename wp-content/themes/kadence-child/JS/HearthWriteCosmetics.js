@@ -319,19 +319,19 @@
     var action = "";
     if (mode === "shop") {
       if (isRoom) {
-        action = '<button type="button" class="cbtn sm m2-block' + (item.equipped ? "" : " pri") + '" data-hw-room-theme-equip="' + escapeHtml(item.pack_id || "") + '"' + (item.equipped ? " disabled" : "") + ">" + (item.equipped ? "Equipped" : "Equip theme") + "</button>";
-      } else if (owned) action = '<button type="button" class="cbtn sm m2-block" disabled>Owned</button>';
+        action = '<button type="button" class="cbtn sm' + (item.equipped ? "" : " pri") + '" data-hw-room-theme-equip="' + escapeHtml(item.pack_id || "") + '"' + (item.equipped ? " disabled" : "") + ">" + (item.equipped ? "Equipped" : "Equip") + "</button>";
+      } else if (owned) action = '<button type="button" class="cbtn sm" disabled>Owned</button>';
       else if (item.purchasable) {
         var buyLabel = item.source_type === "free" && !item.price ? "Claim" : (i18n.buy || "Buy");
-        action = '<button type="button" class="cbtn pri sm m2-block" data-hw-buy="' + item.id + '">' + escapeHtml(buyLabel) + "</button>";
+        action = '<button type="button" class="cbtn pri sm" data-hw-buy="' + item.id + '">' + escapeHtml(buyLabel) + "</button>";
       }
-      else action = '<span class="m2c-note">' + escapeHtml(item.acquisition_label || i18n.earnOnly || "Earn only") + "</span>";
+      else action = '<span class="m2c-note">' + (item.source_type === "earned" || item.source_type === "author_tied" ? "Unlock" : "Soon") + "</span>";
     } else if (item.equipped) {
-      action = '<button type="button" class="cbtn sm m2-block" data-hw-unequip="' + escapeHtml(pack ? "pack" : item.category) + '">' + escapeHtml(i18n.unequip || "Unequip") + "</button>";
+      action = '<button type="button" class="cbtn sm" data-hw-unequip="' + escapeHtml(pack ? "pack" : item.category) + '">' + escapeHtml(i18n.unequip || "Unequip") + "</button>";
     } else if (pack) {
-      action = '<button type="button" class="cbtn pri sm m2-block" data-hw-equip-pack="' + escapeHtml(item.pack_id) + '">' + escapeHtml(i18n.equip || "Equip") + "</button>";
+      action = '<button type="button" class="cbtn pri sm" data-hw-equip-pack="' + escapeHtml(item.pack_id) + '">' + escapeHtml(i18n.equip || "Equip") + "</button>";
     } else {
-      action = '<button type="button" class="cbtn pri sm m2-block" data-hw-equip="' + item.id + '">' + escapeHtml(i18n.equip || "Equip") + "</button>";
+      action = '<button type="button" class="cbtn pri sm" data-hw-equip="' + item.id + '">' + escapeHtml(i18n.equip || "Equip") + "</button>";
     }
     var preview = pack ? renderPackPreview(item) : renderItemPreview(item);
     var previewBtn =
@@ -351,16 +351,18 @@
       escapeHtml(i18n.preview || "Preview") +
       "</button>";
     var cardClass = isRoom ? "m2c-theme-card" : pack ? "m2c-pk" : "md-well m2c-it";
+    var priceHtml = price
+      ? '<span class="m2c-p">' + escapeHtml(price) + "</span>"
+      : (isRoom ? '<span class="m2c-p">Free</span>' : "");
     return (
       '<article class="' + cardClass + (item.equipped ? " eq on" : "") + '" data-item-id="' + item.id + '"' +
       (pack ? ' data-pack-id="' + escapeHtml(item.pack_id) + '"' : "") +
       ' data-shape="' + shape + '">' +
-      '<div class="m2c-pv m2c-pv--' + shape + '">' + preview + "</div>" +
+      '<div class="m2c-pv m2c-pv--' + shape + '"><span class="md-chip m2c-pv__rarity r-' + rarity + '">' + rarity + "</span>" + preview + "</div>" +
       '<div class="m2c-card-body">' +
-      '<div class="m2c-ih"><h3>' + escapeHtml(item.name) + '</h3><span class="md-chip r-' + rarity + '">' + rarity + "</span></div>" +
-      '<div class="m2c-pr">' + (price ? '<span class="m2c-p">' + escapeHtml(price) + "</span>" : "") +
-      (item.acquisition_label && item.acquisition_label !== price ? '<span class="m2c-note">' + escapeHtml(item.acquisition_label) + "</span>" : "") +
-      '</div><div class="m2c-actions">' + previewBtn + action + "</div></div></article>"
+      '<div class="m2c-ih"><h3 title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + "</h3></div>" +
+      '<div class="m2c-foot"><div class="m2c-pr">' + priceHtml +
+      '</div><div class="m2c-actions">' + previewBtn + action + "</div></div></div></article>"
     );
   }
 
@@ -1365,6 +1367,27 @@
     });
   }
 
+  function initCategoryPills() {
+    var pills = root.querySelectorAll("[data-hw-cat-pill]");
+    var catSelect = root.querySelector('[data-hw-filter="category"]');
+    var shopHost = root.querySelector("[data-hw-cosmetics-shop]");
+    if (!pills.length || !catSelect) return;
+    pills.forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        var val = pill.getAttribute("data-hw-cat-pill") || "";
+        pills.forEach(function (p) {
+          var on = (p.getAttribute("data-hw-cat-pill") || "") === val;
+          p.classList.toggle("is-active", on);
+          p.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        catSelect.value = val;
+        if (shopHost) shopHost.classList.toggle("is-filtered-cat", val !== "");
+        catSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    });
+  }
+
   bindCardActions(root);
   initShopGalleries(root);
+  initCategoryPills();
 })();
