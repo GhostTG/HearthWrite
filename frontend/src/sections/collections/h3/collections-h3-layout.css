@@ -132,36 +132,60 @@ html.hw-h3-home .hw-h3[data-hw-collections] .W .shelf.clay-rail .books.books--ci
   min-width: 0;
   flex-wrap: wrap;
 }
-.hw-h3 .genre-seg {
+.hw-h3[data-hw-collections] .gs-spot-tools .genre-seg {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius);
-  background: var(--well);
-  box-shadow: var(--clay-recess);
+  gap: 3px;
+  padding: 4px;
+  border-radius: var(--r-tray);
+  background: var(--tray-bg);
+  border: 1px solid color-mix(in srgb, var(--ledge-edge) 24%, var(--cline));
+  box-shadow: var(--clay-recess), inset 0 1px 0 color-mix(in srgb, var(--ledge-edge) 20%, transparent);
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.hw-h3 .genre-seg::-webkit-scrollbar { display: none; }
-.hw-h3 .genre-seg button {
+.hw-h3[data-hw-collections] .gs-spot-tools .genre-seg::-webkit-scrollbar { display: none; }
+.hw-h3[data-hw-collections] .gs-spot-tools .genre-seg button {
   flex: none;
   border: 0;
+  height: auto;
   background: transparent;
-  color: var(--faint);
-  font: 600 12px / 1 var(--ui);
-  padding: 7px 13px;
+  color: var(--muted);
+  font: 500 12.5px / 1 var(--ui);
+  padding: 8px 12px;
   border-radius: var(--radius);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
-.hw-h3 .genre-seg button:hover { color: var(--text); }
-.hw-h3 .genre-seg button.on {
-  background: var(--control);
+.hw-h3[data-hw-collections] .gs-spot-tools .genre-seg button:hover {
   color: var(--text);
+  background: color-mix(in srgb, var(--cbtn) 10%, transparent);
+}
+.hw-h3[data-hw-collections] .gs-spot-tools .genre-seg button.on {
+  background: color-mix(in srgb, var(--cbtn) 18%, var(--control));
+  color: var(--text);
+  font-weight: 700;
+  box-shadow:
+    var(--clay-press),
+    inset 0 -2px 0 var(--cbtn),
+    inset 0 1px 0 color-mix(in srgb, var(--ledge-edge) 32%, transparent);
+}
+html.hw-h3-home .hw-h3[data-hw-collections] .gs-spot-tools .lnk,
+.hw-h3[data-hw-collections] .gs-spot-tools .lnk {
+  background: var(--tray-bg);
+  border: 1px solid color-mix(in srgb, var(--ledge-edge) 28%, var(--cline));
+  border-radius: var(--radius);
+  color: var(--clink);
   box-shadow: var(--clay-press);
+  padding: 9px 13px;
+}
+html.hw-h3-home .hw-h3[data-hw-collections] .gs-spot-tools .lnk:hover,
+.hw-h3[data-hw-collections] .gs-spot-tools .lnk:hover {
+  border-color: color-mix(in srgb, var(--cbtn) 55%, var(--ledge-edge));
+  color: var(--text);
+  text-decoration: none;
 }
 .hw-h3 .genre-seg button:focus-visible,
 .hw-h3 .gs-lead:focus-visible,

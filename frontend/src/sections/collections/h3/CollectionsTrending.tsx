@@ -1,8 +1,8 @@
 /**
- * Full-Width Live Collections Hero (Mockup B — Top 4).
- * Top header pairs the `Collections` title with a horizontal board switcher pill bar + `See all` link.
- * Full-width sunken clay stage shows #1 on the left (236×354 cover + open gilded Crown lockup +
- * natural copy + Start reading / Follow) and #2–#4 on a single spacious 3-up brass plank on the right.
+ * Tightened Cohesive Live Collections Hero.
+ * Left vertical `Collections` sidebar switches the active board live (defaulting to Popular).
+ * Right sunken stage binds #1's 224×336 cover tightly with naturally spaced copy + open gilded
+ * Crown lockup beside a widened 446px 2×3 mini bookshelf (#2–#7 on two brass planks).
  */
 import { useMemo, useState, type MouseEvent } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
@@ -44,11 +44,13 @@ function leadBoardStat(card: CollectionsHeroCard, statKind?: string): string {
   return "";
 }
 
-function RunnerShelf({
+function MiniTier({
   items,
+  startRank,
   onOpen,
 }: {
   items: CollectionsHeroCard[];
+  startRank: number;
   onOpen: (card: CollectionsHeroCard, el: HTMLElement, e: MouseEvent) => void;
 }) {
   if (!items.length) return null;
@@ -63,7 +65,7 @@ function RunnerShelf({
               aria-label={decode(s.title)}
               onClick={(e) => onOpen(s, e.currentTarget, e)}
             >
-              <CoverFace s={s} w={156} />
+              <CoverFace s={s} w={104} />
             </a>
             <WantToReadPin card={s} />
           </div>
@@ -74,13 +76,13 @@ function RunnerShelf({
       </Plank>
       <div className="ch-mini-meta">
         {items.map((s, i) => {
-          const rank = i + 2;
+          const rank = startRank + i;
           const title = decode(s.title);
           return (
             <div className="ch-mm" key={s.id}>
               <a href={s.url || "#"} title={title} onClick={(e) => onOpen(s, e.currentTarget, e)}>
                 <i className="rk">{rank}</i>
-                <span>{title}</span>
+                {title}
               </a>
               <CapStats card={s} />
             </div>
@@ -114,7 +116,7 @@ export function CollectionsTrending({
           title: "Popular",
           href,
           count: items.length,
-          stories: items.slice(0, 4),
+          stories: items.slice(0, 7),
         },
       ];
     }
@@ -129,9 +131,10 @@ export function CollectionsTrending({
 
   if (!current || !current.stories.length) return null;
 
-  const stories = (current.stories as CollectionsHeroCard[]).slice(0, 4);
+  const stories = current.stories as CollectionsHeroCard[];
   const lead = stories[0];
-  const runners = stories.slice(1, 4);
+  const row1 = stories.slice(1, 4);
+  const row2 = stories.slice(4, 7);
   const leadTitle = decode(lead.title);
   const leadAuthor = decode(lead.author);
   const leadGenre = decode(lead.genre || "");
@@ -146,9 +149,9 @@ export function CollectionsTrending({
   return (
     <section className="block ch-hero-sec" aria-label="Collections">
       <div className="ch-shell">
-        <div className="ch-head">
-          <h1>Collections</h1>
-          <div className="ch-head-tools">
+        <aside className="ch-side">
+          <div className="ch-side-top">
+            <h1>Collections</h1>
             <div className="ch-nav" role="tablist" aria-label="Collection boards">
               {list.map((board) => {
                 const on = board.id === current.id;
@@ -167,14 +170,14 @@ export function CollectionsTrending({
                 );
               })}
             </div>
-            {current.href ? (
-              <a className="ch-side-all" href={current.href}>
-                See all {current.title}
-                <Arrow />
-              </a>
-            ) : null}
           </div>
-        </div>
+          {current.href ? (
+            <a className="ch-side-all" href={current.href}>
+              See all {current.title}
+              <Arrow />
+            </a>
+          ) : null}
+        </aside>
 
         <div className="ch-stage" role="tabpanel" aria-label={current.title}>
           {!phone ? <HomeShelfCorners compact /> : null}
@@ -203,7 +206,7 @@ export function CollectionsTrending({
                   aria-label={leadTitle}
                   onClick={(e) => openOrGo(lead, e.currentTarget, e)}
                 >
-                  <CoverFace s={lead} w={236} />
+                  <CoverFace s={lead} w={224} />
                 </a>
                 <WantToReadPin card={lead} />
               </div>
@@ -243,15 +246,16 @@ export function CollectionsTrending({
             </div>
           </div>
 
-          {runners.length && !phone ? (
+          {row1.length && !phone ? (
             <div className="ch-right-shelves">
-              <RunnerShelf items={runners} onOpen={openOrGo} />
+              <MiniTier items={row1} startRank={2} onOpen={openOrGo} />
+              <MiniTier items={row2} startRank={5} onOpen={openOrGo} />
             </div>
           ) : null}
 
-          {runners.length && phone ? (
+          {stories.length > 1 && phone ? (
             <div className="ch-phone-rail" aria-label={`More in ${current.title}`}>
-              {runners.map((s, idx) => {
+              {stories.slice(1, 7).map((s, idx) => {
                 const rank = idx + 2;
                 const title = decode(s.title);
                 return (
