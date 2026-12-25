@@ -26,7 +26,7 @@ body.hw-partner-page :is(.entry-content-wrap, .entry-content) {
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: calc(var(--hw-global-nav-h, 64px) + 8px) var(--gx, 48px) 44px;
+  padding: 16px max(48px, calc((100vw - 1600px) / 2)) 44px;
   color: var(--text);
   font: 500 14px/1.5 var(--ui);
   font-variant-numeric: tabular-nums;
@@ -44,7 +44,7 @@ body.hw-partner-page :is(.entry-content-wrap, .entry-content) {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  margin: 22px 0 18px;
+  margin: 4px 0 14px;
 }
 
 .hw-partner .lib-top-r {

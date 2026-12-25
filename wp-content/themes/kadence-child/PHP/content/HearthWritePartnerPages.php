@@ -360,9 +360,6 @@ if (!function_exists('hw_founding_authors_shortcode')) {
         $affiliates_url = function_exists('hw_get_page_url_by_path')
             ? hw_get_page_url_by_path('affiliates', '/affiliates/')
             : home_url('/affiliates/');
-        $is_founder = is_user_logged_in()
-            && function_exists('hw_cosmetic_pack_user_is_early_supporter')
-            && hw_cosmetic_pack_user_is_early_supporter(get_current_user_id());
 
         $bundle_items = [
             ['title' => __('First Hearth Phoenix Sovereign Ring', 'default'), 'slot' => __('Animated Avatar Frame', 'default'), 'detail' => __('Chased antique-gold Roman Imperial Laurel with 72-bead milgrain bezel, bas-relief Phoenix crest, and orbiting golden hearthlight.', 'default')],
@@ -396,9 +393,6 @@ if (!function_exists('hw_founding_authors_shortcode')) {
                 <h1 class="lib-h1"><?php esc_html_e('Founding Authors', 'default'); ?></h1>
                 <div class="lib-top-r">
                     <span class="clay-pill lib-count"><?php esc_html_e('First 100 Authors', 'default'); ?></span>
-                    <?php if ($is_founder) : ?>
-                        <span class="md-chip ember"><?php esc_html_e('Founding Author Granted', 'default'); ?></span>
-                    <?php endif; ?>
                     <a class="cbtn pri" href="<?php echo esc_url($cta_url); ?>"><?php esc_html_e('Start Publishing', 'default'); ?></a>
                 </div>
             </div>
@@ -406,9 +400,6 @@ if (!function_exists('hw_founding_authors_shortcode')) {
             <section class="lib-slab hw-fh-stage" aria-labelledby="fh-showcase-h">
                 <header class="csh">
                     <h2 class="cst" id="fh-showcase-h"><?php esc_html_e('The First Hearth Legendary Bundle', 'default'); ?></h2>
-                    <div class="cshr">
-                        <span class="md-chip ember"><?php esc_html_e('Permanent Grant · Never Sold', 'default'); ?></span>
-                    </div>
                 </header>
 
                 <div class="hw-fh-preview" data-cos-backdrop="first-hearth">
@@ -453,9 +444,6 @@ if (!function_exists('hw_founding_authors_shortcode')) {
             <section class="lib-slab" aria-labelledby="fh-benefits-h">
                 <header class="csh">
                     <h2 class="cst" id="fh-benefits-h"><?php esc_html_e('Platform Benefits for Authors', 'default'); ?></h2>
-                    <div class="cshr">
-                        <span class="clay-pill"><?php esc_html_e('Locked Creator Terms', 'default'); ?></span>
-                    </div>
                 </header>
                 <div class="hw-partner-grid hw-partner-grid--4">
                     <?php foreach ($creator_benefits as $b) : ?>
@@ -471,9 +459,6 @@ if (!function_exists('hw_founding_authors_shortcode')) {
             <section class="lib-slab" aria-labelledby="fh-guidelines-h">
                 <header class="csh">
                     <h2 class="cst" id="fh-guidelines-h"><?php esc_html_e('Qualification Guidelines', 'default'); ?></h2>
-                    <div class="cshr">
-                        <span class="clay-pill lib-count"><?php esc_html_e('4 Requirements', 'default'); ?></span>
-                    </div>
                 </header>
                 <ol class="hw-guide-list">
                     <?php foreach ($guidelines as $g) : ?>
