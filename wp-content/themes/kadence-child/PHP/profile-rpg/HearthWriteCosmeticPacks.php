@@ -53,7 +53,7 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                     'label' => __('Gilded Phoenix Wings Scene Divider', 'default'),
                 ],
                 'cursor' => [
-                    'url' => $base . 'cursors/first-hearth-cursor.png',
+                    'url' => $base . 'cursors/first-hearth-cursor.png?v=28',
                     'label' => __('Phoenix Ember Quill Pointer Cursor', 'default'),
                 ],
                 'spines' => [

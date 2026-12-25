@@ -642,7 +642,10 @@ if (!function_exists('hw_cosmetics_normalize_item')) {
         $labels = hw_cosmetics_acquisition_labels();
         $category = (string) ($row['category'] ?? '');
         if (!empty($meta['asset_path']) && empty($meta['image_url'])) {
-            $meta['image_url'] = trailingslashit(get_stylesheet_directory_uri()) . ltrim((string) $meta['asset_path'], '/');
+            $rel_asset = ltrim((string) $meta['asset_path'], '/');
+            $abs_asset = trailingslashit(get_stylesheet_directory()) . $rel_asset;
+            $ver_q = is_readable($abs_asset) ? ('?v=' . filemtime($abs_asset)) : '';
+            $meta['image_url'] = trailingslashit(get_stylesheet_directory_uri()) . $rel_asset . $ver_q;
         }
         $frame_url = (in_array($category, ['avatar_frame', 'border'], true) && !empty($meta['image_url']))
             ? (string) $meta['image_url']
