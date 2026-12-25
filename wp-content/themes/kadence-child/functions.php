@@ -172,6 +172,8 @@ if (!function_exists('kchw_hw_frontend_route_key')) {
             '/cosmetics/' => 'cosmetics',
             '/wallet/' => 'wallet',
             '/premium/' => 'premium',
+            '/founding-authors/' => 'partner-pages',
+            '/affiliates/' => 'partner-pages',
             '/studio/' => 'studio',
             '/write/' => 'studio',
             '/guidebook/' => 'guidebook',
@@ -1067,6 +1069,56 @@ add_action('wp', static function () {
 }, 1);
 
 /**
+ * Founding Authors (/founding-authors/) & Affiliates (/affiliates/) — lazy-loaded.
+ */
+if (!function_exists('kchw_hw_load_partner_pages')) {
+    function kchw_hw_load_partner_pages() {
+        static $loaded = false;
+        if ($loaded || function_exists('hw_founding_authors_shortcode')) {
+            $loaded = true;
+            return;
+        }
+        kchw_hw_require_child_php('HearthWritePartnerPages.php');
+        $loaded = true;
+    }
+}
+
+if (
+    is_admin()
+    || kchw_hw_request_path_has_segment('founding-authors')
+    || kchw_hw_request_path_has_segment('affiliates')
+    || (defined('DOING_AJAX') && DOING_AJAX && isset($_REQUEST['action']) && $_REQUEST['action'] === 'hw_affiliate_apply')
+    || get_option('hw_partner_pages_v') !== 'hw-partner-pages-v1'
+) {
+    kchw_hw_load_partner_pages();
+}
+
+add_action('wp', static function () {
+    if (function_exists('hw_founding_authors_shortcode')) {
+        return;
+    }
+    if (is_admin() && !wp_doing_ajax()) {
+        return;
+    }
+    if (!is_singular()) {
+        return;
+    }
+    $post = get_queried_object();
+    if (!($post instanceof WP_Post)) {
+        return;
+    }
+    $c = (string) $post->post_content;
+    if (
+        $post->post_name === 'founding-authors'
+        || $post->post_name === 'affiliates'
+        || has_shortcode($c, 'hearthwrite_founding_authors')
+        || has_shortcode($c, 'hearthwrite_affiliates')
+    ) {
+        kchw_hw_load_partner_pages();
+    }
+}, 1);
+
+/**
  * RPG profile page — lazy-loaded. URLs/avatars/nav titles stay in
  * HearthWriteProfileHelpers.php.
  */
@@ -1263,6 +1315,8 @@ add_filter('body_class', static function ($classes) {
         'communities', 'profile', 'guidebook', 'rankings', 'contests', 'for-authors', 'writing-arena', 'quest-board', 'job-board',
         'creators', 'premium', 'wallet', 'creator-onboarding', 'settings', 'suggestions',
         'originality',
+        'founding-authors',
+        'affiliates',
     ];
 
     if (is_singular('page')) {
@@ -1279,6 +1333,8 @@ add_filter('body_class', static function ($classes) {
                 || has_shortcode($content, 'hearthwrite_settings')
                 || has_shortcode($content, 'hearthwrite_wallet')
                 || has_shortcode($content, 'hearthwrite_premium')
+                || has_shortcode($content, 'hearthwrite_founding_authors')
+                || has_shortcode($content, 'hearthwrite_affiliates')
                 || has_shortcode($content, 'hearthwrite_communities')
                 || has_shortcode($content, 'hearthwrite_suggestions')
                 || has_shortcode($content, 'hearthwrite_rankings')

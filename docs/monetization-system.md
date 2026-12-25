@@ -171,6 +171,13 @@ Free authors retain the complete core Story Manager Atlas (Regional World, Fanta
 - **Ember Pack Conversion Bonus:** **10%** on a referred user's first Ember pack purchase.
 - **Unit Economics Headroom:** Blended net margins (`~65%` Reader Premium, `~84%` Author Premium) cleanly absorb affiliate payouts while keeping Embers collateralized.
 
+## Partner & Marketing Pages (Shipped 2026-12-25)
+
+Implemented in `wp-content/themes/kadence-child/PHP/content/HearthWritePartnerPages.php` (paired with `CSS/HearthWritePartnerPages.css` and `JS/HearthWritePartnerPages.js`), linked from the global `More` menu and Clay footer, and registered in `infra/baselines/route-manifest.json`:
+
+- **Founding Authors (`/founding-authors/`, `[hearthwrite_founding_authors]`):** Live animated showcase of the 8-piece First Hearth Legendary Grand Bundle (`assets/cosmetics/backdrops/first-hearth.webp` + `frames/first-hearth.webp`), locked author splits (`90/10` direct support, `70/30` ads/flair, `30%` organic reserve, `$0` core Studio), First 100 Authors qualification guidelines (`1` original story reaching `5,000+` words or `3+` published chapters; original human-crafted fiction only), and direct `Start Publishing` CTA (`/studio/` or `/register/?redirect_to=/studio/`).
+- **Affiliates & Creator Kit (`/affiliates/`, `[hearthwrite_affiliates]`):** Locked commission structure + interactive 12-month recurring earnings estimator, playable `1920×1080` 30fps silent master site-tour B-roll MP4 (`assets/marketing/hearthwrite-broll-master-1080p.mp4`), downloadable full creator kit ZIP (`assets/marketing/hearthwrite-affiliate-kit.zip` containing 7 pre-cut 1080p feature clips, 6 1080p PNG stills, dark/light/flame vector SVG logos, and `TALKING-POINTS.txt`), one-click copyable talking-point cards, and hardened AJAX affiliate partner application (`hw_affiliate_apply` with nonce, honeypot, IP-hashed 3/hr rate limit, stored in private WP Admin CPT `hw_affiliate_app`).
+
 Premium should feel cleaner and more immersive — not mandatory for basic enjoyment.
 
 ---

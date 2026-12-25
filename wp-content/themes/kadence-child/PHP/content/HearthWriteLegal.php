@@ -451,6 +451,8 @@ if (!function_exists('hw_clay_footer_links')) {
             : hw_clay_footer_page_url('guidebook', '/guidebook/');
         return [
             ['label' => esc_html__('About', 'default'), 'url' => hw_clay_footer_page_url('about', '/about/')],
+            ['label' => esc_html__('Founding Authors', 'default'), 'url' => hw_clay_footer_page_url('founding-authors', '/founding-authors/')],
+            ['label' => esc_html__('Affiliates', 'default'), 'url' => hw_clay_footer_page_url('affiliates', '/affiliates/')],
             ['label' => esc_html__('Guidelines', 'default'), 'url' => hw_clay_footer_page_url('guidelines', '/guidelines/')],
             ['label' => esc_html__('Help', 'default'), 'url' => $help],
             ['label' => esc_html__('Privacy', 'default'), 'url' => (string) ($legal['privacy'] ?? home_url('/privacy/'))],

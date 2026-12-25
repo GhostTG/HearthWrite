@@ -293,6 +293,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteCallingStore.php' => 'content/HearthWriteCallingStore.php',
             'HearthWriteGuidebook.php' => 'content/HearthWriteGuidebook.php',
             'HearthWriteGuidebookRender.php' => 'content/HearthWriteGuidebookRender.php',
+            'HearthWritePartnerPages.php' => 'content/HearthWritePartnerPages.php',
             'HearthWriteGuidebookSeed.php' => 'content/HearthWriteGuidebookSeed.php',
             'HearthWriteGuidebookSeedBodies.php' => 'content/HearthWriteGuidebookSeedBodies.php',
             'HearthWriteGuidebookSeedDiscovery.php' => 'content/HearthWriteGuidebookSeedDiscovery.php',

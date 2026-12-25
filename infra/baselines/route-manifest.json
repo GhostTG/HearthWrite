@@ -197,6 +197,40 @@
     ]
   },
   {
+    "id": "founding-authors",
+    "path": "/founding-authors/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "Founding Authors marketing and guidelines page built natively with Clay tokens.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
+    "id": "affiliates",
+    "path": "/affiliates/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "Affiliates program, talking points, and B-roll marketing kit page built natively with Clay tokens.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
     "id": "cosmetics",
     "path": "/cosmetics/",
     "kind": "account",

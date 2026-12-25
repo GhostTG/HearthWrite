@@ -128,6 +128,8 @@ if (!function_exists('hw_global_nav_urls')) {
             'guidebook' => ['path' => 'guidebook', 'fallback' => '/guidebook/'],
             'creators' => ['path' => 'creators', 'fallback' => '/creators/'],
             'premium' => ['path' => 'premium', 'fallback' => '/premium/'],
+            'founding_authors' => ['path' => 'founding-authors', 'fallback' => '/founding-authors/'],
+            'affiliates' => ['path' => 'affiliates', 'fallback' => '/affiliates/'],
             'cosmetics' => ['path' => 'cosmetics', 'fallback' => '/cosmetics/'],
             'wallet' => ['path' => 'wallet', 'fallback' => '/wallet/'],
             'studio' => ['path' => 'studio', 'fallback' => '/studio/'],
@@ -889,6 +891,8 @@ function hw_render_global_nav() {
     $more_items = [
         ['label' => __('Weekly Prompts', 'default'), 'path' => '/writing-arena/', 'slug' => 'contests', 'url' => $urls['contests']],
         ['label' => __('Guidebook', 'default'), 'path' => '/guidebook/', 'slug' => 'guidebook', 'url' => $urls['guidebook']],
+        ['label' => __('Founding Authors', 'default'), 'path' => '/founding-authors/', 'slug' => 'founding-authors', 'url' => $urls['founding_authors']],
+        ['label' => __('Affiliates', 'default'), 'path' => '/affiliates/', 'slug' => 'affiliates', 'url' => $urls['affiliates']],
         ['label' => __('Suggestions', 'default'), 'path' => '/suggestions/', 'slug' => 'suggestions', 'url' => $urls['suggestions']],
     ];
     $more_active = hw_global_nav_any_active($more_items) || hw_global_nav_is_active('/premium/', 'premium');
