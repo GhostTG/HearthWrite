@@ -7,6 +7,14 @@ export interface Tier3VariantOption {
 }
 
 const TREE_VARIANTS: readonly Tier3VariantOption[] = [
+  { id: "px:fantasy:n55-oak-grove", label: "Oak Grove (Cluster)" },
+  { id: "px:fantasy:n56-pine-stand", label: "Pine Stand (Cluster)" },
+  { id: "px:fantasy:n57-snow-pine-stand", label: "Snow Pines (Cluster)" },
+  { id: "px:fantasy:n58-birch-thicket", label: "Birch Thicket (Cluster)" },
+  { id: "px:fantasy:n59-autumn-grove", label: "Autumn Grove (Cluster)" },
+  { id: "px:fantasy:n60-blossom-grove", label: "Blossom Grove (Cluster)" },
+  { id: "px:fantasy:n61-mixed-woodland", label: "Mixed Woodland (Cluster)" },
+  { id: "px:fantasy:n62-cypress-orchard", label: "Cypress Orchard (Cluster)" },
   { id: "px:fantasy:n01-ancient-oak", label: "Ancient Oak" },
   { id: "px:fantasy:n02-birch-grove", label: "Birch Grove" },
   { id: "px:fantasy:n03-snow-pine", label: "Snow Pine" },
@@ -297,6 +305,10 @@ export function getTier3VariantsForBrush(
             : [{ id: "fan_timber_stables", label: "Stables" }, { id: "fan_crossroads_post", label: "Crossroads Post" }, { id: "fan_covered_wagon", label: "Wagon" }];
     case "city_garden":
       return [
+        { id: "px:fantasy:n63-woodland-thicket", label: "Woodland Thicket (Cluster)" },
+        { id: "px:fantasy:n64-berry-bramble-cluster", label: "Berry Bramble (Cluster)" },
+        { id: "px:fantasy:n65-meadow-shrub-flowers", label: "Meadow Shrubs (Cluster)" },
+        { id: "px:fantasy:n66-riverside-reeds-shrubs", label: "Riverside Shrubs (Cluster)" },
         { id: "px:fantasy:n22-wildflower-meadow", label: "Wildflowers" },
         { id: "px:fantasy:n19-fern-cluster", label: "Fern Cluster" },
         { id: "px:fantasy:n23-lavender-rows", label: "Lavender Rows" },

@@ -1273,15 +1273,17 @@ export function renderPixelEnvironmentMap(
     break;
   }
 
-  // 6. RICH ECOLOGICAL WOODLAND CLUSTERS, WATER PLANTS, UNDERGROWTH & GEOLOGY (Base Nature v3!)
+  // 6. RICH ECOLOGICAL WOODLAND CLUSTERS, WATER PLANTS, UNDERGROWTH & GEOLOGY (Base Nature v5 + Clusters!)
   const treePool: readonly string[] =
     genre === "postApoc" || style === "battlefield"
       ? ["n13-deadwood-snag", "42-dead-tree", "n01-ancient-oak"]
       : style === "mountain_pass"
-        ? ["n03-snow-pine", "n07-redwood-giant", "n14-bonsai-cliff-pine", "41-pine-tree"]
+        ? ["n57-snow-pine-stand", "n56-pine-stand", "n03-snow-pine", "n07-redwood-giant", "n14-bonsai-cliff-pine", "41-pine-tree"]
         : style === "coastline"
-          ? ["n05-tropical-palm", "n15-mangrove-roots", "n04-cypress-spire", "n16-olive-gnarled"]
+          ? ["n62-cypress-orchard", "n05-tropical-palm", "n15-mangrove-roots", "n04-cypress-spire", "n16-olive-gnarled"]
           : [
+              "n55-oak-grove", "n56-pine-stand", "n58-birch-thicket",
+              "n59-autumn-grove", "n60-blossom-grove", "n61-mixed-woodland",
               "n01-ancient-oak", "n02-birch-grove", "n04-cypress-spire",
               "n07-redwood-giant", "n11-orchard-apple", "n12-autumn-maple",
               "n17-wisteria-arbor", "n06-swamp-willow", "40-oak-tree", "41-pine-tree",
@@ -1289,12 +1291,13 @@ export function renderPixelEnvironmentMap(
 
   const undergrowthPool: readonly string[] =
     style === "mountain_pass"
-      ? ["n35-alpine-heather", "n37-boulder-cluster", "n40-ice-spire-cluster", "n45-stone-cairn", "n19-fern-cluster"]
+      ? ["n63-woodland-thicket", "n35-alpine-heather", "n37-boulder-cluster", "n40-ice-spire-cluster", "n45-stone-cairn", "n19-fern-cluster"]
       : [
-          "n19-fern-cluster", "n22-wildflower-meadow", "n25-berry-thicket",
-          "n29-fallen-mossy-log", "n30-mushroom-fairy-ring", "n34-prairie-grass",
-          "n23-lavender-rows", "n24-sunflower-patch", "n37-boulder-cluster",
-          "n18-giant-sequoia-stump", "n45-stone-cairn", "43-rock-mossy", "44-bush",
+          "n63-woodland-thicket", "n64-berry-bramble-cluster", "n65-meadow-shrub-flowers",
+          "n66-riverside-reeds-shrubs", "n19-fern-cluster", "n22-wildflower-meadow",
+          "n25-berry-thicket", "n29-fallen-mossy-log", "n30-mushroom-fairy-ring",
+          "n34-prairie-grass", "n23-lavender-rows", "n24-sunflower-patch",
+          "n37-boulder-cluster", "n18-giant-sequoia-stump", "n45-stone-cairn", "43-rock-mossy", "44-bush",
         ];
 
   const groveCount = 5 + Math.floor(rng() * 3);

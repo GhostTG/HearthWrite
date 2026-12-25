@@ -2,15 +2,15 @@
   "version": 2,
   "pxPerTile": 64,
   "texturedPass": true,
-  "totalSprites": 442,
+  "totalSprites": 454,
   "atlases": {
     "fantasy": {
       "title": "Fantasy / Medieval Atlas",
       "image": "fantasy_atlas.png",
       "manifest": "fantasy_atlas.json",
       "width": 1024,
-      "height": 895,
-      "count": 148
+      "height": 995,
+      "count": 160
     },
     "scifi": {
       "title": "Sci-Fi / Alien Frontier Atlas",
