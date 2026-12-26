@@ -1,0 +1,407 @@
+/* Split from craft-studies.css for buildup line-cap gate. */
+
+.hw-csw {
+  color: var(--text);
+  font-family: var(--ui);
+  display: grid;
+  gap: var(--space-5, 24px);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.hw-csw__topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4, 16px);
+}
+
+.hw-csw__tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  padding: var(--space-1, 4px);
+  background: var(--well);
+  border-radius: var(--r-tray);
+  box-shadow: var(--recess);
+}
+
+.hw-csw__tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--ui);
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 9px 20px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: color var(--hw-duration-fast, 0.18s) ease, background var(--hw-duration-fast, 0.18s) ease;
+}
+
+.hw-csw__tab:hover {
+  color: var(--text);
+}
+
+.hw-csw__tab.is-active {
+  background: var(--control);
+  color: var(--text);
+  box-shadow: var(--clay-press);
+}
+
+.hw-csw__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3, 10px);
+}
+
+.hw-csw__pill,
+.hw-csw__select,
+.hw-csw__sound {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  padding: 9px 14px;
+  border-radius: var(--radius);
+  background: var(--control);
+  color: var(--text);
+  font-family: var(--ui);
+  font-size: 0.84rem;
+  font-weight: 600;
+  box-shadow: var(--clay-press);
+  border: 0;
+}
+
+.hw-csw__pill b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.hw-csw__select {
+  cursor: pointer;
+}
+
+.hw-csw__sound {
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.hw-csw__sound.is-on {
+  color: var(--clink);
+}
+
+.hw-csw__sound-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.hw-csw__sound.is-on .hw-csw__sound-dot {
+  background: var(--ok);
+  box-shadow: 0 0 8px var(--ok);
+}
+
+/* ============================================================
+   CRAFT STUDIES HUB (.hw-cs)
+============================================================ */
+.hw-cs {
+  color: var(--text);
+  font-family: var(--ui);
+  display: grid;
+  gap: var(--space-5, 24px);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  animation: hw-blur-in var(--hw-duration-med, 0.28s) var(--hw-ease-out, ease) both;
+}
+
+.hw-cs__btn-pri {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2, 8px);
+  padding: 12px 24px;
+  border: 0;
+  border-radius: var(--hw-btn-radius, var(--radius));
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  font-family: var(--ui);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: var(--clay-press), var(--clay-highlight);
+}
+
+.hw-cs__btn-clay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2, 8px);
+  padding: 9px 16px;
+  border: 0;
+  border-radius: var(--hw-btn-radius, var(--radius));
+  background: var(--control);
+  color: var(--text);
+  font-family: var(--ui);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--clay-press);
+}
+
+.hw-cs__focal {
+  display: grid;
+  grid-template-columns: minmax(216px, 268px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 2.8vw, 40px);
+  padding: clamp(22px, 2.6vw, 34px) clamp(22px, 2.8vw, 40px);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: var(--well);
+  border-radius: var(--r-shelf);
+  box-shadow: var(--recess);
+}
+
+.hw-cs__crest-dial {
+  position: relative;
+  width: clamp(212px, 20vw, 264px);
+  height: clamp(212px, 20vw, 264px);
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+}
+
+.hw-cs__crest-glow {
+  position: absolute;
+  inset: -24px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ember) 28%, transparent) 0%,
+    color-mix(in srgb, var(--cbtn) 10%, transparent) 45%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+
+.hw-cs__ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hw-cs__rail-seal {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+}
+
+.hw-cs__focal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5, 22px);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hw-cs__focal-title {
+  margin: 0;
+  font-family: var(--disp);
+  font-size: clamp(2.25rem, 3.2vw, 3.1rem);
+  font-weight: 600;
+  line-height: 1.02;
+  color: var(--text);
+}
+
+.hw-cs__focal-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  margin-top: var(--space-2, 8px);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.hw-cs__dim {
+  color: var(--muted);
+}
+
+.hw-cs__tier-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2, 8px);
+  min-width: 0;
+}
+
+.hw-cs__tstep {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--recess);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--faint);
+}
+
+.hw-cs__tstep.is-done {
+  color: var(--text);
+  border-bottom: 2px solid var(--ok);
+}
+
+.hw-cs__tstep.is-next {
+  color: var(--ember);
+  border-bottom: 2px solid var(--cbtn-hi);
+}
+
+.hw-cs__launch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-top: var(--space-1, 4px);
+  min-width: 0;
+}
+
+.hw-cs__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+  min-width: 0;
+}
+
+.hw-cs__chip {
+  appearance: none;
+  border: 0;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--recess);
+  font-family: var(--ui);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.hw-cs__chip.is-active {
+  background: var(--control);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--cbtn-hi), var(--clay-press);
+}
+
+.hw-cs__disc-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4, 16px);
+}
+
+.hw-cs__disc-card {
+  appearance: none;
+  background: var(--control);
+  border-radius: var(--r-shelf);
+  box-shadow: var(--clay-cover), var(--clay-press);
+  padding: 20px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-3, 12px);
+  border: 1px solid transparent;
+  cursor: pointer;
+  color: var(--text);
+  transition: transform var(--hw-duration-fast, 0.18s) ease, border-color var(--hw-duration-fast, 0.18s) ease;
+}
+
+.hw-cs__disc-card:hover {
+  transform: translateY(-2px);
+}
+
+.hw-cs__disc-card.is-selected {
+  border-color: var(--cbtn-hi);
+  box-shadow: 0 0 0 1px var(--cbtn-hi), var(--clay-cover);
+}
+
+.hw-cs__disc-text {
+  display: grid;
+  gap: var(--space-1, 4px);
+}
+
+.hw-cs__disc-name {
+  margin: 0;
+  font-family: var(--disp);
+  font-size: 1.32rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+.hw-cs__disc-tier {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--clink);
+  font-variant-numeric: tabular-nums;
+}
+
+.hw-cs__mini-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: var(--r-bar);
+  background: var(--well);
+  overflow: hidden;
+}
+
+.hw-cs__mini-fill {
+  height: 100%;
+  border-radius: var(--r-bar);
+  background: var(--pri-shine);
+  transition: width var(--hw-duration-med, 0.28s) ease;
+}
+
+/* ============================================================
+   CRAFT STUDIES ACTIVE STAGE
+============================================================ */
+.hw-cs__stage-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4, 16px);
+}
+
+.hw-cs__timer-pill {
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ember);
+  font-variant-numeric: tabular-nums;
+}
+
+.hw-cs__stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: var(--space-6, 28px);
+  align-items: start;
+}

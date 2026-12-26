@@ -1,3 +1,4 @@
+import { HOME_SHELF_SCENE_COLORS } from "../../../tokens/palettes/homeShelfScene";
 import { useEffect, useId, useMemo, useState } from "react";
 
 type RoomThemeKey = "ember" | "obsidian" | "alabaster" | "midnight" | "botanical";
@@ -77,87 +78,87 @@ type ShelfPalette = {
 
 const DARK_PALETTES: Record<RoomThemeKey, ShelfPalette> = {
   ember: {
-    m0: "#fff0cc", m1: "#e8be80", m2: "#a8743c", m3: "#4c2e14",
-    b0: "#4e3426", b1: "#2c1b13", b2: "#140b08",
-    cove0: "#120a07", cove1: "#24150e",
-    rim: "#c99558", catchlight: "#fff4d8", rivet: "#4f3117",
-    shadow: "#040201", shadowOp: 0.68, creaseOp: 0.88,
-    f1: "#f0a875", f2: "#b85c3a",
+    m0: HOME_SHELF_SCENE_COLORS.c05, m1: HOME_SHELF_SCENE_COLORS.c06, m2: HOME_SHELF_SCENE_COLORS.c07, m3: HOME_SHELF_SCENE_COLORS.c08,
+    b0: HOME_SHELF_SCENE_COLORS.c09, b1: HOME_SHELF_SCENE_COLORS.c10, b2: HOME_SHELF_SCENE_COLORS.c11,
+    cove0: HOME_SHELF_SCENE_COLORS.c12, cove1: HOME_SHELF_SCENE_COLORS.c13,
+    rim: HOME_SHELF_SCENE_COLORS.c14, catchlight: HOME_SHELF_SCENE_COLORS.c15, rivet: HOME_SHELF_SCENE_COLORS.c16,
+    shadow: HOME_SHELF_SCENE_COLORS.c17, shadowOp: 0.68, creaseOp: 0.88,
+    f1: HOME_SHELF_SCENE_COLORS.c18, f2: HOME_SHELF_SCENE_COLORS.c19,
   },
   botanical: {
-    m0: "#fff0c2", m1: "#d9b26f", m2: "#8c682e", m3: "#453012",
-    b0: "#4d3927", b1: "#2d2016", b2: "#160f0a",
-    cove0: "#121a13", cove1: "#222e21",
-    rim: "#cfa666", catchlight: "#fff6d6", rivet: "#453012",
-    shadow: "#070a06", shadowOp: 0.62, creaseOp: 0.84,
-    f1: "#ffd678", f2: "#b88c48",
+    m0: HOME_SHELF_SCENE_COLORS.c20, m1: HOME_SHELF_SCENE_COLORS.c21, m2: HOME_SHELF_SCENE_COLORS.c22, m3: HOME_SHELF_SCENE_COLORS.c23,
+    b0: HOME_SHELF_SCENE_COLORS.c24, b1: HOME_SHELF_SCENE_COLORS.c25, b2: HOME_SHELF_SCENE_COLORS.c26,
+    cove0: HOME_SHELF_SCENE_COLORS.c27, cove1: HOME_SHELF_SCENE_COLORS.c28,
+    rim: HOME_SHELF_SCENE_COLORS.c29, catchlight: HOME_SHELF_SCENE_COLORS.c30, rivet: HOME_SHELF_SCENE_COLORS.c23,
+    shadow: HOME_SHELF_SCENE_COLORS.c31, shadowOp: 0.62, creaseOp: 0.84,
+    f1: HOME_SHELF_SCENE_COLORS.c32, f2: HOME_SHELF_SCENE_COLORS.c33,
   },
   obsidian: {
-    m0: "#ffd2b4", m1: "#d47448", m2: "#8a3e22", m3: "#3a160a",
-    b0: "#353542", b1: "#1d1d26", b2: "#0c0c12",
-    cove0: "#07070c", cove1: "#161620",
-    rim: "#b85c3a", catchlight: "#ffe4d0", rivet: "#3a160a",
-    shadow: "#020205", shadowOp: 0.68, creaseOp: 0.88,
-    f1: "#ff9e5c", f2: "#b85c3a",
+    m0: HOME_SHELF_SCENE_COLORS.c34, m1: HOME_SHELF_SCENE_COLORS.c35, m2: HOME_SHELF_SCENE_COLORS.c36, m3: HOME_SHELF_SCENE_COLORS.c37,
+    b0: HOME_SHELF_SCENE_COLORS.c38, b1: HOME_SHELF_SCENE_COLORS.c39, b2: HOME_SHELF_SCENE_COLORS.c40,
+    cove0: HOME_SHELF_SCENE_COLORS.c41, cove1: HOME_SHELF_SCENE_COLORS.c42,
+    rim: HOME_SHELF_SCENE_COLORS.c19, catchlight: HOME_SHELF_SCENE_COLORS.c43, rivet: HOME_SHELF_SCENE_COLORS.c37,
+    shadow: HOME_SHELF_SCENE_COLORS.c44, shadowOp: 0.68, creaseOp: 0.88,
+    f1: HOME_SHELF_SCENE_COLORS.c45, f2: HOME_SHELF_SCENE_COLORS.c19,
   },
   alabaster: {
-    m0: "#fff6dc", m1: "#cfa265", m2: "#996f38", m3: "#5c401b",
-    b0: "#ffffff", b1: "#ececf0", b2: "#d2d2da",
-    cove0: "#e2e2e8", cove1: "#f5f5f8",
-    rim: "#b88a4f", catchlight: "#ffffff", rivet: "#6e4e24",
-    shadow: "#3a3836", shadowOp: 0.16, creaseOp: 0.24,
-    f1: "#f0c88c", f2: "#b85c3a",
+    m0: HOME_SHELF_SCENE_COLORS.c46, m1: HOME_SHELF_SCENE_COLORS.c47, m2: HOME_SHELF_SCENE_COLORS.c48, m3: HOME_SHELF_SCENE_COLORS.c49,
+    b0: HOME_SHELF_SCENE_COLORS.c50, b1: HOME_SHELF_SCENE_COLORS.c51, b2: HOME_SHELF_SCENE_COLORS.c52,
+    cove0: HOME_SHELF_SCENE_COLORS.c53, cove1: HOME_SHELF_SCENE_COLORS.c54,
+    rim: HOME_SHELF_SCENE_COLORS.c55, catchlight: HOME_SHELF_SCENE_COLORS.c50, rivet: HOME_SHELF_SCENE_COLORS.c56,
+    shadow: HOME_SHELF_SCENE_COLORS.c57, shadowOp: 0.16, creaseOp: 0.24,
+    f1: HOME_SHELF_SCENE_COLORS.c58, f2: HOME_SHELF_SCENE_COLORS.c19,
   },
   midnight: {
-    m0: "#edf5ff", m1: "#9bb8de", m2: "#567399", m3: "#253650",
-    b0: "#3d5069", b1: "#222f42", b2: "#0f1622",
-    cove0: "#0c131f", cove1: "#192436",
-    rim: "#89a8d0", catchlight: "#ffffff", rivet: "#1e2c40",
-    shadow: "#070b12", shadowOp: 0.44, creaseOp: 0.72,
-    f1: "#ffe4a8", f2: "#4d78b8",
+    m0: HOME_SHELF_SCENE_COLORS.c59, m1: HOME_SHELF_SCENE_COLORS.c60, m2: HOME_SHELF_SCENE_COLORS.c61, m3: HOME_SHELF_SCENE_COLORS.c62,
+    b0: HOME_SHELF_SCENE_COLORS.c63, b1: HOME_SHELF_SCENE_COLORS.c64, b2: HOME_SHELF_SCENE_COLORS.c65,
+    cove0: HOME_SHELF_SCENE_COLORS.c66, cove1: HOME_SHELF_SCENE_COLORS.c67,
+    rim: HOME_SHELF_SCENE_COLORS.c68, catchlight: HOME_SHELF_SCENE_COLORS.c50, rivet: HOME_SHELF_SCENE_COLORS.c69,
+    shadow: HOME_SHELF_SCENE_COLORS.c70, shadowOp: 0.44, creaseOp: 0.72,
+    f1: HOME_SHELF_SCENE_COLORS.c71, f2: HOME_SHELF_SCENE_COLORS.c72,
   },
 };
 
 const LIGHT_PALETTES: Record<RoomThemeKey, ShelfPalette> = {
   ember: {
-    m0: "#f7e2be", m1: "#b8824c", m2: "#7d5128", m3: "#4d2f14",
-    b0: "#d8c2a6", b1: "#b99a78", b2: "#8d6c4b",
-    cove0: "#a88865", cove1: "#c4a889",
-    rim: "#9e6b48", catchlight: "#fffaf0", rivet: "#5c3b1e",
-    shadow: "#4e3622", shadowOp: 0.24, creaseOp: 0.34,
-    f1: "#f0a875", f2: "#b85c3a",
+    m0: HOME_SHELF_SCENE_COLORS.c73, m1: HOME_SHELF_SCENE_COLORS.c74, m2: HOME_SHELF_SCENE_COLORS.c75, m3: HOME_SHELF_SCENE_COLORS.c76,
+    b0: HOME_SHELF_SCENE_COLORS.c77, b1: HOME_SHELF_SCENE_COLORS.c78, b2: HOME_SHELF_SCENE_COLORS.c79,
+    cove0: HOME_SHELF_SCENE_COLORS.c80, cove1: HOME_SHELF_SCENE_COLORS.c81,
+    rim: HOME_SHELF_SCENE_COLORS.c82, catchlight: HOME_SHELF_SCENE_COLORS.c83, rivet: HOME_SHELF_SCENE_COLORS.c84,
+    shadow: HOME_SHELF_SCENE_COLORS.c85, shadowOp: 0.24, creaseOp: 0.34,
+    f1: HOME_SHELF_SCENE_COLORS.c18, f2: HOME_SHELF_SCENE_COLORS.c19,
   },
   botanical: {
-    m0: "#faecc4", m1: "#b58c44", m2: "#785922", m3: "#4a3512",
-    b0: "#d8cfb8", b1: "#bdae92", b2: "#968569",
-    cove0: "#b4bfa8", cove1: "#ccd4c2",
-    rim: "#9e7c3e", catchlight: "#fffbeb", rivet: "#574018",
-    shadow: "#3c3a2c", shadowOp: 0.22, creaseOp: 0.30,
-    f1: "#ffd678", f2: "#b88c48",
+    m0: HOME_SHELF_SCENE_COLORS.c86, m1: HOME_SHELF_SCENE_COLORS.c87, m2: HOME_SHELF_SCENE_COLORS.c88, m3: HOME_SHELF_SCENE_COLORS.c89,
+    b0: HOME_SHELF_SCENE_COLORS.c90, b1: HOME_SHELF_SCENE_COLORS.c91, b2: HOME_SHELF_SCENE_COLORS.c92,
+    cove0: HOME_SHELF_SCENE_COLORS.c93, cove1: HOME_SHELF_SCENE_COLORS.c94,
+    rim: HOME_SHELF_SCENE_COLORS.c95, catchlight: HOME_SHELF_SCENE_COLORS.c96, rivet: HOME_SHELF_SCENE_COLORS.c97,
+    shadow: HOME_SHELF_SCENE_COLORS.c98, shadowOp: 0.22, creaseOp: 0.30,
+    f1: HOME_SHELF_SCENE_COLORS.c32, f2: HOME_SHELF_SCENE_COLORS.c33,
   },
   obsidian: {
-    m0: "#f5c8ae", m1: "#b85c3a", m2: "#7e3b22", m3: "#4a2010",
-    b0: "#dcd6ce", b1: "#c4bcb2", b2: "#9e958a",
-    cove0: "#b5ada3", cove1: "#cfc8bf",
-    rim: "#a85234", catchlight: "#fff5ee", rivet: "#5c2916",
-    shadow: "#4a4038", shadowOp: 0.22, creaseOp: 0.32,
-    f1: "#ff9e5c", f2: "#b85c3a",
+    m0: HOME_SHELF_SCENE_COLORS.c99, m1: HOME_SHELF_SCENE_COLORS.c19, m2: HOME_SHELF_SCENE_COLORS.c100, m3: HOME_SHELF_SCENE_COLORS.c101,
+    b0: HOME_SHELF_SCENE_COLORS.c102, b1: HOME_SHELF_SCENE_COLORS.c103, b2: HOME_SHELF_SCENE_COLORS.c104,
+    cove0: HOME_SHELF_SCENE_COLORS.c105, cove1: HOME_SHELF_SCENE_COLORS.c106,
+    rim: HOME_SHELF_SCENE_COLORS.c107, catchlight: HOME_SHELF_SCENE_COLORS.c108, rivet: HOME_SHELF_SCENE_COLORS.c109,
+    shadow: HOME_SHELF_SCENE_COLORS.c110, shadowOp: 0.22, creaseOp: 0.32,
+    f1: HOME_SHELF_SCENE_COLORS.c45, f2: HOME_SHELF_SCENE_COLORS.c19,
   },
   alabaster: {
-    m0: "#fff6dc", m1: "#cfa265", m2: "#996f38", m3: "#5c401b",
-    b0: "#ffffff", b1: "#ececf0", b2: "#d2d2da",
-    cove0: "#e2e2e8", cove1: "#f5f5f8",
-    rim: "#b88a4f", catchlight: "#ffffff", rivet: "#6e4e24",
-    shadow: "#3a3836", shadowOp: 0.16, creaseOp: 0.24,
-    f1: "#f0c88c", f2: "#b85c3a",
+    m0: HOME_SHELF_SCENE_COLORS.c46, m1: HOME_SHELF_SCENE_COLORS.c47, m2: HOME_SHELF_SCENE_COLORS.c48, m3: HOME_SHELF_SCENE_COLORS.c49,
+    b0: HOME_SHELF_SCENE_COLORS.c50, b1: HOME_SHELF_SCENE_COLORS.c51, b2: HOME_SHELF_SCENE_COLORS.c52,
+    cove0: HOME_SHELF_SCENE_COLORS.c53, cove1: HOME_SHELF_SCENE_COLORS.c54,
+    rim: HOME_SHELF_SCENE_COLORS.c55, catchlight: HOME_SHELF_SCENE_COLORS.c50, rivet: HOME_SHELF_SCENE_COLORS.c56,
+    shadow: HOME_SHELF_SCENE_COLORS.c57, shadowOp: 0.16, creaseOp: 0.24,
+    f1: HOME_SHELF_SCENE_COLORS.c58, f2: HOME_SHELF_SCENE_COLORS.c19,
   },
   midnight: {
-    m0: "#ffffff", m1: "#7894ba", m2: "#4f6c94", m3: "#334a6b",
-    b0: "#dce6f2", b1: "#c2d2e6", b2: "#9fb4cf",
-    cove0: "#cfdbeb", cove1: "#e3ecf7",
-    rim: "#6c8ab3", catchlight: "#ffffff", rivet: "#455e80",
-    shadow: "#364b68", shadowOp: 0.20, creaseOp: 0.28,
-    f1: "#ffe4a8", f2: "#4d78b8",
+    m0: HOME_SHELF_SCENE_COLORS.c50, m1: HOME_SHELF_SCENE_COLORS.c111, m2: HOME_SHELF_SCENE_COLORS.c112, m3: HOME_SHELF_SCENE_COLORS.c113,
+    b0: HOME_SHELF_SCENE_COLORS.c114, b1: HOME_SHELF_SCENE_COLORS.c115, b2: HOME_SHELF_SCENE_COLORS.c116,
+    cove0: HOME_SHELF_SCENE_COLORS.c117, cove1: HOME_SHELF_SCENE_COLORS.c118,
+    rim: HOME_SHELF_SCENE_COLORS.c119, catchlight: HOME_SHELF_SCENE_COLORS.c50, rivet: HOME_SHELF_SCENE_COLORS.c120,
+    shadow: HOME_SHELF_SCENE_COLORS.c121, shadowOp: 0.20, creaseOp: 0.28,
+    f1: HOME_SHELF_SCENE_COLORS.c71, f2: HOME_SHELF_SCENE_COLORS.c72,
   },
 };
 
@@ -217,11 +218,11 @@ function buildVineData(segs: CubicSeg[], count: number, size: number, flip: numb
 function BotanicalLeaf({ leaf }: { leaf: LeafSpec }) {
   return (
     <g transform={`translate(${leaf.x.toFixed(1)}, ${leaf.y.toFixed(1)}) rotate(${leaf.rot.toFixed(1)}) scale(${leaf.sc.toFixed(2)})`}>
-      <path d="M 0 0 C -13 -3 -16 10 -9 18 C -5 22 -2 25 0 29 L 0 0 Z" fill={leaf.sh ? "#264733" : "#70a37d"} />
-      <path d="M 0 0 C 13 -3 16 10 9 18 C 5 22 2 25 0 29 L 0 0 Z" fill={leaf.sh ? "#14291c" : "#396348"} />
+      <path d="M 0 0 C -13 -3 -16 10 -9 18 C -5 22 -2 25 0 29 L 0 0 Z" fill={leaf.sh ? HOME_SHELF_SCENE_COLORS.c122 : HOME_SHELF_SCENE_COLORS.c123} />
+      <path d="M 0 0 C 13 -3 16 10 9 18 C 5 22 2 25 0 29 L 0 0 Z" fill={leaf.sh ? HOME_SHELF_SCENE_COLORS.c124 : HOME_SHELF_SCENE_COLORS.c125} />
       <path
         d="M 0 2 V 25 M 0 9 L -5 13 M 0 14 L 5 18"
-        stroke={leaf.sh ? "#3d614a" : "#a4cfa9"}
+        stroke={leaf.sh ? HOME_SHELF_SCENE_COLORS.c126 : HOME_SHELF_SCENE_COLORS.c127}
         strokeOpacity={leaf.sh ? 0.28 : 0.54}
         strokeWidth="1.05"
       />
@@ -295,36 +296,36 @@ export function HomeShelfCorners({ compact = false }: { compact?: boolean }) {
           <svg className="hw-shelf-corner-svg hw-shelf-corner-svg--left hw-anim-vine-l" viewBox="0 0 280 280" width="280" height="280" fill="none">
             <defs>
               <radialGradient id={id("dewL")} cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#fffce6" />
+                <stop offset="0%" stopColor={HOME_SHELF_SCENE_COLORS.c01} />
                 <stop offset="35%" stopColor={P.f1} stopOpacity="0.9" />
                 <stop offset="70%" stopColor={P.f2} stopOpacity="0.28" />
                 <stop offset="100%" stopColor={P.f2} stopOpacity="0" />
               </radialGradient>
             </defs>
-            <path d={vines.topLeft.path} stroke="#3a291c" strokeWidth="2.3" strokeLinecap="round" />
+            <path d={vines.topLeft.path} stroke={HOME_SHELF_SCENE_COLORS.c02} strokeWidth="2.3" strokeLinecap="round" />
             {vines.topLeft.leaves.map((l, i) => <BotanicalLeaf key={`tl-${i}`} leaf={l} />)}
-            <path d={vines.sideLeft.path} stroke="#3a291c" strokeWidth="2.3" strokeLinecap="round" />
+            <path d={vines.sideLeft.path} stroke={HOME_SHELF_SCENE_COLORS.c02} strokeWidth="2.3" strokeLinecap="round" />
             {vines.sideLeft.leaves.map((l, i) => <BotanicalLeaf key={`sl-${i}`} leaf={l} />)}
-            <path d="M 216 12 C 210 34 222 50 214 66 C 208 74 218 80 222 72 M 48 268 C 60 270 68 260 60 256" stroke="#4f7d5b" strokeWidth="1.3" strokeLinecap="round" />
-            <g className="hw-anim-dew"><circle cx="216" cy="70" r="10" fill={`url(#${id("dewL")})`} /><circle cx="216" cy="70" r="2.2" fill="#fff9dc" /></g>
-            <g className="hw-anim-dew" style={{ animationDelay: "-1.2s" }}><circle cx="28" cy="112" r="10" fill={`url(#${id("dewL")})`} /><circle cx="28" cy="112" r="2.2" fill="#fff9dc" /></g>
-            <g className="hw-anim-dew" style={{ animationDelay: "-2.1s" }}><circle cx="56" cy="264" r="10" fill={`url(#${id("dewL")})`} /><circle cx="56" cy="264" r="2.2" fill="#fff9dc" /></g>
+            <path d="M 216 12 C 210 34 222 50 214 66 C 208 74 218 80 222 72 M 48 268 C 60 270 68 260 60 256" stroke={HOME_SHELF_SCENE_COLORS.c03} strokeWidth="1.3" strokeLinecap="round" />
+            <g className="hw-anim-dew"><circle cx="216" cy="70" r="10" fill={`url(#${id("dewL")})`} /><circle cx="216" cy="70" r="2.2" fill={HOME_SHELF_SCENE_COLORS.c04} /></g>
+            <g className="hw-anim-dew" style={{ animationDelay: "-1.2s" }}><circle cx="28" cy="112" r="10" fill={`url(#${id("dewL")})`} /><circle cx="28" cy="112" r="2.2" fill={HOME_SHELF_SCENE_COLORS.c04} /></g>
+            <g className="hw-anim-dew" style={{ animationDelay: "-2.1s" }}><circle cx="56" cy="264" r="10" fill={`url(#${id("dewL")})`} /><circle cx="56" cy="264" r="2.2" fill={HOME_SHELF_SCENE_COLORS.c04} /></g>
           </svg>
           <svg className="hw-shelf-corner-svg hw-shelf-corner-svg--right hw-anim-vine-r" viewBox="0 0 280 280" width="280" height="280" fill="none">
             <defs>
               <radialGradient id={id("dewR")} cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#fffce6" />
+                <stop offset="0%" stopColor={HOME_SHELF_SCENE_COLORS.c01} />
                 <stop offset="35%" stopColor={P.f1} stopOpacity="0.9" />
                 <stop offset="70%" stopColor={P.f2} stopOpacity="0.28" />
                 <stop offset="100%" stopColor={P.f2} stopOpacity="0" />
               </radialGradient>
             </defs>
-            <path d={vines.topRight.path} stroke="#3a291c" strokeWidth="2.3" strokeLinecap="round" />
+            <path d={vines.topRight.path} stroke={HOME_SHELF_SCENE_COLORS.c02} strokeWidth="2.3" strokeLinecap="round" />
             {vines.topRight.leaves.map((l, i) => <BotanicalLeaf key={`tr-${i}`} leaf={l} />)}
-            <path d={vines.sideRight.path} stroke="#3a291c" strokeWidth="2.3" strokeLinecap="round" />
+            <path d={vines.sideRight.path} stroke={HOME_SHELF_SCENE_COLORS.c02} strokeWidth="2.3" strokeLinecap="round" />
             {vines.sideRight.leaves.map((l, i) => <BotanicalLeaf key={`sr-${i}`} leaf={l} />)}
-            <g className="hw-anim-dew" style={{ animationDelay: "-0.7s" }}><circle cx="258" cy="154" r="10" fill={`url(#${id("dewR")})`} /><circle cx="258" cy="154" r="2.2" fill="#fff9dc" /></g>
-            <g className="hw-anim-dew" style={{ animationDelay: "-1.8s" }}><circle cx="242" cy="242" r="9" fill={`url(#${id("dewR")})`} /><circle cx="242" cy="242" r="2" fill="#fff9dc" /></g>
+            <g className="hw-anim-dew" style={{ animationDelay: "-0.7s" }}><circle cx="258" cy="154" r="10" fill={`url(#${id("dewR")})`} /><circle cx="258" cy="154" r="2.2" fill={HOME_SHELF_SCENE_COLORS.c04} /></g>
+            <g className="hw-anim-dew" style={{ animationDelay: "-1.8s" }}><circle cx="242" cy="242" r="9" fill={`url(#${id("dewR")})`} /><circle cx="242" cy="242" r="2" fill={HOME_SHELF_SCENE_COLORS.c04} /></g>
           </svg>
         </>
       )}

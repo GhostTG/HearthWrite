@@ -1,68 +1,6 @@
 /* ---- Cinematic below-fold rails (Locked 44 / 41) ---- */
-html.hw-h3-home .hw-h3 .sec.first { margin-top: 28px; }
-html.hw-h3-home .hw-h3 .sec { margin-top: 44px; }
-.hw-h3 .st { font-size: var(--section-title, 34px); letter-spacing: -0.015em; }
+@import './home-cinematic-rails-base.css';
 
-html.hw-h3-home .hw-h3 .sh .st,
-html.hw-h3-home .hw-h3 .csh > .cst {
-  font: 600 var(--section-title, 34px) / 1.15 var(--disp, var(--h3-disp));
-}
-
-/* Unified Mockup 39 architectural controls, clean single-frame rails, and 3D perspective shelves */
-html.hw-h3-home .hw-h3 .W .sh .lnk {
-  border-radius: var(--h44-btn-radius, 8px);
-  background: var(--control);
-  box-shadow: var(--h44-btn-shadow);
-  padding: 7px 14px;
-}
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail {
-  margin-inline: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail .rail {
-  border-radius: var(--h44-radius, 10px);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 26%, var(--well)) 0%, var(--well) 42%, var(--well) 100%);
-  box-shadow: var(--h44-well-shadow);
-}
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail .snav {
-  border-radius: var(--h44-btn-radius, 8px);
-  background: var(--control);
-  box-shadow: var(--h44-btn-shadow);
-  border: 0;
-}
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .shelf-band {
-  --cw: calc((100cqw - 28px - 6 * 16px) / 7);
-}
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin {
-  gap: 16px;
-  justify-content: flex-start;
-  perspective: 1100px;
-}
-html.hw-h3-home .hw-h3 .books--cin .bk {
-  transition: transform 220ms ease;
-  transform-style: preserve-3d;
-}
-html.hw-h3-home .hw-h3 .books--cin .bk .cov {
-  box-shadow:
-    inset 5px 0 8px color-mix(in srgb, var(--ledge-drop) 42%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--paper) 18%, transparent),
-    -5px 9px 16px color-mix(in srgb, var(--shade-clay) 68%, transparent),
-    -1px 3px 4px color-mix(in srgb, var(--ledge-drop) 88%, transparent);
-}
-html.hw-h3-home .hw-h3 .books--cin .bk:hover { transform: translateY(-6px) rotateY(-4deg); }
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail .cplank .top,
-html.hw-h3-home .hw-h3 .cplank .top {
-  position: relative;
-  z-index: 2;
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--ledge-edge) 8%, transparent), color-mix(in srgb, var(--ledge-edge) 24%, transparent) 50%, color-mix(in srgb, var(--ledge-edge) 8%, transparent)),
-    linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 82%, var(--ledge-edge)));
-  border-bottom: 1px solid color-mix(in srgb, var(--ledge-edge) 74%, transparent);
-  clip-path: none;
-}
 html.hw-h3-home .hw-h3 .W .shelf.clay-rail .cplank .lip,
 html.hw-h3-home .hw-h3 .cplank .lip {
   z-index: 2;
