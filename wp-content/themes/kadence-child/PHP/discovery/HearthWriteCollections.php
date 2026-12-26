@@ -353,27 +353,9 @@ function hw_collections_chapters_published_7d_for_stories(array $story_ids) {
     return $count;
 }
 
-function hw_collections_load_php_render() {
-    static $loaded = false;
-    if ($loaded || function_exists('hw_collections_shortcode_php')) {
-        $loaded = true;
-        return;
-    }
-    $path = __DIR__ . '/HearthWriteCollectionsRender.php';
-    if (is_readable($path)) {
-        require_once $path;
-    }
-    $loaded = true;
-}
-
 function hw_collections_shortcode($atts = []) {
-    if (function_exists('hw_collections_react_enabled') && hw_collections_react_enabled()
-        && function_exists('hw_collections_render_react_island')) {
+    if (function_exists('hw_collections_render_react_island')) {
         return hw_collections_render_react_island();
-    }
-    hw_collections_load_php_render();
-    if (function_exists('hw_collections_shortcode_php')) {
-        return hw_collections_shortcode_php($atts);
     }
     return '';
 }

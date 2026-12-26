@@ -56,10 +56,10 @@
       "lazy": 0
     },
     "reader-atlas": {
-      "js": 336063,
-      "css": 5283,
-      "total": 341346,
-      "lazy": 0
+      "js": 2400,
+      "css": 2800,
+      "total": 5200,
+      "lazy": 260000
     },
     "solo-studio": {
       "js": 71630,
@@ -80,9 +80,9 @@
       "lazy": 0
     },
     "weekly-prompt": {
-      "js": 60001,
+      "js": 600,
       "css": 4008,
-      "total": 64009,
+      "total": 4608,
       "lazy": 0
     }
   }
