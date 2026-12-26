@@ -108,10 +108,87 @@ export function HeroWindowAlcove() {
   };
 
   const { windowTheme, propTheme, isLight } = state;
-  const showGlGlass = windowTheme === "ember" && !isLight;
-  const showGlAtmo = propTheme === "ember" && !isLight;
+  const showGlGlass = windowTheme === "ember";
+  const showGlAtmo = propTheme === "ember";
   const useC9Bay = showGlGlass && glActive;
   const useGlAtmo = showGlAtmo && glActive;
+  const c9 = isLight
+    ? {
+        archOut0: "#d6b898",
+        archOut1: "#c39f7b",
+        archOut2: "#ab8662",
+        archOut3: "#8e6b4a",
+        archIn0: "#c8a684",
+        archIn1: "#b4906c",
+        archIn2: "#957150",
+        jambL0: "#c6a27e",
+        jambL1: "#d5ae86",
+        jambL2: "#9f7a58",
+        jambL3: "#73543a",
+        jambA0: "#cda882",
+        jambA1: "#a6825f",
+        jambA2: "#7d7774",
+        jambA3: "#8ea0b8",
+        mulV0: "#d7b999",
+        mulV1: "#bf9b77",
+        mulV2: "#9d7957",
+        mulV3: "#78583c",
+        mulH0: "#d7b999",
+        mulH1: "#bf9b77",
+        mulH2: "#9c7856",
+        mulH3: "#75553a",
+        mulSpec: "#f3e1cc",
+        mulJoint: "#b4906c",
+        bay0: "#c5a788",
+        bay1: "#cfB396",
+        bay2: "#d8bfa5",
+        bay3: "#dfc8b0",
+        glassEdge: "#6e523a",
+        archShadow: "#7a5b40",
+        archShadowOp: "0.26",
+        bevelStroke: "#e8d2ba",
+        censerShadow: "#5c422c",
+        censerShadowOp: "0.34",
+        censerCoreOp: "0.42",
+      }
+    : {
+        archOut0: "#4b3526",
+        archOut1: "#39271c",
+        archOut2: "#2b1d14",
+        archOut3: "#1d130d",
+        archIn0: "#3d2a1e",
+        archIn1: "#2b1d14",
+        archIn2: "#1d130d",
+        jambL0: "#4a3120",
+        jambL1: "#583a26",
+        jambL2: "#2b1d14",
+        jambL3: "#18100b",
+        jambA0: "#523724",
+        jambA1: "#312117",
+        jambA2: "#262c3a",
+        jambA3: "#4e6484",
+        mulV0: "#4e3626",
+        mulV1: "#39271c",
+        mulV2: "#251811",
+        mulV3: "#170f0a",
+        mulH0: "#4e3626",
+        mulH1: "#39271c",
+        mulH2: "#241710",
+        mulH3: "#160e09",
+        mulSpec: "#6c4d38",
+        mulJoint: "#322117",
+        bay0: "#18100b",
+        bay1: "#1d130d",
+        bay2: "#251811",
+        bay3: "#2b1d14",
+        glassEdge: "#160f0b",
+        archShadow: "#040201",
+        archShadowOp: "0.62",
+        bevelStroke: "#5d4230",
+        censerShadow: "#040201",
+        censerShadowOp: "0.78",
+        censerCoreOp: "0.94",
+      };
 
   return (
     <div
@@ -372,6 +449,22 @@ export function HeroWindowAlcove() {
           <filter id={id("b2")} x="-30%" y="-40%" width="160%" height="180%">
             <feGaussianBlur stdDeviation="1.8" />
           </filter>
+          <filter id={id("phongBrass")} x="-14%" y="-14%" width="128%" height="128%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="1.05" result="blur" />
+            <feSpecularLighting in="blur" surfaceScale="2.6" specularConstant="0.95" specularExponent="22" lightingColor="#ffebd0" result="spec">
+              <fePointLight x="38" y="189" z="58" />
+            </feSpecularLighting>
+            <feComposite in="spec" in2="SourceAlpha" operator="in" result="specMask" />
+            <feComposite in="SourceGraphic" in2="specMask" operator="arithmetic" k1="0" k2="1" k3="0.50" k4="0" />
+          </filter>
+          <filter id={id("stonewareBump")} x="-8%" y="-8%" width="116%" height="116%" colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.45 0.14" numOctaves="3" seed="4" result="noise" />
+            <feDiffuseLighting in="noise" lightingColor="#ffdcb8" surfaceScale="1.1" diffuseConstant="1.12" result="diff">
+              <fePointLight x="38" y="188" z="46" />
+            </feDiffuseLighting>
+            <feComposite in="SourceGraphic" in2="diff" operator="arithmetic" k1="0.72" k2="0.52" k3="0.06" k4="0" result="shaded" />
+            <feComposite in="shaded" in2="SourceAlpha" operator="in" />
+          </filter>
           <clipPath id={id("arch")}>
             <path d="M 110 354 L 110 208 C 110 134 158 88 226 88 L 226 354 Z" />
           </clipPath>
@@ -379,68 +472,68 @@ export function HeroWindowAlcove() {
             <path d="M 111 348.5 L 111 208 A 115 119 0 0 1 226 89 L 226 348.5 Z" />
           </clipPath>
           <linearGradient id={id("c9ArchOut")} x1="0" y1="0.22" x2="0.95" y2="0.82">
-            <stop offset="0%" stopColor="#4b3526" />
-            <stop offset="36%" stopColor="#39271c" />
-            <stop offset="76%" stopColor="#2b1d14" />
-            <stop offset="100%" stopColor="#1d130d" />
+            <stop offset="0%" stopColor={c9.archOut0} />
+            <stop offset="36%" stopColor={c9.archOut1} />
+            <stop offset="76%" stopColor={c9.archOut2} />
+            <stop offset="100%" stopColor={c9.archOut3} />
           </linearGradient>
           <linearGradient id={id("c9ArchInner")} x1="0" y1="0.4" x2="1" y2="0.18">
-            <stop offset="0%" stopColor="#3d2a1e" />
-            <stop offset="50%" stopColor="#2b1d14" />
-            <stop offset="100%" stopColor="#1d130d" />
+            <stop offset="0%" stopColor={c9.archIn0} />
+            <stop offset="50%" stopColor={c9.archIn1} />
+            <stop offset="100%" stopColor={c9.archIn2} />
           </linearGradient>
           <linearGradient id={id("c9JambLeft")} x1="0" y1="0.45" x2="1" y2="0.45">
-            <stop offset="0%" stopColor="#4a3120" />
-            <stop offset="36%" stopColor="#583a26" />
-            <stop offset="74%" stopColor="#2b1d14" />
-            <stop offset="100%" stopColor="#18100b" />
+            <stop offset="0%" stopColor={c9.jambL0} />
+            <stop offset="36%" stopColor={c9.jambL1} />
+            <stop offset="74%" stopColor={c9.jambL2} />
+            <stop offset="100%" stopColor={c9.jambL3} />
           </linearGradient>
           <linearGradient id={id("c9JambArch")} x1="0" y1="0.88" x2="0.92" y2="0.06">
-            <stop offset="0%" stopColor="#523724" />
-            <stop offset="40%" stopColor="#312117" />
-            <stop offset="74%" stopColor="#262c3a" />
-            <stop offset="100%" stopColor="#4e6484" />
+            <stop offset="0%" stopColor={c9.jambA0} />
+            <stop offset="40%" stopColor={c9.jambA1} />
+            <stop offset="74%" stopColor={c9.jambA2} />
+            <stop offset="100%" stopColor={c9.jambA3} />
           </linearGradient>
           <linearGradient id={id("c9SatinBevel")} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#7c5e47" stopOpacity="0.34" />
-            <stop offset="42%" stopColor="#c4895c" stopOpacity="0.52" />
-            <stop offset="60%" stopColor="#d49868" stopOpacity="0.62" />
-            <stop offset="88%" stopColor="#8b6447" stopOpacity="0.40" />
-            <stop offset="100%" stopColor="#5a402e" stopOpacity="0.26" />
+            <stop offset="0%" stopColor={isLight ? "#f4e4d0" : "#7c5e47"} stopOpacity="0.34" />
+            <stop offset="42%" stopColor={isLight ? "#f6dec0" : "#c4895c"} stopOpacity="0.52" />
+            <stop offset="60%" stopColor={isLight ? "#ffe8cc" : "#d49868"} stopOpacity="0.62" />
+            <stop offset="88%" stopColor={isLight ? "#e5c8a6" : "#8b6447"} stopOpacity="0.40" />
+            <stop offset="100%" stopColor={isLight ? "#d4b492" : "#5a402e"} stopOpacity="0.26" />
           </linearGradient>
           <linearGradient id={id("c9WoodMulV")} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#4e3626" />
-            <stop offset="28%" stopColor="#39271c" />
-            <stop offset="72%" stopColor="#251811" />
-            <stop offset="100%" stopColor="#170f0a" />
+            <stop offset="0%" stopColor={c9.mulV0} />
+            <stop offset="28%" stopColor={c9.mulV1} />
+            <stop offset="72%" stopColor={c9.mulV2} />
+            <stop offset="100%" stopColor={c9.mulV3} />
           </linearGradient>
           <linearGradient id={id("c9WoodMulH")} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#4e3626" />
-            <stop offset="30%" stopColor="#39271c" />
-            <stop offset="74%" stopColor="#241710" />
-            <stop offset="100%" stopColor="#160e09" />
+            <stop offset="0%" stopColor={c9.mulH0} />
+            <stop offset="30%" stopColor={c9.mulH1} />
+            <stop offset="74%" stopColor={c9.mulH2} />
+            <stop offset="100%" stopColor={c9.mulH3} />
           </linearGradient>
           <linearGradient id={id("c9BayDeck")} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#18100b" stopOpacity="1" />
-            <stop offset="42%" stopColor="#1d130d" stopOpacity="1" />
-            <stop offset="76%" stopColor="#251811" stopOpacity="0.72" />
-            <stop offset="100%" stopColor="#2b1d14" stopOpacity="0" />
+            <stop offset="0%" stopColor={c9.bay0} stopOpacity="1" />
+            <stop offset="42%" stopColor={c9.bay1} stopOpacity="1" />
+            <stop offset="76%" stopColor={c9.bay2} stopOpacity="0.72" />
+            <stop offset="100%" stopColor={c9.bay3} stopOpacity="0" />
           </linearGradient>
           <radialGradient id={id("c9BayMoon")} cx="64%" cy="18%" r="68%">
-            <stop offset="0%" stopColor="#bdd8ff" stopOpacity="0.18" />
-            <stop offset="60%" stopColor="#9cbce8" stopOpacity="0.05" />
-            <stop offset="100%" stopColor="#1d130d" stopOpacity="0" />
+            <stop offset="0%" stopColor="#bdd8ff" stopOpacity={isLight ? "0.10" : "0.18"} />
+            <stop offset="60%" stopColor="#9cbce8" stopOpacity="0.04" />
+            <stop offset="100%" stopColor={c9.bay1} stopOpacity="0" />
           </radialGradient>
         </defs>
 
         {useC9Bay ? (
-          /* Design C9 Locked True 1-Point Perspective Built-In Dark-Walnut Window Bay over Live WebGL2 Glass */
+          /* Design C9 Locked True 1-Point Perspective Built-In Window Bay over Live WebGL2 Glass (Dark walnut & Light oak) */
           <g className="alcove-win-hit" onClick={triggerWindow}>
             <path d="M 111 348.5 L 111 208 A 115 119 0 0 1 226 89 L 226 348.5 Z" fill="transparent" />
             <path
               d="M 90 352 L 90 207 A 136 140 0 0 1 226 67 L 226 92 A 115 119 0 0 0 111 208 L 111 348.5 Z"
-              fill="#040201"
-              opacity="0.62"
+              fill={c9.archShadow}
+              opacity={c9.archShadowOp}
               filter={`url(#${id("bsoft")})`}
             />
             <g clipPath={`url(#${id("c9GlassClip")})`} pointerEvents="none">
@@ -448,15 +541,15 @@ export function HeroWindowAlcove() {
               <rect x="163.2" y="89" width="6.2" height="259.5" fill="#050302" opacity="0.34" />
               <rect x="111" y="206.8" width="115" height="6.2" fill="#050302" opacity="0.34" />
               <rect x="161.6" y="89" width="4.8" height="259.5" fill={`url(#${id("c9WoodMulV")})`} />
-              <line x1="162.3" y1="102" x2="162.3" y2="348.5" stroke="#6c4d38" strokeOpacity="0.34" strokeWidth="0.7" />
+              <line x1="162.3" y1="102" x2="162.3" y2="348.5" stroke={c9.mulSpec} strokeOpacity="0.34" strokeWidth="0.7" />
               <rect x="111" y="205.6" width="115" height="4.8" fill={`url(#${id("c9WoodMulH")})`} />
-              <line x1="111" y1="206.3" x2="226" y2="206.3" stroke="#6c4d38" strokeOpacity="0.36" strokeWidth="0.7" />
-              <rect x="161.6" y="205.6" width="4.8" height="4.8" fill="#322117" />
-              <line x1="161.6" y1="206.3" x2="166.4" y2="206.3" stroke="#6c4d38" strokeOpacity="0.30" strokeWidth="0.65" />
+              <line x1="111" y1="206.3" x2="226" y2="206.3" stroke={c9.mulSpec} strokeOpacity="0.36" strokeWidth="0.7" />
+              <rect x="161.6" y="205.6" width="4.8" height="4.8" fill={c9.mulJoint} />
+              <line x1="161.6" y1="206.3" x2="166.4" y2="206.3" stroke={c9.mulSpec} strokeOpacity="0.30" strokeWidth="0.65" />
             </g>
             <path d="M 103.5 352.5 L 111 348.5 H 226 V 352.5 Z" fill={`url(#${id("c9BayDeck")})`} pointerEvents="none" />
             <path d="M 103.5 352.5 L 111 348.5 H 226 V 352.5 Z" fill={`url(#${id("c9BayMoon")})`} pointerEvents="none" />
-            <line x1="111" y1="348.5" x2="226" y2="348.5" stroke="#160f0b" strokeOpacity="0.34" strokeWidth="0.7" pointerEvents="none" />
+            <line x1="111" y1="348.5" x2="226" y2="348.5" stroke={c9.glassEdge} strokeOpacity="0.34" strokeWidth="0.7" pointerEvents="none" />
             <path d="M 103.5 352.5 L 103.5 208 L 111 208 L 111 348.5 Z" fill={`url(#${id("c9JambLeft")})`} pointerEvents="none" />
             <path d="M 103.5 208 A 122.5 126.5 0 0 1 226 81.5 L 226 89 A 115 119 0 0 0 111 208 Z" fill={`url(#${id("c9JambArch")})`} pointerEvents="none" />
             <path d="M 104 268 L 104 208 A 122 126 0 0 1 128 138 L 134 143 A 115 119 0 0 0 110.5 208 L 110.5 268 Z" fill="#e88a48" opacity="0.12" pointerEvents="none" />
@@ -464,8 +557,8 @@ export function HeroWindowAlcove() {
             <path d="M 92.5 352.5 L 92.5 208 A 133.5 137.5 0 0 1 226 70.5 L 226 76.5 A 127.5 131.5 0 0 0 98.5 208 L 98.5 352.5 Z" fill={`url(#${id("c9ArchOut")})`} pointerEvents="none" />
             <path d="M 98.5 352.5 L 98.5 208 A 127.5 131.5 0 0 1 226 76.5 L 226 82 A 122 126 0 0 0 104 208 L 104 352.5 Z" fill={`url(#${id("c9ArchInner")})`} pointerEvents="none" />
             <path d="M 93.2 352 L 93.2 208 A 132.8 136.8 0 0 1 226 71.2" stroke={`url(#${id("c9SatinBevel")})`} strokeWidth="1.25" fill="none" pointerEvents="none" />
-            <path d="M 98.8 352 L 98.8 208 A 127.2 131.2 0 0 1 226 76.8" stroke="#5d4230" strokeOpacity="0.34" strokeWidth="0.8" fill="none" pointerEvents="none" />
-            <path d="M 226 81.5 A 122.5 126.5 0 0 0 103.5 208 L 103.5 352.2" stroke="#5d4230" strokeOpacity="0.32" strokeWidth="0.85" fill="none" pointerEvents="none" />
+            <path d="M 98.8 352 L 98.8 208 A 127.2 131.2 0 0 1 226 76.8" stroke={c9.bevelStroke} strokeOpacity="0.34" strokeWidth="0.8" fill="none" pointerEvents="none" />
+            <path d="M 226 81.5 A 122.5 126.5 0 0 0 103.5 208 L 103.5 352.2" stroke={c9.bevelStroke} strokeOpacity="0.32" strokeWidth="0.85" fill="none" pointerEvents="none" />
           </g>
         ) : (
           <>
@@ -1295,64 +1388,61 @@ export function HeroWindowAlcove() {
             <g className="alcove-incense-hit" onClick={triggerProp}>
               <rect x="14" y="172" width="76" height="182" fill="transparent" />
 
-              {/* 2-stage shadow: soft directional cast shadow + tight contact AO */}
-              <ellipse cx="47" cy="353" rx="34" ry="5" fill="#050302" opacity="0.68" filter={`url(#${id("b2")})`} />
-              <ellipse cx="54" cy="352.5" rx="22" ry="3" fill="#030100" opacity="0.92" />
+              {/* 2-stage grounded shadow (adapts to Dark walnut & Light oak shelf deck) */}
+              <ellipse cx="49" cy="353" rx="33" ry="5" fill={c9.censerShadow} opacity={c9.censerShadowOp} filter={`url(#${id("b2")})`} />
+              <ellipse cx="54" cy="352.4" rx="22" ry="3" fill={c9.censerShadow} opacity={c9.censerCoreOp} />
 
-              {/* Three sculpted brass tripod feet */}
-              <path d="M 35 344 L 32 352.5 C 32 353.5 36.5 353.5 37.5 352 L 40 345 Z" fill={`url(#${id("censerBrass")})`} />
-              <path d="M 51.5 346 L 51 353 C 51 354 57 354 57 353 L 56.5 346 Z" fill={`url(#${id("censerBrass")})`} />
-              <path d="M 73 344 L 76 352.5 C 76 353.5 71.5 353.5 70.5 352 L 68 345 Z" fill={`url(#${id("censerBrass")})`} />
+              {/* Phong-lit hammered-brass tripod feet & ear handles */}
+              <g filter={`url(#${id("phongBrass")})`}>
+                <path d="M 35 344 L 32 352.5 C 32 353.5 36.5 353.5 37.5 352 L 40 345 Z" fill={`url(#${id("censerBrass")})`} />
+                <path d="M 51.5 346 L 51 353 C 51 354 57 354 57 353 L 56.5 346 Z" fill={`url(#${id("censerBrass")})`} />
+                <path d="M 73 344 L 76 352.5 C 76 353.5 71.5 353.5 70.5 352 L 68 345 Z" fill={`url(#${id("censerBrass")})`} />
+                <path
+                  d="M 31 324 C 22.5 323 22 332 29 334 C 31 334.5 32 333 32 331"
+                  stroke={`url(#${id("censerBrass")})`}
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <path
+                  d="M 77 324 C 85.5 323 86 332 79 334 C 77 334.5 76 333 76 331"
+                  stroke={`url(#${id("censerBrass")})`}
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </g>
 
-              {/* Scrolled brass ear-handles on left & right shoulders */}
-              <path
-                d="M 31 324 C 23 323 22 332 29 334 C 31 334.5 32 333 32 331"
-                stroke={`url(#${id("censerBrass")})`}
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                fill="none"
-              />
-              <path
-                d="M 77 324 C 85 323 86 332 79 334 C 77 334.5 76 333 76 331"
-                stroke={`url(#${id("censerBrass")})`}
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                fill="none"
-              />
-
-              {/* Turned stoneware censer belly */}
+              {/* Sculpted stoneware censer belly with diffuse ceramic texture & warm ember catchlight */}
               <path
                 d="M 30 321 C 29 339 37 349 54 349 C 71 349 79 339 78 321 Z"
                 fill={`url(#${id("pot")})`}
-                stroke="#8a6048"
-                strokeOpacity="0.35"
-                strokeWidth="0.8"
+                filter={`url(#${id("stonewareBump")})`}
+                stroke="#a37256"
+                strokeOpacity="0.45"
+                strokeWidth="0.85"
               />
-              {/* Subtle vertical pottery flutes + warm specular glaze highlight */}
-              <path d="M 41 329 C 40 338 43 345 46 348 M 54 330 V 349 M 67 329 C 68 338 65 345 62 348" stroke="#160b07" strokeOpacity="0.34" strokeWidth="1.1" fill="none" />
-              <path d="M 65 329 C 68 335 66 342 61 346" stroke="#f2d5a7" strokeOpacity="0.18" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+              <path d="M 41 329 C 40 338 43 345 46 348 M 54 330 V 349 M 67 329 C 68 338 65 345 62 348" stroke="#180c08" strokeOpacity="0.42" strokeWidth="1.15" fill="none" />
+              <path d="M 37 327 C 35 334 37 341 42 345" stroke="#ffca90" strokeOpacity="0.34" strokeWidth="2.2" strokeLinecap="round" fill="none" />
 
-              {/* Hammered brass decorative collar + embossed studs */}
-              <path d="M 30.8 327.5 Q 54 333.5 77.2 327.5" stroke={`url(#${id("censerBrass")})`} strokeWidth="2.1" fill="none" />
-              <path d="M 31.4 330.2 Q 54 336 76.6 330.2" stroke="#1b0f0a" strokeOpacity="0.55" strokeWidth="0.9" fill="none" />
-              <circle cx="42" cy="329.8" r="1.1" fill="#f2d5a7" opacity="0.85" />
-              <circle cx="54" cy="330.8" r="1.25" fill="#fff0cc" opacity="0.92" />
-              <circle cx="66" cy="329.8" r="1.1" fill="#f2d5a7" opacity="0.85" />
-
-              {/* Beveled brass rim + recessed ash bowl */}
-              <ellipse cx="54" cy="321" rx="24.2" ry="5.8" fill="#1b0e09" stroke={`url(#${id("censerBrass")})`} strokeWidth="1.8" />
-              <ellipse cx="54" cy="321.8" rx="18.5" ry="3.8" fill={`url(#${id("ashBed")})`} />
-              {/* Mounded pale incense ash + fallen ash flecks */}
-              <path d="M 42 322.5 Q 54 316.5 66 322.5 Z" fill="#a89788" opacity="0.72" />
-              <circle cx="48" cy="321.5" r="0.9" fill="#d9cbbd" opacity="0.8" />
-              <circle cx="59" cy="322.2" r="0.8" fill="#d9cbbd" opacity="0.7" />
-              <circle cx="52" cy="320.2" r="0.7" fill="#efe2d5" opacity="0.85" />
+              {/* Phong-lit hammered-brass collar, studs & rim */}
+              <g filter={`url(#${id("phongBrass")})`}>
+                <path d="M 30.8 327.5 Q 54 333.6 77.2 327.5" stroke={`url(#${id("censerBrass")})`} strokeWidth="2.2" fill="none" />
+                <path d="M 31.4 330.3 Q 54 336.1 76.6 330.3" stroke="#1b0f0a" strokeOpacity="0.6" strokeWidth="0.9" fill="none" />
+                <circle cx="42" cy="329.8" r="1.15" fill="#fae2b2" />
+                <circle cx="54" cy="330.8" r="1.35" fill="#fff4d8" />
+                <circle cx="66" cy="329.8" r="1.15" fill="#fae2b2" />
+                <ellipse cx="54" cy="321" rx="24.2" ry="5.8" fill="#1b0e09" stroke={`url(#${id("censerBrass")})`} strokeWidth="1.9" />
+              </g>
+              <ellipse cx="54" cy="321.8" rx="18.6" ry="3.8" fill={`url(#${id("ashBed")})`} />
+              <path d="M 42 322.5 Q 54 316.2 66 322.5 Z" fill="#baa898" opacity="0.82" />
+              <circle cx="48" cy="321.5" r="0.9" fill="#e5d7c9" opacity="0.84" />
+              <circle cx="59" cy="322.1" r="0.8" fill="#e5d7c9" opacity="0.76" />
 
               {/* Bamboo base + sandalwood incense stick + pale ash tip */}
-              <path d="M 52.4 321.5 L 54.6 321.5 L 51.8 294 L 49.8 294 Z" fill="#b58d58" />
-              <path d="M 49.4 295 L 52.3 295 L 40.2 192 L 36.2 192 Z" fill={`url(#${id("stick")})`} />
-              {/* Glowing ember ring + crisp pale ash crown */}
-              <path d="M 36.2 192 L 40.2 192 L 39.4 186.5 L 36.6 186.5 Z" fill="#a6978c" />
+              <path d="M 52.4 321.5 L 54.6 321.5 L 51.8 294 L 49.8 294 Z" fill="#c49b62" />
+              <path d="M 49.4 295 L 52.3 295 L 40.0 191.5 L 36.4 191.5 Z" fill={`url(#${id("stick")})`} />
+              <path d="M 36.4 191.5 L 40.0 191.5 L 39.3 186.8 L 36.8 186.8 Z" fill="#bdb0a4" />
               {!useGlAtmo && (
                 <>
                   <circle className="alcove-ember-halo" cx="38" cy="189" r="24" fill={`url(#${id("ember")})`} />
