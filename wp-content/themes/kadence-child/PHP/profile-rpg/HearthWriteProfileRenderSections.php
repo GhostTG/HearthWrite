@@ -317,7 +317,8 @@ if (!function_exists('hw_profile_render_author_bento_and_rail')) {
                                     </div>
                                 </div>
                             <?php endif; ?>
-                        </aside>
+                        <?php $hw_profile_uid = isset($ctx['uid']) ? absint($ctx['uid']) : (isset($ctx['user']) && is_object($ctx['user']) && isset($ctx['user']->ID) ? absint($ctx['user']->ID) : 0); if ($hw_profile_uid > 0 && function_exists('hw_render_author_membership_widget')) { echo hw_render_author_membership_widget($hw_profile_uid, 0); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+        </aside>
                     </div>
                 </div>
             </main>

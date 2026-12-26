@@ -400,6 +400,7 @@ if (!function_exists('hw_stripe_api_request') && kchw_hw_should_load_frontend_mo
 // On-site Payment Element checkout (needs the Stripe helpers above).
 if (function_exists('hw_stripe_api_request') && !function_exists('hw_checkout_ember_quote')) {
     kchw_hw_require_child_php('HearthWriteStripeElements.php');
+kchw_hw_require_child_php('HearthWriteStripeElementsCreator.php');
 }
 // Self-serve Affiliates (?ref= attribution, signup attribution, Stripe commissions, AJAX & WP Admin).
 // Always loaded so ?ref= works on any landing route and user_register / webhooks / admin always fire.
@@ -441,6 +442,7 @@ if (!function_exists('hw_chapter_digest_send_batch')) {
 }
 if (!function_exists('hw_author_memberships_install')) {
     kchw_hw_require_child_php('HearthWriteAdvanceChapters.php');
+kchw_hw_require_child_php('HearthWriteMembershipWidget.php');
 }
 if (!function_exists('hw_volume_stub_info')) {
     kchw_hw_require_child_php('HearthWriteStubbedVolumes.php');

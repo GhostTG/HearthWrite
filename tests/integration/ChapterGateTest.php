@@ -58,6 +58,7 @@ final class ChapterGateTest extends HearthwriteTestCase {
     }
 
     public function tear_down() {
+        delete_option('hw_paid_chapters_enabled');
         remove_all_filters('hw_paid_chapters_enabled');
         parent::tear_down();
     }
@@ -126,6 +127,7 @@ final class ChapterGateTest extends HearthwriteTestCase {
     }
 
     public function test_the_paid_gate_meta_does_nothing_while_the_flag_is_off() {
+        update_option('hw_paid_chapters_enabled', '0');
         $this->gate_the_chapter();
         $payload = $this->payload();
 

@@ -88,6 +88,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteCoreads.php' => 'discovery/HearthWriteCoreads.php',
             'HearthWriteChapterDigest.php' => 'social/HearthWriteChapterDigest.php',
             'HearthWriteAdvanceChapters.php' => 'monetization/HearthWriteAdvanceChapters.php',
+    'HearthWriteMembershipWidget.php' => 'monetization/HearthWriteMembershipWidget.php',
             'HearthWriteStubbedVolumes.php' => 'story-reader/HearthWriteStubbedVolumes.php',
             'HearthWriteCoverBuilder.php' => 'studio/HearthWriteCoverBuilder.php',
             'HearthWriteOfflinePwa.php' => 'story-reader/HearthWriteOfflinePwa.php',
@@ -146,6 +147,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteAuthorDashboardManage.php' => 'studio/HearthWriteAuthorDashboardManage.php',
             'HearthWriteAuthorDashboardMonetization.php' => 'studio/HearthWriteAuthorDashboardMonetization.php',
             'HearthWriteAuthorDashboardMonetizationRender.php' => 'studio/HearthWriteAuthorDashboardMonetizationRender.php',
+    'HearthWriteStudioMembershipsRender.php' => 'studio/HearthWriteStudioMembershipsRender.php',
             'HearthWriteAuthorDashboardOverviewData.php' => 'studio/HearthWriteAuthorDashboardOverviewData.php',
             'HearthWriteAuthorDashboardOverviewExtended.php' => 'studio/HearthWriteAuthorDashboardOverviewExtended.php',
             'HearthWriteAuthorDashboardOverviewRender.php' => 'studio/HearthWriteAuthorDashboardOverviewRender.php',
@@ -276,6 +278,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteStoryAdsMock.php' => 'monetization/HearthWriteStoryAdsMock.php',
             'HearthWriteStripeCheckout.php' => 'monetization/HearthWriteStripeCheckout.php',
             'HearthWriteStripeElements.php' => 'monetization/HearthWriteStripeElements.php',
+    'HearthWriteStripeElementsCreator.php' => 'monetization/HearthWriteStripeElementsCreator.php',
             'HearthWriteWallet.php' => 'monetization/HearthWriteWallet.php',
             'HearthWriteWisps.php' => 'monetization/HearthWriteWisps.php',
 

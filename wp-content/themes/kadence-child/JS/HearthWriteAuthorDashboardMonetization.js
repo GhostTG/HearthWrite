@@ -207,4 +207,139 @@
         btn.disabled = false;
       });
   });
+
+  /* Wave 2A: Studio Tier Builder & Chapter Advance Gate controls */
+  var tierForm = root.querySelector("[data-hw-tier-builder]");
+  if (tierForm) {
+    var rowsBox = tierForm.querySelector("[data-hw-tier-rows]");
+    var addBtn = tierForm.querySelector("[data-hw-tier-add]");
+    if (addBtn && rowsBox) {
+      addBtn.addEventListener("click", function () {
+        var existing = rowsBox.querySelectorAll("[data-hw-tier-row]");
+        if (existing.length >= 3) {
+          showMsg("[data-hw-tier-msg]", "Maximum 3 membership tiers.", false);
+          return;
+        }
+        var idx = existing.length + 1;
+        var div = document.createElement("div");
+        div.className = "hw-tier-row";
+        div.setAttribute("data-hw-tier-row", "");
+        div.innerHTML =
+          '<input type="hidden" name="slug" value="tier_' + idx + '">' +
+          '<label class="hw-mono-field"><span>Tier name</span><input type="text" name="title" value="" maxlength="60" required></label>' +
+          '<label class="hw-mono-field"><span>Embers / month</span><input type="number" name="embers" min="100" max="50000" step="50" value="500" required></label>' +
+          '<label class="hw-mono-field"><span>Card price (cents)</span><input type="number" name="price_cents" min="100" max="50000" step="50" value="500" required></label>' +
+          '<label class="hw-mono-field"><span>Perk</span><input type="text" name="perk" value="" maxlength="160"></label>' +
+          '<label class="hw-mono-check"><input type="checkbox" name="advance_access" value="1" checked><span>Includes advance chapters</span></label>' +
+          '<label class="hw-mono-check"><input type="checkbox" name="absorb_fee" value="1"><span>Absorb card processing fee</span></label>' +
+          '<button type="button" class="cbtn sm" data-hw-tier-remove>Remove</button>';
+        rowsBox.appendChild(div);
+      });
+    }
+    tierForm.addEventListener("click", function (ev) {
+      var rm = ev.target.closest("[data-hw-tier-remove]");
+      if (!rm) return;
+      var row = rm.closest("[data-hw-tier-row]");
+      if (row && rowsBox && rowsBox.querySelectorAll("[data-hw-tier-row]").length > 1) {
+        row.remove();
+      }
+    });
+    tierForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var tiers = [];
+      tierForm.querySelectorAll("[data-hw-tier-row]").forEach(function (row, i) {
+        var title = (row.querySelector('[name="title"]') || {}).value || "";
+        if (!title.trim()) return;
+        tiers.push({
+          slug: ((row.querySelector('[name="slug"]') || {}).value || ("tier_" + (i + 1))).trim(),
+          title: title.trim(),
+          embers: Number((row.querySelector('[name="embers"]') || {}).value || 500),
+          price_cents: Number((row.querySelector('[name="price_cents"]') || {}).value || 500),
+          perk: ((row.querySelector('[name="perk"]') || {}).value || "").trim(),
+          advance_access: !!(row.querySelector('[name="advance_access"]') || {}).checked,
+          absorb_fee: !!(row.querySelector('[name="absorb_fee"]') || {}).checked,
+        });
+      });
+      var submit = tierForm.querySelector('button[type="submit"]');
+      if (submit) submit.disabled = true;
+      showMsg("[data-hw-tier-msg]", "", false);
+      post("hw_author_membership_save_tiers", { tiers: JSON.stringify(tiers) })
+        .then(function (json) {
+          if (json && json.success) {
+            showMsg("[data-hw-tier-msg]", "Membership tiers saved.", true);
+            return;
+          }
+          showMsg("[data-hw-tier-msg]", (json && json.data && json.data.message) || "Could not save tiers.", false);
+        })
+        .catch(function () {
+          showMsg("[data-hw-tier-msg]", "Could not save tiers.", false);
+        })
+        .finally(function () {
+          if (submit) submit.disabled = false;
+        });
+    });
+  }
+
+  var gateSelect = root.querySelector("[data-hw-gate-story]");
+  var gateList = root.querySelector("[data-hw-gate-chapters]");
+  if (gateSelect && gateList) {
+    gateSelect.addEventListener("change", function () {
+      var sid = gateSelect.value;
+      gateList.innerHTML = "";
+      showMsg("[data-hw-gate-msg]", "", false);
+      if (!sid) return;
+      post("hw_author_membership_story_chapters", { story_id: sid })
+        .then(function (json) {
+          if (!json || !json.success || !json.data || !Array.isArray(json.data.chapters)) {
+            showMsg("[data-hw-gate-msg]", "Could not load chapters.", false);
+            return;
+          }
+          if (!json.data.chapters.length) {
+            gateList.innerHTML = '<p class="hw-studio-empty">No chapters found.</p>';
+            return;
+          }
+          json.data.chapters.forEach(function (ch) {
+            var form = document.createElement("form");
+            form.className = "hw-gate-row";
+            form.setAttribute("data-hw-gate-row", String(ch.id));
+            var relVal = (ch.public_release_at || "").replace(" ", "T").slice(0, 16);
+            form.innerHTML =
+              '<strong>' + esc(ch.title || ("Chapter #" + ch.id)) + '</strong>' +
+              '<label class="hw-mono-check"><input type="checkbox" name="enabled" value="1"' + (ch.enabled ? " checked" : "") + '><span>Paid gate</span></label>' +
+              '<label class="hw-mono-field"><span>Embers</span><input type="number" name="price_embers" min="10" max="5000" value="' + Number(ch.price_embers || 50) + '"></label>' +
+              '<label class="hw-mono-field"><span>Public release' + (ch.release_locked ? " (earlier only)" : "") + '</span><input type="datetime-local" name="public_release_at" value="' + esc(relVal) + '"' + (ch.release_locked && relVal ? ' max="' + esc(relVal) + '"' : "") + '></label>' +
+              '<button type="submit" class="cbtn sm pri">Save</button>';
+            form.addEventListener("submit", function (ev) {
+              ev.preventDefault();
+              var btn = form.querySelector('button[type="submit"]');
+              if (btn) btn.disabled = true;
+              var relRaw = ((form.querySelector('[name="public_release_at"]') || {}).value || "").replace("T", " ");
+              post("hw_chapter_set_advance_gate", {
+                chapter_id: String(ch.id),
+                enabled: (form.querySelector('[name="enabled"]') || {}).checked ? "1" : "",
+                price_embers: String((form.querySelector('[name="price_embers"]') || {}).value || 50),
+                public_release_at: relRaw,
+              })
+                .then(function (res) {
+                  if (res && res.success) {
+                    showMsg("[data-hw-gate-msg]", "Chapter gate updated.", true);
+                  } else {
+                    showMsg("[data-hw-gate-msg]", (res && res.data && res.data.message) || "Could not save gate.", false);
+                  }
+                })
+                .catch(function () {
+                  showMsg("[data-hw-gate-msg]", "Could not save gate.", false);
+                })
+                .finally(function () {
+                  if (btn) btn.disabled = false;
+                });
+            });
+            gateList.appendChild(form);
+          });
+        })
+        .catch(function () {
+          showMsg("[data-hw-gate-msg]", "Could not load chapters.", false);
+        });
+    });
+  }
 })();

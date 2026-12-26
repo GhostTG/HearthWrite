@@ -100,7 +100,7 @@ Helpers: `hw_monetization_fee_bps_*` filters in `HearthWriteMonetizationFees.php
 | Stream | Notes |
 |--------|--------|
 | **Ad marketplace** | **Shipped v1.** Studio → Promotions plus story-page **Boost**. Tiered pricing (Bronze/Silver/Gold). Inventory: homepage featured, genre rail, search boost, native in-feed card. 30% of each rotation reserved organic. Sponsor pools + author self-bids. Billed on unique daily impressions. |
-| **Tips** | Embers only; 80/20 via ledger |
+| **Tips** | Card (Stripe Elements) or Embers; 90/10 via ledger |
 | **Jobs Board** | Product name for the peer labor marketplace (internal tables/AJAX may still use `hw_calling_*`). See [`quest-board-system.md`](quest-board-system.md). Escrow at post; 15% platform cut at payout. |
 | **Artist marketplace** | **Archived.** Tables remain; no Studio/public storefront until reconsidered. |
 | **Premium** | Two products: `reader_premium` and `author_premium` (`hw_subscriptions.plan_slug`). Perks JSON — must never affect organic ranking |
@@ -238,7 +238,7 @@ The platform should prioritize ecosystem integrity over raw engagement metrics.
 
 ## Direct creator support
 
-- Tips (Embers, 80/20)
+- Tips (Card or Embers, 90/10)
 - External support URL scaffold (shipped)
 - Paid chapters (gated off until purchase path exists)
 - Premium author tooling
