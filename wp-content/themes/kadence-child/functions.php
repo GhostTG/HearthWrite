@@ -410,6 +410,7 @@ if (!function_exists('hw_affiliates_install')) {
 if (!function_exists('hw_external_ad_units')) {
     kchw_hw_require_child_php('HearthWriteExternalAds.php');
 kchw_hw_require_child_php('HearthWriteChapterAdRevshare.php');
+kchw_hw_require_child_php('HearthWriteFoundingCohort.php');
 }
 if (defined('WP_DEBUG') && WP_DEBUG && !function_exists('hw_story_ads_mock_allowed') && kchw_hw_should_load_frontend_module(['story'])) {
     kchw_hw_require_child_php('HearthWriteStoryAdsMock.php');
