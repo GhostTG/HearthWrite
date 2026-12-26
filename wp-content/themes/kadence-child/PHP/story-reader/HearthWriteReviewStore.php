@@ -98,7 +98,12 @@ if (!function_exists('hw_review_store_install')) {
             KEY idx_story (story_id),
             KEY idx_user (user_id),
             KEY idx_post (interaction_post_id),
-            KEY idx_story_score (story_id, net_score)
+            KEY idx_story_score (story_id, net_score),
+            KEY idx_reader_key (reader_key),
+            KEY idx_story_updated (story_id, updated_at),
+            KEY idx_story_score_updated (story_id, net_score, updated_at),
+            KEY idx_user_updated (user_id, updated_at),
+            KEY idx_story_rating (story_id, rating_overall)
         ) {$charset}");
 
         update_option('hw_review_store_version', HW_REVIEW_STORE_VERSION, false);

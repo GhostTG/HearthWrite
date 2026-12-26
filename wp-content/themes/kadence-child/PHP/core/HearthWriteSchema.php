@@ -37,7 +37,7 @@ if (!defined('HW_SCHEMA_VERSION')) {
      * table or index changes. The `schema_manifest` drift rule fails the build
      * if a module's own version constant moves without that happening.
      */
-    define('HW_SCHEMA_VERSION', 14);
+    define('HW_SCHEMA_VERSION', 15);
 }
 
 if (!defined('HW_SCHEMA_LOCK_NAME')) {

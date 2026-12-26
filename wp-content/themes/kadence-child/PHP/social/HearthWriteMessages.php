@@ -46,7 +46,9 @@ if (!function_exists('hw_messages_install')) {
             created_at DATETIME NOT NULL,
             PRIMARY KEY (id),
             UNIQUE KEY uniq_pair (user_a, user_b),
-            KEY idx_last (last_message_at)
+            KEY idx_last (last_message_at),
+            KEY idx_user_a_last (user_a, last_message_at),
+            KEY idx_user_b_last (user_b, last_message_at)
         ) {$charset};");
 
         $msg = hw_messages_table('hw_dm_messages');
@@ -59,7 +61,8 @@ if (!function_exists('hw_messages_install')) {
             edited_at DATETIME NULL DEFAULT NULL,
             created_at DATETIME NOT NULL,
             PRIMARY KEY (id),
-            KEY idx_conv_id (conversation_id, id)
+            KEY idx_conv_id (conversation_id, id),
+            KEY idx_conv_id_sender (conversation_id, id, sender_id)
         ) {$charset};");
 
         $read = hw_messages_table('hw_dm_read_state');

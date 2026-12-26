@@ -49,6 +49,9 @@ function hw_install_scalable_tables() {
         KEY idx_story_type (story_id, interaction_type),
         KEY idx_story_reader (story_id, reader_key),
         KEY idx_reader_type (reader_key, interaction_type),
+        KEY idx_reader_type_updated_story (reader_key, interaction_type, updated_at, story_id),
+        KEY idx_reader_type_story (reader_key, interaction_type, story_id),
+        KEY idx_story_type_value (story_id, interaction_type, interaction_value),
         KEY idx_created (created_at)
     ) $charset;";
 
@@ -63,6 +66,7 @@ function hw_install_scalable_tables() {
         PRIMARY KEY (id),
         UNIQUE KEY uniq_review_reader (review_id, reader_key),
         KEY idx_review_vote (review_id, vote_value),
+        KEY idx_reader_key (reader_key),
         KEY idx_created (created_at)
     ) $charset;";
 
@@ -76,6 +80,7 @@ function hw_install_scalable_tables() {
         PRIMARY KEY (id),
         UNIQUE KEY uniq_chapter_reader (chapter_id, reader_key),
         KEY idx_chapter (chapter_id),
+        KEY idx_reader_key (reader_key),
         KEY idx_created (created_at)
     ) $charset;";
 

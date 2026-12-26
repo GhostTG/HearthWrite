@@ -48,7 +48,8 @@ function hw_tracking_install_tables(){
     UNIQUE KEY uniq_mark (mark_type,story_id,chapter_id,reader_key),
     KEY idx_story_mark (story_id,mark_type,created_at),
     KEY idx_chapter_mark (chapter_id,mark_type,created_at),
-    KEY idx_story_reader (story_id,reader_key)
+    KEY idx_story_reader (story_id,reader_key),
+    KEY idx_reader_key (reader_key)
   ) $c;");
   dbDelta("CREATE TABLE ".hw_tracking_table('hw_tracking_state')." (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -100,7 +101,9 @@ function hw_tracking_install_tables(){
     PRIMARY KEY (id),
     KEY idx_story_event_time (story_id,event_type,created_at),
     KEY idx_chapter_event_time (chapter_id,event_type,created_at),
-    KEY idx_story_reader_time (story_id,reader_key,created_at)
+    KEY idx_story_reader_time (story_id,reader_key,created_at),
+    KEY idx_reader_key (reader_key),
+    KEY idx_story_event_time_reader (story_id,event_type,created_at,reader_key)
   ) $c;");
   dbDelta("CREATE TABLE ".hw_tracking_table('hw_tracking_reader_origins')." (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

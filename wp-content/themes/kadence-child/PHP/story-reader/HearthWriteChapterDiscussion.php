@@ -51,7 +51,8 @@ function hw_chapter_discussion_install_tables() {
         KEY idx_story_created (story_id, created_at),
         KEY idx_parent (parent_id),
         KEY idx_user (user_id),
-        KEY idx_reader (reader_key(64))
+        KEY idx_reader (reader_key(64)),
+        KEY idx_chapter_status_created (chapter_id, status, created_at)
     ) {$charset};";
 
     $sql_votes = "CREATE TABLE {$votes} (

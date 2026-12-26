@@ -93,6 +93,8 @@ if (!function_exists('hw_notifications_install')) {
             PRIMARY KEY (id),
             KEY idx_reader_created (reader_key(120), created_at),
             KEY idx_reader_unread (reader_key(120), read_at),
+            KEY idx_reader_full_unread (reader_key, read_at),
+            KEY idx_reader_full_created (reader_key, created_at),
             KEY idx_story (story_id)
         ) {$charset};");
         update_option('hw_notifications_db_v', HW_NOTIFICATIONS_DB_VERSION, false);
