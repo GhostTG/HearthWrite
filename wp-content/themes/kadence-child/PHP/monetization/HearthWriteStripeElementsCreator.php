@@ -612,6 +612,7 @@ if (!function_exists('hw_checkout_handle_card_tip_ajax')) {
      * Handle card-direct Stripe Elements tip checkout from wp_ajax_hw_send_tip.
      */
     function hw_checkout_handle_card_tip_ajax(int $story_id, int $tip_amount): void {
+        check_ajax_referer('hw_story_nonce', 'nonce');
         $amount_cents = isset($_POST['amount_cents']) ? absint(wp_unslash($_POST['amount_cents'])) : 0;
         if ($amount_cents <= 0 && $tip_amount > 0) {
             $unit = function_exists('hw_ember_cents') ? (int) hw_ember_cents() : 1;
