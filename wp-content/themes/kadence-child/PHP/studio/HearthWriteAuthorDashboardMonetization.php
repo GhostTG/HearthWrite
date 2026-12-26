@@ -663,6 +663,10 @@ $hw_mono_render = __DIR__ . '/HearthWriteAuthorDashboardMonetizationRender.php';
 if (is_readable($hw_mono_render)) {
     require_once $hw_mono_render;
 }
+$hw_mem_render = __DIR__ . '/HearthWriteStudioMembershipsRender.php';
+if (is_readable($hw_mem_render)) {
+    require_once $hw_mem_render;
+}
 
 add_filter('hw_author_dashboard_total_revenue', static function ($total, $story_ids) {
     $user_id = get_current_user_id();
