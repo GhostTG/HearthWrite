@@ -374,6 +374,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_chapter_set_advance_gate' => ['limit' => 30],
             'hw_unlock_advance_chapter' => ['limit' => 30],
             'hw_author_membership_save_tiers' => ['limit' => 20],
+            'hw_author_cosmetic_submit' => ['limit' => 10],
             'hw_author_membership_story_chapters' => ['limit' => 20],
             'hw_author_membership_subscribe' => ['limit' => 15],
             'hw_checkout_create' => ['limit' => 10, 'window' => 300],

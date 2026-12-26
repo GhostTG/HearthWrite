@@ -235,6 +235,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteLdsStudies.php' => 'profile-rpg/HearthWriteLdsStudies.php',
             'HearthWriteCosmeticPacks.php' => 'profile-rpg/HearthWriteCosmeticPacks.php',
             'HearthWriteCosmetics.php' => 'profile-rpg/HearthWriteCosmetics.php',
+    'HearthWriteAuthorCosmetics.php' => 'profile-rpg/HearthWriteAuthorCosmetics.php',
             'HearthWriteCosmeticsAjax.php' => 'profile-rpg/HearthWriteCosmeticsAjax.php',
             'HearthWriteCosmeticsEarn.php' => 'profile-rpg/HearthWriteCosmeticsEarn.php',
             'HearthWriteCosmeticsLoadout.php' => 'profile-rpg/HearthWriteCosmeticsLoadout.php',

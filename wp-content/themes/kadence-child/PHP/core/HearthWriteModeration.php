@@ -429,6 +429,18 @@ if (!function_exists('hw_moderation_apply_content_action')) {
             }
         }
 
+        if ($type === 'author_cosmetic' && function_exists('hw_author_cosmetic_apply_moderation')) {
+            $cos_id = 0;
+            if (preg_match('/^cosmetic:(\d+)$/', $ref, $cm)) {
+                $cos_id = (int) $cm[1];
+            } elseif (!empty($meta['item_id'])) {
+                $cos_id = absint($meta['item_id']);
+            }
+            if ($cos_id > 0) {
+                hw_author_cosmetic_apply_moderation($cos_id, $op);
+            }
+        }
+
         if ($type === 'calling' && $op === 'remove') {
             $calling_id = 0;
             if (preg_match('/^calling:(\d+)$/', $ref, $m)) {
