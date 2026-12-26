@@ -18,6 +18,8 @@ export type PixelAtlasGenre =
 
 export type PixelAtlasShadowKind = "building" | "vehicle" | "silhouette" | "none";
 
+export type PixelAtlasCompassDir = "s" | "se" | "e" | "ne" | "n" | "nw" | "w" | "sw";
+
 export interface PixelAtlasSpriteRect {
   slug: string;
   category: string;
@@ -28,13 +30,16 @@ export interface PixelAtlasSpriteRect {
   h: number;
   anchorX: number;
   anchorY: number;
+  page?: number;
 }
 
 export interface PixelAtlasManifest {
   version: number;
+  pipeline?: string;
   genre: PixelAtlasGenre;
   title: string;
   atlasImage: string;
+  pages?: string[];
   width: number;
   height: number;
   pxPerTile: number;
@@ -50,6 +55,7 @@ export interface PixelAtlasMapping {
 type LoadedAtlas = {
   status: "loading" | "ready" | "missing";
   img: HTMLImageElement | null;
+  pages: Array<HTMLImageElement | null>;
   bySlug: Map<string, PixelAtlasSpriteRect>;
 };
 
@@ -436,7 +442,7 @@ function ensureGenreLoaded(genre: PixelAtlasGenre): LoadedAtlas | null {
   const cached = ATLAS_CACHE.get(genre);
   if (cached) return cached;
 
-  const entry: LoadedAtlas = { status: "loading", img: null, bySlug: new Map() };
+  const entry: LoadedAtlas = { status: "loading", img: null, pages: [], bySlug: new Map() };
   ATLAS_CACHE.set(genre, entry);
 
   const base = pixelAtlasBaseUrl();
@@ -444,17 +450,31 @@ function ensureGenreLoaded(genre: PixelAtlasGenre): LoadedAtlas | null {
     .then((res) => (res.ok ? (res.json() as Promise<PixelAtlasManifest>) : Promise.reject(new Error("404"))))
     .then((manifest) => {
       for (const s of manifest.sprites) entry.bySlug.set(s.slug, s);
-      const img = new Image();
-      img.decoding = "async";
-      img.onload = () => {
-        entry.img = img;
-        entry.status = "ready";
-        notifyReady();
-      };
-      img.onerror = () => {
-        entry.status = "missing";
-      };
-      img.src = `${base}/${manifest.atlasImage}`;
+      const pageFiles = Array.isArray(manifest.pages) && manifest.pages.length > 0
+        ? manifest.pages
+        : [manifest.atlasImage];
+      entry.pages = new Array(pageFiles.length).fill(null);
+      let loadedCount = 0;
+      let failed = false;
+      pageFiles.forEach((fname, idx) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => {
+          if (failed) return;
+          entry.pages[idx] = img;
+          if (idx === 0) entry.img = img;
+          loadedCount += 1;
+          if (loadedCount === pageFiles.length) {
+            entry.status = "ready";
+            notifyReady();
+          }
+        };
+        img.onerror = () => {
+          failed = true;
+          entry.status = "missing";
+        };
+        img.src = `${base}/${fname}`;
+      });
     })
     .catch(() => {
       entry.status = "missing";
@@ -555,9 +575,71 @@ export function resolvePixelAtlasMapping(assetId: string): PixelAtlasMapping | n
   return null;
 }
 
+const COMPASS_DIRS_8: readonly PixelAtlasCompassDir[] = ["s", "se", "e", "ne", "n", "nw", "w", "sw"];
+
+/** Quantizes any rotation angle (radians) to one of the 8 compass headings (0° = S, 45° = SE, 90° = E, ...). */
+export function quantizeCompassDir(rotRad: number): PixelAtlasCompassDir {
+  const deg = ((((rotRad * 180) / Math.PI) % 360) + 360) % 360;
+  const idx = Math.round(deg / 45) % 8;
+  return COMPASS_DIRS_8[idx];
+}
+
+const DIR_FALLBACK_ORDER: Record<PixelAtlasCompassDir, readonly PixelAtlasCompassDir[]> = {
+  s:  ["s"],
+  se: ["se", "e", "s"],
+  e:  ["e", "se", "ne", "s"],
+  ne: ["ne", "e", "n", "s"],
+  n:  ["n", "ne", "nw", "s"],
+  nw: ["nw", "w", "n", "s"],
+  w:  ["w", "nw", "sw", "e", "s"],
+  sw: ["sw", "w", "s"],
+};
+
 /**
- * Draws a specific sprite directly by `(genre, slug)` from the v2 pixel atlas.
- * Used by `renderCity.ts` for buildings, trees, and towers, as well as `drawPixelAtlasAsset`.
+ * Resolves a sprite slug + rotation angle against a loaded atlas's directional variants.
+ * When true 3D-rendered directional variants (`-se`, `-e`, `-ne`, `-n`, `-nw`, `-w`, `-sw`)
+ * exist, picks the upright directional sprite so buildings/vehicles NEVER tilt sideways in 2D!
+ */
+export function resolveDirectionalSprite(
+  bySlug: ReadonlyMap<string, PixelAtlasSpriteRect>,
+  slug: string,
+  rotRad: number,
+): { rect: PixelAtlasSpriteRect; use2DRotate: boolean } | null {
+  const direct = bySlug.get(slug);
+  if (Math.abs(rotRad) < 1e-4) {
+    return direct ? { rect: direct, use2DRotate: false } : null;
+  }
+
+  // Strip any existing directional suffix only if caller passed a base slug + nonzero rotRad
+  const base = slug.replace(/-(s|se|e|ne|n|nw|w|sw)$/i, "");
+  const hasAnyDirVariant =
+    bySlug.has(`${base}-e`) ||
+    bySlug.has(`${base}-se`) ||
+    bySlug.has(`${base}-n`) ||
+    bySlug.has(`${base}-w`) ||
+    bySlug.has(`${base}-ew`);
+
+  if (hasAnyDirVariant) {
+    const targetDir = quantizeCompassDir(rotRad);
+    for (const cand of DIR_FALLBACK_ORDER[targetDir]) {
+      const candSlug = cand === "s" ? base : `${base}-${cand}`;
+      const hit = bySlug.get(candSlug);
+      if (hit) return { rect: hit, use2DRotate: false };
+      if ((cand === "e" || cand === "w") && bySlug.has(`${base}-ew`)) {
+        return { rect: bySlug.get(`${base}-ew`)!, use2DRotate: false };
+      }
+    }
+  }
+
+  if (!direct) return null;
+  // Flat decals / ground markings rotate cleanly in 2D; 3/4 buildings & towers stay upright!
+  const allow2D = direct.shadowKind === "none";
+  return { rect: direct, use2DRotate: allow2D };
+}
+
+/**
+ * Draws a specific sprite directly by `(genre, slug)` from the v2/v4.5 pixel atlas.
+ * Automatically picks true 8-way 3D directional sprites when rotated, and supports multi-page atlases.
  */
 export function drawPixelAtlasSprite(
   ctx: CanvasRenderingContext2D,
@@ -571,8 +653,11 @@ export function drawPixelAtlasSprite(
 ): boolean {
   const atlas = ensureGenreLoaded(genre);
   if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
-  const rect = atlas.bySlug.get(slug);
-  if (!rect) return false;
+  const resolved = resolveDirectionalSprite(atlas.bySlug, slug, rotRad);
+  if (!resolved) return false;
+  const { rect, use2DRotate } = resolved;
+  const pageImg = atlas.pages[rect.page ?? 0] ?? atlas.img;
+  if (!pageImg) return false;
 
   const maxDim = Math.max(rect.w, rect.h);
   const scale = maxDim > 0 ? (size * 1.15) / maxDim : 1;
@@ -583,14 +668,55 @@ export function drawPixelAtlasSprite(
 
   ctx.save();
   ctx.translate(x, y);
-  if (rotRad !== 0) ctx.rotate(rotRad);
+  if (use2DRotate && rotRad !== 0) ctx.rotate(rotRad);
   ctx.imageSmoothingEnabled = false;
   // Draw cast shadow BEFORE flipX so global sun direction stays 100% consistent!
   drawDirectionalShadow(ctx, dx, dy, dw, dh, rect.shadowKind);
   if (flipX) ctx.scale(-1, 1);
-  ctx.drawImage(atlas.img, rect.x, rect.y, rect.w, rect.h, dx, dy, dw, dh);
+  ctx.drawImage(pageImg, rect.x, rect.y, rect.w, rect.h, dx, dy, dw, dh);
   ctx.restore();
   return true;
+}
+
+/**
+ * Stamps genre-matched foundation earth/cobble skirts & directional doorstep transition
+ * aprons beneath a building so structures blend organically into terrain & road curbs.
+ */
+export function drawBuildingTransitionDecals(
+  ctx: CanvasRenderingContext2D,
+  genre: PixelAtlasGenre,
+  x: number,
+  y: number,
+  size: number,
+  facingDir: PixelAtlasCompassDir = "s",
+): boolean {
+  const atlas = ensureGenreLoaded(genre);
+  if (!atlas || atlas.status !== "ready") return false;
+  const isDiag = facingDir.length === 2;
+  const skirtSlug = isDiag
+    ? (facingDir === "se" || facingDir === "nw" ? "dec-skirt-diag" : "dec-skirt-diag-alt")
+    : "dec-skirt-cardinal";
+  const doorSlug = facingDir === "s" ? "dec-doorstep" : `dec-doorstep-${facingDir}`;
+
+  let drew = false;
+  if (atlas.bySlug.has(skirtSlug)) {
+    drew = drawPixelAtlasSprite(ctx, genre, skirtSlug, x, y + size * 0.24, size * 1.18, 0) || drew;
+  }
+  if (atlas.bySlug.has(doorSlug)) {
+    const dirOffsets: Record<PixelAtlasCompassDir, [number, number]> = {
+      s:  [0, 0.48],
+      se: [0.34, 0.36],
+      e:  [0.46, 0.14],
+      ne: [0.34, -0.18],
+      n:  [0, -0.34],
+      nw: [-0.34, -0.18],
+      w:  [-0.46, 0.14],
+      sw: [-0.34, 0.36],
+    };
+    const [ox, oy] = dirOffsets[facingDir];
+    drew = drawPixelAtlasSprite(ctx, genre, doorSlug, x + size * ox, y + size * oy, size * 0.52, 0) || drew;
+  }
+  return drew;
 }
 
 /**
