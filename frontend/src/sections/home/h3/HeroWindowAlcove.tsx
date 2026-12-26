@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { HeroAlcoveWebGL } from "./HeroAlcoveWebGL";
 
 type RoomThemeKey = "ember" | "obsidian" | "alabaster" | "midnight" | "botanical";
 
@@ -14,9 +15,10 @@ function parseThemeKey(val: string | null): RoomThemeKey | null {
 function resolveThemeState(): {
   windowTheme: RoomThemeKey;
   propTheme: RoomThemeKey;
+  isLight: boolean;
 } {
   if (typeof document === "undefined") {
-    return { windowTheme: "ember", propTheme: "ember" };
+    return { windowTheme: "ember", propTheme: "ember", isLight: false };
   }
   const h = document.documentElement;
   const base: RoomThemeKey = parseThemeKey(h.getAttribute("data-hw-theme")) || "ember";
@@ -26,7 +28,10 @@ function resolveThemeState(): {
     winAttr === "0" ? "ember" : parseThemeKey(winAttr) || base;
   const propTheme: RoomThemeKey =
     propAttr === "0" ? "ember" : parseThemeKey(propAttr) || base;
-  return { windowTheme, propTheme };
+  const isLight =
+    h.getAttribute("data-theme") === "light" ||
+    h.getAttribute("data-hw-palette") === "light";
+  return { windowTheme, propTheme, isLight };
 }
 
 /**
@@ -40,18 +45,26 @@ export function HeroWindowAlcove() {
   const id = (name: string) => `hw-alcove-${uid}-${name}`;
 
   const [state, setState] = useState(resolveThemeState);
+  const [glActive, setGlActive] = useState(false);
   const [propActive, setPropActive] = useState(false);
   const [winActive, setWinActive] = useState(false);
   const [jarActive, setJarActive] = useState(false);
   const propTimer = useRef<number | null>(null);
   const winTimer = useRef<number | null>(null);
   const jarTimer = useRef<number | null>(null);
+  const handleGlStatus = useCallback((active: boolean) => setGlActive(active), []);
 
   useEffect(() => {
     const obs = new MutationObserver(() => setState(resolveThemeState()));
     obs.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-hw-theme", "data-hw-theme-window", "data-hw-theme-prop"],
+      attributeFilter: [
+        "data-hw-theme",
+        "data-hw-theme-window",
+        "data-hw-theme-prop",
+        "data-theme",
+        "data-hw-palette",
+      ],
     });
     return () => obs.disconnect();
   }, []);
@@ -92,7 +105,11 @@ export function HeroWindowAlcove() {
     });
   };
 
-  const { windowTheme, propTheme } = state;
+  const { windowTheme, propTheme, isLight } = state;
+  const showGlGlass = windowTheme === "ember" && !isLight;
+  const showGlAtmo = propTheme === "ember" && !isLight;
+  const useC9Bay = showGlGlass && glActive;
+  const useGlAtmo = showGlAtmo && glActive;
 
   return (
     <div
@@ -100,6 +117,12 @@ export function HeroWindowAlcove() {
       data-hw-alcove-scene={windowTheme}
       data-hw-alcove-prop={propTheme}
     >
+      <HeroAlcoveWebGL
+        showGlass={showGlGlass}
+        showAtmo={showGlAtmo}
+        flaring={propActive}
+        onStatusChange={handleGlStatus}
+      />
       <svg
         className="alcove-scene-svg"
         viewBox="0 0 226 354"
@@ -350,23 +373,115 @@ export function HeroWindowAlcove() {
           <clipPath id={id("arch")}>
             <path d="M 110 354 L 110 208 C 110 134 158 88 226 88 L 226 354 Z" />
           </clipPath>
+          <clipPath id={id("c9GlassClip")}>
+            <path d="M 111 348.5 L 111 208 A 115 119 0 0 1 226 89 L 226 348.5 Z" />
+          </clipPath>
+          <linearGradient id={id("c9ArchOut")} x1="0" y1="0.22" x2="0.95" y2="0.82">
+            <stop offset="0%" stopColor="#4b3526" />
+            <stop offset="36%" stopColor="#39271c" />
+            <stop offset="76%" stopColor="#2b1d14" />
+            <stop offset="100%" stopColor="#1d130d" />
+          </linearGradient>
+          <linearGradient id={id("c9ArchInner")} x1="0" y1="0.4" x2="1" y2="0.18">
+            <stop offset="0%" stopColor="#3d2a1e" />
+            <stop offset="50%" stopColor="#2b1d14" />
+            <stop offset="100%" stopColor="#1d130d" />
+          </linearGradient>
+          <linearGradient id={id("c9JambLeft")} x1="0" y1="0.45" x2="1" y2="0.45">
+            <stop offset="0%" stopColor="#4a3120" />
+            <stop offset="36%" stopColor="#583a26" />
+            <stop offset="74%" stopColor="#2b1d14" />
+            <stop offset="100%" stopColor="#18100b" />
+          </linearGradient>
+          <linearGradient id={id("c9JambArch")} x1="0" y1="0.88" x2="0.92" y2="0.06">
+            <stop offset="0%" stopColor="#523724" />
+            <stop offset="40%" stopColor="#312117" />
+            <stop offset="74%" stopColor="#262c3a" />
+            <stop offset="100%" stopColor="#4e6484" />
+          </linearGradient>
+          <linearGradient id={id("c9SatinBevel")} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#7c5e47" stopOpacity="0.34" />
+            <stop offset="42%" stopColor="#c4895c" stopOpacity="0.52" />
+            <stop offset="60%" stopColor="#d49868" stopOpacity="0.62" />
+            <stop offset="88%" stopColor="#8b6447" stopOpacity="0.40" />
+            <stop offset="100%" stopColor="#5a402e" stopOpacity="0.26" />
+          </linearGradient>
+          <linearGradient id={id("c9WoodMulV")} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#4e3626" />
+            <stop offset="28%" stopColor="#39271c" />
+            <stop offset="72%" stopColor="#251811" />
+            <stop offset="100%" stopColor="#170f0a" />
+          </linearGradient>
+          <linearGradient id={id("c9WoodMulH")} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#4e3626" />
+            <stop offset="30%" stopColor="#39271c" />
+            <stop offset="74%" stopColor="#241710" />
+            <stop offset="100%" stopColor="#160e09" />
+          </linearGradient>
+          <linearGradient id={id("c9BayDeck")} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#18100b" stopOpacity="1" />
+            <stop offset="42%" stopColor="#1d130d" stopOpacity="1" />
+            <stop offset="76%" stopColor="#251811" stopOpacity="0.72" />
+            <stop offset="100%" stopColor="#2b1d14" stopOpacity="0" />
+          </linearGradient>
+          <radialGradient id={id("c9BayMoon")} cx="64%" cy="18%" r="68%">
+            <stop offset="0%" stopColor="#bdd8ff" stopOpacity="0.18" />
+            <stop offset="60%" stopColor="#9cbce8" stopOpacity="0.05" />
+            <stop offset="100%" stopColor="#1d130d" stopOpacity="0" />
+          </radialGradient>
         </defs>
 
-        {/* Carved right-flush arch frame */}
-        <path d="M 94 354 L 94 206 C 94 120 148 68 226 68 L 226 354 Z" fill="var(--ledge-drop)" opacity="0.85" />
-        <path
-          d="M 96 354 L 96 206 C 96 122 149 70 226 70"
-          stroke="var(--ledge-edge)"
-          strokeWidth="1.5"
-          opacity="0.46"
-        />
-        <path d="M 102 354 L 102 207 C 102 127 153 78 226 78 L 226 354 Z" fill="var(--ledge-shade)" />
-        <path d="M 107 354 L 107 208 C 107 131 156 84 226 84 L 226 354 Z" fill="var(--ledge-drop)" />
+        {useC9Bay ? (
+          /* Design C9 Locked True 1-Point Perspective Built-In Dark-Walnut Window Bay over Live WebGL2 Glass */
+          <g className="alcove-win-hit" onClick={triggerWindow}>
+            <path d="M 111 348.5 L 111 208 A 115 119 0 0 1 226 89 L 226 348.5 Z" fill="transparent" />
+            <path
+              d="M 90 352 L 90 207 A 136 140 0 0 1 226 67 L 226 92 A 115 119 0 0 0 111 208 L 111 348.5 Z"
+              fill="#040201"
+              opacity="0.62"
+              filter={`url(#${id("bsoft")})`}
+            />
+            <g clipPath={`url(#${id("c9GlassClip")})`} pointerEvents="none">
+              <path d="M 111 348.5 L 111 208 A 115 119 0 0 1 226 89" stroke="#070402" strokeOpacity="0.46" strokeWidth="4.8" fill="none" />
+              <rect x="163.2" y="89" width="6.2" height="259.5" fill="#050302" opacity="0.34" />
+              <rect x="111" y="206.8" width="115" height="6.2" fill="#050302" opacity="0.34" />
+              <rect x="161.6" y="89" width="4.8" height="259.5" fill={`url(#${id("c9WoodMulV")})`} />
+              <line x1="162.3" y1="102" x2="162.3" y2="348.5" stroke="#6c4d38" strokeOpacity="0.34" strokeWidth="0.7" />
+              <rect x="111" y="205.6" width="115" height="4.8" fill={`url(#${id("c9WoodMulH")})`} />
+              <line x1="111" y1="206.3" x2="226" y2="206.3" stroke="#6c4d38" strokeOpacity="0.36" strokeWidth="0.7" />
+              <rect x="161.6" y="205.6" width="4.8" height="4.8" fill="#322117" />
+              <line x1="161.6" y1="206.3" x2="166.4" y2="206.3" stroke="#6c4d38" strokeOpacity="0.30" strokeWidth="0.65" />
+            </g>
+            <path d="M 103.5 352.5 L 111 348.5 H 226 V 352.5 Z" fill={`url(#${id("c9BayDeck")})`} pointerEvents="none" />
+            <path d="M 103.5 352.5 L 111 348.5 H 226 V 352.5 Z" fill={`url(#${id("c9BayMoon")})`} pointerEvents="none" />
+            <line x1="111" y1="348.5" x2="226" y2="348.5" stroke="#160f0b" strokeOpacity="0.34" strokeWidth="0.7" pointerEvents="none" />
+            <path d="M 103.5 352.5 L 103.5 208 L 111 208 L 111 348.5 Z" fill={`url(#${id("c9JambLeft")})`} pointerEvents="none" />
+            <path d="M 103.5 208 A 122.5 126.5 0 0 1 226 81.5 L 226 89 A 115 119 0 0 0 111 208 Z" fill={`url(#${id("c9JambArch")})`} pointerEvents="none" />
+            <path d="M 104 268 L 104 208 A 122 126 0 0 1 128 138 L 134 143 A 115 119 0 0 0 110.5 208 L 110.5 268 Z" fill="#e88a48" opacity="0.12" pointerEvents="none" />
+            <path d="M 156 113 A 115.5 119.5 0 0 1 226 88.5" stroke="#b4cef4" strokeOpacity="0.42" strokeWidth="0.85" fill="none" pointerEvents="none" />
+            <path d="M 92.5 352.5 L 92.5 208 A 133.5 137.5 0 0 1 226 70.5 L 226 76.5 A 127.5 131.5 0 0 0 98.5 208 L 98.5 352.5 Z" fill={`url(#${id("c9ArchOut")})`} pointerEvents="none" />
+            <path d="M 98.5 352.5 L 98.5 208 A 127.5 131.5 0 0 1 226 76.5 L 226 82 A 122 126 0 0 0 104 208 L 104 352.5 Z" fill={`url(#${id("c9ArchInner")})`} pointerEvents="none" />
+            <path d="M 93.2 352 L 93.2 208 A 132.8 136.8 0 0 1 226 71.2" stroke={`url(#${id("c9SatinBevel")})`} strokeWidth="1.25" fill="none" pointerEvents="none" />
+            <path d="M 98.8 352 L 98.8 208 A 127.2 131.2 0 0 1 226 76.8" stroke="#5d4230" strokeOpacity="0.34" strokeWidth="0.8" fill="none" pointerEvents="none" />
+            <path d="M 226 81.5 A 122.5 126.5 0 0 0 103.5 208 L 103.5 352.2" stroke="#5d4230" strokeOpacity="0.32" strokeWidth="0.85" fill="none" pointerEvents="none" />
+          </g>
+        ) : (
+          <>
+            {/* Carved right-flush arch frame (Light mode, non-ember themes, or WebGL2 fallback) */}
+            <path d="M 94 354 L 94 206 C 94 120 148 68 226 68 L 226 354 Z" fill="var(--ledge-drop)" opacity="0.85" />
+            <path
+              d="M 96 354 L 96 206 C 96 122 149 70 226 70"
+              stroke="var(--ledge-edge)"
+              strokeWidth="1.5"
+              opacity="0.46"
+            />
+            <path d="M 102 354 L 102 207 C 102 127 153 78 226 78 L 226 354 Z" fill="var(--ledge-shade)" />
+            <path d="M 107 354 L 107 208 C 107 131 156 84 226 84 L 226 354 Z" fill="var(--ledge-drop)" />
 
-        {/* Interactive Sculpted Vector Window Scene */}
-        <g clipPath={`url(#${id("arch")})`} className="alcove-win-hit" onClick={triggerWindow}>
-          {/* 1. DEFAULT — 5-Plane Rainy Night Cathedral Study Window */}
-          {windowTheme === "ember" && (
+            {/* Interactive Sculpted Vector Window Scene */}
+            <g clipPath={`url(#${id("arch")})`} className="alcove-win-hit" onClick={triggerWindow}>
+              {/* 1. DEFAULT — 5-Plane Rainy Night Cathedral Study Window */}
+              {windowTheme === "ember" && (
             <>
               {/* Plane 1: Storm Sky + Crisp Starfield + Sculpted Crescent Moon */}
               <rect x="108" y="84" width="120" height="272" fill={`url(#${id("sky")})`} />
@@ -837,6 +952,8 @@ export function HeroWindowAlcove() {
             filter={`url(#${id("bsoft")})`}
           />
         </g>
+          </>
+        )}
 
         {/* ========== SCULPTED LEDGE PROPS (built to react physically with their animations) ========== */}
 
@@ -1133,42 +1250,45 @@ export function HeroWindowAlcove() {
         {/* 5. DEFAULT — Sculpted Stoneware & Burnished Brass Tripod Incense Censer */}
         {propTheme === "ember" && (
           <>
-            {/* Layered silky incense smoke ribbons */}
-            <g filter={`url(#${id("bs")})`}>
-              <path
-                className="alcove-smoke alcove-smoke--a"
-                d="M 38 184 C 24 158 52 134 36 106 C 24 84 48 60 36 38"
-                stroke={`url(#${id("smoke")})`}
-                strokeWidth="7.5"
-                strokeLinecap="round"
-              />
-              <path
-                className="alcove-smoke alcove-smoke--b"
-                d="M 37 180 C 50 154 28 130 43 102 C 53 82 34 58 42 36"
-                stroke={`url(#${id("smoke")})`}
-                strokeWidth="3.4"
-                strokeLinecap="round"
-                opacity="0.82"
-              />
-              <path
-                className="alcove-smoke alcove-smoke--c"
-                d="M 38 186 C 31 162 45 142 34 118 C 28 100 44 82 38 64"
-                stroke={`url(#${id("smoke")})`}
-                strokeWidth="4.6"
-                strokeLinecap="round"
-                opacity="0.56"
-              />
-            </g>
-            {/* Fine crisp inner smoke filament right above the ember */}
-            <path
-              className="alcove-smoke alcove-smoke--b"
-              d="M 38 186 C 34 170 43 156 37 140 C 33 128 41 116 38 104"
-              stroke="#f8e9d6"
-              strokeOpacity="0.34"
-              strokeWidth="1.2"
-              strokeLinecap="round"
-              fill="none"
-            />
+            {/* Layered silky SVG smoke ribbons (fallback when WebGL2 curl-noise atmosphere pass is inactive) */}
+            {!useGlAtmo && (
+              <>
+                <g filter={`url(#${id("bs")})`}>
+                  <path
+                    className="alcove-smoke alcove-smoke--a"
+                    d="M 38 184 C 24 158 52 134 36 106 C 24 84 48 60 36 38"
+                    stroke={`url(#${id("smoke")})`}
+                    strokeWidth="7.5"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    className="alcove-smoke alcove-smoke--b"
+                    d="M 37 180 C 50 154 28 130 43 102 C 53 82 34 58 42 36"
+                    stroke={`url(#${id("smoke")})`}
+                    strokeWidth="3.4"
+                    strokeLinecap="round"
+                    opacity="0.82"
+                  />
+                  <path
+                    className="alcove-smoke alcove-smoke--c"
+                    d="M 38 186 C 31 162 45 142 34 118 C 28 100 44 82 38 64"
+                    stroke={`url(#${id("smoke")})`}
+                    strokeWidth="4.6"
+                    strokeLinecap="round"
+                    opacity="0.56"
+                  />
+                </g>
+                <path
+                  className="alcove-smoke alcove-smoke--b"
+                  d="M 38 186 C 34 170 43 156 37 140 C 33 128 41 116 38 104"
+                  stroke="#f8e9d6"
+                  strokeOpacity="0.34"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </>
+            )}
 
             <g className="alcove-incense-hit" onClick={triggerProp}>
               <rect x="14" y="172" width="76" height="182" fill="transparent" />
@@ -1231,14 +1351,16 @@ export function HeroWindowAlcove() {
               <path d="M 49.4 295 L 52.3 295 L 40.2 192 L 36.2 192 Z" fill={`url(#${id("stick")})`} />
               {/* Glowing ember ring + crisp pale ash crown */}
               <path d="M 36.2 192 L 40.2 192 L 39.4 186.5 L 36.6 186.5 Z" fill="#a6978c" />
-              <circle className="alcove-ember-halo" cx="38" cy="189" r="24" fill={`url(#${id("ember")})`} />
-              <ellipse className="alcove-ember-core" cx="38" cy="190" rx="3.4" ry="4.6" transform="rotate(-7 38 190)" fill="#e87747" />
-              <circle className="alcove-ember-core" cx="38" cy="188.8" r="1.9" fill="#fff0be" />
-
-              {/* Rising ember sparks on click (is-flaring) */}
-              <circle className="alcove-ember-spark alcove-ember-spark--a" cx="35" cy="184" r="1.3" fill="#ffd99a" />
-              <circle className="alcove-ember-spark alcove-ember-spark--b" cx="41" cy="182" r="1.1" fill="#f08242" />
-              <circle className="alcove-ember-spark alcove-ember-spark--c" cx="38" cy="179" r="1.0" fill="#fff4cc" />
+              {!useGlAtmo && (
+                <>
+                  <circle className="alcove-ember-halo" cx="38" cy="189" r="24" fill={`url(#${id("ember")})`} />
+                  <ellipse className="alcove-ember-core" cx="38" cy="190" rx="3.4" ry="4.6" transform="rotate(-7 38 190)" fill="#e87747" />
+                  <circle className="alcove-ember-core" cx="38" cy="188.8" r="1.9" fill="#fff0be" />
+                  <circle className="alcove-ember-spark alcove-ember-spark--a" cx="35" cy="184" r="1.3" fill="#ffd99a" />
+                  <circle className="alcove-ember-spark alcove-ember-spark--b" cx="41" cy="182" r="1.1" fill="#f08242" />
+                  <circle className="alcove-ember-spark alcove-ember-spark--c" cx="38" cy="179" r="1.0" fill="#fff4cc" />
+                </>
+              )}
             </g>
           </>
         )}
