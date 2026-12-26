@@ -94,6 +94,10 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-e7-cap .cap-stat .cap-stat__val{
   font-family:var(--h3-ui);font-size:13px;line-height:1;font-weight:700;
 }
+.hw-h3 .cap-stat--score .cap-stat__val,
+.hw-e7-cap .cap-stat--score .cap-stat__val{
+  color:var(--h3-text);
+}
 /* Cropped pack viewBoxes + contain — whole glyph, never cropped */
 .hw-h3 .cap-stat .hw-pack-icon,
 .hw-h3 .cap-stat .cap-stat__icon,

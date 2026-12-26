@@ -4,7 +4,7 @@ import { SHELF_COVER_W, SHELF_VARS } from "./shelfVars";
 import { decode, isRealCover } from "../../sections/home/h3/h3data";
 import { H3_CLOTH_FALLBACK, H3_CLOTH_BLEND } from "../../tokens/readerThemeSwatches";
 import { HwPackIcon } from "../hw-icons/HwPackIcon";
-import { genrePackIcon, statusPackMeta, type HwPackIconName } from "../hw-icons/packNames";
+import { genrePackIcon, scorePackMeta, statusPackMeta, type HwPackIconName } from "../hw-icons/packNames";
 import { openStoryPreview, useStoryModal } from "../story-modal";
 import { Arrow } from "./icons";
 import { fitShelfGap } from "./shelfFit";
@@ -96,8 +96,26 @@ export function formatCompact(n: number): string {
  * Votes (only when real votes > 0; vote glyph, never rating),
  * Rating (only when real data > 0), then always Views + Chapters (incl. 0).
  */
-export function CapStats({ card }: { card: CardDTO }) {
-  const bits: { name: HwPackIconName; label: string; value: string }[] = [];
+export function CapStats({ card, statKind }: { card: CardDTO; statKind?: string }) {
+  const bits: { name: HwPackIconName; label: string; value: string; score?: boolean }[] = [];
+  const kind = card.stat_kind || statKind || "";
+  const scoreMeta = scorePackMeta(kind);
+  if (scoreMeta) {
+    const rawScore = Number(
+      card.stat ??
+        (kind === "fandom_score" ? card.fandom_score : kind === "follow_count" ? card.follow_count : 0) ??
+        0,
+    );
+    if (rawScore > 0) {
+      const formatted =
+        scoreMeta.kind === "compact"
+          ? formatCompact(rawScore)
+          : scoreMeta.kind === "decimal"
+            ? rawScore.toFixed(1)
+            : String(Math.round(rawScore));
+      bits.push({ name: scoreMeta.icon, label: scoreMeta.label, value: formatted, score: true });
+    }
+  }
   const votes = Math.max(0, Math.round(Number(card.votes) || 0));
   if (votes > 0) bits.push({ name: "stat-votes", label: "Votes", value: formatCompact(votes) });
   const rating = Number(card.rating) || 0;
@@ -109,7 +127,11 @@ export function CapStats({ card }: { card: CardDTO }) {
   return (
     <div className="cap-stats" aria-label="Story stats">
       {bits.map((b) => (
-        <span className="cap-stat" key={b.name} title={b.label}>
+        <span
+          className={`cap-stat${b.score ? " cap-stat--score" : ""}`}
+          key={b.name}
+          title={b.score ? `${b.label}: ${b.value}` : b.label}
+        >
           <HwPackIcon name={b.name} size={16} className="cap-stat__icon" />
           <span className="cap-stat__val">{b.value}</span>
         </span>
@@ -228,6 +250,7 @@ export function Book({
 export function Cap({
   card,
   stats = true,
+  statKind,
   className = "cap",
   link = true,
   titlePlain,
@@ -235,6 +258,7 @@ export function Cap({
 }: {
   card: CardDTO;
   stats?: boolean;
+  statKind?: string;
   className?: string;
   link?: boolean;
   titlePlain?: string;
@@ -260,7 +284,7 @@ export function Cap({
           title
         )}
       </div>
-      {stats ? <CapStats card={card} /> : null}
+      {stats ? <CapStats card={card} statKind={statKind} /> : null}
       {children}
     </div>
   );

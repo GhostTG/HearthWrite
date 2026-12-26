@@ -164,7 +164,7 @@ function CommunityRecListsSection({ lists }: { lists: PublicRecListDTO[] }) {
 function RailSection({ sec }: { sec: CollectionsH3Section }) {
   const stories = ((sec.stories ?? []) as CollectionsHeroCard[]).filter(collectionsStoryVisible);
   if (!stories.length) return null;
-  const isFandom = sec.id === "strongest_fans" || sec.stat_kind === "fandom_score";
+  const statKind = sec.stat_kind || (sec.id === "strongest_fans" ? "fandom_score" : undefined);
 
   return (
     <section className="block rail-sec" aria-label={sec.title}>
@@ -173,19 +173,12 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
         <ShelfRail label={sec.title} decor={<><HomeShelfCorners compact /><HomeShelfLedgeDecor /></>}>
           <div className="rail-track">
             <div className="books books--cin">
-              {stories.map((s) => {
-                const fanScore = Math.round(Number(s.stat || s.fandom_score || 0));
-                return (
-                  <div className="bk-col" key={s.id}>
-                    <Book card={{ ...s, cloth: undefined }} w={COVER_W} wtrPin />
-                    <Cap card={s} stats>
-                      {isFandom && fanScore > 0 ? (
-                        <div className="fan-chip">Fan {fanScore}</div>
-                      ) : null}
-                    </Cap>
-                  </div>
-                );
-              })}
+              {stories.map((s) => (
+                <div className="bk-col" key={s.id}>
+                  <Book card={{ ...s, cloth: undefined }} w={COVER_W} wtrPin />
+                  <Cap card={s} stats statKind={statKind} />
+                </div>
+              ))}
             </div>
             <Plank l={1} lx="30%" className="cplank" />
           </div>

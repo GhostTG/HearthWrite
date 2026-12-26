@@ -33,6 +33,7 @@ export type CardDTO = {
   cloth?: [string, string];
   stat?: number;
   stat_kind?: string;
+  fandom_score?: number;
   follow_count?: number;
   supporters?: number;
   /** True when the story currently has an active community boost. */
