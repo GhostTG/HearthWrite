@@ -29,6 +29,7 @@ function resolveThemeState(): {
   const propTheme: RoomThemeKey =
     propAttr === "0" ? "ember" : parseThemeKey(propAttr) || base;
   const isLight =
+    h.getAttribute("data-hw-scheme") === "light" ||
     h.getAttribute("data-theme") === "light" ||
     h.getAttribute("data-hw-palette") === "light";
   return { windowTheme, propTheme, isLight };
@@ -62,6 +63,7 @@ export function HeroWindowAlcove() {
         "data-hw-theme",
         "data-hw-theme-window",
         "data-hw-theme-prop",
+        "data-hw-scheme",
         "data-theme",
         "data-hw-palette",
       ],
