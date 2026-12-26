@@ -1,4 +1,4 @@
-import { Color, Group, InstancedMesh, PointLight, Vector3 } from "three";
+import * as THREE from "three";
 import { simulateSolarSystem, type SolarPlanetKind } from "../solarSim";
 import type { ThreeSceneResult } from "./buildThreeCity";
 import {
@@ -44,12 +44,12 @@ function mapSolarPlanetKind(kind: SolarPlanetKind, index: number, isSingularity:
  * - GPU-instanced noise-displaced asteroid belt, volumetric ecliptic dust & directional fading orbital trails
  */
 export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0): ThreeSceneResult {
-  const group = new Group();
+  const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
   const sim = simulateSolarSystem(seed, rawStyle);
   const s = Math.max(0.55, Math.min(1.45, scale));
   const starY = 0.04;
-  const starPos = new Vector3(0, starY, 0);
+  const starPos = new THREE.Vector3(0, starY, 0);
   const seedNum = seedToFloat(seed);
 
   // 1. Procedural 3D Deep-Space Nebula + Milky Way Skybox
@@ -69,15 +69,15 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
     disposables.push(bh);
     animatedBodies.push(bh);
 
-    const bhLight = new PointLight(0xffa85c, 5.2, 10.0, 0.65);
+    const bhLight = new THREE.PointLight(0xffa85c, 5.2, 10.0, 0.65);
     bhLight.position.copy(starPos);
     group.add(bhLight);
   } else if (sim.isBinary && sim.secondaryStar) {
     const rA = Math.max(0.082, sim.primaryStar.radiusNorm * 0.96 * s);
     const rB = Math.max(0.064, sim.secondaryStar.radiusNorm * 0.76 * s);
     const sep = Math.max((rA + rB) * 0.82 + 0.036, sim.binarySepNorm * 1.45 * s);
-    const posA = new Vector3(-Math.cos(sim.binaryAngle) * sep, starY, -Math.sin(sim.binaryAngle) * sep);
-    const posB = new Vector3(Math.cos(sim.binaryAngle) * sep, starY, Math.sin(sim.binaryAngle) * sep);
+    const posA = new THREE.Vector3(-Math.cos(sim.binaryAngle) * sep, starY, -Math.sin(sim.binaryAngle) * sep);
+    const posB = new THREE.Vector3(Math.cos(sim.binaryAngle) * sep, starY, Math.sin(sim.binaryAngle) * sep);
 
     const starA = createCinematicStar(sim.primaryStar, rA);
     starA.group.position.copy(posA);
@@ -94,14 +94,14 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
     const bridge = createBinaryPlasmaBridge(
       posA,
       posB,
-      new Color(sim.primaryStar.hexCore),
-      new Color(sim.secondaryStar.hexCore),
+      new THREE.Color(sim.primaryStar.hexCore),
+      new THREE.Color(sim.secondaryStar.hexCore),
     );
     group.add(bridge.group);
     disposables.push(bridge);
     animatedBodies.push(bridge);
 
-    const starLight = new PointLight(sim.primaryStar.hexCore, 5.0, 10.0, 0.65);
+    const starLight = new THREE.PointLight(sim.primaryStar.hexCore, 5.0, 10.0, 0.65);
     starLight.position.copy(starPos);
     group.add(starLight);
   } else {
@@ -112,7 +112,7 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
     disposables.push(primary);
     animatedBodies.push(primary);
 
-    const starLight = new PointLight(sim.primaryStar.hexCore, 5.0, 10.0, 0.65);
+    const starLight = new THREE.PointLight(sim.primaryStar.hexCore, 5.0, 10.0, 0.65);
     starLight.position.copy(starPos);
     group.add(starLight);
   }
@@ -122,8 +122,8 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
   const maxR = 1.08;
 
   const dustTint = sim.isSingularity
-    ? new Color(0xb85c3a)
-    : new Color(sim.primaryStar.mid[0] / 255, sim.primaryStar.mid[1] / 255, sim.primaryStar.mid[2] / 255);
+    ? new THREE.Color(0xb85c3a)
+    : new THREE.Color(sim.primaryStar.mid[0] / 255, sim.primaryStar.mid[1] / 255, sim.primaryStar.mid[2] / 255);
   const eclipticDust = createEclipticDustDisk(sim.isSingularity ? 0.50 : 0.18, maxR + 0.12, dustTint);
   eclipticDust.mesh.position.y = starY - 0.004;
   group.add(eclipticDust.mesh);
@@ -140,8 +140,8 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
 
   // 4. GPU Procedural Planets, Shadowed Rings, Fading Orbital Trails & Cratered Moons
   const planetAssemblies: Array<{ assembly: ProceduralPlanetAssembly; speed: number }> = [];
-  const trailTint = sim.isSingularity ? new Color(0xdc8c5e) : new Color(0xd8b27c);
-  const fallbackSunDir = new Vector3(1, 0.2, 0).normalize();
+  const trailTint = sim.isSingularity ? new THREE.Color(0xdc8c5e) : new THREE.Color(0xd8b27c);
+  const fallbackSunDir = new THREE.Vector3(1, 0.2, 0).normalize();
 
   for (const p of sim.planets) {
     const orbitR = minR + p.orbitFrac * (maxR - minR);
@@ -167,8 +167,8 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
       ringOuter: Math.max(2.05, p.ringScale + 0.22),
       ringTiltX: 0.25,
       ringTiltZ: p.ringTilt * 0.45,
-      atmoColor: new Color(p.atmoHex),
-      sunsetColor: new Color(0xff6b2e),
+      atmoColor: new THREE.Color(p.atmoHex),
+      sunsetColor: new THREE.Color(0xff6b2e),
       cloudCoverage: pKind === "terran" ? 0.46 : pKind === "volcanic" ? 0.22 : 0.0,
       axialTilt: p.hasRing ? p.ringTilt * 0.35 : (p.index % 2 === 0 ? 0.16 : -0.18),
       segments: 36,
@@ -184,7 +184,7 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
         mRadius,
         fallbackSunDir,
         starPos,
-        new Color(0xc4bcb2),
+        new THREE.Color(0xc4bcb2),
         (p.texSeed % 100) * 0.13 + m.angle,
       );
       const md = pRadius * m.distMult * 1.08;
@@ -195,7 +195,7 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
   }
 
   // 5. Frontier Jump Gates (3D Portal Assemblies on Outer Sector Rim)
-  const jumpGateGroups: Group[] = [];
+  const jumpGateGroups: THREE.Group[] = [];
   for (const jg of sim.jumpGates) {
     const gate = createJumpGate();
     const r = minR + Math.min(1.06, jg.orbitFrac) * (maxR - minR);
@@ -209,7 +209,7 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
   }
 
   // 6. Rich GPU-Instanced Noise-Displaced Asteroid Belt + Luminous Dust Band
-  let beltMesh: InstancedMesh | null = null;
+  let beltMesh: THREE.InstancedMesh | null = null;
   if (sim.belt.enabled) {
     const beltR = minR + sim.belt.orbitFrac * (maxR - minR);
     const beltW = Math.max(0.06, sim.belt.widthFrac * (maxR - minR));

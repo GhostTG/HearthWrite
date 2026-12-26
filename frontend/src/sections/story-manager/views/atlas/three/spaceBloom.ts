@@ -1,4 +1,4 @@
-import { Camera, HalfFloatType, LinearFilter, LinearSRGBColorSpace, Mesh, NoToneMapping, OrthographicCamera, PlaneGeometry, RGBAFormat, type RenderTargetOptions, Scene, ShaderMaterial, type TextureDataType, UnsignedByteType, Vector2, WebGLRenderTarget, WebGLRenderer } from "three";
+import * as THREE from "three";
 
 export type SpaceBloomOptions = {
   threshold?: number;
@@ -8,8 +8,8 @@ export type SpaceBloomOptions = {
 };
 
 type MipPair = {
-  a: WebGLRenderTarget;
-  b: WebGLRenderTarget;
+  a: THREE.WebGLRenderTarget;
+  b: THREE.WebGLRenderTarget;
   w: number;
   h: number;
 };
@@ -112,22 +112,22 @@ const MAX_BLOOM_HEIGHT = 900;
  * Caps internal FBO size (<=1440x900, 0 MSAA) and sanitizes NaN/Inf on every pass.
  */
 export class SpaceBloomComposer {
-  private readonly renderer: WebGLRenderer;
-  private readonly rtType: TextureDataType;
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly rtType: THREE.TextureDataType;
   private width = 0;
   private height = 0;
-  private sceneRT: WebGLRenderTarget | null = null;
+  private sceneRT: THREE.WebGLRenderTarget | null = null;
   private mips: MipPair[] = [];
 
-  private readonly quadCam: OrthographicCamera;
-  private readonly quadGeo: PlaneGeometry;
-  private readonly extractMat: ShaderMaterial;
-  private readonly blurMat: ShaderMaterial;
-  private readonly compositeMat: ShaderMaterial;
-  private readonly quadMesh: Mesh;
-  private readonly quadScene: Scene;
+  private readonly quadCam: THREE.OrthographicCamera;
+  private readonly quadGeo: THREE.PlaneGeometry;
+  private readonly extractMat: THREE.ShaderMaterial;
+  private readonly blurMat: THREE.ShaderMaterial;
+  private readonly compositeMat: THREE.ShaderMaterial;
+  private readonly quadMesh: THREE.Mesh;
+  private readonly quadScene: THREE.Scene;
 
-  constructor(renderer: WebGLRenderer, width: number, height: number) {
+  constructor(renderer: THREE.WebGLRenderer, width: number, height: number) {
     this.renderer = renderer;
     const isWebGL2 = renderer.capabilities.isWebGL2;
     const gl = renderer.getContext();
@@ -135,12 +135,12 @@ export class SpaceBloomComposer {
       isWebGL2
         ? Boolean(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))
         : Boolean(gl.getExtension("OES_texture_half_float"));
-    this.rtType = hasHalfFloat ? HalfFloatType : UnsignedByteType;
+    this.rtType = hasHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
 
-    this.quadCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    this.quadGeo = new PlaneGeometry(2, 2);
+    this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.quadGeo = new THREE.PlaneGeometry(2, 2);
 
-    this.extractMat = new ShaderMaterial({
+    this.extractMat = new THREE.ShaderMaterial({
       vertexShader: FULLSCREEN_VS,
       fragmentShader: EXTRACT_FS,
       uniforms: {
@@ -152,19 +152,19 @@ export class SpaceBloomComposer {
       depthWrite: false,
     });
 
-    this.blurMat = new ShaderMaterial({
+    this.blurMat = new THREE.ShaderMaterial({
       vertexShader: FULLSCREEN_VS,
       fragmentShader: BLUR_FS,
       uniforms: {
         tDiffuse: { value: null },
-        uDir: { value: new Vector2(1, 0) },
-        uTexel: { value: new Vector2(1 / 512, 1 / 512) },
+        uDir: { value: new THREE.Vector2(1, 0) },
+        uTexel: { value: new THREE.Vector2(1 / 512, 1 / 512) },
       },
       depthTest: false,
       depthWrite: false,
     });
 
-    this.compositeMat = new ShaderMaterial({
+    this.compositeMat = new THREE.ShaderMaterial({
       vertexShader: FULLSCREEN_VS,
       fragmentShader: COMPOSITE_FS,
       uniforms: {
@@ -179,8 +179,8 @@ export class SpaceBloomComposer {
       depthWrite: false,
     });
 
-    this.quadMesh = new Mesh(this.quadGeo, this.extractMat);
-    this.quadScene = new Scene();
+    this.quadMesh = new THREE.Mesh(this.quadGeo, this.extractMat);
+    this.quadScene = new THREE.Scene();
     this.quadScene.add(this.quadMesh);
 
     this.resize(width, height);
@@ -205,17 +205,17 @@ export class SpaceBloomComposer {
     this.height = h;
     this.disposeTargets();
 
-    const baseOpts: RenderTargetOptions = {
+    const baseOpts: THREE.RenderTargetOptions = {
       type: this.rtType,
-      minFilter: LinearFilter,
-      magFilter: LinearFilter,
-      format: RGBAFormat,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
       depthBuffer: false,
       stencilBuffer: false,
     };
 
     // samples: 0 keeps VRAM ~80% smaller (~18 MB vs ~180+ MB on HiDPI displays)
-    this.sceneRT = new WebGLRenderTarget(w, h, {
+    this.sceneRT = new THREE.WebGLRenderTarget(w, h, {
       ...baseOpts,
       depthBuffer: true,
       samples: 0,
@@ -225,8 +225,8 @@ export class SpaceBloomComposer {
     let mh = Math.max(2, h >> 1);
     for (let i = 0; i < 3; i++) {
       this.mips.push({
-        a: new WebGLRenderTarget(mw, mh, baseOpts),
-        b: new WebGLRenderTarget(mw, mh, baseOpts),
+        a: new THREE.WebGLRenderTarget(mw, mh, baseOpts),
+        b: new THREE.WebGLRenderTarget(mw, mh, baseOpts),
         w: mw,
         h: mh,
       });
@@ -235,14 +235,14 @@ export class SpaceBloomComposer {
     }
   }
 
-  render(scene: Scene, camera: Camera, opts: SpaceBloomOptions = {}): void {
+  render(scene: THREE.Scene, camera: THREE.Camera, opts: SpaceBloomOptions = {}): void {
     if (!this.sceneRT || this.mips.length < 3) return;
     const r = this.renderer;
     const prevTone = r.toneMapping;
     const prevColorSpace = r.outputColorSpace;
 
-    r.toneMapping = NoToneMapping;
-    r.outputColorSpace = LinearSRGBColorSpace;
+    r.toneMapping = THREE.NoToneMapping;
+    r.outputColorSpace = THREE.LinearSRGBColorSpace;
 
     this.extractMat.uniforms.uThreshold.value = opts.threshold ?? 0.82;
     this.extractMat.uniforms.uKnee.value = opts.knee ?? 0.35;
@@ -263,13 +263,13 @@ export class SpaceBloomComposer {
       const m = this.mips[i];
       const srcTex = i === 0 ? m.a.texture : this.mips[i - 1].a.texture;
       this.blurMat.uniforms.tDiffuse.value = srcTex;
-      (this.blurMat.uniforms.uDir.value as Vector2).set(1, 0);
-      (this.blurMat.uniforms.uTexel.value as Vector2).set(1 / m.w, 1 / m.h);
+      (this.blurMat.uniforms.uDir.value as THREE.Vector2).set(1, 0);
+      (this.blurMat.uniforms.uTexel.value as THREE.Vector2).set(1 / m.w, 1 / m.h);
       r.setRenderTarget(m.b);
       r.render(this.quadScene, this.quadCam);
 
       this.blurMat.uniforms.tDiffuse.value = m.b.texture;
-      (this.blurMat.uniforms.uDir.value as Vector2).set(0, 1);
+      (this.blurMat.uniforms.uDir.value as THREE.Vector2).set(0, 1);
       r.setRenderTarget(m.a);
       r.render(this.quadScene, this.quadCam);
     }

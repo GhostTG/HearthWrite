@@ -1,4 +1,4 @@
-import { AdditiveBlending, BoxGeometry, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, PlaneGeometry, RingGeometry, ShaderMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
+import * as THREE from "three";
 import type { SolarStarSpec } from "../solarSim";
 import { type Disposable, GLSL_NOISE, type StarAssembly } from "./spaceShaders";
 
@@ -7,16 +7,16 @@ import { type Disposable, GLSL_NOISE, type StarAssembly } from "./spaceShaders";
    ============================================================================ */
 export function createCrateredMoon(
   radius: number,
-  sunDir: Vector3,
-  sunPos: Vector3 | null,
-  tint: Color,
+  sunDir: THREE.Vector3,
+  sunPos: THREE.Vector3 | null,
+  tint: THREE.Color,
   seed: number,
-): { mesh: Mesh; setSunDir: (dir: Vector3) => void; dispose: () => void } {
-  const geo = new SphereGeometry(radius, 36, 28);
-  const mat = new ShaderMaterial({
+): { mesh: THREE.Mesh; setSunDir: (dir: THREE.Vector3) => void; dispose: () => void } {
+  const geo = new THREE.SphereGeometry(radius, 36, 28);
+  const mat = new THREE.ShaderMaterial({
     uniforms: {
       uSunDir: { value: sunDir.clone().normalize() },
-      uSunPos: { value: sunPos ? sunPos.clone() : new Vector3(0, 0, 0) },
+      uSunPos: { value: sunPos ? sunPos.clone() : new THREE.Vector3(0, 0, 0) },
       uUseSunPos: { value: sunPos ? 1.0 : 0.0 },
       uTint: { value: tint.clone() },
       uSeed: { value: seed },
@@ -83,10 +83,10 @@ export function createCrateredMoon(
       }
     `,
   });
-  const mesh = new Mesh(geo, mat);
+  const mesh = new THREE.Mesh(geo, mat);
   return {
     mesh,
-    setSunDir: (dir: Vector3) => {
+    setSunDir: (dir: THREE.Vector3) => {
       mat.uniforms.uSunDir.value.copy(dir);
     },
     dispose: () => {
@@ -100,50 +100,50 @@ export function createCrateredMoon(
 /* ============================================================================
    4. Detailed 3D Orbital Ring Station & Fantasy Brass Celestial Astrolabe
    ============================================================================ */
-export function createOrbitalStation(): { group: Group; dispose: () => void } {
+export function createOrbitalStation(): { group: THREE.Group; dispose: () => void } {
   const disposables: Disposable[] = [];
-  const g = new Group();
-  const hullMat = new MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.38, metalness: 0.78 });
-  const darkHull = new MeshStandardMaterial({ color: 0x3b4452, roughness: 0.55, metalness: 0.72 });
-  const warmGlow = new MeshBasicMaterial({ color: new Color(2.4, 1.65, 0.75) });
-  const cyanGlow = new MeshBasicMaterial({ color: new Color(0.55, 2.1, 2.8) });
-  const panelMat = new MeshStandardMaterial({ color: 0x1e385c, roughness: 0.22, metalness: 0.85 });
+  const g = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.38, metalness: 0.78 });
+  const darkHull = new THREE.MeshStandardMaterial({ color: 0x3b4452, roughness: 0.55, metalness: 0.72 });
+  const warmGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.65, 0.75) });
+  const cyanGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 2.1, 2.8) });
+  const panelMat = new THREE.MeshStandardMaterial({ color: 0x1e385c, roughness: 0.22, metalness: 0.85 });
   disposables.push(hullMat, darkHull, warmGlow, cyanGlow, panelMat);
 
-  const outerGeo = new TorusGeometry(0.052, 0.006, 12, 48);
+  const outerGeo = new THREE.TorusGeometry(0.052, 0.006, 12, 48);
   outerGeo.rotateX(Math.PI / 2);
-  g.add(new Mesh(outerGeo, hullMat));
+  g.add(new THREE.Mesh(outerGeo, hullMat));
   disposables.push(outerGeo);
 
-  const litGeo = new TorusGeometry(0.052, 0.0018, 8, 48);
+  const litGeo = new THREE.TorusGeometry(0.052, 0.0018, 8, 48);
   litGeo.rotateX(Math.PI / 2);
-  const litBand = new Mesh(litGeo, warmGlow);
+  const litBand = new THREE.Mesh(litGeo, warmGlow);
   litBand.position.y = 0.0045;
   g.add(litBand);
   disposables.push(litGeo);
 
-  const spokeGeo = new BoxGeometry(0.104, 0.004, 0.005);
+  const spokeGeo = new THREE.BoxGeometry(0.104, 0.004, 0.005);
   disposables.push(spokeGeo);
   for (let i = 0; i < 4; i++) {
-    const spoke = new Mesh(spokeGeo, darkHull);
+    const spoke = new THREE.Mesh(spokeGeo, darkHull);
     spoke.rotation.y = (i * Math.PI) / 4;
     g.add(spoke);
   }
 
-  const spireGeo = new CylinderGeometry(0.007, 0.013, 0.068, 12);
-  g.add(new Mesh(spireGeo, hullMat));
+  const spireGeo = new THREE.CylinderGeometry(0.007, 0.013, 0.068, 12);
+  g.add(new THREE.Mesh(spireGeo, hullMat));
   disposables.push(spireGeo);
 
-  const beaconGeo = new SphereGeometry(0.005, 10, 10);
-  const beaconTop = new Mesh(beaconGeo, cyanGlow);
+  const beaconGeo = new THREE.SphereGeometry(0.005, 10, 10);
+  const beaconTop = new THREE.Mesh(beaconGeo, cyanGlow);
   beaconTop.position.y = 0.038;
   g.add(beaconTop);
   disposables.push(beaconGeo);
 
-  const wingGeo = new BoxGeometry(0.044, 0.0012, 0.016);
+  const wingGeo = new THREE.BoxGeometry(0.044, 0.0012, 0.016);
   disposables.push(wingGeo);
   for (const dir of [-1, 1]) {
-    const wing = new Mesh(wingGeo, panelMat);
+    const wing = new THREE.Mesh(wingGeo, panelMat);
     wing.position.set(dir * 0.076, 0, 0);
     g.add(wing);
   }
@@ -158,39 +158,39 @@ export function createOrbitalStation(): { group: Group; dispose: () => void } {
 
 
 export function createFantasyAstrolabe(radius: number): {
-  group: Group;
+  group: THREE.Group;
   update: (timeSec: number) => void;
   dispose: () => void;
 } {
   const disposables: Disposable[] = [];
-  const group = new Group();
-  const brassMat = new MeshStandardMaterial({
+  const group = new THREE.Group();
+  const brassMat = new THREE.MeshStandardMaterial({
     color: 0xd4a66a,
-    emissive: new Color(0x523018),
+    emissive: new THREE.Color(0x523018),
     emissiveIntensity: 0.45,
     roughness: 0.34,
     metalness: 0.82,
   });
-  const emberMat = new MeshBasicMaterial({ color: new Color(1.9, 1.05, 0.55) });
+  const emberMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.05, 0.55) });
   disposables.push(brassMat, emberMat);
 
-  const ring1Geo = new TorusGeometry(radius * 1.38, 0.0045, 10, 96);
-  const ring1 = new Mesh(ring1Geo, brassMat);
+  const ring1Geo = new THREE.TorusGeometry(radius * 1.38, 0.0045, 10, 96);
+  const ring1 = new THREE.Mesh(ring1Geo, brassMat);
   ring1.rotation.x = Math.PI * 0.42;
   group.add(ring1);
   disposables.push(ring1Geo);
 
-  const ring2Geo = new TorusGeometry(radius * 1.54, 0.0032, 10, 96);
-  const ring2 = new Mesh(ring2Geo, brassMat);
+  const ring2Geo = new THREE.TorusGeometry(radius * 1.54, 0.0032, 10, 96);
+  const ring2 = new THREE.Mesh(ring2Geo, brassMat);
   ring2.rotation.set(Math.PI * 0.56, 0.38, 0.24);
   group.add(ring2);
   disposables.push(ring2Geo);
 
-  const nodeGeo = new OctahedronGeometry(0.011, 0);
+  const nodeGeo = new THREE.OctahedronGeometry(0.011, 0);
   disposables.push(nodeGeo);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    const node = new Mesh(nodeGeo, i % 2 === 0 ? emberMat : brassMat);
+    const node = new THREE.Mesh(nodeGeo, i % 2 === 0 ? emberMat : brassMat);
     node.position.set(Math.cos(a) * radius * 1.38, Math.sin(a) * radius * 1.38, 0);
     ring1.add(node);
   }
@@ -213,14 +213,14 @@ export function createFantasyAstrolabe(radius: number): {
    ============================================================================ */
 export function createCinematicStar(spec: SolarStarSpec, radius: number): StarAssembly {
   const disposables: Disposable[] = [];
-  const group = new Group();
+  const group = new THREE.Group();
 
-  const coreCol = new Color(spec.hexCore);
-  const midCol = new Color(spec.mid[0] / 255, spec.mid[1] / 255, spec.mid[2] / 255);
-  const edgeCol = new Color(spec.halo[0] / 255, spec.halo[1] / 255, spec.halo[2] / 255);
+  const coreCol = new THREE.Color(spec.hexCore);
+  const midCol = new THREE.Color(spec.mid[0] / 255, spec.mid[1] / 255, spec.mid[2] / 255);
+  const edgeCol = new THREE.Color(spec.halo[0] / 255, spec.halo[1] / 255, spec.halo[2] / 255);
 
-  const starGeo = new SphereGeometry(radius, 56, 42);
-  const starMat = new ShaderMaterial({
+  const starGeo = new THREE.SphereGeometry(radius, 56, 42);
+  const starMat = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 2.8 },
       uCore: { value: coreCol },
@@ -273,13 +273,13 @@ export function createCinematicStar(spec: SolarStarSpec, radius: number): StarAs
       }
     `,
   });
-  group.add(new Mesh(starGeo, starMat));
+  group.add(new THREE.Mesh(starGeo, starMat));
   disposables.push(starGeo, starMat);
 
   // 3D Magnetic Solar Prominence Loops
-  const promMat = new ShaderMaterial({
+  const promMat = new THREE.ShaderMaterial({
     transparent: true,
-    blending: AdditiveBlending,
+    blending: THREE.AdditiveBlending,
     depthWrite: false,
     uniforms: {
       uMid: { value: midCol.clone() },
@@ -309,17 +309,17 @@ export function createCinematicStar(spec: SolarStarSpec, radius: number): StarAs
     { rotY: 2.35, rotZ: -0.42, span: 0.48, height: 1.38 },
     { rotY: -1.45, rotZ: 0.58, span: 0.42, height: 1.32 },
   ];
-  const promGroup = new Group();
+  const promGroup = new THREE.Group();
   for (const lc of loopConfigs) {
-    const pts: Vector3[] = [];
+    const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 20; i++) {
       const t = i / 20;
       const a = (t - 0.5) * lc.span;
       const lift = radius * (0.94 + Math.sin(t * Math.PI) * (lc.height - 0.94));
-      pts.push(new Vector3(Math.cos(a) * lift, Math.sin(t * Math.PI) * radius * 0.14, Math.sin(a) * lift));
+      pts.push(new THREE.Vector3(Math.cos(a) * lift, Math.sin(t * Math.PI) * radius * 0.14, Math.sin(a) * lift));
     }
-    const tubeGeo = new TubeGeometry(new CatmullRomCurve3(pts), 28, radius * 0.034, 8, false);
-    const loopMesh = new Mesh(tubeGeo, promMat);
+    const tubeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, radius * 0.034, 8, false);
+    const loopMesh = new THREE.Mesh(tubeGeo, promMat);
     loopMesh.rotation.set(0, lc.rotY, lc.rotZ);
     promGroup.add(loopMesh);
     disposables.push(tubeGeo);
@@ -327,10 +327,10 @@ export function createCinematicStar(spec: SolarStarSpec, radius: number): StarAs
   group.add(promGroup);
 
   // Dynamic Billboard GLSL Corona + Radial Streamers + Subtle Anamorphic Flare
-  const coronaGeo = new PlaneGeometry(1, 1);
-  const coronaMat = new ShaderMaterial({
+  const coronaGeo = new THREE.PlaneGeometry(1, 1);
+  const coronaMat = new THREE.ShaderMaterial({
     transparent: true,
-    blending: AdditiveBlending,
+    blending: THREE.AdditiveBlending,
     depthWrite: false,
     uniforms: {
       uTime: { value: 2.8 },
@@ -382,7 +382,7 @@ export function createCinematicStar(spec: SolarStarSpec, radius: number): StarAs
       }
     `,
   });
-  const coronaQuad = new Mesh(coronaGeo, coronaMat);
+  const coronaQuad = new THREE.Mesh(coronaGeo, coronaMat);
   coronaQuad.scale.set(radius * 9.2, radius * 9.2, 1);
   group.add(coronaQuad);
   disposables.push(coronaGeo, coronaMat);
@@ -402,22 +402,22 @@ export function createCinematicStar(spec: SolarStarSpec, radius: number): StarAs
 
 
 export function createBinaryPlasmaBridge(
-  posA: Vector3,
-  posB: Vector3,
-  colA: Color,
-  colB: Color,
+  posA: THREE.Vector3,
+  posB: THREE.Vector3,
+  colA: THREE.Color,
+  colB: THREE.Color,
 ): StarAssembly {
   const mid = posA.clone().add(posB).multiplyScalar(0.5);
   const span = posA.distanceTo(posB);
-  const perp = new Vector3(-(posB.z - posA.z), 0, posB.x - posA.x).normalize();
-  const c1 = mid.clone().addScaledVector(perp, span * 0.24).add(new Vector3(0, span * 0.12, 0));
-  const c2 = mid.clone().addScaledVector(perp, -span * 0.22).add(new Vector3(0, -span * 0.08, 0));
+  const perp = new THREE.Vector3(-(posB.z - posA.z), 0, posB.x - posA.x).normalize();
+  const c1 = mid.clone().addScaledVector(perp, span * 0.24).add(new THREE.Vector3(0, span * 0.12, 0));
+  const c2 = mid.clone().addScaledVector(perp, -span * 0.22).add(new THREE.Vector3(0, -span * 0.08, 0));
 
-  const curve = new CatmullRomCurve3([posA, c1, c2, posB]);
-  const geo = new TubeGeometry(curve, 40, Math.max(0.008, span * 0.045), 10, false);
-  const mat = new ShaderMaterial({
+  const curve = new THREE.CatmullRomCurve3([posA, c1, c2, posB]);
+  const geo = new THREE.TubeGeometry(curve, 40, Math.max(0.008, span * 0.045), 10, false);
+  const mat = new THREE.ShaderMaterial({
     transparent: true,
-    blending: AdditiveBlending,
+    blending: THREE.AdditiveBlending,
     depthWrite: false,
     uniforms: {
       uTime: { value: 0 },
@@ -442,8 +442,8 @@ export function createBinaryPlasmaBridge(
       }
     `,
   });
-  const group = new Group();
-  group.add(new Mesh(geo, mat));
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(geo, mat));
   return {
     group,
     update: (timeSec: number) => {
@@ -462,10 +462,10 @@ export function createBinaryPlasmaBridge(
    ============================================================================ */
 export function createRelativisticBlackHole(radius: number): StarAssembly {
   const disposables: Disposable[] = [];
-  const group = new Group();
+  const group = new THREE.Group();
 
-  const ehGeo = new SphereGeometry(radius, 56, 42);
-  const ehMat = new ShaderMaterial({
+  const ehGeo = new THREE.SphereGeometry(radius, 56, 42);
+  const ehMat = new THREE.ShaderMaterial({
     vertexShader: /* glsl */ `
       varying vec3 vNormal;
       varying vec3 vViewDir;
@@ -486,7 +486,7 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
       }
     `,
   });
-  const ehMesh = new Mesh(ehGeo, ehMat);
+  const ehMesh = new THREE.Mesh(ehGeo, ehMat);
   ehMesh.renderOrder = 2;
   group.add(ehMesh);
   disposables.push(ehGeo, ehMat);
@@ -494,13 +494,13 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
   // Swirling Turbulent Doppler-Beamed Accretion Disk
   const diskInner = radius * 1.24;
   const diskOuter = radius * 4.75;
-  const diskGeo = new RingGeometry(diskInner, diskOuter, 128, 10);
+  const diskGeo = new THREE.RingGeometry(diskInner, diskOuter, 128, 10);
   diskGeo.rotateX(-Math.PI / 2);
-  const diskMat = new ShaderMaterial({
+  const diskMat = new THREE.ShaderMaterial({
     transparent: true,
-    side: DoubleSide,
+    side: THREE.DoubleSide,
     depthWrite: false,
-    blending: AdditiveBlending,
+    blending: THREE.AdditiveBlending,
     uniforms: {
       uInner: { value: diskInner },
       uOuter: { value: diskOuter },
@@ -556,15 +556,15 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
       }
     `,
   });
-  group.add(new Mesh(diskGeo, diskMat));
+  group.add(new THREE.Mesh(diskGeo, diskMat));
   disposables.push(diskGeo, diskMat);
 
   // Gravitationally Lensed Einstein Arch Billboard
-  const lensGeo = new PlaneGeometry(1, 1);
-  const lensMat = new ShaderMaterial({
+  const lensGeo = new THREE.PlaneGeometry(1, 1);
+  const lensMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    blending: AdditiveBlending,
+    blending: THREE.AdditiveBlending,
     uniforms: { uTime: { value: 4.2 } },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -606,17 +606,17 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
       }
     `,
   });
-  const lensQuad = new Mesh(lensGeo, lensMat);
+  const lensQuad = new THREE.Mesh(lensGeo, lensMat);
   lensQuad.scale.set(radius * 9.2, radius * 9.2, 1);
   group.add(lensQuad);
   disposables.push(lensGeo, lensMat);
 
   // Twin Relativistic Polar Plasma Jets
-  const jetMat = new ShaderMaterial({
+  const jetMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    side: DoubleSide,
-    blending: AdditiveBlending,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
     uniforms: { uTime: { value: 4.2 } },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -653,10 +653,10 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
   disposables.push(jetMat);
 
   const jetLen = radius * 7.6;
-  const jetGeo = new CylinderGeometry(radius * 0.66, radius * 0.07, jetLen, 24, 1, true);
+  const jetGeo = new THREE.CylinderGeometry(radius * 0.66, radius * 0.07, jetLen, 24, 1, true);
   disposables.push(jetGeo);
   for (const dir of [1, -1]) {
-    const jet = new Mesh(jetGeo, jetMat);
+    const jet = new THREE.Mesh(jetGeo, jetMat);
     jet.position.y = dir * (radius * 0.8 + jetLen * 0.5);
     if (dir < 0) jet.rotation.x = Math.PI;
     group.add(jet);

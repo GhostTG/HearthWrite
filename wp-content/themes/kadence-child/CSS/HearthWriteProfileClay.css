@@ -295,10 +295,7 @@ body.hw-profile-page article.type-page {
   min-height: calc(100vh - 60px);
   border-radius: 0 !important;
   padding: 28px 0 56px;
-  background:
-    radial-gradient(ellipse 38% 44% at 6% 38%, color-mix(in srgb, var(--cbtn) 14%, transparent), transparent 64%),
-    radial-gradient(ellipse 38% 44% at 94% 38%, color-mix(in srgb, var(--gold) 12%, transparent), transparent 64%),
-    var(--room);
+  background: var(--room);
   overflow: visible !important;
   overflow-x: clip !important;
 }

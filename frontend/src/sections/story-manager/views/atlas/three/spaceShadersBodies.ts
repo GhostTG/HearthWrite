@@ -1,4 +1,4 @@
-import { AdditiveBlending, BackSide, Color, DoubleSide, Euler, Group, Mesh, Quaternion, RingGeometry, ShaderMaterial, SphereGeometry, Vector3 } from "three";
+import * as THREE from "three";
 import { type Disposable, GLSL_NOISE, PLANET_KIND_ID, type ProceduralPlanetAssembly, type ProceduralPlanetOptions } from "./spaceShaders";
 
 export function createProceduralPlanet(opts: ProceduralPlanetOptions): ProceduralPlanetAssembly {
@@ -6,34 +6,34 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
     radius,
     kind,
     seed,
-    sunDir = new Vector3(0.76, 0.24, 0.42).normalize(),
+    sunDir = new THREE.Vector3(0.76, 0.24, 0.42).normalize(),
     sunPos = null,
     hasRing = false,
     ringInner = 1.36,
     ringOuter = 2.24,
     ringTiltX = 0.28,
     ringTiltZ = 0.20,
-    ringTintA = kind === "volcanic" ? new Color(0xc28a6c) : new Color(0xe6d4bc),
-    ringTintB = kind === "volcanic" ? new Color(0x6b4538) : new Color(0x9a8874),
+    ringTintA = kind === "volcanic" ? new THREE.Color(0xc28a6c) : new THREE.Color(0xe6d4bc),
+    ringTintB = kind === "volcanic" ? new THREE.Color(0x6b4538) : new THREE.Color(0x9a8874),
     atmoColor,
-    sunsetColor = new Color(0xff6b2e),
+    sunsetColor = new THREE.Color(0xff6b2e),
     cloudCoverage = 0.42,
     axialTilt = 0.18,
     segments = 88,
   } = opts;
 
   const disposables: Disposable[] = [];
-  const root = new Group();
+  const root = new THREE.Group();
   root.rotation.z = axialTilt;
 
   const kindId = PLANET_KIND_ID[kind];
   const hasClouds = cloudCoverage > 0.04 && (kind === "terran" || kind === "volcanic" || kind === "oceanic" || kind === "ecumenopolis");
 
-  const ringQuat = new Quaternion().setFromEuler(new Euler(ringTiltX, 0, ringTiltZ));
-  const ringNormalLocal = new Vector3(0, 1, 0).applyQuaternion(ringQuat).normalize();
+  const ringQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(ringTiltX, 0, ringTiltZ));
+  const ringNormalLocal = new THREE.Vector3(0, 1, 0).applyQuaternion(ringQuat).normalize();
 
   const sharedSunDir = sunDir.clone().normalize();
-  const sharedSunPos = sunPos ? sunPos.clone() : new Vector3(0, 0, 0);
+  const sharedSunPos = sunPos ? sunPos.clone() : new THREE.Vector3(0, 0, 0);
   const useSunPos = sunPos ? 1.0 : 0.0;
 
   const surfaceUniforms = {
@@ -53,7 +53,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
     uRingOuter: { value: radius * ringOuter },
   };
 
-  const planetMat = new ShaderMaterial({
+  const planetMat = new THREE.ShaderMaterial({
     uniforms: surfaceUniforms,
     vertexShader: /* glsl */ `
       varying vec3 vLocalPos;
@@ -372,17 +372,17 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
     `,
   });
 
-  const planetGeo = new SphereGeometry(radius, segments, Math.round(segments * 0.72));
-  const planetMesh = new Mesh(planetGeo, planetMat);
+  const planetGeo = new THREE.SphereGeometry(radius, segments, Math.round(segments * 0.72));
+  const planetMesh = new THREE.Mesh(planetGeo, planetMat);
   root.add(planetMesh);
   disposables.push(planetGeo, planetMat);
 
   // Separate Swirling Cloud Deck
-  let cloudMesh: Mesh | null = null;
-  let cloudMat: ShaderMaterial | null = null;
+  let cloudMesh: THREE.Mesh | null = null;
+  let cloudMat: THREE.ShaderMaterial | null = null;
   if (hasClouds) {
-    const cloudGeo = new SphereGeometry(radius * 1.016, Math.max(40, Math.round(segments * 0.85)), Math.max(28, Math.round(segments * 0.6)));
-    cloudMat = new ShaderMaterial({
+    const cloudGeo = new THREE.SphereGeometry(radius * 1.016, Math.max(40, Math.round(segments * 0.85)), Math.max(28, Math.round(segments * 0.6)));
+    cloudMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       uniforms: {
@@ -476,18 +476,18 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
         }
       `,
     });
-    cloudMesh = new Mesh(cloudGeo, cloudMat);
+    cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
     root.add(cloudMesh);
     disposables.push(cloudGeo, cloudMat);
   }
 
   // Sun-Directional Outer Back-Side Atmospheric Halo
-  const haloGeo = new SphereGeometry(radius * 1.135, 48, 36);
-  const haloMat = new ShaderMaterial({
+  const haloGeo = new THREE.SphereGeometry(radius * 1.135, 48, 36);
+  const haloMat = new THREE.ShaderMaterial({
     transparent: true,
-    blending: AdditiveBlending,
+    blending: THREE.AdditiveBlending,
     depthWrite: false,
-    side: BackSide,
+    side: THREE.BackSide,
     uniforms: {
       uAtmoCol: { value: atmoColor.clone() },
       uSunsetCol: { value: sunsetColor.clone() },
@@ -529,17 +529,17 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
       }
     `,
   });
-  root.add(new Mesh(haloGeo, haloMat));
+  root.add(new THREE.Mesh(haloGeo, haloMat));
   disposables.push(haloGeo, haloMat);
 
   // Analytical Shadowed Multi-Band Planetary Rings
-  let ringMat: ShaderMaterial | null = null;
+  let ringMat: THREE.ShaderMaterial | null = null;
   if (hasRing) {
-    const rGeo = new RingGeometry(radius * ringInner, radius * ringOuter, 128, 1);
+    const rGeo = new THREE.RingGeometry(radius * ringInner, radius * ringOuter, 128, 1);
     rGeo.rotateX(-Math.PI / 2);
-    ringMat = new ShaderMaterial({
+    ringMat = new THREE.ShaderMaterial({
       transparent: true,
-      side: DoubleSide,
+      side: THREE.DoubleSide,
       depthWrite: false,
       uniforms: {
         uInner: { value: radius * ringInner },
@@ -616,7 +616,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
         }
       `,
     });
-    const ringMesh = new Mesh(rGeo, ringMat);
+    const ringMesh = new THREE.Mesh(rGeo, ringMat);
     ringMesh.quaternion.copy(ringQuat);
     root.add(ringMesh);
     disposables.push(rGeo, ringMat);
@@ -626,7 +626,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
     root,
     planetMesh,
     cloudMesh,
-    setSunDir: (dir: Vector3) => {
+    setSunDir: (dir: THREE.Vector3) => {
       surfaceUniforms.uSunDir.value.copy(dir);
       haloMat.uniforms.uSunDir.value.copy(dir);
       if (cloudMat) cloudMat.uniforms.uSunDir.value.copy(dir);

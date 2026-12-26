@@ -88,6 +88,16 @@ export default defineConfig({
         return `export default ${JSON.stringify(minifyPackSvg(raw))};`;
       },
     },
+    {
+      name: "hw-copy-three-vendor",
+      apply: "build",
+      writeBundle() {
+        const src = path.resolve(dirname, "node_modules/three/build/three.module.js");
+        const destDir = path.join(themeAppDir, "assets/vendor");
+        fs.mkdirSync(destDir, { recursive: true });
+        fs.copyFileSync(src, path.join(destDir, "three.module.js"));
+      },
+    },
     react(),
     {
       // Vite leaves a padded "/* empty css */" where an island imported a CSS-only
@@ -129,6 +139,7 @@ export default defineConfig({
     emptyOutDir: true,
     manifest: true,
     rollupOptions: {
+      external: ["three"],
       input: {
         home: path.resolve(dirname, "src/islands/home/main.tsx"),
         collections: path.resolve(dirname, "src/islands/collections/main.tsx"),
@@ -146,6 +157,7 @@ export default defineConfig({
         "weekly-prompt": path.resolve(dirname, "src/islands/weekly-prompt/main.ts"),
       },
       output: {
+        paths: { three: "./vendor/three.module.js" },
         // Rolldown's helper chunk; a short name keeps every island's import line small.
         chunkFileNames: (chunk) => (chunk.name === "rolldown-runtime" ? "assets/rt-[hash].js" : "assets/[name]-[hash].js"),
         // Stable, cacheable vendor chunks. React/react-dom are shared across all

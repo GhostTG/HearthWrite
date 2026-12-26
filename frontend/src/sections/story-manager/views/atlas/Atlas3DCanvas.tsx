@@ -1,7 +1,7 @@
 import { Atlas3DHud } from "./Atlas3DHud";
 import { ATLAS_PIN_COLORS } from "../../../../tokens/palettes/atlas";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { ACESFilmicToneMapping, CanvasTexture, Color, DirectionalLight, FogExp2, Group, HemisphereLight, Mesh, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene as ThreeScene, Vector3, WebGLRenderer } from "three";
+import * as THREE from "three";
 import { color, H, readPalette, W, type Scene } from "./engine";
 import { readFeatures, readLayers, type CityStyle, type WorldClimate, type WorldSeaLevel, type WorldStyle } from "./presets";
 import { applySculptOps, hasBlankOp } from "./worldSculpt";
@@ -62,13 +62,13 @@ export default function Atlas3DCanvas({
   const activeSceneRef = useRef<ThreeSceneResult | null>(null);
 
   const threeRef = useRef<{
-    renderer: WebGLRenderer;
-    scene: ThreeScene;
-    camera: PerspectiveCamera;
-    sunLight: DirectionalLight;
-    hemiLight: HemisphereLight;
+    renderer: THREE.WebGLRenderer;
+    scene: THREE.Scene;
+    camera: THREE.PerspectiveCamera;
+    sunLight: THREE.DirectionalLight;
+    hemiLight: THREE.HemisphereLight;
     pbr: PbrTextureSet;
-    contentRoot: Group;
+    contentRoot: THREE.Group;
     bloom: SpaceBloomComposer | null;
   } | null>(null);
   const heldKeysRef = useRef<Set<string>>(new Set());
@@ -104,9 +104,9 @@ export default function Atlas3DCanvas({
     const canvas = glCanvasRef.current;
     if (!canvas) return;
 
-    let renderer: WebGLRenderer;
+    let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new WebGLRenderer({
+      renderer = new THREE.WebGLRenderer({
         canvas,
         antialias: true,
         alpha: false,
@@ -119,21 +119,21 @@ export default function Atlas3DCanvas({
     }
 
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFSoftShadowMap;
-    renderer.toneMapping = ACESFilmicToneMapping;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.outputColorSpace = SRGBColorSpace;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-    const scene = new ThreeScene();
-    scene.background = new Color(0x131d26);
-    scene.fog = new FogExp2(0x131d26, 0.14);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x131d26);
+    scene.fog = new THREE.FogExp2(0x131d26, 0.14);
 
-    const camera = new PerspectiveCamera(42, 16 / 10, 0.02, 36);
+    const camera = new THREE.PerspectiveCamera(42, 16 / 10, 0.02, 36);
 
-    const hemiLight = new HemisphereLight(0xf6dfc6, 0x2a2420, 0.72);
+    const hemiLight = new THREE.HemisphereLight(0xf6dfc6, 0x2a2420, 0.72);
     scene.add(hemiLight);
 
-    const sunLight = new DirectionalLight(0xffdcb8, 1.95);
+    const sunLight = new THREE.DirectionalLight(0xffdcb8, 1.95);
     sunLight.position.set(1.8, 1.4, -1.3);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
@@ -147,7 +147,7 @@ export default function Atlas3DCanvas({
     sunLight.shadow.normalBias = 0.012;
     scene.add(sunLight);
 
-    const contentRoot = new Group();
+    const contentRoot = new THREE.Group();
     scene.add(contentRoot);
     const pbr = createAtlasPbrTextures();
 
@@ -191,8 +191,8 @@ export default function Atlas3DCanvas({
         tr.bloom = null;
       }
       const bgHex = isSpace ? 0x03050a : isWorld ? 0x111d28 : 0x161210;
-      tr.scene.background = new Color(bgHex);
-      tr.scene.fog = isSpace ? null : new FogExp2(bgHex, 0.14 * (0.4 + haze));
+      tr.scene.background = new THREE.Color(bgHex);
+      tr.scene.fog = isSpace ? null : new THREE.FogExp2(bgHex, 0.14 * (0.4 + haze));
       tr.sunLight.visible = !isOrbital;
       tr.sunLight.intensity = isPlanet ? 3.2 : preset === "city" ? 2.25 : 1.95;
       tr.hemiLight.intensity = isSpace ? 0.12 : preset === "city" ? 1.12 : preset === "floorplan" ? 0.64 : 0.84;
@@ -255,14 +255,14 @@ export default function Atlas3DCanvas({
       ctx.fillStyle = color(palette.ground);
       ctx.fillRect(0, 0, W, H);
 
-      const buildBlankGroundPlane = (albedoCanvas: HTMLCanvasElement): { mesh: Mesh; dispose: () => void } => {
-        const tex = new CanvasTexture(albedoCanvas);
-        tex.colorSpace = SRGBColorSpace;
+      const buildBlankGroundPlane = (albedoCanvas: HTMLCanvasElement): { mesh: THREE.Mesh; dispose: () => void } => {
+        const tex = new THREE.CanvasTexture(albedoCanvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;
-        const geo = new PlaneGeometry(2.0, 1.25);
+        const geo = new THREE.PlaneGeometry(2.0, 1.25);
         geo.rotateX(-Math.PI / 2);
-        const mat = new MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.02 });
-        const mesh = new Mesh(geo, mat);
+        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.02 });
+        const mesh = new THREE.Mesh(geo, mat);
         mesh.position.y = 0;
         mesh.receiveShadow = true;
         return { mesh, dispose: () => { geo.dispose(); mat.dispose(); tex.dispose(); } };
@@ -307,7 +307,7 @@ export default function Atlas3DCanvas({
         if (isBlank) {
           const ground = buildBlankGroundPlane(off);
           const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
-          const root = new Group();
+          const root = new THREE.Group();
           root.add(ground.mesh, extra.group);
           activeSceneRef.current = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
           tr.contentRoot.add(root);
@@ -347,7 +347,7 @@ export default function Atlas3DCanvas({
         if (isBlank) {
           const ground = buildBlankGroundPlane(off);
           const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
-          const root = new Group();
+          const root = new THREE.Group();
           root.add(ground.mesh, extra.group);
           activeSceneRef.current = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
           tr.contentRoot.add(root);
@@ -402,14 +402,14 @@ export default function Atlas3DCanvas({
         tr.contentRoot.add(res.group);
       } else {
         // Fallback 3D shadowed plane for uploaded image / sketch
-        const tex = new CanvasTexture(off);
-        tex.colorSpace = SRGBColorSpace;
-        const geo = new PlaneGeometry(2.0, 1.25);
+        const tex = new THREE.CanvasTexture(off);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const geo = new THREE.PlaneGeometry(2.0, 1.25);
         geo.rotateX(-Math.PI / 2);
-        const mat = new MeshStandardMaterial({ map: tex, roughness: 0.84 });
-        const mesh = new Mesh(geo, mat);
+        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.84 });
+        const mesh = new THREE.Mesh(geo, mat);
         mesh.receiveShadow = true;
-        const grp = new Group();
+        const grp = new THREE.Group();
         grp.add(mesh);
         activeSceneRef.current = { group: grp, dispose: () => { tex.dispose(); geo.dispose(); mat.dispose(); } };
         tr.contentRoot.add(grp);
@@ -534,9 +534,9 @@ export default function Atlas3DCanvas({
     const sunRad = (sunElevation * Math.PI) / 180;
     const azRad = (sunAzimuth * Math.PI) / 180;
     const isSpace = preset === "orbital" || preset === "planet";
-    let liveSunDir: Vector3 | undefined;
+    let liveSunDir: THREE.Vector3 | undefined;
     if (preset === "planet" && sunOverride) {
-      liveSunDir = new Vector3(
+      liveSunDir = new THREE.Vector3(
         Math.cos(sunRad) * Math.cos(azRad),
         Math.sin(sunRad) * 0.72,
         Math.cos(sunRad) * Math.sin(azRad),
@@ -569,7 +569,7 @@ export default function Atlas3DCanvas({
     const hctx = hudCanvas.getContext("2d");
     if (hctx) {
       hctx.clearRect(0, 0, cw, ch);
-      const v3 = new Vector3();
+      const v3 = new THREE.Vector3();
       const proj = (x: number, y: number, z: number) => {
         v3.set(x, y, z).project(tr.camera);
         return {

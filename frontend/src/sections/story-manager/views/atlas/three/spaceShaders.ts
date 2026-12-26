@@ -1,4 +1,4 @@
-import { BackSide, Color, Group, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from "three";
+import * as THREE from "three";
 
 export type Disposable = { dispose: () => void };
 
@@ -18,17 +18,17 @@ export type ProceduralPlanetOptions = {
   radius: number;
   kind: ProceduralPlanetKind;
   seed: number;
-  sunDir?: Vector3;
-  sunPos?: Vector3 | null;
+  sunDir?: THREE.Vector3;
+  sunPos?: THREE.Vector3 | null;
   hasRing?: boolean;
   ringInner?: number;
   ringOuter?: number;
   ringTiltX?: number;
   ringTiltZ?: number;
-  ringTintA?: Color;
-  ringTintB?: Color;
-  atmoColor: Color;
-  sunsetColor?: Color;
+  ringTintA?: THREE.Color;
+  ringTintB?: THREE.Color;
+  atmoColor: THREE.Color;
+  sunsetColor?: THREE.Color;
   cloudCoverage?: number;
   axialTilt?: number;
   segments?: number;
@@ -36,17 +36,17 @@ export type ProceduralPlanetOptions = {
 
 
 export type ProceduralPlanetAssembly = {
-  root: Group;
-  planetMesh: Mesh;
-  cloudMesh: Mesh | null;
-  setSunDir: (dir: Vector3) => void;
+  root: THREE.Group;
+  planetMesh: THREE.Mesh;
+  cloudMesh: THREE.Mesh | null;
+  setSunDir: (dir: THREE.Vector3) => void;
   update: (timeSec: number, spinSpeed?: number) => void;
   dispose: () => void;
 };
 
 
 export type StarAssembly = {
-  group: Group;
+  group: THREE.Group;
   update: (timeSec: number) => void;
   dispose: () => void;
 };
@@ -169,17 +169,17 @@ const NEBULA_PALETTES = [
 export function createDeepSpaceSkybox(
   paletteIndex: number,
   seedOffset = 0,
-): { mesh: Mesh; dispose: () => void } {
+): { mesh: THREE.Mesh; dispose: () => void } {
   const pal = NEBULA_PALETTES[Math.abs(paletteIndex) % NEBULA_PALETTES.length];
-  const geo = new SphereGeometry(14, 32, 20);
-  const mat = new ShaderMaterial({
-    side: BackSide,
+  const geo = new THREE.SphereGeometry(14, 32, 20);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      uDeep: { value: new Color(pal.deep) },
-      uNebA: { value: new Color(pal.nebA) },
-      uNebB: { value: new Color(pal.nebB) },
-      uBand: { value: new Color(pal.band) },
+      uDeep: { value: new THREE.Color(pal.deep) },
+      uNebA: { value: new THREE.Color(pal.nebA) },
+      uNebB: { value: new THREE.Color(pal.nebB) },
+      uBand: { value: new THREE.Color(pal.band) },
       uSeed: { value: seedOffset },
     },
     vertexShader: /* glsl */ `
@@ -246,7 +246,7 @@ export function createDeepSpaceSkybox(
       }
     `,
   });
-  const mesh = new Mesh(geo, mat);
+  const mesh = new THREE.Mesh(geo, mat);
   return {
     mesh,
     dispose: () => {

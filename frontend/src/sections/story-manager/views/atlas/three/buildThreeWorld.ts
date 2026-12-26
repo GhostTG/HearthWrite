@@ -1,11 +1,11 @@
-import { BufferAttribute, CanvasTexture, Color, ConeGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace } from "three";
+import * as THREE from "three";
 import { smoothTerrainHeights } from "../atlas3dGeometry";
 import type { WorldSimulation } from "../worldSimTypes";
 import type { SculptOp } from "../worldSculpt";
 import { random } from "../engine";
 
 export type WorldSceneResult = {
-  group: Group;
+  group: THREE.Group;
   heights: Float32Array;
   cols: number;
   rows: number;
@@ -26,16 +26,16 @@ export function buildThreeWorld(
   exaggeration: number,
   userOps?: SculptOp[],
 ): WorldSceneResult {
-  const group = new Group();
+  const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
 
   const smoothed = smoothTerrainHeights(sim.heights, sim.cols, sim.rows, 6);
   const segX = 220;
   const segZ = 138;
 
-  const geo = new PlaneGeometry(2.0, 1.25, segX, segZ);
+  const geo = new THREE.PlaneGeometry(2.0, 1.25, segX, segZ);
   geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position as BufferAttribute;
+  const pos = geo.attributes.position as THREE.BufferAttribute;
   const baseHeights = new Float32Array(pos.count);
 
   for (let i = 0; i < pos.count; i++) {
@@ -54,36 +54,36 @@ export function buildThreeWorld(
   geo.computeVertexNormals();
   disposables.push(geo);
 
-  const albedoTex = new CanvasTexture(albedoCanvas);
-  albedoTex.colorSpace = SRGBColorSpace;
+  const albedoTex = new THREE.CanvasTexture(albedoCanvas);
+  albedoTex.colorSpace = THREE.SRGBColorSpace;
   albedoTex.anisotropy = 4;
   albedoTex.needsUpdate = true;
   disposables.push(albedoTex);
 
-  const terrainMat = new MeshStandardMaterial({
+  const terrainMat = new THREE.MeshStandardMaterial({
     map: albedoTex,
     roughness: 0.86,
     metalness: 0.04,
   });
   disposables.push(terrainMat);
 
-  const terrainMesh = new Mesh(geo, terrainMat);
+  const terrainMesh = new THREE.Mesh(geo, terrainMat);
   terrainMesh.castShadow = true;
   terrainMesh.receiveShadow = true;
   group.add(terrainMesh);
 
   // Seamless shimmering ocean plane at sea level (receives mountain shadows!)
-  const waterGeo = new PlaneGeometry(8.5, 8.5, 1, 1);
+  const waterGeo = new THREE.PlaneGeometry(8.5, 8.5, 1, 1);
   waterGeo.rotateX(-Math.PI / 2);
-  const waterMat = new MeshStandardMaterial({
-    color: new Color(0x162b38),
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0x162b38),
     roughness: 0.56,
     metalness: 0.10,
     transparent: true,
     opacity: 0.88,
   });
   disposables.push(waterGeo, waterMat);
-  const waterMesh = new Mesh(waterGeo, waterMat);
+  const waterMesh = new THREE.Mesh(waterGeo, waterMat);
   waterMesh.position.y = 0.0012;
   waterMesh.receiveShadow = true;
   group.add(waterMesh);
@@ -130,23 +130,23 @@ export function buildThreeWorld(
     }
   }
 
-  let forestMesh: InstancedMesh | null = null;
+  let forestMesh: THREE.InstancedMesh | null = null;
   if (treePositions.length > 0) {
-    const coneGeo = new ConeGeometry(0.0040, 0.011, 6);
+    const coneGeo = new THREE.ConeGeometry(0.0040, 0.011, 6);
     coneGeo.translate(0, 0.0055, 0);
-    const treeMat = new MeshStandardMaterial({
+    const treeMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       roughness: 0.88,
       metalness: 0.02,
     });
     disposables.push(coneGeo, treeMat);
 
-    forestMesh = new InstancedMesh(coneGeo, treeMat, treePositions.length);
+    forestMesh = new THREE.InstancedMesh(coneGeo, treeMat, treePositions.length);
     forestMesh.castShadow = true;
     forestMesh.receiveShadow = true;
 
-    const dummy = new Object3D();
-    const colObj = new Color();
+    const dummy = new THREE.Object3D();
+    const colObj = new THREE.Color();
     for (let i = 0; i < treePositions.length; i++) {
       const tp = treePositions[i];
       dummy.position.set(tp.x, tp.baseY * exaggeration, tp.z);
@@ -176,7 +176,7 @@ export function buildThreeWorld(
       geo.computeVertexNormals();
 
       if (forestMesh) {
-        const dummy = new Object3D();
+        const dummy = new THREE.Object3D();
         for (let i = 0; i < treePositions.length; i++) {
           const tp = treePositions[i];
           dummy.position.set(tp.x, tp.baseY * nextExag, tp.z);

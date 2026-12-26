@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, Camera, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, SRGBColorSpace, Texture, TextureLoader } from "three";
+import * as THREE from "three";
 import { spriteUrlOf, type StandeeSpriteKey } from "../atlasSpriteLoader";
 import type { CitySimulation } from "../citySim";
 import type { EnvironmentSimulation } from "../environmentSim";
@@ -21,17 +21,17 @@ function scaleH(py: number): number {
 }
 
 /** Shared non-blocking TextureLoader cache for 2.5D upright standee sprites. */
-const STANDEE_TEX_LOADER = new TextureLoader();
-const STANDEE_TEX_CACHE = new Map<StandeeSpriteKey, Texture>();
+const STANDEE_TEX_LOADER = new THREE.TextureLoader();
+const STANDEE_TEX_CACHE = new Map<StandeeSpriteKey, THREE.Texture>();
 
-function getStandeeTexture(key: StandeeSpriteKey): Texture {
+function getStandeeTexture(key: StandeeSpriteKey): THREE.Texture {
   const cached = STANDEE_TEX_CACHE.get(key);
   if (cached) return cached;
   const tex = STANDEE_TEX_LOADER.load(spriteUrlOf(key));
-  tex.colorSpace = SRGBColorSpace;
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  tex.minFilter = LinearMipmapLinearFilter;
-  tex.magFilter = LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   STANDEE_TEX_CACHE.set(key, tex);
   return tex;
 }
@@ -65,31 +65,31 @@ export function buildIllustrated25D(opts: {
 }): ThreeSceneResult {
   const { preset, illustratedCanvas, setting, lighting = "day", exaggeration, citySim, envSim, fpLayout } = opts;
   const profile = settingProfileOf(setting);
-  const group = new Group();
+  const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
-  const standees: Mesh[] = [];
+  const standees: THREE.Mesh[] = [];
   const hs = Math.max(0.35, Math.min(1.8, exaggeration));
 
   // Shared standee material map (one material per sprite key for minimal draw calls)
-  const standeeMats = new Map<string, MeshStandardMaterial>();
-  const standeeGeo = new PlaneGeometry(1, 1);
+  const standeeMats = new Map<string, THREE.MeshStandardMaterial>();
+  const standeeGeo = new THREE.PlaneGeometry(1, 1);
   // Shift pivot to bottom edge so every standee stands flush on ground at y = baseY
   standeeGeo.translate(0, 0.5, 0);
   disposables.push(standeeGeo);
 
-  const getStandeeMat = (key: StandeeSpriteKey, emissiveHex?: number, emissiveIntensity = 0): MeshStandardMaterial => {
+  const getStandeeMat = (key: StandeeSpriteKey, emissiveHex?: number, emissiveIntensity = 0): THREE.MeshStandardMaterial => {
     const matKey = `${key}:${emissiveHex ?? 0}:${emissiveIntensity}`;
     const existing = standeeMats.get(matKey);
     if (existing) return existing;
-    const mat = new MeshStandardMaterial({
+    const mat = new THREE.MeshStandardMaterial({
       map: getStandeeTexture(key),
       alphaTest: 0.36,
       transparent: false,
-      side: DoubleSide,
+      side: THREE.DoubleSide,
       roughness: 0.84,
       metalness: 0.04,
       ...(emissiveHex
-        ? { emissive: new Color(emissiveHex), emissiveIntensity }
+        ? { emissive: new THREE.Color(emissiveHex), emissiveIntensity }
         : {}),
     });
     standeeMats.set(matKey, mat);
@@ -107,7 +107,7 @@ export function buildIllustrated25D(opts: {
     emissiveIntensity = 0,
   ) => {
     const mat = getStandeeMat(key, emissiveHex, emissiveIntensity);
-    const mesh = new Mesh(standeeGeo, mat);
+    const mesh = new THREE.Mesh(standeeGeo, mat);
     mesh.position.set(wx, wy - 0.002, wz);
     mesh.scale.set(size, size, 1);
     mesh.castShadow = true;
@@ -117,15 +117,15 @@ export function buildIllustrated25D(opts: {
   };
 
   // 1. High-DPI Illustrated Texture draped on relief-displaced diorama surface
-  const tex = new CanvasTexture(illustratedCanvas);
-  tex.colorSpace = SRGBColorSpace;
+  const tex = new THREE.CanvasTexture(illustratedCanvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   tex.needsUpdate = true;
   disposables.push(tex);
 
   const segX = preset === "dungeon" ? 160 : preset === "city" ? 120 : 96;
   const segZ = preset === "dungeon" ? 100 : preset === "city" ? 76 : 60;
-  const planeGeo = new PlaneGeometry(2.0, 1.25, segX, segZ);
+  const planeGeo = new THREE.PlaneGeometry(2.0, 1.25, segX, segZ);
   planeGeo.rotateX(-Math.PI / 2);
 
   // Elevation sampler for Environment (used by both mesh displacement and standee placement)
@@ -154,7 +154,7 @@ export function buildIllustrated25D(opts: {
   };
 
   if (preset === "dungeon" && envSim) {
-    const pos = planeGeo.attributes.position as BufferAttribute;
+    const pos = planeGeo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
       const px = (pos.getX(i) / 2.0 + 0.5) * W;
       const py = (pos.getZ(i) / 1.25 + 0.5) * H;
@@ -163,7 +163,7 @@ export function buildIllustrated25D(opts: {
     planeGeo.computeVertexNormals();
   } else if (preset === "city" && citySim) {
     // Gentle citadel hill elevation + subtle recessed river/bay water
-    const pos = planeGeo.attributes.position as BufferAttribute;
+    const pos = planeGeo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
       const px = (pos.getX(i) / 2.0 + 0.5) * W;
       const py = (pos.getZ(i) / 1.25 + 0.5) * H;
@@ -182,29 +182,29 @@ export function buildIllustrated25D(opts: {
     planeGeo.computeVertexNormals();
   }
 
-  const surfaceMat = new MeshStandardMaterial({
+  const surfaceMat = new THREE.MeshStandardMaterial({
     map: tex,
     roughness: 0.78,
     metalness: 0.06,
   });
   disposables.push(planeGeo, surfaceMat);
 
-  const surfaceMesh = new Mesh(planeGeo, surfaceMat);
+  const surfaceMesh = new THREE.Mesh(planeGeo, surfaceMat);
   surfaceMesh.receiveShadow = true;
   surfaceMesh.castShadow = preset === "dungeon";
   group.add(surfaceMesh);
 
   // Tabletop dark walnut diorama plinth underneath so tilted 2.5D views feel grounded
-  const plinthGeo = new BoxGeometry(2.06, 0.05, 1.31);
-  const plinthMat = new MeshStandardMaterial({ color: 0x1b1512, roughness: 0.9, metalness: 0.05 });
+  const plinthGeo = new THREE.BoxGeometry(2.06, 0.05, 1.31);
+  const plinthMat = new THREE.MeshStandardMaterial({ color: 0x1b1512, roughness: 0.9, metalness: 0.05 });
   disposables.push(plinthGeo, plinthMat);
-  const plinth = new Mesh(plinthGeo, plinthMat);
+  const plinth = new THREE.Mesh(plinthGeo, plinthMat);
   plinth.position.y = -0.062;
   plinth.receiveShadow = true;
   group.add(plinth);
 
   const lightBoost = lighting === "night" ? 1.45 : lighting === "dusk" ? 1.05 : lighting === "golden" ? 0.65 : 0.35;
-  const pointLights: PointLight[] = [];
+  const pointLights: THREE.PointLight[] = [];
 
   // 2A. Environment 2.5D — Upright 3/4 Standees for all vertical props & landmarks
   if (preset === "dungeon" && envSim) {
@@ -248,7 +248,7 @@ export function buildIllustrated25D(opts: {
     for (const lt of envSim.lights.slice(0, 6)) {
       const [lx, lz] = toXZ(lt.x, lt.y);
       const hex = lt.color === "cyan" ? 0x44e8f8 : lt.color === "magenta" ? 0xe858ee : 0xffb866;
-      const pl = new PointLight(hex, lt.intensity * lightBoost * 0.55, 0.78, 1.7);
+      const pl = new THREE.PointLight(hex, lt.intensity * lightBoost * 0.55, 0.78, 1.7);
       pl.position.set(lx, sampleEnvY(lt.x, lt.y) + 0.085, lz);
       group.add(pl);
       pointLights.push(pl);
@@ -258,31 +258,31 @@ export function buildIllustrated25D(opts: {
   // 2B. City 2.5D — Extruded Curtain Walls, Bastion Towers, Pitched Urban Massing & Park Standees
   if (preset === "city" && citySim) {
     const rand = random(`city-25d:${citySim.style}:${citySim.paletteIndex}:${Math.round(citySim.coreX)}`);
-    const wallMat = new MeshStandardMaterial({
-      color: new Color(profile.wallStone[0] / 255, profile.wallStone[1] / 255, profile.wallStone[2] / 255),
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(profile.wallStone[0] / 255, profile.wallStone[1] / 255, profile.wallStone[2] / 255),
       roughness: 0.86,
       metalness: 0.06,
     });
-    const plasterMat = new MeshStandardMaterial({
+    const plasterMat = new THREE.MeshStandardMaterial({
       color: setting === "scifi" ? 0x7c8a98 : setting === "contemporary" ? 0x9aa2aa : 0xd2c4ae,
       roughness: 0.84,
       metalness: setting === "scifi" ? 0.25 : 0.04,
     });
     const roofA = profile.roofPalettes[0] ?? [158, 88, 62];
     const roofB = profile.roofPalettes[1] ?? [96, 108, 122];
-    const roofPrimaryMat = new MeshStandardMaterial({
-      color: new Color(roofA[0] / 255, roofA[1] / 255, roofA[2] / 255),
+    const roofPrimaryMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(roofA[0] / 255, roofA[1] / 255, roofA[2] / 255),
       roughness: 0.76,
       metalness: setting === "scifi" ? 0.35 : 0.08,
     });
-    const roofSecondaryMat = new MeshStandardMaterial({
-      color: new Color(roofB[0] / 255, roofB[1] / 255, roofB[2] / 255),
+    const roofSecondaryMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(roofB[0] / 255, roofB[1] / 255, roofB[2] / 255),
       roughness: 0.78,
       metalness: setting === "scifi" ? 0.3 : 0.08,
     });
-    const unitBox = new BoxGeometry(1, 1, 1);
-    const unitCyl = new CylinderGeometry(1, 1.06, 1, 10);
-    const unitCone = new ConeGeometry(1.15, 1, 4);
+    const unitBox = new THREE.BoxGeometry(1, 1, 1);
+    const unitCyl = new THREE.CylinderGeometry(1, 1.06, 1, 10);
+    const unitCone = new THREE.ConeGeometry(1.15, 1, 4);
     unitCone.rotateY(Math.PI * 0.25);
     disposables.push(wallMat, plasterMat, roofPrimaryMat, roofSecondaryMat, unitBox, unitCyl, unitCone);
 
@@ -305,7 +305,7 @@ export function buildIllustrated25D(opts: {
       const len = Math.hypot(wx2 - wx1, wz2 - wz1);
       if (len < 0.004) continue;
       const baseY = sampleCityY((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5);
-      const seg = new Mesh(unitBox, wallMat);
+      const seg = new THREE.Mesh(unitBox, wallMat);
       seg.scale.set(len, wallH, 0.011);
       seg.position.set((wx1 + wx2) * 0.5, baseY + wallH * 0.5, (wz1 + wz2) * 0.5);
       seg.rotation.y = -Math.atan2(wz2 - wz1, wx2 - wx1);
@@ -316,7 +316,7 @@ export function buildIllustrated25D(opts: {
       const tk = `${Math.round(a[0] / 12)},${Math.round(a[1] / 12)}`;
       if (!towerSeen.has(tk)) {
         towerSeen.add(tk);
-        const tw = new Mesh(unitCyl, wallMat);
+        const tw = new THREE.Mesh(unitCyl, wallMat);
         tw.scale.set(0.012, wallH * 1.38, 0.012);
         tw.position.set(wx1, sampleCityY(a[0], a[1]) + wallH * 0.69, wz1);
         tw.castShadow = true;
@@ -365,7 +365,7 @@ export function buildIllustrated25D(opts: {
           : 0.022 + rand() * 0.012
         ) * hs * (isModern ? 1.45 : 1.0);
         const ry = rand() * Math.PI;
-        const body = new Mesh(unitBox, role === "citadel" || role === "cathedral" ? wallMat : plasterMat);
+        const body = new THREE.Mesh(unitBox, role === "citadel" || role === "cathedral" ? wallMat : plasterMat);
         body.scale.set(bw, bh, bd);
         body.position.set(wx, baseY + bh * 0.5, wz);
         body.rotation.y = ry;
@@ -375,7 +375,7 @@ export function buildIllustrated25D(opts: {
 
         if (!isModern) {
           const roofH = bh * 0.48;
-          const roof = new Mesh(unitCone, rand() < 0.62 ? roofPrimaryMat : roofSecondaryMat);
+          const roof = new THREE.Mesh(unitCone, rand() < 0.62 ? roofPrimaryMat : roofSecondaryMat);
           roof.scale.set(bw * 0.78, roofH, bd * 0.78);
           roof.position.set(wx, baseY + bh + roofH * 0.5, wz);
           roof.rotation.y = ry;
@@ -390,25 +390,25 @@ export function buildIllustrated25D(opts: {
   // 2C. Floorplan 2.5D — Doorway-Aware Masonry Walls, Pillars, Stepped Stairs & Hearths
   if (preset === "floorplan" && fpLayout) {
     const wallH = 0.068 * hs;
-    const wallMat = new MeshStandardMaterial({
-      color: new Color(profile.wallStone[0] / 255, profile.wallStone[1] / 255, profile.wallStone[2] / 255),
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(profile.wallStone[0] / 255, profile.wallStone[1] / 255, profile.wallStone[2] / 255),
       roughness: 0.84,
       metalness: 0.08,
     });
-    const capMat = new MeshStandardMaterial({
+    const capMat = new THREE.MeshStandardMaterial({
       color: 0xafa292,
       roughness: 0.74,
       metalness: 0.06,
     });
-    const woodMat = new MeshStandardMaterial({ color: 0x6f4a2e, roughness: 0.8 });
-    const emberMat = new MeshStandardMaterial({
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x6f4a2e, roughness: 0.8 });
+    const emberMat = new THREE.MeshStandardMaterial({
       color: 0xff8a30,
-      emissive: new Color(0xff6a18),
+      emissive: new THREE.Color(0xff6a18),
       emissiveIntensity: 1.8 * lightBoost,
       roughness: 0.4,
     });
-    const wallGeo = new BoxGeometry(1, 1, 1);
-    const pillarGeo = new CylinderGeometry(1, 1.05, 1, 12);
+    const wallGeo = new THREE.BoxGeometry(1, 1, 1);
+    const pillarGeo = new THREE.CylinderGeometry(1, 1.05, 1, 12);
     disposables.push(wallMat, capMat, woodMat, emberMat, wallGeo, pillarGeo);
 
     const addSeg = (x1: number, y1: number, x2: number, y2: number, h: number, yBase: number, thick = 0.013) => {
@@ -416,7 +416,7 @@ export function buildIllustrated25D(opts: {
       const [wx2, wz2] = toXZ(x2, y2);
       const len = Math.hypot(wx2 - wx1, wz2 - wz1);
       if (len < 0.004) return;
-      const m = new Mesh(wallGeo, wallMat);
+      const m = new THREE.Mesh(wallGeo, wallMat);
       m.scale.set(len, h, thick);
       m.position.set((wx1 + wx2) * 0.5, yBase + h * 0.5, (wz1 + wz2) * 0.5);
       m.rotation.y = -Math.atan2(wz2 - wz1, wx2 - wx1);
@@ -425,7 +425,7 @@ export function buildIllustrated25D(opts: {
       group.add(m);
 
       // Subtle architectural wall cap bevel
-      const cap = new Mesh(wallGeo, capMat);
+      const cap = new THREE.Mesh(wallGeo, capMat);
       cap.scale.set(len + 0.002, 0.004, thick + 0.003);
       cap.position.set((wx1 + wx2) * 0.5, yBase + h + 0.002, (wz1 + wz2) * 0.5);
       cap.rotation.y = m.rotation.y;
@@ -476,7 +476,7 @@ export function buildIllustrated25D(opts: {
     for (const p of fpLayout.pillars) {
       const [wx, wz] = toXZ(p.x, p.y);
       const pr = Math.max(0.011, scaleW(p.r));
-      const col = new Mesh(pillarGeo, wallMat);
+      const col = new THREE.Mesh(pillarGeo, wallMat);
       col.scale.set(pr, wallH * 1.04, pr);
       col.position.set(wx, wallH * 0.52, wz);
       col.castShadow = true;
@@ -492,7 +492,7 @@ export function buildIllustrated25D(opts: {
       const sh = scaleH(st.h);
       for (let s = 0; s < steps; s++) {
         const frac = (s + 1) / steps;
-        const stepMesh = new Mesh(wallGeo, woodMat);
+        const stepMesh = new THREE.Mesh(wallGeo, woodMat);
         stepMesh.scale.set(sw * 0.92, wallH * 0.14 * frac, (sh / steps) * 0.95);
         stepMesh.position.set(sx, (wallH * 0.14 * frac) * 0.5, sz - sh * 0.5 + ((s + 0.5) / steps) * sh);
         stepMesh.castShadow = true;
@@ -506,19 +506,19 @@ export function buildIllustrated25D(opts: {
       const [lx, lz] = toXZ(h.x + h.w * 0.5, h.y + h.h * 0.5);
       const hw = Math.max(0.036, scaleW(h.w));
       const hd = Math.max(0.024, scaleH(h.h));
-      const hearthBase = new Mesh(wallGeo, wallMat);
+      const hearthBase = new THREE.Mesh(wallGeo, wallMat);
       hearthBase.scale.set(hw, wallH * 0.42, hd);
       hearthBase.position.set(lx, wallH * 0.21, lz);
       hearthBase.castShadow = true;
       hearthBase.receiveShadow = true;
       group.add(hearthBase);
 
-      const embers = new Mesh(wallGeo, emberMat);
+      const embers = new THREE.Mesh(wallGeo, emberMat);
       embers.scale.set(hw * 0.55, wallH * 0.12, hd * 0.5);
       embers.position.set(lx, wallH * 0.43, lz);
       group.add(embers);
 
-      const pl = new PointLight(0xffb45c, lightBoost * 0.65, 0.92, 1.65);
+      const pl = new THREE.PointLight(0xffb45c, lightBoost * 0.65, 0.92, 1.65);
       pl.position.set(lx, wallH * 0.95, lz);
       group.add(pl);
       pointLights.push(pl);
@@ -527,7 +527,7 @@ export function buildIllustrated25D(opts: {
 
   return {
     group,
-    update: (timeSec: number, camera?: Camera) => {
+    update: (timeSec: number, camera?: THREE.Camera) => {
       // Cylindrical Y-axis camera billboarding for Option B upright standees
       if (camera && standees.length > 0) {
         const camX = camera.position.x;
