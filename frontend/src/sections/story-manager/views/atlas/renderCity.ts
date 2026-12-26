@@ -11,11 +11,14 @@ import { renderBuilderOps2D } from "./atlasBuilderOps";
 import {
   createPixelAtlasPattern,
   createPixelGroundPattern,
+  drawBuildingTransitionDecals,
   drawPixelAtlasSprite,
   drawPixelBridge,
   drawPixelRoadPolyline,
   drawPixelTiledSegment,
+  quantizeCompassDir,
   settingToPixelGenre,
+  type PixelAtlasCompassDir,
   type PixelAtlasGenre,
 } from "./atlasPixelAtlasLoader";
 import { renderPixelCityMap } from "./pixelTileMapGenerator";
@@ -61,7 +64,26 @@ export type BuildingLot = {
   kind: "house" | "civic" | "keep";
   orient: "h" | "v";
   facing?: BuildingFacing;
+  compassDir?: PixelAtlasCompassDir;
 };
+
+const COMPASS_TO_RAD: Record<PixelAtlasCompassDir, number> = {
+  s: 0,
+  se: Math.PI * 0.25,
+  e: Math.PI * 0.5,
+  ne: Math.PI * 0.75,
+  n: Math.PI,
+  nw: Math.PI * 1.25,
+  w: Math.PI * 1.5,
+  sw: Math.PI * 1.75,
+};
+
+function buildingFacingToCompass(facing?: BuildingFacing): PixelAtlasCompassDir {
+  if (facing === "north") return "n";
+  if (facing === "east") return "e";
+  if (facing === "west") return "w";
+  return "s";
+}
 type BridgeSpan = { cx: number; cy: number; span: number; width: number; angle: number };
 type PierAnchor = { bx: number; by: number; dirX: number; dirY: number; len: number };
 type WallSeg = { x1: number; y1: number; x2: number; y2: number };
@@ -119,16 +141,16 @@ function distToSegment(px: number, py: number, ax: number, ay: number, bx: numbe
 }
 
 /**
- * Determine the strict cardinal direction ("north" | "south" | "east" | "west") from a lot center
- * toward the nearest street/plaza so buildings on opposite sides of a street face each other
- * while preserving consistent 3/4 orthographic perspective (zero diagonal rotation).
+ * Determine both the cardinal facing (`north` | `south` | `east` | `west`) and true 8-way
+ * compass heading (`s`..`sw`) from a lot center toward the nearest street/plaza so buildings
+ * on orthogonal or diagonal boulevards open directly toward the road with matching decals.
  */
-function nearestRoadCardinalFacing(
+function nearestRoadFacingInfo(
   cx: number,
   cy: number,
   roads: PolyRoad[],
   plazas: Array<{ x: number; y: number; r: number }>,
-): BuildingFacing {
+): { facing: BuildingFacing; compassDir: PixelAtlasCompassDir } {
   let bestDist = Infinity;
   let bestDx = 0;
   let bestDy = 1;
@@ -163,10 +185,12 @@ function nearestRoadCardinalFacing(
     }
   }
 
-  if (Math.abs(bestDy) >= Math.abs(bestDx)) {
-    return bestDy >= 0 ? "south" : "north";
-  }
-  return bestDx >= 0 ? "east" : "west";
+  const facing: BuildingFacing =
+    Math.abs(bestDy) >= Math.abs(bestDx)
+      ? (bestDy >= 0 ? "south" : "north")
+      : (bestDx >= 0 ? "east" : "west");
+  const compassDir = quantizeCompassDir(Math.atan2(bestDx, bestDy));
+  return { facing, compassDir };
 }
 
 function distToPolyline(px: number, py: number, pts: ReadonlyArray<readonly [number, number]>): number {
@@ -957,7 +981,7 @@ export function drawMarketPlazaFeatures(
     cavern: "c46-campfire-lit",
   };
   const stallSlug: Record<PixelAtlasGenre, string> = {
-    fantasy: "f13-market-stall",
+    fantasy: "f23-market-stall",
     scifi: "18-cargo-pod",
     contemporary: "15-bench",
     historical: "15-newsstand",
@@ -966,6 +990,8 @@ export function drawMarketPlazaFeatures(
     dungeon: "d34-brazier-lit",
     cavern: "c48-lantern-post",
   };
+  const ringSlug = plazaR >= 34 ? "dec-plaza-ring-lg" : "dec-plaza-ring-sm";
+  drawPixelAtlasSprite(ctx, pixelGenre, ringSlug, px, py, Math.max(44, plazaR * 1.9), 0);
   const focalDrawn = drawPixelAtlasSprite(ctx, pixelGenre, focalSlug[pixelGenre], px, py, Math.max(24, Math.min(44, plazaR * 0.92)));
   if (focalDrawn) {
     if (withStalls) {
@@ -1782,7 +1808,17 @@ function renderCityInner(scene: Scene): void {
       if (lx < 28 || lx + cw > W - 28 || ly < 28 || ly + ch > H - 28) continue;
       if (wallPoly.length > 2 && !pointInPolygon(lx + cw * 0.5, ly + ch * 0.5, wallPoly)) continue;
       if (!lotCollides(lx, ly, cw, ch)) {
-        lots.push({ x: lx, y: ly, w: cw, h: ch, kind: "civic", orient: "h" });
+        const civicFacing = nearestRoadFacingInfo(lx + cw * 0.5, ly + ch * 0.5, roads, plazas);
+        lots.push({
+          x: lx,
+          y: ly,
+          w: cw,
+          h: ch,
+          kind: "civic",
+          orient: "h",
+          facing: civicFacing.facing,
+          compassDir: civicFacing.compassDir,
+        });
         break;
       }
     }
@@ -1841,7 +1877,7 @@ function renderCityInner(scene: Scene): void {
     }
 
     if (!lotCollides(gx, gy, lw, lh)) {
-      const facing = nearestRoadCardinalFacing(mcx, mcy, roads, plazas);
+      const { facing, compassDir } = nearestRoadFacingInfo(mcx, mcy, roads, plazas);
       lots.push({
         x: gx,
         y: gy,
@@ -1850,6 +1886,7 @@ function renderCityInner(scene: Scene): void {
         kind: "house",
         orient: facing === "east" || facing === "west" ? "v" : "h",
         facing,
+        compassDir,
       });
     }
   }
@@ -1857,29 +1894,61 @@ function renderCityInner(scene: Scene): void {
   // Y-sorted 3/4 painter's order for buildings — uses v2 genre pixel sprite atlases!
   const cityBuildingPools: Record<PixelAtlasGenre, Record<"house" | "civic" | "keep", readonly string[]>> = {
     fantasy: {
-      house: ["f02-cottage", "f06-bakery", "f01-tavern", "f03-blacksmith", "f10-barn"],
-      civic: ["f07-chapel", "f05-windmill", "f08-watermill", "f33-wizard-tower", "f01-tavern"],
-      keep:  ["f09-keep", "f33-wizard-tower"],
+      house: [
+        "f02-cottage", "f06-bakery", "f01-tavern", "f03-blacksmith", "f10-barn",
+        "f43-clockmaker-shop", "f45-brewery-malthouse", "f46-butcher-shop", "f47-tailor-weaver",
+        "f48-jeweler-vault", "f61-nordic-longhouse", "f62-apothecary-house", "f63-tavern-inn-lwing",
+      ],
+      civic: [
+        "f07-chapel", "f40-guildhall", "f44-scriptorium-library", "f54-grand-cathedral",
+        "f60-noble-manor", "f58-covered-market", "f74-town-belltower", "f05-windmill", "f08-watermill",
+      ],
+      keep:  ["f09-keep", "f57-gatehouse-keep", "f53-lighthouse-keep", "f56-wizard-observatory", "f33-wizard-tower"],
     },
     scifi: {
-      house: ["05-hab-dome", "06-biodome", "08-outpost", "18-cargo-pod"],
-      civic: ["09-mech-bay", "07-comms-tower", "10-landing-pad", "12-shield-gen"],
-      keep:  ["08-outpost", "09-mech-bay", "07-comms-tower"],
+      house: [
+        "05-hab-dome", "06-biodome", "08-outpost", "s29-colony-barrack", "s89-synth-market",
+        "s90-cyber-noodle-bar", "s91-capsule-hotel", "s81-exobiology-lab", "s100-stasis-vault", "s101-biodome-alpha",
+      ],
+      civic: [
+        "s80-quantum-core", "s82-terraforming-tower", "s85-mecha-hangar", "s92-magistrate-spire",
+        "s93-security-precinct", "s94-holo-cinema", "09-mech-bay", "07-comms-tower", "10-landing-pad",
+      ],
+      keep:  ["s23-cyber-arcology", "s83-orbital-elevator", "s92-magistrate-spire", "s95-gravity-anchor", "08-outpost"],
     },
     contemporary: {
-      house: ["05-suburban", "07-cafe", "08-gas-station", "10-warehouse"],
-      civic: ["06-apartment", "09-office", "10-warehouse", "07-cafe"],
-      keep:  ["09-office", "06-apartment"],
+      house: [
+        "05-suburban", "07-cafe", "08-gas-station", "10-warehouse",
+        "m70-colonial-house", "m71-craftsman-bungalow", "m72-brick-duplex", "m75-corner-bodega",
+        "m83-pharmacy", "m84-coffee-roastery", "m85-pizzeria", "m86-laundromat", "m87-bookstore", "m93-drive-thru-burger",
+      ],
+      civic: [
+        "06-apartment", "09-office", "m20-glass-skyscraper", "m80-modern-library", "m81-city-hall",
+        "m82-bank-branch", "m88-hotel-tower", "m89-condo-midrise", "m90-tech-campus", "m94-strip-mall",
+      ],
+      keep:  ["m20-glass-skyscraper", "m88-hotel-tower", "m81-city-hall", "09-office", "06-apartment"],
     },
     historical: {
-      house: ["06-townhouse", "15-newsstand", "07-foundry"],
-      civic: ["08-station", "07-foundry", "05-clocktower", "09-lighthouse"],
-      keep:  ["05-clocktower", "08-station"],
+      house: [
+        "06-townhouse", "h25-brick-tenement", "h75-tea-salon", "h76-millinery-boutique", "h77-watchmaker",
+        "h78-printworks-press", "h79-cobblestone-rowhouse", "h80-brownstone", "h84-telegraph-office",
+      ],
+      civic: [
+        "08-station", "h70-grand-train-depot", "h71-clockwork-factory", "h72-victorian-post-office",
+        "h73-police-precinct", "h74-firehouse", "h85-natural-history-museum", "h86-university-hall", "h91-customs-house",
+      ],
+      keep:  ["05-clocktower", "h20-gothic-cathedral", "h86-university-hall", "h70-grand-train-depot", "08-station"],
     },
     postApoc: {
-      house: ["10-tent", "09-container", "05-bunker", "07-gas-ruin"],
-      civic: ["05-bunker", "07-gas-ruin", "06-watchtower", "12-watertower"],
-      keep:  ["08-overpass", "06-watchtower", "05-bunker"],
+      house: [
+        "10-tent", "09-container", "05-bunker", "07-gas-ruin",
+        "p31-shipping-shanty", "p77-rusted-diner", "p78-salvage-yard", "p79-gunsmith-shack", "p80-scavenger-hut", "p109-lean-to-shelter",
+      ],
+      civic: [
+        "p74-scrap-townhall", "p75-water-baron-tower", "p76-barter-dome", "p81-radio-bunker",
+        "p82-ruined-hospital", "p83-collapsed-mall", "p85-bombed-church", "p86-derelict-factory",
+      ],
+      keep:  ["p21-scrap-citadel", "p75-water-baron-tower", "p93-barbed-gatehouse", "08-overpass", "06-watchtower", "05-bunker"],
     },
     interiors: {
       house: ["14-table-chairs"],
@@ -1887,14 +1956,14 @@ function renderCityInner(scene: Scene): void {
       keep:  ["17-stone-hearth"],
     },
     dungeon: {
-      house: ["d58-crates-barrels", "d42-sarcophagus-closed"],
-      civic: ["d59-statue-gargoyle", "d34-brazier-lit"],
-      keep:  ["d45-boss-altar-arcane"],
+      house: ["d58-crates-barrels", "d42-sarcophagus-closed", "d68-necromancer-desk", "d77-oak-coffin-closed"],
+      civic: ["d59-statue-gargoyle", "d64-demon-statue", "d65-knight-statue", "d73-lava-forge", "d34-brazier-lit"],
+      keep:  ["d124-boss-portal-altar", "d45-boss-altar-arcane", "d61-bone-throne", "d99-ritual-pentagram-dais"],
     },
     cavern: {
-      house: ["c47-explorer-tent-tan", "c50-mining-crates"],
-      civic: ["c53-cave-shrine", "c38-ore-gold"],
-      keep:  ["c34-mine-timber"],
+      house: ["c47-explorer-tent-tan", "c81-miner-camp", "c50-mining-crates", "c101-miner-workbench"],
+      civic: ["c53-cave-shrine", "c104-dwarf-forge-shrine", "c106-cave-altar-crystal", "c75-mine-headframe", "c38-ore-gold"],
+      keep:  ["c112-subterranean-lighthouse", "c75-mine-headframe", "c34-mine-timber"],
     },
   };
   const towerSlugByGenre: Record<PixelAtlasGenre, string> = {
@@ -1909,12 +1978,20 @@ function renderCityInner(scene: Scene): void {
   };
 
   lots.sort((a, b) => a.y + a.h - (b.y + b.h));
+  // Pass 1: Ground & doorstep transition decals strictly underneath all buildings
+  for (const lot of lots) {
+    const sz = Math.max(lot.w, lot.h) * (lot.kind === "keep" ? 1.15 : 1.05);
+    const dir = lot.compassDir ?? buildingFacingToCompass(lot.facing);
+    drawBuildingTransitionDecals(ctx, pixelGenre, lot.x + lot.w * 0.5, lot.y + lot.h * 0.5, sz, dir);
+  }
+  // Pass 2: Y-sorted 3/4 buildings with true 8-way directional sprite selection
   for (let i = 0; i < lots.length; i++) {
     const lot = lots[i];
     const pool = cityBuildingPools[pixelGenre][lot.kind];
     const slug = pool[Math.abs(Math.floor(lot.x * 7 + lot.y * 13 + i)) % pool.length];
     const sz = Math.max(lot.w, lot.h) * (lot.kind === "keep" ? 1.15 : 1.05);
-    if (!drawPixelAtlasSprite(ctx, pixelGenre, slug, lot.x + lot.w * 0.5, lot.y + lot.h * 0.5, sz)) {
+    const dir = lot.compassDir ?? buildingFacingToCompass(lot.facing);
+    if (!drawPixelAtlasSprite(ctx, pixelGenre, slug, lot.x + lot.w * 0.5, lot.y + lot.h * 0.5, sz, COMPASS_TO_RAD[dir])) {
       drawRimWorldBuilding(ctx, lot, theme, rng, isNightOrDusk);
     }
   }

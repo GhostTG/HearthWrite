@@ -1,72 +1,81 @@
 {
   "version": 2,
+  "pipeline": "v4.5-crisp-studio",
   "pxPerTile": 64,
   "texturedPass": true,
-  "totalSprites": 865,
+  "totalSprites": 3851,
   "atlases": {
     "fantasy": {
       "title": "Fantasy / Medieval Atlas",
+      "pipeline": "v4.5-crisp-studio",
       "image": "fantasy_atlas.png",
       "manifest": "fantasy_atlas.json",
-      "width": 1024,
-      "height": 995,
-      "count": 160
+      "width": 4096,
+      "height": 2212,
+      "count": 612
     },
     "scifi": {
       "title": "Sci-Fi / Alien Frontier Atlas",
+      "pipeline": "v4.5-crisp-studio",
       "image": "scifi_atlas.png",
       "manifest": "scifi_atlas.json",
-      "width": 1024,
-      "height": 846,
-      "count": 125
+      "width": 4096,
+      "height": 1581,
+      "count": 579
     },
     "contemporary": {
       "title": "Contemporary / Modern Atlas",
+      "pipeline": "v4.5-crisp-studio",
       "image": "contemporary_atlas.png",
       "manifest": "contemporary_atlas.json",
-      "width": 1024,
-      "height": 932,
-      "count": 131
+      "width": 2048,
+      "height": 2594,
+      "count": 561
     },
     "historical": {
       "title": "Historical / Gaslamp Atlas",
+      "pipeline": "v4.5-crisp-studio",
       "image": "historical_atlas.png",
       "manifest": "historical_atlas.json",
-      "width": 1024,
-      "height": 966,
-      "count": 111
+      "width": 2048,
+      "height": 2817,
+      "count": 553
     },
     "postApoc": {
       "title": "Post-Apocalyptic / Wasteland Atlas",
+      "pipeline": "v4.5-crisp-studio",
       "image": "postApoc_atlas.png",
       "manifest": "postApoc_atlas.json",
-      "width": 1024,
-      "height": 788,
-      "count": 117
+      "width": 2048,
+      "height": 2507,
+      "count": 555
     },
     "interiors": {
-      "title": "Interiors & Dungeons Atlas",
+      "title": "Interiors & Dungeons Atlas (v4.5 Crisp Studio)",
+      "pipeline": "v4.5-crisp-studio",
       "image": "interiors_atlas.png",
       "manifest": "interiors_atlas.json",
-      "width": 1024,
-      "height": 404,
-      "count": 60
+      "width": 2048,
+      "height": 1048,
+      "count": 377
     },
     "dungeon": {
-      "title": "Dungeon & Crypt Dedicated Atlas (v3)",
+      "title": "Dungeon & Crypt Atlas (v4.5 Crisp Studio)",
+      "pipeline": "v4.5-crisp-studio",
       "image": "dungeon_atlas.png",
       "manifest": "dungeon_atlas.json",
       "width": 1024,
-      "height": 441,
-      "count": 97
+      "height": 1616,
+      "count": 350
     },
     "cavern": {
-      "title": "Enclosed Subterranean Cave & Mine Atlas (v4)",
+      "title": "Subterranean Cavern & Mine Atlas (v4.5 Crisp Studio)",
+      "pipeline": "v4.5-crisp-studio",
       "image": "cavern_atlas.png",
       "manifest": "cavern_atlas.json",
       "width": 1024,
-      "height": 253,
-      "count": 64
+      "height": 1335,
+      "count": 264
     }
   }
 }

@@ -3,12 +3,22 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   drawPixelAtlasAsset,
+  quantizeCompassDir,
+  resolveDirectionalSprite,
   resolvePixelAtlasMapping,
   TIER3_TO_PIXEL_ATLAS,
   type PixelAtlasGenre,
   type PixelAtlasManifest,
+  type PixelAtlasShadowKind,
+  type PixelAtlasSpriteRect,
 } from "./atlasPixelAtlasLoader";
 import { TIER3_ALL_ASSETS } from "./tier3Assets";
+import {
+  getAllTier3VariantsForBrush,
+  GROUND_DECAL_VARIANTS_BY_GENRE,
+} from "./tier3BrushMap";
+import type { WorldSetting } from "./mapModel";
+import type { SculptBrush } from "./worldSculpt";
 
 const ATLAS_PUBLIC_DIR = path.resolve(
   __dirname,
@@ -26,72 +36,382 @@ const GENRES: PixelAtlasGenre[] = [
   "cavern",
 ];
 
+const EXPECTED_DECAL_SLUGS = [
+  "dec-skirt-cardinal",
+  "dec-skirt-diag",
+  "dec-doorstep",
+  "dec-plaza-ring-sm",
+  "dec-plaza-ring-lg",
+  "dec-hugger-base",
+  "dec-hugger-accent",
+  "dec-ground-patch",
+] as const;
+
+const EXPECTED_DOORSTEP_8WAY = [
+  "dec-doorstep",
+  "dec-doorstep-se",
+  "dec-doorstep-e",
+  "dec-doorstep-ne",
+  "dec-doorstep-n",
+  "dec-doorstep-nw",
+  "dec-doorstep-w",
+  "dec-doorstep-sw",
+] as const;
+
+const LEGACY_REQUIRED_SLUGS_BY_GENRE: Record<PixelAtlasGenre, readonly string[]> = {
+  fantasy: [
+    "01-cliff-s", "11-water-deep", "23-road-h", "30-road-x", "40-oak-tree", "45-barrel", "46-crate", "47-lamp-post",
+    "f01-tavern", "f02-cottage", "f03-blacksmith", "f04-watchtower", "f05-windmill", "f06-bakery", "f07-chapel",
+    "f08-watermill", "f09-keep", "f10-barn", "f15-castle-wall", "f16-castle-gate", "f22-fountain", "f23-market-stall",
+    "f24-wagon", "f31-pier", "f33-wizard-tower", "f38-crypt", "n01-ancient-oak", "n55-oak-grove",
+  ],
+  historical: [
+    "01-locomotive", "02-airship", "04-schooner", "05-clocktower", "06-townhouse", "07-foundry", "08-station",
+    "09-lighthouse", "10-crane", "14-gate", "15-newsstand", "17-cannon", "45-barrel", "46-crate", "47-lamp-post",
+    "h20-gothic-cathedral", "h21-opera-house", "h22-steam-factory", "h23-parliament-hall", "h24-victorian-manor",
+    "h25-brick-tenement", "h35-stone-monument", "h68-iron-gate",
+  ],
+  contemporary: [
+    "01-sedan", "02-pickup", "03-bus", "04-truck", "05-suburban", "06-apartment", "07-cafe", "08-gas-station",
+    "09-office", "10-warehouse", "11-traffic-light", "12-bus-stop", "15-bench", "45-barrel", "46-crate", "47-lamp-post",
+    "m20-glass-skyscraper", "m21-hospital", "m26-supermarket", "m29-modern-villa", "m70-colonial-house", "m76-retro-diner",
+  ],
+  scifi: [
+    "01-starfighter", "02-rover", "03-hovercar", "04-hauler", "05-hab-dome", "06-biodome", "07-comms-tower",
+    "08-outpost", "09-mech-bay", "10-landing-pad", "11-solar-array", "12-shield-gen", "45-barrel", "46-crate", "47-lamp-post",
+    "s20-starport-hangar", "s21-control-tower", "s22-fusion-reactor", "s23-cyber-arcology", "s30-warp-gate", "s75-interceptor-ship",
+  ],
+  postApoc: [
+    "01-wreck", "02-buggy", "03-bus", "04-tank", "05-bunker", "06-watchtower", "07-gas-ruin", "08-overpass",
+    "09-container", "10-tent", "12-watertower", "13-barrel-fire", "45-barrel", "46-crate", "47-lamp-post",
+    "p20-vault-bunker", "p21-scrap-citadel", "p22-ruined-skyscraper", "p31-shipping-shanty", "p52-war-rig-h",
+  ],
+  interiors: [
+    "09-floor-wood", "13-tavern-bar", "14-table-chairs", "15-bookshelf", "16-study-desk", "17-stone-hearth",
+    "18-inn-bed", "19-treasure-chest", "20-alchemy-bench", "i36-rug-ornate", "i40-banquet-table", "i41-royal-throne",
+    "i60-bridge-helm", "i61-holo-table", "i70-modern-sofa",
+  ],
+  dungeon: [
+    "d31-pillar-intact", "d34-brazier-lit", "d42-sarcophagus-closed", "d45-boss-altar-arcane",
+    "d46-rune-circle-arcane", "d50-chest-closed", "d57-weapon-rack", "d58-crates-barrels", "d59-statue-gargoyle",
+  ],
+  cavern: [
+    "c27-rope-bridge-h", "c34-mine-timber", "c37-crystal-cyan", "c38-ore-gold", "c40-cave-column",
+    "c46-campfire-lit", "c47-explorer-tent-tan", "c49-minecart-ore", "c53-cave-shrine",
+  ],
+};
+
+function readPngDimensions(pngPath: string): { width: number; height: number } {
+  const buf = fs.readFileSync(pngPath);
+  expect(buf.length, `PNG too small: ${pngPath}`).toBeGreaterThanOrEqual(24);
+  // PNG 8-byte magic header: 89 50 4E 47 0D 0A 1A 0A
+  expect(buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe(true);
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+  };
+}
+
+function makeRect(slug: string, shadowKind: PixelAtlasShadowKind = "building", page?: number): PixelAtlasSpriteRect {
+  return {
+    slug,
+    category: shadowKind === "none" ? "decals" : "heroes",
+    shadowKind,
+    x: 2,
+    y: 2,
+    w: 96,
+    h: 96,
+    anchorX: 0.5,
+    anchorY: shadowKind === "none" ? 0.5 : 0.85,
+    ...(page !== undefined ? { page } : {}),
+  };
+}
+
 describe("atlasPixelAtlasLoader", () => {
-  it("ships all 6 v2 genre PNG atlases and valid JSON manifests", () => {
-    const masterPath = path.join(ATLAS_PUBLIC_DIR, "master_manifest.json");
-    expect(fs.existsSync(masterPath)).toBe(true);
-    const master = JSON.parse(fs.readFileSync(masterPath, "utf8")) as {
-      version: number;
-      pxPerTile: number;
-      totalSprites: number;
-    };
-    expect(master.version).toBe(2);
-    expect(master.pxPerTile).toBe(64);
-    expect(master.totalSprites).toBeGreaterThanOrEqual(350);
+  describe("quantizeCompassDir", () => {
+    it("quantizes all 8 exact 45-degree compass headings (0° = S, 45° = SE, ...)", () => {
+      const deg = (d: number) => (d * Math.PI) / 180;
+      expect(quantizeCompassDir(deg(0))).toBe("s");
+      expect(quantizeCompassDir(deg(45))).toBe("se");
+      expect(quantizeCompassDir(deg(90))).toBe("e");
+      expect(quantizeCompassDir(deg(135))).toBe("ne");
+      expect(quantizeCompassDir(deg(180))).toBe("n");
+      expect(quantizeCompassDir(deg(225))).toBe("nw");
+      expect(quantizeCompassDir(deg(270))).toBe("w");
+      expect(quantizeCompassDir(deg(315))).toBe("sw");
+      expect(quantizeCompassDir(deg(360))).toBe("s");
+    });
 
-    for (const genre of GENRES) {
-      const jsonPath = path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`);
-      const pngPath = path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.png`);
-      expect(fs.existsSync(jsonPath)).toBe(true);
-      expect(fs.existsSync(pngPath)).toBe(true);
-      const manifest = JSON.parse(fs.readFileSync(jsonPath, "utf8")) as PixelAtlasManifest;
-      expect(manifest.genre).toBe(genre);
-      expect(manifest.sprites.length).toBe(manifest.count);
-      expect(manifest.sprites.length).toBeGreaterThan(0);
-    }
+    it("handles negative angles, multi-turn wraps, and rounding boundaries cleanly", () => {
+      const deg = (d: number) => (d * Math.PI) / 180;
+      expect(quantizeCompassDir(deg(-45))).toBe("sw");
+      expect(quantizeCompassDir(deg(-90))).toBe("w");
+      expect(quantizeCompassDir(deg(-180))).toBe("n");
+      expect(quantizeCompassDir(deg(-360))).toBe("s");
+      expect(quantizeCompassDir(deg(720 + 90))).toBe("e");
+      expect(quantizeCompassDir(deg(20))).toBe("s");
+      expect(quantizeCompassDir(deg(25))).toBe("se");
+      expect(quantizeCompassDir(deg(335))).toBe("sw");
+      expect(quantizeCompassDir(deg(340))).toBe("s");
+    });
   });
 
-  it("maps every TIER3_TO_PIXEL_ATLAS entry to an existing sprite slug in its genre manifest", () => {
-    const slugsByGenre = new Map<PixelAtlasGenre, Set<string>>();
-    for (const genre of GENRES) {
-      const manifest = JSON.parse(
-        fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`), "utf8"),
-      ) as PixelAtlasManifest;
-      slugsByGenre.set(genre, new Set(manifest.sprites.map((s) => s.slug)));
-    }
+  describe("resolveDirectionalSprite", () => {
+    it("selects exact true 8-way 3D directional sprites without 2D canvas tilt", () => {
+      const bySlug = new Map<string, PixelAtlasSpriteRect>([
+        ["f01-tavern", makeRect("f01-tavern", "building")],
+        ["f01-tavern-se", makeRect("f01-tavern-se", "building")],
+        ["f01-tavern-e", makeRect("f01-tavern-e", "building")],
+        ["f01-tavern-ne", makeRect("f01-tavern-ne", "building")],
+        ["f01-tavern-n", makeRect("f01-tavern-n", "building")],
+        ["f01-tavern-nw", makeRect("f01-tavern-nw", "building")],
+        ["f01-tavern-w", makeRect("f01-tavern-w", "building")],
+        ["f01-tavern-sw", makeRect("f01-tavern-sw", "building")],
+      ]);
 
-    const entries = Object.entries(TIER3_TO_PIXEL_ATLAS);
-    expect(entries.length).toBeGreaterThanOrEqual(100);
-    for (const [assetId, mapping] of entries) {
-      const slugs = slugsByGenre.get(mapping.genre);
-      expect(slugs, `Missing manifest for genre ${mapping.genre} (asset ${assetId})`).toBeDefined();
-      expect(
-        slugs?.has(mapping.slug),
-        `Missing slug "${mapping.slug}" in ${mapping.genre}_atlas.json for Tier 3 ID "${assetId}"`,
-      ).toBe(true);
-    }
+      const cases: Array<[number, string]> = [
+        [0, "f01-tavern"],
+        [45, "f01-tavern-se"],
+        [90, "f01-tavern-e"],
+        [135, "f01-tavern-ne"],
+        [180, "f01-tavern-n"],
+        [225, "f01-tavern-nw"],
+        [270, "f01-tavern-w"],
+        [315, "f01-tavern-sw"],
+      ];
+
+      for (const [deg, expectedSlug] of cases) {
+        const res = resolveDirectionalSprite(bySlug, "f01-tavern", (deg * Math.PI) / 180);
+        expect(res).not.toBeNull();
+        expect(res?.rect.slug).toBe(expectedSlug);
+        expect(res?.use2DRotate).toBe(false);
+      }
+
+      // Calling with an already-suffixed slug + nonzero rotation normalizes cleanly
+      const fromSuffixed = resolveDirectionalSprite(bySlug, "f01-tavern-e", Math.PI);
+      expect(fromSuffixed?.rect.slug).toBe("f01-tavern-n");
+      expect(fromSuffixed?.use2DRotate).toBe(false);
+    });
+
+    it("falls back cleanly from 8-way angles on 4-way and 2-way (-ew) directional sprites", () => {
+      const bySlug4 = new Map<string, PixelAtlasSpriteRect>([
+        ["i40-banquet-table", makeRect("i40-banquet-table", "silhouette")],
+        ["i40-banquet-table-e", makeRect("i40-banquet-table-e", "silhouette")],
+        ["i40-banquet-table-n", makeRect("i40-banquet-table-n", "silhouette")],
+        ["i40-banquet-table-w", makeRect("i40-banquet-table-w", "silhouette")],
+      ]);
+      const deg = (d: number) => (d * Math.PI) / 180;
+      expect(resolveDirectionalSprite(bySlug4, "i40-banquet-table", deg(45))?.rect.slug).toBe("i40-banquet-table-e");
+      expect(resolveDirectionalSprite(bySlug4, "i40-banquet-table", deg(135))?.rect.slug).toBe("i40-banquet-table-e");
+      expect(resolveDirectionalSprite(bySlug4, "i40-banquet-table", deg(225))?.rect.slug).toBe("i40-banquet-table-w");
+      expect(resolveDirectionalSprite(bySlug4, "i40-banquet-table", deg(315))?.rect.slug).toBe("i40-banquet-table-w");
+      expect(resolveDirectionalSprite(bySlug4, "i40-banquet-table", deg(225))?.use2DRotate).toBe(false);
+
+      const bySlugEw = new Map<string, PixelAtlasSpriteRect>([
+        ["f16-castle-gate", makeRect("f16-castle-gate", "building")],
+        ["f16-castle-gate-ew", makeRect("f16-castle-gate-ew", "building")],
+      ]);
+      expect(resolveDirectionalSprite(bySlugEw, "f16-castle-gate", deg(90))?.rect.slug).toBe("f16-castle-gate-ew");
+      expect(resolveDirectionalSprite(bySlugEw, "f16-castle-gate", deg(270))?.rect.slug).toBe("f16-castle-gate-ew");
+      expect(resolveDirectionalSprite(bySlugEw, "f16-castle-gate", deg(270))?.use2DRotate).toBe(false);
+    });
+
+    it("rotates flat non-directional decals in 2D while keeping upright 3/4 buildings locked upright", () => {
+      const bySlug = new Map<string, PixelAtlasSpriteRect>([
+        ["dec-ground-patch", makeRect("dec-ground-patch", "none")],
+        ["dec-doorstep", makeRect("dec-doorstep", "none")],
+        ["dec-doorstep-se", makeRect("dec-doorstep-se", "none")],
+        ["f04-watchtower", makeRect("f04-watchtower", "building")],
+        ["f25-well", makeRect("f25-well", "silhouette")],
+        ["f24-wagon", makeRect("f24-wagon", "vehicle")],
+      ]);
+      const rot45 = Math.PI * 0.25;
+
+      // Flat ground decal with no directional variants rotates smoothly in 2D
+      const flatDecal = resolveDirectionalSprite(bySlug, "dec-ground-patch", rot45);
+      expect(flatDecal?.rect.slug).toBe("dec-ground-patch");
+      expect(flatDecal?.use2DRotate).toBe(true);
+
+      // Directional 8-way doorstep decal uses exact pre-baked pixel sprite without 2D tilt
+      const dirDecal = resolveDirectionalSprite(bySlug, "dec-doorstep", rot45);
+      expect(dirDecal?.rect.slug).toBe("dec-doorstep-se");
+      expect(dirDecal?.use2DRotate).toBe(false);
+
+      // Upright 3/4 buildings, props, and vehicles without directional variants NEVER 2D-tilt sideways
+      expect(resolveDirectionalSprite(bySlug, "f04-watchtower", rot45)?.use2DRotate).toBe(false);
+      expect(resolveDirectionalSprite(bySlug, "f25-well", rot45)?.use2DRotate).toBe(false);
+      expect(resolveDirectionalSprite(bySlug, "f24-wagon", rot45)?.use2DRotate).toBe(false);
+
+      // Unknown slug returns null
+      expect(resolveDirectionalSprite(bySlug, "missing-slug", rot45)).toBeNull();
+    });
   });
 
-  it("resolves 100% of all 280 Tier 3 assets to valid v2 pixel atlas sprites (zero mixed procedural leakage)", () => {
-    const slugsByGenre = new Map<PixelAtlasGenre, Set<string>>();
-    for (const genre of GENRES) {
-      const manifest = JSON.parse(
-        fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`), "utf8"),
-      ) as PixelAtlasManifest;
-      slugsByGenre.set(genre, new Set(manifest.sprites.map((s) => s.slug)));
-    }
+  describe("multi-page manifest and legacy slug integrity", () => {
+    it("ships all 8 genre manifests with valid WebGL-safe PNG pages (<= 4096x4096) and in-bounds sprite rects", () => {
+      const masterPath = path.join(ATLAS_PUBLIC_DIR, "master_manifest.json");
+      expect(fs.existsSync(masterPath)).toBe(true);
+      const master = JSON.parse(fs.readFileSync(masterPath, "utf8")) as {
+        version: number;
+        pxPerTile: number;
+        totalSprites: number;
+        atlases: Record<string, { count: number; image: string; pages?: string[]; manifest: string }>;
+      };
+      expect(master.version).toBe(2);
+      expect(master.pxPerTile).toBe(64);
+      expect(master.totalSprites).toBeGreaterThanOrEqual(350);
 
-    expect(TIER3_ALL_ASSETS.length).toBe(280);
-    for (const asset of TIER3_ALL_ASSETS) {
-      const mapping = resolvePixelAtlasMapping(asset.id);
-      expect(mapping, `Unmapped Tier 3 asset: ${asset.id}`).not.toBeNull();
-      if (mapping) {
+      let sumSprites = 0;
+      for (const genre of GENRES) {
+        const jsonPath = path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`);
+        expect(fs.existsSync(jsonPath), `Missing manifest: ${jsonPath}`).toBe(true);
+        const manifest = JSON.parse(fs.readFileSync(jsonPath, "utf8")) as PixelAtlasManifest;
+        expect(manifest.genre).toBe(genre);
+        expect(manifest.sprites.length).toBe(manifest.count);
+        expect(manifest.sprites.length).toBeGreaterThan(0);
+        sumSprites += manifest.count;
+
+        const pageFiles = Array.isArray(manifest.pages) && manifest.pages.length > 0
+          ? manifest.pages
+          : [manifest.atlasImage];
+        expect(pageFiles.length).toBeGreaterThan(0);
+
+        const pageDims = pageFiles.map((fname) => {
+          const pngPath = path.join(ATLAS_PUBLIC_DIR, fname);
+          expect(fs.existsSync(pngPath), `Missing page PNG for ${genre}: ${fname}`).toBe(true);
+          const dims = readPngDimensions(pngPath);
+          expect(dims.width, `${fname} width exceeds 4096 WebGL limit`).toBeLessThanOrEqual(4096);
+          expect(dims.height, `${fname} height exceeds 4096 WebGL limit`).toBeLessThanOrEqual(4096);
+          expect(dims.width).toBeGreaterThan(0);
+          expect(dims.height).toBeGreaterThan(0);
+          return dims;
+        });
+
+        const seenSlugs = new Set<string>();
+        for (const rect of manifest.sprites) {
+          expect(seenSlugs.has(rect.slug), `Duplicate slug "${rect.slug}" in ${genre}`).toBe(false);
+          seenSlugs.add(rect.slug);
+          const pIdx = rect.page ?? 0;
+          expect(pIdx, `Invalid page index ${pIdx} on ${genre}/${rect.slug}`).toBeGreaterThanOrEqual(0);
+          expect(pIdx, `Out-of-range page index ${pIdx} on ${genre}/${rect.slug}`).toBeLessThan(pageDims.length);
+          const dim = pageDims[pIdx];
+          expect(rect.w, `Non-positive width on ${genre}/${rect.slug}`).toBeGreaterThan(0);
+          expect(rect.h, `Non-positive height on ${genre}/${rect.slug}`).toBeGreaterThan(0);
+          expect(rect.x).toBeGreaterThanOrEqual(0);
+          expect(rect.y).toBeGreaterThanOrEqual(0);
+          expect(rect.x + rect.w, `Rect X overflow on ${genre}/${rect.slug}`).toBeLessThanOrEqual(dim.width);
+          expect(rect.y + rect.h, `Rect Y overflow on ${genre}/${rect.slug}`).toBeLessThanOrEqual(dim.height);
+        }
+
+        expect(manifest.pipeline, `${genre}_atlas.json must be v4.5-crisp-studio`).toBe("v4.5-crisp-studio");
+        for (const dSlug of [...EXPECTED_DECAL_SLUGS, ...EXPECTED_DOORSTEP_8WAY]) {
+          const rect = manifest.sprites.find((s) => s.slug === dSlug);
+          expect(rect, `Missing v4.5 decal "${dSlug}" in ${genre}_atlas.json`).toBeDefined();
+          expect(rect?.shadowKind, `Decal "${dSlug}" in ${genre} must have shadowKind="none"`).toBe("none");
+        }
+        const has8Way = manifest.sprites.some((s) => s.slug.endsWith("-se") && !s.slug.startsWith("dec-"));
+        expect(has8Way, `v4.5 pack ${genre} missing 8-way directional variants (-se)`).toBe(true);
+      }
+
+      expect(master.totalSprites).toBe(sumSprites);
+    });
+
+    it("preserves zero missing legacy slugs across all 8 genres", () => {
+      for (const genre of GENRES) {
+        const manifest = JSON.parse(
+          fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`), "utf8"),
+        ) as PixelAtlasManifest;
+        const slugs = new Set(manifest.sprites.map((s) => s.slug));
+        for (const reqSlug of LEGACY_REQUIRED_SLUGS_BY_GENRE[genre]) {
+          expect(slugs.has(reqSlug), `Missing legacy slug "${reqSlug}" in ${genre}_atlas.json`).toBe(true);
+        }
+      }
+    });
+
+    it("maps every TIER3_TO_PIXEL_ATLAS entry to an existing sprite slug in its genre manifest", () => {
+      const slugsByGenre = new Map<PixelAtlasGenre, Set<string>>();
+      for (const genre of GENRES) {
+        const manifest = JSON.parse(
+          fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`), "utf8"),
+        ) as PixelAtlasManifest;
+        slugsByGenre.set(genre, new Set(manifest.sprites.map((s) => s.slug)));
+      }
+
+      const entries = Object.entries(TIER3_TO_PIXEL_ATLAS);
+      expect(entries.length).toBeGreaterThanOrEqual(100);
+      for (const [assetId, mapping] of entries) {
+        const slugs = slugsByGenre.get(mapping.genre);
+        expect(slugs, `Missing manifest for genre ${mapping.genre} (asset ${assetId})`).toBeDefined();
         expect(
-          slugsByGenre.get(mapping.genre)?.has(mapping.slug),
-          `Invalid slug "${mapping.slug}" in ${mapping.genre} for "${asset.id}"`,
+          slugs?.has(mapping.slug),
+          `Missing slug "${mapping.slug}" in ${mapping.genre}_atlas.json for Tier 3 ID "${assetId}"`,
         ).toBe(true);
       }
-    }
+    });
+
+    it("resolves 100% of all 280 Tier 3 assets to valid v2 pixel atlas sprites (zero mixed procedural leakage)", () => {
+      const slugsByGenre = new Map<PixelAtlasGenre, Set<string>>();
+      for (const genre of GENRES) {
+        const manifest = JSON.parse(
+          fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`), "utf8"),
+        ) as PixelAtlasManifest;
+        slugsByGenre.set(genre, new Set(manifest.sprites.map((s) => s.slug)));
+      }
+
+      expect(TIER3_ALL_ASSETS.length).toBe(280);
+      for (const asset of TIER3_ALL_ASSETS) {
+        const mapping = resolvePixelAtlasMapping(asset.id);
+        expect(mapping, `Unmapped Tier 3 asset: ${asset.id}`).not.toBeNull();
+        if (mapping) {
+          expect(
+            slugsByGenre.get(mapping.genre)?.has(mapping.slug),
+            `Invalid slug "${mapping.slug}" in ${mapping.genre} for "${asset.id}"`,
+          ).toBe(true);
+        }
+      }
+    });
+
+    it("exposes all 8 Ground & Doorstep Decals per genre in tier3BrushMap and resolves every registered px: brush slug", () => {
+      const manifestsByGenre = new Map<PixelAtlasGenre, { pipeline?: string; slugs: Set<string> }>();
+      for (const genre of GENRES) {
+        const manifest = JSON.parse(
+          fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`), "utf8"),
+        ) as PixelAtlasManifest;
+        manifestsByGenre.set(genre, {
+          pipeline: manifest.pipeline,
+          slugs: new Set(manifest.sprites.map((s) => s.slug)),
+        });
+
+        const decals = GROUND_DECAL_VARIANTS_BY_GENRE[genre];
+        expect(decals.map((d) => d.id)).toEqual(EXPECTED_DECAL_SLUGS.map((s) => `px:${genre}:${s}`));
+      }
+
+      const brushesToCheck: readonly SculptBrush[] = [
+        "city_house", "city_manor", "city_keep", "city_dock", "city_market", "city_fountain", "city_garden",
+        "city_mill", "city_monument", "city_lighthouse", "city_fort", "city_depot", "city_gate", "city_bridge",
+        "fp_table", "fp_bed", "fp_hearth", "fp_rug", "fp_chest", "fp_throne", "fp_alchemy", "fp_bookshelf", "fp_weapons", "fp_harp",
+        "cave_crystal", "cave_pillar", "cave_torch", "cave_bridge", "cave_rope_bridge", "cave_mushroom", "cave_waterfall", "cave_geyser", "cave_camp", "cave_cairn", "cave_ruins",
+      ];
+      const settings: readonly WorldSetting[] = ["fantasy", "historical", "contemporary", "scifi", "post_apoc"];
+
+      for (const setting of settings) {
+        for (const brush of brushesToCheck) {
+          const { all } = getAllTier3VariantsForBrush(brush, setting);
+          for (const variant of all) {
+            if (!variant.id.startsWith("px:")) continue;
+            const mapping = resolvePixelAtlasMapping(variant.id);
+            expect(mapping, `Invalid px: brush ID ${variant.id}`).not.toBeNull();
+            if (!mapping) continue;
+            const entry = manifestsByGenre.get(mapping.genre);
+            expect(entry, `Unknown genre for ${variant.id}`).toBeDefined();
+            expect(
+              entry?.slugs.has(mapping.slug),
+              `Brush "${brush}" (${setting}) references missing slug "${mapping.slug}" in ${mapping.genre}_atlas.json`,
+            ).toBe(true);
+          }
+        }
+      }
+    });
   });
 
   it("returns false safely in non-DOM test environments so procedural fallback runs", () => {
