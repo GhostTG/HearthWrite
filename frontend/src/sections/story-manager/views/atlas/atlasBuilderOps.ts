@@ -3,12 +3,17 @@ import { dot, H, random, W } from "./engine";
 import type { AtlasBase } from "./presets";
 import type { LightingMood, WorldSetting } from "./mapModel";
 import type { SculptOp } from "./worldSculpt";
-import { drawTier3Asset } from "./tier3Assets";
+import { drawTier3Asset, TIER3_ASSET_MAP } from "./tier3Assets";
 import {
   createPixelAtlasPattern,
+  drawBuildingTransitionDecals,
   drawPixelAtlasSprite,
   drawPixelRoadPolyline,
+  quantizeCompassDir,
+  resolvePixelAtlasMapping,
   settingToPixelGenre,
+  type PixelAtlasCompassDir,
+  type PixelAtlasGenre,
 } from "./atlasPixelAtlasLoader";
 import { l4BroadleafTree, l4PineTree } from "./tier3Assets/level4Primitives";
 import { defaultTier3AssetForBrush } from "./tier3BrushMap";
@@ -42,6 +47,81 @@ const UNIFIED_CITY_ASSET_KINDS = new Set([
   "city_tree",
   "city_park",
 ]);
+
+const BUILDING_BRUSH_KINDS = new Set([
+  "city_house",
+  "city_manor",
+  "city_keep",
+  "city_tower",
+  "city_mill",
+  "city_depot",
+  "city_lighthouse",
+]);
+
+const BUILDING_SUFFIX_RE =
+  /-(house|manor|hall|shop|tavern|inn|cottage|bakery|blacksmith|chapel|cathedral|abbey|library|greenhouse|malthouse|weaver|vault|granary|lumbermill|warehouse|keep|tower|observatory|longhouse|mill|barn|office|apartment|hospital|station|terminal|dealership|diner|pizzeria|pharmacy|laundromat|bookstore|hotel|midrise|campus|center|mall|clinic|school|cinema|theater|garage|villa|duplex|bungalow|bodega|suburban|factory|foundry|bank|tenement|bookshop|conservatory|depot|precinct|firehouse|salon|boutique|watchmaker|press|rowhouse|brownstone|lockhouse|museum|orphanage|workhouse|loft|mausoleum|arcology|hangar|reactor|barrack|lab|outpost|dome|biodome|bunker|citadel|shanty|shack|hut|church|townhall|subway|treatment|substation|pool-house|bleachers|market|gatehouse|foundry)(?:$|-)/i;
+
+const NON_BUILDING_DECAL_EXCLUSION_RE =
+  /(?:^|-)(?:dec|n\d+|wagon|cart|carriage|sedan|pickup|bus|truck|car|suv|taxi|police|ambulance|firetruck|coupe|tram|locomotive|coach|buggy|tank|rig|chopper|copter|ship|fighter|shuttle|rover|hover|speeder|crawler|boat|skiff|barge|steamer|schooner|gunboat|balloon|airship|minecart|tractor|motorcycle|limousine|limo|camper|excavator|forklift|yacht|van|airboat|tree|grove|pine|oak|birch|maple|palm|willow|bush|shrub|bramble|hedge|fern|cactus|flower|mushroom|crystal|boulder|rock|stalagmite|pillar|column|lamp|streetlamp|post|hydrant|sign|barrel|crate|bench|chair|table|bed|desk|shelf|chest|brazier|statue|fountain|well|stump|camp|tent|totem|turret|pylon|obelisk|shrine|cauldron|altar|web|bone|urn|bollard|mailbox|cone|bridge|pier|wall|fence|crane|barricade|planter|umbrella|kiosk|billboard|stall|rack|playground|gazebo|court|helipad|pad|dish|cells|pod|conduit|monorail|grate|sandbag|pile|trap|semaphore|penny|pump|clock|chute|shelter|gantry|charger|vending|newsstand|roadwork|tires|pipe|cables|vent|butts|pillory|apiary|press|vat|crater|cage|monitor|workbench|roadblock|derailment|trebuchet|ballista|archway|arch|portal)(?:$|-)/i;
+
+function resolveBuilderBuildingDecal(
+  op: SculptOp,
+  setting: WorldSetting,
+): { genre: PixelAtlasGenre; x: number; y: number; size: number; facingDir: PixelAtlasCompassDir } | null {
+  const hasPts = Array.isArray(op.pts) && op.pts.length >= 2;
+  if (hasPts || op.w || op.k === "blank" || op.k === "clear_zone") return null;
+
+  const x = op.x * W;
+  const y = op.y * H;
+  const r = Math.max(8, op.r * W);
+  const rotRad = ((op.rot || 0) * Math.PI) / 180;
+  const facingDir = quantizeCompassDir(rotRad);
+  const pg = settingToPixelGenre(setting);
+
+  const tier3Id = op.a || (!UNIFIED_CITY_ASSET_KINDS.has(op.k) ? defaultTier3AssetForBrush(op.k, setting) : undefined);
+  if (tier3Id) {
+    const mapping = resolvePixelAtlasMapping(tier3Id);
+    if (!mapping) return null;
+    if (
+      mapping.slug.startsWith("dec-") ||
+      mapping.genre === "interiors" ||
+      mapping.genre === "dungeon" ||
+      mapping.genre === "cavern"
+    ) {
+      return null;
+    }
+    const isExplicitBuilding = BUILDING_SUFFIX_RE.test(mapping.slug);
+    if (!isExplicitBuilding && NON_BUILDING_DECAL_EXCLUSION_RE.test(mapping.slug)) return null;
+    const spec = TIER3_ASSET_MAP.get(tier3Id);
+    if (spec) {
+      if (spec.domain !== "building" && spec.domain !== "civic" && spec.domain !== "fortification") {
+        return null;
+      }
+      return { genre: mapping.genre, x, y, size: Math.max(22, r * 2.15), facingDir };
+    }
+    if (BUILDING_BRUSH_KINDS.has(op.k) || isExplicitBuilding) {
+      return { genre: mapping.genre, x, y, size: Math.max(22, r * 2.15), facingDir };
+    }
+    return null;
+  }
+
+  if (op.k === "city_house") {
+    const bw = Math.round(Math.max(38, Math.min(72, r * 1.18)));
+    const bh = Math.round(Math.max(34, Math.min(58, r * 0.92)));
+    return { genre: pg, x, y, size: Math.max(bw, bh) * 1.08, facingDir };
+  }
+  if (op.k === "city_manor") {
+    const bw = Math.round(Math.max(76, Math.min(118, r * 1.7)));
+    const bh = Math.round(Math.max(52, Math.min(78, r * 1.15)));
+    return { genre: pg, x, y, size: Math.max(bw, bh) * 1.05, facingDir };
+  }
+  if (op.k === "city_keep") {
+    const kw = Math.round(Math.max(66, Math.min(104, r * 1.45)));
+    const kh = Math.round(Math.max(56, Math.min(86, r * 1.25)));
+    return { genre: pg, x, y, size: Math.max(kw, kh) * 1.1, facingDir };
+  }
+  return null;
+}
 
 function snapCardinalFacing(rotDeg: number | undefined): BuildingFacing {
   const norm = (((rotDeg ?? 0) % 360) + 360) % 360;
@@ -98,7 +178,7 @@ function traceSmoothPath(ctx: CanvasRenderingContext2D, pts: Array<[number, numb
 export function renderSingleBuilderOp2D(
   ctx: CanvasRenderingContext2D,
   op: SculptOp,
-  opts?: { ghost?: boolean; selected?: boolean; sceneCtx?: BuilderRenderContext },
+  opts?: { ghost?: boolean; selected?: boolean; sceneCtx?: BuilderRenderContext; skipDecal?: boolean },
 ) {
   if (op.k === "blank" || op.k === "clear_zone") return;
   ctx.save();
@@ -118,6 +198,13 @@ export function renderSingleBuilderOp2D(
   const opSeed = op.id || `${op.k}:${Math.round(x)}:${Math.round(y)}`;
   const opRng = random(`${mapSeed}:op:${opSeed}`);
   const cityTheme = getCityTheme(setting, random(`${mapSeed}:theme`));
+
+  if (!opts?.skipDecal) {
+    const decal = resolveBuilderBuildingDecal(op, setting);
+    if (decal) {
+      drawBuildingTransitionDecals(ctx, decal.genre, decal.x, decal.y, decal.size, decal.facingDir);
+    }
+  }
 
   // --- TIER 3 / PIXEL ATLAS ASSETS ---
   // Any op with an explicit asset ID (`op.a`, including `px:<genre>:<slug>` expansion sprites)
@@ -888,7 +975,7 @@ export function renderBuilderOps2D(
   for (const op of ops) {
     if (op.k === "blank" || op.k === "clear_zone") continue;
     if (preset === "world" && op.k !== "world_road") continue;
-    if (UNDERLAY_KINDS.has(op.k)) underlays.push(op);
+    if (UNDERLAY_KINDS.has(op.k) || op.a?.includes(":dec-")) underlays.push(op);
     else if (op.k === "city_wall" || op.k === "fp_wall") walls.push(op);
     else assets.push(op);
   }
@@ -897,9 +984,23 @@ export function renderBuilderOps2D(
   assets.sort((a, b) => a.y - b.y);
 
   const sceneCtx = opts?.sceneCtx;
+  const setting: WorldSetting = sceneCtx?.setting ?? "fantasy";
   for (const op of underlays) renderSingleBuilderOp2D(ctx, op, { selected: Boolean(selectedId && op.id === selectedId), sceneCtx });
   // When baking 3D ground albedo textures (groundOnly: true), skip 2D walls/trees/buildings/props because Three.js renders real 3D meshes!
   if (opts?.groundOnly) return;
   for (const op of walls) renderSingleBuilderOp2D(ctx, op, { selected: Boolean(selectedId && op.id === selectedId), sceneCtx });
-  for (const op of assets) renderSingleBuilderOp2D(ctx, op, { selected: Boolean(selectedId && op.id === selectedId), sceneCtx });
+  // Stamp building foundation skirts & directional doorstep aprons strictly underneath all placed buildings/props
+  for (const op of assets) {
+    const decal = resolveBuilderBuildingDecal(op, setting);
+    if (decal) {
+      drawBuildingTransitionDecals(ctx, decal.genre, decal.x, decal.y, decal.size, decal.facingDir);
+    }
+  }
+  for (const op of assets) {
+    renderSingleBuilderOp2D(ctx, op, {
+      selected: Boolean(selectedId && op.id === selectedId),
+      sceneCtx,
+      skipDecal: true,
+    });
+  }
 }

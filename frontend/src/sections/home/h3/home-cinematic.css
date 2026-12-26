@@ -246,14 +246,34 @@ html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
   pointer-events: none;
   position: relative;
   z-index: 3;
-  margin-bottom: 4px;
+  margin-bottom: 0;
   overflow: visible;
 }
+.hw-h3 .hero.cin .alcove-gl-glass {
+  position: absolute;
+  inset: 0;
+  width: 226px;
+  height: 354px;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+}
 .hw-h3 .hero.cin .alcove-scene-svg {
+  position: relative;
+  z-index: 2;
   display: block;
   width: 226px;
   height: 354px;
   overflow: visible;
+}
+.hw-h3 .hero.cin .alcove-gl-atmo {
+  position: absolute;
+  inset: 0;
+  width: 226px;
+  height: 354px;
+  z-index: 4;
+  display: block;
+  pointer-events: none;
 }
 .hw-h3 .hero.cin .alcove-incense-hit {
   pointer-events: auto;
@@ -817,6 +837,8 @@ html[data-hw-motion="reduced"] .hw-h3 .hero.cin .cstreak .em.on.today {
   .hw-h3 .hero.cin .row7 { gap: 5px; }
   .hw-h3 .hero.cin .row7 .cs { width: 48px !important; max-height: 292px; }
   .hw-h3 .hero.cin .alcove-scene,
+  .hw-h3 .hero.cin .alcove-gl-glass,
+  .hw-h3 .hero.cin .alcove-gl-atmo,
   .hw-h3 .hero.cin .alcove-scene-svg { width: 236px; height: 374px; }
 }
 @media (max-width: 1280px) and (min-width: 721px) {

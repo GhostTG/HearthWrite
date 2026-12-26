@@ -526,31 +526,16 @@ export function HomeShelfLedgeDecor() {
           <g transform={side === "right" ? "translate(130, 0) scale(-1, 1)" : undefined}>
             {theme === "ember" && (
               <>
-                {/* 2-stage shadow: soft angled cast + tight contact crease */}
-                <path d="M 4 2 H 122 C 88 6 60 18 40 39 C 26 54 16 64 4 68 Z" fill={P.shadow} opacity={P.shadowOp} filter={`url(#${id(`dr-${side}`)})`} />
-                <path d="M 0 0 H 118 V 4 H 0 Z" fill={P.shadow} opacity={P.creaseOp} />
-                {/* Sculpted outer walnut/oak corbel */}
-                <path d="M 0 0 H 116 C 84 4 58 15 38 35 C 24 49 14 59 0 64 Z" fill={`url(#${id(`bF-${side}`)})`} />
-                {/* Recessed carved cove molding */}
-                <path d="M 10 7 H 86 C 64 11 45 20 31 34 C 22 43 16 49 10 53 Z" fill={`url(#${id(`bC-${side}`)})`} stroke={`url(#${id(`mH-${side}`)})`} strokeOpacity="0.46" strokeWidth="0.9" />
-                {/* Beveled outer brass/bronze trim + specular catchlight */}
-                <path d="M 116 0 C 84 4 58 15 38 35 C 24 49 14 59 0 64" stroke={`url(#${id(`mH-${side}`)})`} strokeWidth="2.1" fill="none" />
-                <path d="M 112 1.2 C 82 5.2 57 16 37.5 35.5" stroke={P.catchlight} strokeOpacity="0.52" strokeWidth="0.8" fill="none" />
-                {/* Bookbinder S-scroll filigree */}
-                <path d="M 14 48 C 16 26 36 13 78 10 C 78 10 56 14 42 24 C 31 32 25 40 22 46 C 19 50 13 48 14 42 C 15 37 21 35 24 38 C 26 40 24 43 21 43" fill="none" stroke={`url(#${id(`mH-${side}`)})`} strokeWidth="2.6" strokeLinecap="round" />
-                <path d="M 16 44 C 19 25 38 14 74 11" fill="none" stroke={P.catchlight} strokeOpacity="0.48" strokeWidth="0.75" strokeLinecap="round" />
-                {/* Engraved central diamond rosette */}
-                <path d="M 33 21 L 38 25 L 33 29 L 28 25 Z" fill={`url(#${id(`mH-${side}`)})`} />
-                <circle cx="33" cy="25" r="1.2" fill={P.catchlight} />
-                {/* Flush wall mounting strap + domed catchlight rivets */}
-                <rect x="0" y="0" width="7.5" height="63" fill={`url(#${id(`mV-${side}`)})`} />
-                <line x1="7.5" y1="0" x2="7.5" y2="63" stroke={P.b2} strokeWidth="0.9" />
-                <circle cx="3.8" cy="10" r="2.1" fill={P.rivet} />
-                <circle cx="3.8" cy="10" r="1.6" fill={`url(#${id(`mH-${side}`)})`} />
-                <circle cx="3.3" cy="9.4" r="0.6" fill={P.catchlight} opacity="0.85" />
-                <circle cx="3.8" cy="52" r="2.1" fill={P.rivet} />
-                <circle cx="3.8" cy="52" r="1.6" fill={`url(#${id(`mH-${side}`)})`} />
-                <circle cx="3.3" cy="51.4" r="0.6" fill={P.catchlight} opacity="0.85" />
+                {/* Cohesive stepped load-bearing dark-walnut / oak architectural corbel (Design C9 lock) */}
+                <path d="M 3 2 H 112 C 80 6 56 17 37 36 C 24 49 14 57 3 61 Z" fill={P.shadow} opacity={P.shadowOp} filter={`url(#${id(`dr-${side}`)})`} />
+                <path d="M 0 0 H 110 V 3.5 H 0 Z" fill={P.shadow} opacity={P.creaseOp} />
+                {/* Flush load-bearing stepped walnut/oak corbel body matching .cplank */}
+                <path d="M 0 0 H 108 V 6 C 78 9 54 19 36 37 C 24 49 15 56 6 59 H 0 Z" fill={`url(#${id(`bF-${side}`)})`} />
+                {/* Quiet recessed bevel panel */}
+                <path d="M 8 6 H 82 C 62 10 44 19 30 33 C 21 42 15 48 8 51 Z" fill={`url(#${id(`bC-${side}`)})`} />
+                {/* Single understated antique-brass edge hairline echoing shelf lip */}
+                <path d="M 108 6 C 78 9 54 19 36 37 C 24 49 15 56 6 59" stroke={`url(#${id(`mH-${side}`)})`} strokeOpacity="0.62" strokeWidth="1.35" fill="none" />
+                <path d="M 104 7 C 76 10 53 20 35.5 37.5" stroke={P.catchlight} strokeOpacity="0.28" strokeWidth="0.65" fill="none" />
               </>
             )}
 

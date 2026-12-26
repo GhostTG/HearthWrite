@@ -530,20 +530,20 @@ export function AtlasInspectorPanel({
               />
             </label>
             <label className="atlas-prop">
-              <span>Rotation <b>{Math.round(selectedOp.rot || 0)}°</b></span>
+              <span>Rotation <b>{(((Math.round(selectedOp.rot || 0) % 360) + 360) % 360)}° {(["S","SE","E","NE","N","NW","W","SW"])[Math.round(((((selectedOp.rot || 0) % 360) + 360) % 360) / 45) % 8]}</b></span>
               <input
                 type="range"
                 min={0}
-                max={360}
-                step={5}
-                value={Math.max(0, Math.min(360, Math.round(selectedOp.rot || 0)))}
-                onChange={(e) => onUpdateSelected({ rot: Math.max(0, Math.min(360, Number(e.target.value))) })}
+                max={315}
+                step={45}
+                value={Math.round(((((selectedOp.rot || 0) % 360) + 360) % 360) / 45) % 8 * 45}
+                onChange={(e) => onUpdateSelected({ rot: Number(e.target.value) % 360 })}
               />
             </label>
             <div className="atlas-prop-row">
-              <button type="button" className="btn sm" disabled={(selectedOp.rot || 0) <= 0} onClick={() => onUpdateSelected({ rot: Math.max(0, (selectedOp.rot || 0) - 45) })}>−45°</button>
-              <button type="button" className="btn sm" disabled={(selectedOp.rot || 0) >= 360} onClick={() => onUpdateSelected({ rot: Math.min(360, (selectedOp.rot || 0) + 45) })}>+45°</button>
-              <button type="button" className="btn sm" onClick={() => onUpdateSelected({ rot: 0 })}>0°</button>
+              <button type="button" className="btn sm" onClick={() => onUpdateSelected({ rot: ((((selectedOp.rot || 0) - 45) % 360) + 360) % 360 })}>−45°</button>
+              <button type="button" className="btn sm" onClick={() => onUpdateSelected({ rot: (((selectedOp.rot || 0) + 45) % 360 + 360) % 360 })}>+45°</button>
+              <button type="button" className="btn sm" onClick={() => onUpdateSelected({ rot: 0 })}>S</button>
             </div>
             <div className="atlas-prop-row">
               <button type="button" className="btn sm" onClick={onDuplicateSelected}>Duplicate</button>
@@ -570,20 +570,20 @@ export function AtlasInspectorPanel({
             {activeDef.mode === "asset" || activeDef.rotatable ? (
               <>
                 <label className="atlas-prop">
-                  <span>Rotation <b>{rotation}°</b></span>
+                  <span>Rotation <b>{(((rotation % 360) + 360) % 360)}° {(["S","SE","E","NE","N","NW","W","SW"])[Math.round((((rotation % 360) + 360) % 360) / 45) % 8]}</b></span>
                   <input
                     type="range"
                     min={0}
-                    max={360}
-                    step={5}
-                    value={Math.max(0, Math.min(360, rotation))}
-                    onChange={(e) => onRotation(Math.max(0, Math.min(360, Number(e.target.value))))}
+                    max={315}
+                    step={45}
+                    value={Math.round((((rotation % 360) + 360) % 360) / 45) % 8 * 45}
+                    onChange={(e) => onRotation(Number(e.target.value) % 360)}
                   />
                 </label>
                 <div className="atlas-prop-row">
-                  <button type="button" className="btn sm" disabled={rotation <= 0} onClick={() => onRotation(Math.max(0, rotation - 45))}>−45°</button>
-                  <button type="button" className="btn sm" disabled={rotation >= 360} onClick={() => onRotation(Math.min(360, rotation + 45))}>+45°</button>
-                  <button type="button" className="btn sm" onClick={() => onRotation(0)}>0°</button>
+                  <button type="button" className="btn sm" onClick={() => onRotation((((rotation - 45) % 360) + 360) % 360)}>−45°</button>
+                  <button type="button" className="btn sm" onClick={() => onRotation((((rotation + 45) % 360) + 360) % 360)}>+45°</button>
+                  <button type="button" className="btn sm" onClick={() => onRotation(0)}>S</button>
                 </div>
               </>
             ) : null}

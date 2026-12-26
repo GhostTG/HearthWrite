@@ -26,13 +26,13 @@ export function runAtlasWheelAction(event: WheelEvent, rect: DOMRect, ctx: Atlas
     // Shift/Alt + Wheel = Rotate active asset preview or selected object (15° steps, clamped 0°..360°)
     // Ctrl + Wheel = Resize active asset/brush or selected object
     if (sculptMode && canEditMap && (event.shiftKey || event.altKey)) {
-      const stepDeg = dir * 15;
+      const stepDeg = dir * 45;
       if (editMode === "select_obj" && selectedOp) {
-        const nextRot = Math.max(0, Math.min(360, (selectedOp.rot || 0) + stepDeg));
+        const nextRot = ((((selectedOp.rot || 0) + stepDeg) % 360) + 360) % 360;
         updateSelectedOp({ rot: nextRot });
       } else {
         setSculptRotation((prev) => {
-          const next = Math.max(0, Math.min(360, prev + stepDeg));
+          const next = (((prev + stepDeg) % 360) + 360) % 360;
           setPreviewOp((p) => (p ? { ...p, rot: next } : p));
           return next;
         });
@@ -168,13 +168,13 @@ export function runAtlasEditKeyDown(event: KeyboardEvent, ctx: AtlasEditKeyDownC
     }
     if (k === "r" || k === "e" || k === "q") {
       event.preventDefault();
-      const step = k === "q" ? -15 : 15;
+      const step = k === "q" ? -45 : 45;
       if (editMode === "select_obj" && selectedOp) {
-        const nextRot = Math.max(0, Math.min(360, (selectedOp.rot || 0) + step));
+        const nextRot = ((((selectedOp.rot || 0) + step) % 360) + 360) % 360;
         updateSelectedOp({ rot: nextRot });
       } else {
         setSculptRotation((prev) => {
-          const next = Math.max(0, Math.min(360, prev + step));
+          const next = (((prev + step) % 360) + 360) % 360;
           setPreviewOp((p) => (p ? { ...p, rot: next } : p));
           return next;
         });
