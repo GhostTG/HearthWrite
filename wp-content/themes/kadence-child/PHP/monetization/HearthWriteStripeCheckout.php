@@ -926,7 +926,7 @@ if (!function_exists('hw_stripe_run_monthly_creator_payouts')) {
      * @return array{ok:bool,skipped?:string,processed:int,succeeded:int,failed:int,period:string}
      */
     function hw_stripe_run_monthly_creator_payouts(string $period_ym = '') {
-        $ym = is_string($period_ym) && preg_match('/^\d{4}-\d{2}$/', $period_ym)
+        $ym = preg_match('/^\d{4}-\d{2}$/', $period_ym)
             ? $period_ym
             : gmdate('Y-m');
         if (!get_option('hw_auto_payouts_enabled', false)) {

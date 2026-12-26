@@ -104,6 +104,10 @@ if (!function_exists('hw_partner_ensure_pages')) {
 add_action('init', 'hw_partner_ensure_pages', 14);
 
 if (!function_exists('hw_partner_body_class')) {
+    /**
+     * @param array<int,string> $classes
+     * @return array<int,string>
+     */
     function hw_partner_body_class(array $classes): array {
         if (hw_partner_is_page('any')) {
             $classes[] = 'hw-partner-page';
