@@ -149,6 +149,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteAuthorDashboardMonetization.php' => 'studio/HearthWriteAuthorDashboardMonetization.php',
             'HearthWriteAuthorDashboardMonetizationRender.php' => 'studio/HearthWriteAuthorDashboardMonetizationRender.php',
     'HearthWriteStudioMembershipsRender.php' => 'studio/HearthWriteStudioMembershipsRender.php',
+            'HearthWriteCreatorLastMile.php' => 'studio/HearthWriteCreatorLastMile.php',
             'HearthWriteAuthorDashboardOverviewData.php' => 'studio/HearthWriteAuthorDashboardOverviewData.php',
             'HearthWriteAuthorDashboardOverviewExtended.php' => 'studio/HearthWriteAuthorDashboardOverviewExtended.php',
             'HearthWriteAuthorDashboardOverviewRender.php' => 'studio/HearthWriteAuthorDashboardOverviewRender.php',

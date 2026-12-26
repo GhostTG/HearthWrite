@@ -70,6 +70,38 @@ export function ExportPanel({ boot, details, chapters, entities, links, onClose 
   const healthRatio = health.total > 0 ? health.passed / health.total : 0;
   const ringOffset = ringCirc * (1 - healthRatio);
 
+  function downloadServerEpub() {
+    const params = new URLSearchParams({
+      action: "hw_story_export_download",
+      story_id: String(boot.storyId),
+      format: "epub",
+      nonce: boot.nonce,
+    });
+    window.location.href = `${boot.ajaxUrl}?${params.toString()}`;
+    setStatus("Started server EPUB 3 download.");
+  }
+
+  async function copyCrossPostHtml() {
+    setError("");
+    setStatus("");
+    try {
+      const data = await postManager(boot, "hw_story_manager_export_data", { scope: "published" });
+      const title = String(data.title || details.title || "Untitled Story");
+      const list = Array.isArray(data.chapters) ? (data.chapters as ExportDocument["chapters"]) : [];
+      const latest = list[list.length - 1];
+      if (!latest) {
+        setError("Publish at least one chapter to copy cross-post HTML.");
+        return;
+      }
+      const storyUrl = window.location.origin + "/story/" + encodeURIComponent(title.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+      const html = `<h3>${latest.title || "Chapter"}</h3>\n${latest.html || ""}\n<hr><p><strong>Explore the Interactive Reader Atlas for ${title}:</strong> <a href="${storyUrl}">Read with spoiler-safe maps &amp; story bible on HearthWrite</a>.</p>`;
+      await navigator.clipboard.writeText(html);
+      setStatus("Copied clean RR/SH Cross-Post HTML + Reader Atlas callout.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not copy cross-post HTML.");
+    }
+  }
+
   async function download() {
     if (busy) return;
     setBusy(true);
@@ -185,9 +217,17 @@ export function ExportPanel({ boot, details, chapters, entities, links, onClose 
           </label>
           {error ? <p className="hw-sm-notice" role="alert">{error}</p> : null}
           {status ? <p className="hw-sm-meta" role="status">{status}</p> : null}
-          <button type="button" className="hw-sm-btn hw-sm-btn--primary" disabled={busy || scopedChapters.length === 0} onClick={() => void download()}>
-            {busy ? "Compiling…" : "Download manuscript"}
-          </button>
+          <div className="hw-sm-export-actions">
+            <button type="button" className="hw-sm-btn hw-sm-btn--primary" disabled={busy || scopedChapters.length === 0} onClick={() => void download()}>
+              {busy ? "Compiling…" : "Download manuscript"}
+            </button>
+            <button type="button" className="hw-sm-btn" disabled={busy || scopedChapters.length === 0} onClick={downloadServerEpub}>
+              Download EPUB 3 (Server)
+            </button>
+            <button type="button" className="hw-sm-btn" disabled={busy || chapters.length === 0} onClick={() => void copyCrossPostHtml()}>
+              Copy Cross-Post HTML (RR/SH)
+            </button>
+          </div>
         </div>
 
         <div className="hw-sm-export-card">
