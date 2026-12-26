@@ -139,7 +139,7 @@ if (!function_exists('hw_founding_evaluate_author')) {
                 'post_type' => 'chapter',
                 'post_status' => 'publish',
                 'meta_key' => 'story_id',
-                'meta_value' => $sid,
+                'meta_value' => (string) $sid,
                 'numberposts' => 200,
                 'fields' => 'ids',
             ]);
