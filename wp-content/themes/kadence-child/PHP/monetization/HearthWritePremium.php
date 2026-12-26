@@ -121,7 +121,7 @@ if (!function_exists('hw_premium_perk_labels')) {
                 'story_manager_pro_exports' => __('Story Manager Pro Exports (typeset EPUB / PDF / DOCX)', 'default'),
                 'author_analytics' => __('Deep audience drop-off & retention analytics', 'default'),
                 'listing_fee_discount' => __('Lower Jobs Board platform fee (10% vs 15%)', 'default'),
-                'sponsor_pool_discount_capped' => __('10% off Studio Ad Marketplace bids (30% organic reserve kept)', 'default'),
+                'sponsor_pool_discount_capped' => __('10% off Studio Ad Marketplace bids', 'default'),
                 'author_story_cosmetic_slot' => __('1 Author-Tied Story Cosmetic Slot (70/30 split)', 'default'),
             ];
             foreach ($author_map as $key => $label) {

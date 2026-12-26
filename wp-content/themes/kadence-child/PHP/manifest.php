@@ -277,6 +277,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteMonetizationScaffold.php' => 'monetization/HearthWriteMonetizationScaffold.php',
             'HearthWritePaymentWebhooks.php' => 'monetization/HearthWritePaymentWebhooks.php',
             'HearthWritePremium.php' => 'monetization/HearthWritePremium.php',
+            'HearthWritePremiumPerks.php' => 'monetization/HearthWritePremiumPerks.php',
             'HearthWriteReaderAdsMock.php' => 'monetization/HearthWriteReaderAdsMock.php',
             'HearthWriteStoryAdsMock.php' => 'monetization/HearthWriteStoryAdsMock.php',
             'HearthWriteStripeCheckout.php' => 'monetization/HearthWriteStripeCheckout.php',
