@@ -341,6 +341,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                         <?php echo hw_story_clay_icon('bookmark'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         <span class="hw-action-label"><?php echo $is_following ? 'Following' : 'Follow'; ?></span>
                     </button>
+                    <?php if (function_exists('hw_creator_ui_follow_digest_popover')) { echo hw_creator_ui_follow_digest_popover((int) $story_id, (bool) $is_following); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
                 <?php else : ?>
                     <a class="cbtn pri" href="<?php echo esc_url($read_url); ?>">
                         <?php echo hw_story_clay_icon('book'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -509,6 +510,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                     >
                         <span class="hw-action-label"><?php echo $is_following ? 'Following' : 'Follow'; ?></span>
                     </button>
+                    <?php if (function_exists('hw_creator_ui_follow_digest_popover')) { echo hw_creator_ui_follow_digest_popover((int) $story_id, (bool) $is_following); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
                 <?php endif; ?>
                 <?php
                 if (is_user_logged_in()) :
@@ -714,6 +716,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                 <div class="hw-story-contents__head">
                     <div class="hw-story-contents__title-row">
                         <h2 class="hw-story-panel__title"><?php esc_html_e('Contents', 'default'); ?></h2>
+                        <?php if (function_exists('hw_story_toc_stub_badge_html')) { echo hw_story_toc_stub_badge_html((int) $story_id, 0); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
                         <?php if ($hw_next_sched) : ?>
                             <span
                                 class="hw-story-contents__sched"
@@ -813,6 +816,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                                         <h3 class="hw-volume-head">
                                             <?php if ($vn > 0) : ?><span class="hw-volume-part"><?php echo esc_html(sprintf(__('Part %s', 'default'), hw_story_clay_roman($vn))); ?></span><?php endif; ?>
                                             <strong><?php echo esc_html(hw_story_volume_public_name((string) ($volume['title'] ?? ''), $vn > 0 ? $vn : 1)); ?></strong>
+                                            <?php if (function_exists('hw_story_toc_stub_badge_html')) { echo hw_story_toc_stub_badge_html((int) $story_id, $vn > 0 ? $vn : (int) ($volume['id'] ?? 1)); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
                                         </h3>
                                         <?php if (!empty($volume['description'])) : ?>
                                             <p class="hw-volume-description"><?php echo esc_html($volume['description']); ?></p>
