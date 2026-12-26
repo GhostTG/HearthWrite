@@ -287,17 +287,6 @@ if (function_exists('add_shortcode')) {
     add_shortcode('hw_founding_cohort_counter', 'hw_founding_counter_html');
 }
 
-if (function_exists('add_filter')) {
-    add_filter('the_content', static function ($content) {
-        if (!function_exists('is_page') || !is_page('founding-authors')) {
-            return $content;
-        }
-        if (is_string($content) && strpos($content, 'data-hw-founding-counter') !== false) {
-            return $content;
-        }
-        return hw_founding_counter_html() . (string) $content;
-    }, 20);
-}
 
 if (function_exists('add_action')) {
     add_action('admin_menu', static function () {
