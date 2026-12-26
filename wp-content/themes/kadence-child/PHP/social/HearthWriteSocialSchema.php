@@ -116,7 +116,10 @@ if (!function_exists('hw_social_v2_install')) {
             KEY author_created (author_id, created_at),
             KEY audience_created (audience, created_at),
             KEY community_created (community_id, created_at),
-            KEY status_created (status, created_at)
+            KEY status_created (status, created_at),
+            KEY idx_status_audience_created (status, audience, created_at),
+            KEY idx_community_status_created (community_id, status, created_at),
+            KEY idx_author_status_created (author_id, status, created_at)
         ) {$charset};");
 
         dbDelta("CREATE TABLE {$comments} (
@@ -133,7 +136,9 @@ if (!function_exists('hw_social_v2_install')) {
             created_at datetime NOT NULL,
             PRIMARY KEY  (id),
             KEY post_created (post_id, created_at),
-            KEY parent_id (parent_id)
+            KEY parent_id (parent_id),
+            KEY idx_author_status_post (author_id, status, post_id),
+            KEY idx_post_status_created (post_id, status, created_at)
         ) {$charset};");
 
         dbDelta("CREATE TABLE {$appreciations} (
