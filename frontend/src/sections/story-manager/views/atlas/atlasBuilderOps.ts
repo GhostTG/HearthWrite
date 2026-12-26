@@ -1,3 +1,4 @@
+import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import { dot, H, random, W } from "./engine";
 import type { AtlasBase } from "./presets";
 import type { LightingMood, WorldSetting } from "./mapModel";
@@ -133,24 +134,24 @@ function snapCardinalFacing(rotDeg: number | undefined): BuildingFacing {
 /** Draw blank-slate base canvas when author clicks "Start Blank" on non-world map types. */
 export function renderBlankBase2D(ctx: CanvasRenderingContext2D, preset: AtlasBase) {
   if (preset === "city") {
-    ctx.fillStyle = "#36442d";
+    ctx.fillStyle = AP.c024;
     ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = "rgba(210, 198, 168, 0.06)";
     ctx.lineWidth = 1;
     for (let x = 0; x <= W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (let y = 0; y <= H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   } else if (preset === "floorplan") {
-    ctx.fillStyle = "#221b17";
+    ctx.fillStyle = AP.c025;
     ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = "rgba(196, 162, 128, 0.12)";
     ctx.lineWidth = 1;
     for (let x = 0; x <= W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (let y = 0; y <= H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   } else if (preset === "dungeon") {
-    ctx.fillStyle = "#191512";
+    ctx.fillStyle = AP.c026;
     ctx.fillRect(0, 0, W, H);
   } else if (preset === "orbital" || preset === "planet") {
-    ctx.fillStyle = "#080b12";
+    ctx.fillStyle = AP.c027;
     ctx.fillRect(0, 0, W, H);
   }
 }
@@ -216,7 +217,7 @@ export function renderSingleBuilderOp2D(
   if (tier3Id) {
     drawTier3Asset(ctx, tier3Id, x, y, Math.max(22, r * 2.15), rotRad, opSeed, settingToPixelGenre(setting));
     if (opts?.selected) {
-      ctx.strokeStyle = "#b85c3a";
+      ctx.strokeStyle = AP.c028;
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
@@ -237,7 +238,7 @@ export function renderSingleBuilderOp2D(
     ctx.lineWidth = Math.max(4, r * 0.65);
     ctx.stroke();
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#c9a678";
+    ctx.strokeStyle = AP.c029;
     ctx.lineWidth = Math.max(2, r * 0.38);
     ctx.setLineDash([6, 4]);
     ctx.stroke();
@@ -258,14 +259,14 @@ export function renderSingleBuilderOp2D(
         ctx.lineWidth = rw + 5.5;
         ctx.stroke();
         traceSmoothPath(ctx, op.pts!);
-        ctx.strokeStyle = cobblePat ?? "#aba294";
+        ctx.strokeStyle = cobblePat ?? AP.c030;
         ctx.lineWidth = rw;
         ctx.stroke();
       }
     } else {
       ctx.fillStyle = cityTheme.roadCurb;
       dot(ctx, x, y, r * 0.54);
-      ctx.fillStyle = cobblePat ?? "#aba294";
+      ctx.fillStyle = cobblePat ?? AP.c030;
       dot(ctx, x, y, r * 0.48);
     }
   } else if (op.k === "city_dirt_road") {
@@ -278,7 +279,7 @@ export function renderSingleBuilderOp2D(
       ctx.lineWidth = rw + 4.5;
       ctx.stroke();
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#a68c68";
+      ctx.strokeStyle = AP.c031;
       ctx.lineWidth = rw;
       ctx.stroke();
       traceSmoothPath(ctx, op.pts!);
@@ -286,7 +287,7 @@ export function renderSingleBuilderOp2D(
       ctx.lineWidth = rw * 0.42;
       ctx.stroke();
     } else {
-      ctx.fillStyle = "#a68c68";
+      ctx.fillStyle = AP.c031;
       dot(ctx, x, y, r * 0.44);
     }
   } else if (op.k === "city_wall") {
@@ -359,7 +360,7 @@ export function renderSingleBuilderOp2D(
     const ph = op.h ? op.h * H : r * 1.35;
     ctx.fillStyle = cityTheme.roadCurb;
     ctx.fillRect(x - pw * 0.5 - 3, y - ph * 0.5 - 3, pw + 6, ph + 6);
-    ctx.fillStyle = cobblePat ?? "#aba294";
+    ctx.fillStyle = cobblePat ?? AP.c030;
     ctx.fillRect(x - pw * 0.5, y - ph * 0.5, pw, ph);
     ctx.strokeStyle = "rgba(225, 212, 195, 0.35)";
     ctx.lineWidth = 1.1;
@@ -474,21 +475,21 @@ export function renderSingleBuilderOp2D(
     const rx = x - rw * 0.5;
     const ry = y - rh * 0.5;
     const oakPat = createPixelAtlasPattern(ctx, "interiors", "09-floor-wood", 36) ?? getLevel4Pattern(ctx, "wood_oak");
-    ctx.fillStyle = oakPat ?? "#6e523a";
+    ctx.fillStyle = oakPat ?? AP.c032;
     ctx.fillRect(rx, ry, rw, rh);
     // 3/4 North timber-plaster interior wall elevation matching renderFloorplan.ts
     const wallElevH = Math.min(20, rh * 0.22);
     const wg = ctx.createLinearGradient(0, ry, 0, ry + wallElevH);
-    wg.addColorStop(0, "#7c6148");
-    wg.addColorStop(1, "#543e2c");
+    wg.addColorStop(0, AP.c033);
+    wg.addColorStop(1, AP.c034);
     ctx.fillStyle = wg;
     ctx.fillRect(rx, ry, rw, wallElevH);
     ctx.fillStyle = "rgba(18, 12, 8, 0.35)";
     ctx.fillRect(rx, ry + wallElevH - 2, rw, 2);
-    ctx.strokeStyle = "#1c1511";
+    ctx.strokeStyle = AP.c035;
     ctx.lineWidth = 6.5;
     ctx.strokeRect(rx, ry, rw, rh);
-    ctx.strokeStyle = "#483526";
+    ctx.strokeStyle = AP.c036;
     ctx.lineWidth = 3;
     ctx.strokeRect(rx, ry, rw, rh);
   } else if (op.k === "fp_corridor" && hasPts) {
@@ -497,15 +498,15 @@ export function renderSingleBuilderOp2D(
     ctx.lineCap = "square";
     ctx.lineJoin = "miter";
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#1c1511";
+    ctx.strokeStyle = AP.c035;
     ctx.lineWidth = cw + 11;
     ctx.stroke();
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#4a3829";
+    ctx.strokeStyle = AP.c037;
     ctx.lineWidth = cw + 5;
     ctx.stroke();
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = stonePat ?? "#665c54";
+    ctx.strokeStyle = stonePat ?? AP.c038;
     ctx.lineWidth = cw;
     ctx.stroke();
   } else if (op.k === "fp_wall" && hasPts) {
@@ -513,18 +514,18 @@ export function renderSingleBuilderOp2D(
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#140f0c";
+    ctx.strokeStyle = AP.c039;
     ctx.lineWidth = ww + 4.5;
     ctx.stroke();
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#524032";
+    ctx.strokeStyle = AP.c040;
     ctx.lineWidth = ww;
     ctx.stroke();
   } else if (op.k === "fp_door") {
     const dw = Math.max(16, r * 0.72);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#6e4e32";
+    ctx.fillStyle = AP.c041;
     ctx.fillRect(-dw * 0.5, -3, dw, 6);
     ctx.strokeStyle = "rgba(235, 222, 200, 0.65)";
     ctx.lineWidth = 1.4;
@@ -537,8 +538,8 @@ export function renderSingleBuilderOp2D(
     const sw = Math.max(20, r * 0.75), sh = Math.max(26, r * 0.95);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#6c5d50";
-    ctx.strokeStyle = "#1c1511";
+    ctx.fillStyle = AP.c042;
+    ctx.strokeStyle = AP.c035;
     ctx.lineWidth = 1.6;
     ctx.fillRect(-sw * 0.5, -sh * 0.5, sw, sh);
     ctx.strokeRect(-sw * 0.5, -sh * 0.5, sw, sh);
@@ -546,11 +547,11 @@ export function renderSingleBuilderOp2D(
       ctx.beginPath(); ctx.moveTo(-sw * 0.5, sy); ctx.lineTo(sw * 0.5, sy); ctx.stroke();
     }
     // Direction arrow
-    ctx.strokeStyle = "#e8c49a";
+    ctx.strokeStyle = AP.c043;
     ctx.beginPath(); ctx.moveTo(0, sh * 0.32); ctx.lineTo(0, -sh * 0.32); ctx.lineTo(-4, -sh * 0.2); ctx.moveTo(0, -sh * 0.32); ctx.lineTo(4, -sh * 0.2); ctx.stroke();
   } else if (op.k === "fp_pillar") {
-    ctx.fillStyle = "#9c9082";
-    ctx.strokeStyle = "#1c1511";
+    ctx.fillStyle = AP.c044;
+    ctx.strokeStyle = AP.c035;
     ctx.lineWidth = 2;
     dot(ctx, x, y, Math.max(7, r * 0.32));
     ctx.stroke();
@@ -560,8 +561,8 @@ export function renderSingleBuilderOp2D(
     ctx.rotate(rotRad);
     ctx.fillStyle = "rgba(12, 8, 6, 0.4)";
     dot(ctx, 2, 3, tr);
-    ctx.fillStyle = "#8a6240";
-    ctx.strokeStyle = "#28180e";
+    ctx.fillStyle = AP.c045;
+    ctx.strokeStyle = AP.c046;
     ctx.lineWidth = 1.6;
     dot(ctx, 0, 0, tr);
     ctx.stroke();
@@ -569,43 +570,43 @@ export function renderSingleBuilderOp2D(
     const bw = Math.max(22, r * 0.64), bh = Math.max(30, r * 0.88);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#b85c3a";
-    ctx.strokeStyle = "#28180e";
+    ctx.fillStyle = AP.c028;
+    ctx.strokeStyle = AP.c046;
     ctx.lineWidth = 1.5;
     ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
     ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
-    ctx.fillStyle = "#ebe2d4";
+    ctx.fillStyle = AP.c047;
     ctx.fillRect(-bw * 0.36, -bh * 0.4, bw * 0.72, bh * 0.22);
   } else if (op.k === "fp_hearth") {
     const hw = Math.max(24, r * 0.7), hh = Math.max(16, r * 0.46);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#7c7066";
-    ctx.strokeStyle = "#1e1612";
+    ctx.fillStyle = AP.c048;
+    ctx.strokeStyle = AP.c049;
     ctx.lineWidth = 1.6;
     ctx.fillRect(-hw * 0.5, -hh * 0.5, hw, hh);
     ctx.strokeRect(-hw * 0.5, -hh * 0.5, hw, hh);
-    ctx.fillStyle = "#e67232";
+    ctx.fillStyle = AP.c050;
     ctx.fillRect(-hw * 0.28, -hh * 0.22, hw * 0.56, hh * 0.46);
   } else if (op.k === "fp_rug") {
     const rw = Math.max(34, r * 1.15), rh = Math.max(24, r * 0.78);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#7a3428";
+    ctx.fillStyle = AP.c051;
     ctx.fillRect(-rw * 0.5, -rh * 0.5, rw, rh);
-    ctx.strokeStyle = "#d9a864";
+    ctx.strokeStyle = AP.c052;
     ctx.lineWidth = 1.6;
     ctx.strokeRect(-rw * 0.42, -rh * 0.4, rw * 0.84, rh * 0.8);
   } else if (op.k === "fp_chest") {
     const cw = Math.max(16, r * 0.52), ch = Math.max(11, r * 0.36);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#6e4b2c";
-    ctx.strokeStyle = "#1e140c";
+    ctx.fillStyle = AP.c053;
+    ctx.strokeStyle = AP.c054;
     ctx.lineWidth = 1.4;
     ctx.fillRect(-cw * 0.5, -ch * 0.5, cw, ch);
     ctx.strokeRect(-cw * 0.5, -ch * 0.5, cw, ch);
-    ctx.fillStyle = "#d9a864";
+    ctx.fillStyle = AP.c052;
     ctx.fillRect(-2, -2, 4, 4);
   }
   // --- DUNGEON / CAVE (locked to renderEnvironment.ts stratified stone & caustic pools) ---
@@ -616,37 +617,37 @@ export function renderSingleBuilderOp2D(
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#18141a";
+      ctx.strokeStyle = AP.c055;
       ctx.lineWidth = tw + 10;
       ctx.stroke();
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = "#483f3a";
+      ctx.strokeStyle = AP.c056;
       ctx.lineWidth = tw + 4;
       ctx.stroke();
       traceSmoothPath(ctx, op.pts!);
-      ctx.strokeStyle = stonePat ?? "#5c5046";
+      ctx.strokeStyle = stonePat ?? AP.c057;
       ctx.lineWidth = tw;
       ctx.stroke();
     } else {
-      ctx.fillStyle = "#18141a";
+      ctx.fillStyle = AP.c055;
       dot(ctx, x, y, r * 0.92);
-      ctx.fillStyle = stonePat ?? "#5c5046";
+      ctx.fillStyle = stonePat ?? AP.c057;
       dot(ctx, x, y, r * 0.82);
     }
   } else if (op.k === "cave_chamber") {
     const stonePat = getLevel4Pattern(ctx, "cavern_stone");
-    ctx.fillStyle = "#18141a";
+    ctx.fillStyle = AP.c055;
     dot(ctx, x, y, r * 0.96);
-    ctx.fillStyle = "#483f3a";
+    ctx.fillStyle = AP.c056;
     dot(ctx, x, y, r * 0.88);
-    ctx.fillStyle = stonePat ?? "#5c5046";
+    ctx.fillStyle = stonePat ?? AP.c057;
     dot(ctx, x, y, r * 0.80);
   } else if (op.k === "cave_pool") {
     const grad = ctx.createRadialGradient(x - r * 0.14, y - r * 0.14, r * 0.08, x, y, r * 0.74);
-    grad.addColorStop(0, "#5ad4e8");
-    grad.addColorStop(0.55, "#26748a");
-    grad.addColorStop(1, "#123846");
-    ctx.fillStyle = "#18141a";
+    grad.addColorStop(0, AP.c058);
+    grad.addColorStop(0.55, AP.c059);
+    grad.addColorStop(1, AP.c060);
+    ctx.fillStyle = AP.c055;
     dot(ctx, x, y, r * 0.78);
     ctx.fillStyle = grad;
     dot(ctx, x, y, r * 0.72);
@@ -655,15 +656,15 @@ export function renderSingleBuilderOp2D(
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#7a220e";
+    ctx.strokeStyle = AP.c061;
     ctx.lineWidth = lw + 5;
     ctx.stroke();
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#e86424";
+    ctx.strokeStyle = AP.c062;
     ctx.lineWidth = lw;
     ctx.stroke();
     traceSmoothPath(ctx, op.pts!);
-    ctx.strokeStyle = "#ffd166";
+    ctx.strokeStyle = AP.c063;
     ctx.lineWidth = Math.max(2, lw * 0.32);
     ctx.stroke();
   } else if (op.k === "cave_crystal") {
@@ -675,8 +676,8 @@ export function renderSingleBuilderOp2D(
     glow.addColorStop(1, "rgba(118, 228, 242, 0)");
     ctx.fillStyle = glow;
     dot(ctx, 0, 0, cr * 2.4);
-    ctx.fillStyle = "#76e4f2";
-    ctx.strokeStyle = "#1b4d5a";
+    ctx.fillStyle = AP.c064;
+    ctx.strokeStyle = AP.c065;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(0, -cr); ctx.lineTo(cr * 0.7, 0); ctx.lineTo(0, cr); ctx.lineTo(-cr * 0.7, 0); ctx.closePath();
@@ -689,20 +690,20 @@ export function renderSingleBuilderOp2D(
     glow.addColorStop(1, "rgba(232, 108, 44, 0)");
     ctx.fillStyle = glow;
     dot(ctx, x, y, tr * 4.2);
-    ctx.fillStyle = "#ffbe55";
+    ctx.fillStyle = AP.c066;
     dot(ctx, x, y, tr * 0.65);
   } else if (op.k === "cave_bridge") {
     const bw = r * 0.96, bh = r * 0.38;
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#7c5838";
-    ctx.strokeStyle = "#24160c";
+    ctx.fillStyle = AP.c067;
+    ctx.strokeStyle = AP.c068;
     ctx.lineWidth = 1.5;
     ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
     ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
   } else if (op.k === "cave_pillar") {
-    ctx.fillStyle = "#3a3029";
-    ctx.strokeStyle = "#1a1410";
+    ctx.fillStyle = AP.c069;
+    ctx.strokeStyle = AP.c070;
     ctx.lineWidth = 1.8;
     dot(ctx, x, y, Math.max(8, r * 0.38));
     ctx.stroke();
@@ -710,7 +711,7 @@ export function renderSingleBuilderOp2D(
     const dw = Math.max(18, r * 0.72);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.strokeStyle = "#c4b6a4";
+    ctx.strokeStyle = AP.c071;
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(-dw * 0.5, 0); ctx.lineTo(dw * 0.5, 0); ctx.stroke();
   }
@@ -738,7 +739,7 @@ export function renderSingleBuilderOp2D(
         const rx = ax + (bx - ax) * t + (opRng() - 0.5) * r * 0.6;
         const ry = ay + (by - ay) * t + (opRng() - 0.5) * r * 0.6;
         const sz = 1.6 + opRng() * 2.8;
-        ctx.fillStyle = opRng() < 0.5 ? "#9e968c" : "#6c645c";
+        ctx.fillStyle = opRng() < 0.5 ? AP.c072 : AP.c001;
         ctx.beginPath();
         ctx.moveTo(rx - sz, ry);
         ctx.lineTo(rx - sz * 0.2, ry - sz * 0.85);
@@ -758,21 +759,21 @@ export function renderSingleBuilderOp2D(
   } else if (op.k === "orb_star") {
     const sr = Math.max(12, r * 0.42);
     const glow = ctx.createRadialGradient(x, y, sr * 0.2, x, y, sr * 2.6);
-    glow.addColorStop(0, "#fff8d6");
+    glow.addColorStop(0, AP.c073);
     glow.addColorStop(0.35, "rgba(255, 192, 86, 0.85)");
     glow.addColorStop(1, "rgba(255, 140, 48, 0)");
     ctx.fillStyle = glow;
     dot(ctx, x, y, sr * 2.6);
-    ctx.fillStyle = "#fff4cc";
+    ctx.fillStyle = AP.c074;
     dot(ctx, x, y, sr * 0.72);
   } else if (op.k === "orb_station") {
     const sr = Math.max(9, r * 0.32);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.strokeStyle = "#d8e4ec";
+    ctx.strokeStyle = AP.c075;
     ctx.lineWidth = 2;
     ctx.strokeRect(-sr * 0.7, -sr * 0.7, sr * 1.4, sr * 1.4);
-    ctx.fillStyle = "#78c6d8";
+    ctx.fillStyle = AP.c076;
     dot(ctx, 0, 0, sr * 0.35);
   } else if (op.k === "orb_planet" || op.k === "orb_ringed" || op.k === "orb_moon") {
     // Low-angle 3/4 shaded planet + plane-locked Cassini rings matching renderGenres.ts
@@ -786,17 +787,17 @@ export function renderSingleBuilderOp2D(
     }
     const pg = ctx.createRadialGradient(x - pr * 0.36, y - pr * 0.34, pr * 0.1, x, y, pr);
     if (op.k === "orb_ringed") {
-      pg.addColorStop(0, "#f2d6a8");
-      pg.addColorStop(0.55, "#b88a58");
-      pg.addColorStop(1, "#20140c");
+      pg.addColorStop(0, AP.c077);
+      pg.addColorStop(0.55, AP.c078);
+      pg.addColorStop(1, AP.c079);
     } else if (op.k === "orb_moon") {
-      pg.addColorStop(0, "#e6dfd4");
-      pg.addColorStop(0.6, "#8e867e");
-      pg.addColorStop(1, "#1e1a18");
+      pg.addColorStop(0, AP.c080);
+      pg.addColorStop(0.6, AP.c081);
+      pg.addColorStop(1, AP.c082);
     } else {
-      pg.addColorStop(0, "#9ad8ee");
-      pg.addColorStop(0.55, "#3e7d9a");
-      pg.addColorStop(1, "#0c1c28");
+      pg.addColorStop(0, AP.c083);
+      pg.addColorStop(0.55, AP.c084);
+      pg.addColorStop(1, AP.c085);
     }
     ctx.fillStyle = pg;
     dot(ctx, x, y, pr);
@@ -818,7 +819,7 @@ export function renderSingleBuilderOp2D(
     ctx.strokeStyle = "rgba(255, 212, 138, 0.85)";
     ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.ellipse(x, y, br * 1.95, br * 0.52, -0.25, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = "#060609";
+    ctx.fillStyle = AP.c086;
     dot(ctx, x, y, br * 0.78);
   } else if (op.k === "orb_wormhole") {
     const wr = Math.max(10, r * 0.34);
@@ -848,7 +849,7 @@ export function renderSingleBuilderOp2D(
     ctx.lineTo(0, cr * 0.65);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = "#e8f8ff";
+    ctx.fillStyle = AP.c087;
     dot(ctx, 0, 0, cr);
   } else if (op.k === "orb_pulsar") {
     const pr = Math.max(9, r * 0.3);
@@ -861,13 +862,13 @@ export function renderSingleBuilderOp2D(
     ctx.strokeStyle = beam;
     ctx.lineWidth = pr * 0.6;
     ctx.beginPath(); ctx.moveTo(0, -pr * 3.2); ctx.lineTo(0, pr * 3.2); ctx.stroke();
-    ctx.fillStyle = "#e4f6ff";
+    ctx.fillStyle = AP.c088;
     dot(ctx, 0, 0, pr * 0.72);
   } else if (op.k === "orb_warpgate") {
     const gr = Math.max(10, r * 0.34);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.strokeStyle = "#88d4e8";
+    ctx.strokeStyle = AP.c089;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
@@ -883,12 +884,12 @@ export function renderSingleBuilderOp2D(
     const sr = Math.max(10, r * 0.36);
     ctx.translate(x, y);
     ctx.rotate(rotRad);
-    ctx.fillStyle = "#485866";
-    ctx.strokeStyle = "#c8d8e4";
+    ctx.fillStyle = AP.c090;
+    ctx.strokeStyle = AP.c091;
     ctx.lineWidth = 1.6;
     ctx.fillRect(-sr * 0.9, -sr * 0.35, sr * 1.8, sr * 0.7);
     ctx.strokeRect(-sr * 0.9, -sr * 0.35, sr * 1.8, sr * 0.7);
-    ctx.strokeStyle = "#f0b84c";
+    ctx.strokeStyle = AP.c092;
     ctx.beginPath();
     ctx.moveTo(-sr * 0.45, -sr * 0.65); ctx.lineTo(-sr * 0.45, sr * 0.65);
     ctx.moveTo(sr * 0.45, -sr * 0.65); ctx.lineTo(sr * 0.45, sr * 0.65);
@@ -899,7 +900,7 @@ export function renderSingleBuilderOp2D(
   if (opts?.selected) {
     ctx.restore();
     ctx.save();
-    ctx.strokeStyle = "#ff9c54";
+    ctx.strokeStyle = AP.c093;
     ctx.lineWidth = 2;
     ctx.setLineDash([5, 4]);
     if (hasPts) {
@@ -940,7 +941,7 @@ export function renderBuilderSelection2D(
   const r = Math.max(8, op.r * W);
   const hasPts = Array.isArray(op.pts) && op.pts.length >= 2;
   ctx.save();
-  ctx.strokeStyle = "#ff9c54";
+  ctx.strokeStyle = AP.c093;
   ctx.lineWidth = 2;
   ctx.setLineDash([5, 4]);
   if (hasPts) {

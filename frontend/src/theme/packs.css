@@ -10,21 +10,21 @@
  */
 html[data-hw-theme="ember"][data-hw-scheme="dark"],
 html[data-hw-theme="cinder"] {
-  --hw-bg: var(--room, #140d0a);
-  --hw-bg-soft: color-mix(in srgb, var(--surface, #1c120e) 75%, var(--room, #140d0a));
-  --hw-bg-deep: var(--well, #100a07);
-  --hw-stage-floor: var(--room, #140d0a);
-  --hw-card: var(--surface, #1c120e);
-  --hw-card-2: var(--control, #261812);
-  --hw-elevated: var(--control, #261812);
-  --hw-panel: color-mix(in srgb, var(--surface, #1c120e) 92%, transparent);
-  --hw-panel-solid: var(--surface, #1c120e);
-  --hw-panel-soft: color-mix(in srgb, var(--control, #261812) 86%, transparent);
-  --hw-panel-light: color-mix(in srgb, var(--text, #fff4e6) 4%, transparent);
+  --hw-bg: var(--room);
+  --hw-bg-soft: color-mix(in srgb, var(--surface) 75%, var(--room));
+  --hw-bg-deep: var(--well);
+  --hw-stage-floor: var(--room);
+  --hw-card: var(--surface);
+  --hw-card-2: var(--control);
+  --hw-elevated: var(--control);
+  --hw-panel: color-mix(in srgb, var(--surface) 92%, transparent);
+  --hw-panel-solid: var(--surface);
+  --hw-panel-soft: color-mix(in srgb, var(--control) 86%, transparent);
+  --hw-panel-light: color-mix(in srgb, var(--text) 4%, transparent);
   --hw-card-rgb: 28, 18, 14;
   --hw-card-2-rgb: 38, 24, 18;
   --hw-bg-deep-rgb: 14, 9, 7;
-  --hw-cinder: color-mix(in srgb, var(--control, #261812) 72%, var(--muted, #cbb7a4));
+  --hw-cinder: color-mix(in srgb, var(--control) 72%, var(--muted));
   --hw-text: #fff4e8;
   --hw-text-strong: #fff8ef;
   --hw-text-soft: #ead6c2;

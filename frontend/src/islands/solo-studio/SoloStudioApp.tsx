@@ -1,10 +1,10 @@
+import { SoloStudioCutRoom } from "./SoloStudioCutRoom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BadgeSeal } from "../../shared/h3/BadgeSeal";
-import type { BadgeSymbolKey, BadgeTier } from "../../shared/h3/badgeSymbols";
 import { playStudioCue } from "../../shared/h3/studioCueEngine";
 import type { LeaderboardBundle, StudioRecords } from "../craft-studies/StatsLeaderboardTab";
 import { FlowSprintCanvas, type SprintResult } from "./FlowSprintCanvas";
-import { StudioInstrument, type StudioInstrumentSlug } from "./StudioInstruments";
+import { StudioInstrument } from "./StudioInstruments";
 import {
   CRUCIBLE_PRESSURES,
   CUT_ROOM_PASSAGES,
@@ -42,82 +42,7 @@ export interface SoloStudioBootstrap {
   craftStudies?: unknown;
 }
 
-type ActivitySlug = StudioInstrumentSlug;
-
-interface ToolTileDef {
-  slug: ActivitySlug;
-  name: string;
-  ctaLabel: string;
-  sealSymbol: BadgeSymbolKey;
-  goalCount: number;
-}
-
-const TOOL_TILES: ToolTileDef[] = [
-  { slug: "piece_distiller", name: "Word Match", ctaLabel: "Begin Word Match →", sealSymbol: "lds_continuity", goalCount: 6 },
-  { slug: "remix_room", name: "Scene Remix", ctaLabel: "Begin Scene Remix →", sealSymbol: "lds_form", goalCount: 5 },
-  { slug: "character_crucible", name: "Tough Spot", ctaLabel: "Begin Tough Spot →", sealSymbol: "lds_pov", goalCount: 8 },
-  { slug: "cut_room", name: "Tighten Up", ctaLabel: "Begin Tighten Up →", sealSymbol: "lds_revision", goalCount: 3 },
-  { slug: "epistolary_desk", name: "Back & Forth", ctaLabel: "Begin Back & Forth →", sealSymbol: "lds_dialogue", goalCount: 5 },
-  { slug: "flow_sprint", name: "Writing Sprint", ctaLabel: "Begin Sprint →", sealSymbol: "author_writing_streak", goalCount: 10 },
-];
-
-const TIER_LABELS = ["Unranked", "Bronze", "Silver", "Gold", "Ember"] as const;
-
-function resolveProgressTier(count: number, goal: number): { tier: BadgeTier; tierName: string; locked: boolean; pct: number } {
-  const pct = Math.min(100, Math.round((count / Math.max(1, goal)) * 100));
-  if (count <= 0) return { tier: 1, tierName: TIER_LABELS[0], locked: true, pct: 0 };
-  if (pct >= 100) return { tier: 4, tierName: TIER_LABELS[4], locked: false, pct: 100 };
-  if (pct >= 65) return { tier: 3, tierName: TIER_LABELS[3], locked: false, pct };
-  if (pct >= 35) return { tier: 2, tierName: TIER_LABELS[2], locked: false, pct };
-  return { tier: 1, tierName: TIER_LABELS[1], locked: false, pct };
-}
-
-function randomItem<T>(arr: T[], exclude?: T): T {
-  const pool = exclude && arr.length > 1 ? arr.filter((x) => x !== exclude) : arr;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
-function countWords(text: string): number {
-  const t = text.trim();
-  return t ? t.split(/\s+/).length : 0;
-}
-
-function splitSentences(text: string): string[] {
-  return text
-    .split(/(?<=[.!?])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
-function computeSimpleDiff(original: string, edited: string): Array<{ text: string; removed: boolean }> {
-  const origWords = original.trim().split(/\s+/).filter(Boolean);
-  const editedSet = new Map<string, number>();
-  for (const w of edited.trim().split(/\s+/).filter(Boolean)) {
-    const key = w.toLowerCase().replace(/[^a-z0-9]/g, "");
-    editedSet.set(key, (editedSet.get(key) ?? 0) + 1);
-  }
-  return origWords.map((w) => {
-    const key = w.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const rem = editedSet.get(key) ?? 0;
-    if (rem > 0) {
-      editedSet.set(key, rem - 1);
-      return { text: w, removed: false };
-    }
-    return { text: w, removed: true };
-  });
-}
-
-function AudioWaveIcon() {
-  return (
-    <svg className="hw-ss__wave" viewBox="0 0 36 16" width="32" height="14" fill="none" aria-hidden="true">
-      <rect x="2" y="6" width="2.5" height="4" rx="1.2" fill="currentColor" opacity="0.5" />
-      <rect x="8" y="3" width="2.5" height="10" rx="1.2" fill="currentColor" opacity="0.85" />
-      <rect x="14" y="1" width="2.5" height="14" rx="1.2" fill="currentColor" />
-      <rect x="20" y="4" width="2.5" height="8" rx="1.2" fill="currentColor" opacity="0.8" />
-      <rect x="26" y="6" width="2.5" height="4" rx="1.2" fill="currentColor" opacity="0.45" />
-    </svg>
-  );
-}
+import { countWords, randomItem, resolveProgressTier, TOOL_TILES, type ActivitySlug } from "./soloStudioHelpers";
 
 interface SoloStudioAppProps {
   boot: SoloStudioBootstrap;
@@ -638,212 +563,22 @@ export function SoloStudioApp({
      4. TIGHTEN UP — DYNAMIC SPLIT FOLIO + INSTRUMENT RAIL (v2-05)
   ============================================================ */
   if (activeActivity === "cut_room") {
-    const origWc = countWords(cutPassage.text);
-    const wc = countWords(cutDraft);
-    const minFloor = Math.max(15, Math.round(cutPassage.targetWords * 0.55));
-    const isLocked = wc >= minFloor && wc <= cutPassage.targetWords;
-    const wordsCut = Math.max(0, origWc - wc);
-    const trimPct = origWc > 0 ? Math.round((wordsCut / origWc) * 100) : 0;
-
-    const dialCirc = 2 * Math.PI * 76;
-    const ratio = Math.min(1, wc / Math.max(1, cutPassage.targetWords));
-    const dialDash = Math.max(14, dialCirc * ratio);
-
-    const sentences = splitSentences(cutDraft);
-    const maxSentW = Math.max(24, ...sentences.map((s) => countWords(s)));
-    const diffTokens = cutViewMode === "diff" ? computeSimpleDiff(cutPassage.text, cutDraft) : [];
-
     return (
-      <section className="hw-ss" aria-label="Tighten Up">
-        <div className="hw-ss-stage__bar">
-          <div className="hw-ss__row-actions">
-            <button type="button" className="hw-ss__btn-clay" onClick={() => setActiveActivity(null)}>
-              ← Solo Studio
-            </button>
-            {boot.stories.length > 0 && (
-              <select
-                className="hw-ss__select"
-                value={selectedStoryId}
-                onChange={(e) => setSelectedStoryId(Number(e.target.value))}
-                aria-label="Target story"
-              >
-                {boot.stories.map((s) => (
-                  <option key={s.id} value={s.id}>{s.title}</option>
-                ))}
-              </select>
-            )}
-          </div>
-          <div className="hw-ss__row-actions">
-            {toast && <span className="hw-ss__toast">{toast}</span>}
-            <button
-              type="button"
-              className="hw-ss__btn-pri"
-              disabled={!isLocked}
-              onClick={() =>
-                void saveOutput(
-                  "cut_room",
-                  `Tighten Up — ${cutPassage.title}`,
-                  {
-                    target: cutPassage.targetWords,
-                    originalWords: origWc,
-                    finalWords: wc,
-                    text: cutDraft,
-                  },
-                  selectedStoryId > 0 ? "chapter" : undefined,
-                )
-              }
-            >
-              Save Trim →
-            </button>
-          </div>
-        </div>
-
-        <div className="hw-ss-wb">
-          <div className="hw-ss-wb__folio">
-            <div className="hw-ss-wb__head">
-              <h2 className="hw-ss-wb__title">{cutPassage.title}</h2>
-              <div className="hw-ss__row-actions">
-                <div className="hw-ss-wb__seg" role="tablist" aria-label="Editor view">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={cutViewMode === "edit"}
-                    className={cutViewMode === "edit" ? "is-active" : ""}
-                    onClick={() => {
-                      playStudioCue("tick");
-                      setCutViewMode("edit");
-                    }}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={cutViewMode === "diff"}
-                    className={cutViewMode === "diff" ? "is-active" : ""}
-                    onClick={() => {
-                      playStudioCue("tick");
-                      setCutViewMode("diff");
-                    }}
-                  >
-                    Diff
-                  </button>
-                </div>
-                {selectedStoryId > 0 && (
-                  <button
-                    type="button"
-                    className="hw-ss__btn-clay"
-                    disabled={importingExcerpt}
-                    onClick={() => void importStoryExcerpt()}
-                  >
-                    {importingExcerpt ? "Loading…" : "Import From Story ▾"}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {cutViewMode === "edit" ? (
-              <textarea
-                className="hw-ss-stage__editor hw-ss-wb__editor"
-                value={cutDraft}
-                onChange={(e) => setCutDraft(e.target.value)}
-                spellCheck
-              />
-            ) : (
-              <div className="hw-ss-wb__diff" aria-label="Trim diff preview">
-                {diffTokens.map((tok, i) =>
-                  tok.removed ? (
-                    <span key={i}>
-                      <del>{tok.text}</del>{" "}
-                    </span>
-                  ) : (
-                    <span key={i}>{tok.text} </span>
-                  ),
-                )}
-              </div>
-            )}
-
-            <div className="hw-ss-wb__foot">
-              <span>
-                Tighten Up · Target {minFloor}–{cutPassage.targetWords} words
-              </span>
-              <span>
-                {boot.stories.find((s) => s.id === selectedStoryId)?.title
-                  ? `Exports to ${boot.stories.find((s) => s.id === selectedStoryId)?.title}`
-                  : "Saves to Studio"}
-              </span>
-            </div>
-          </div>
-
-          <aside className="hw-ss-wb__rail">
-            <div className="hw-ss-wb__dial">
-              {isLocked && <div className="hw-ss-wb__dial-glow" />}
-              <svg className="hw-ss-wb__dial-svg" viewBox="0 0 196 196" width="196" height="196" fill="none" aria-hidden="true">
-                <circle cx="98" cy="98" r="88" stroke="var(--cline)" strokeWidth="1" strokeDasharray="3 7" />
-                <circle cx="98" cy="98" r="76" stroke="var(--surface)" strokeWidth="8" />
-                <circle
-                  cx="98"
-                  cy="98"
-                  r="76"
-                  stroke={isLocked ? "var(--ok)" : wc > cutPassage.targetWords ? "var(--cbtn-hi)" : "var(--gold)"}
-                  strokeWidth="8"
-                  strokeDasharray={`${dialDash.toFixed(1)} ${dialCirc.toFixed(1)}`}
-                  strokeLinecap="round"
-                  transform="rotate(-90 98 98)"
-                />
-              </svg>
-              <div className="hw-ss-wb__dial-center">
-                <span className={`hw-ss-wb__dial-num ${isLocked ? "is-ok" : ""}`}>{wc}</span>
-                <span className="hw-ss-wb__dial-sub">of {cutPassage.targetWords} words</span>
-              </div>
-            </div>
-
-            <div className={`hw-ss-wb__lock ${isLocked ? "is-ok" : ""}`}>
-              <span>
-                {isLocked
-                  ? "✓ Target Locked"
-                  : wc > cutPassage.targetWords
-                    ? `Cut ${wc - cutPassage.targetWords} more words`
-                    : `Keep at least ${minFloor} words`}
-              </span>
-              {isLocked && <AudioWaveIcon />}
-            </div>
-
-            <div className="hw-ss-wb__deltas">
-              <div className="hw-ss-wb__delta">
-                <span className="hw-ss-wb__delta-val">-{wordsCut}</span>
-                <span className="hw-ss-wb__delta-lbl">Words Cut</span>
-              </div>
-              <div className="hw-ss-wb__delta">
-                <span className={`hw-ss-wb__delta-val ${isLocked ? "is-ok" : ""}`}>-{trimPct}%</span>
-                <span className="hw-ss-wb__delta-lbl">Trim Ratio</span>
-              </div>
-            </div>
-
-            <div className="hw-ss-wb__cadence">
-              <div className="hw-ss-wb__cad-head">
-                <span>Sentence Cadence</span>
-                <span>{sentences.length} lines</span>
-              </div>
-              <div className="hw-ss-wb__cad-bars">
-                {sentences.slice(0, 6).map((s, idx) => {
-                  const sw = countWords(s);
-                  const wPct = Math.min(100, Math.round((sw / maxSentW) * 100));
-                  return (
-                    <div key={idx} className="hw-ss-wb__cad-row">
-                      <span>S{idx + 1}</span>
-                      <div className="hw-ss-wb__cad-track">
-                        <div className={`hw-ss-wb__cad-fill ${sw <= 18 ? "is-ok" : ""}`} style={{ width: `${wPct}%` }} />
-                      </div>
-                      <span>{sw}w</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </aside>
-        </div>
-      </section>
+      <SoloStudioCutRoom
+        stories={boot.stories}
+        selectedStoryId={selectedStoryId}
+        onSelectStoryId={setSelectedStoryId}
+        onBack={() => setActiveActivity(null)}
+        toast={toast}
+        cutPassage={cutPassage}
+        cutDraft={cutDraft}
+        onCutDraftChange={setCutDraft}
+        cutViewMode={cutViewMode}
+        onCutViewModeChange={setCutViewMode}
+        importingExcerpt={importingExcerpt}
+        onImportStoryExcerpt={importStoryExcerpt}
+        onSaveOutput={saveOutput}
+      />
     );
   }
 

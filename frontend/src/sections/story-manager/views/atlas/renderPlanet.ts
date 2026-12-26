@@ -1,3 +1,4 @@
+import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import { color, dot, H, layer, mix, noise2D, random, W, type RGB, type Scene } from "./engine";
 import { simulatePlanet, type PlanetMoonSpec, type PlanetSimulation } from "./planetSim";
 import type { PlanetStyle } from "./presets";
@@ -64,7 +65,7 @@ function drawStarfieldBackdrop(
     rc.putImageData(img, 0, 0);
     ctx.drawImage(c, 0, 0, W, H);
   } else {
-    ctx.fillStyle = "#080b12";
+    ctx.fillStyle = AP.c027;
     ctx.fillRect(0, 0, W, H);
   }
 

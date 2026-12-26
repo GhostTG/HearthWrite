@@ -20,6 +20,8 @@
  *   parchment       — warm charcoal + brass
  */
 
+@import url('./tokens/hw-theme-packs-cinder.css');
+
 /* Shared pack helpers — canvas + studio/home aliases */
 html[data-hw-theme="ember"][data-hw-scheme="dark"],
 html[data-hw-theme="cinder"],
@@ -52,72 +54,6 @@ html[data-hw-theme="parchment"]:not([data-hw-scheme="light"]) {
    read as grey-black against this pack.
 ------------------------------------------------------------------ */
 html[data-hw-theme="ember"][data-hw-scheme="dark"], html[data-hw-theme="cinder"] {
-  /* Structure — derived directly from canonical Clay dark tokens (hw-clay.css) */
-  --hw-bg: var(--room);
-  --hw-bg-soft: color-mix(in srgb, var(--surface) 75%, var(--room));
-  --hw-bg-deep: var(--well);
-  --hw-card: var(--surface);
-  --hw-card-2: var(--control);
-  --hw-elevated: var(--control);
-  --hw-panel: color-mix(in srgb, var(--surface) 92%, transparent);
-  --hw-panel-solid: var(--surface);
-  --hw-panel-soft: color-mix(in srgb, var(--control) 86%, transparent);
-  --hw-panel-light: color-mix(in srgb, var(--text) 4%, transparent);
-  --hw-card-rgb: 28, 18, 14;
-  --hw-card-2-rgb: 38, 24, 18;
-  --hw-bg-deep-rgb: 14, 9, 7;
-  --hw-stage-floor: var(--room);
-  --hw-cinder: color-mix(in srgb, var(--control) 72%, var(--muted));
-
-  /* Text — cream on dark */
-  --hw-text: #fff4e8;
-  --hw-text-strong: #fff8ef;
-  --hw-text-soft: #ead6c2;
-  --hw-text-muted: #b89c84;
-  --hw-muted: #b89c84;
-  --hw-muted-2: #8f735c;
-  --hw-text-rgb: 255, 244, 232;
-
-  /* Primary — clay ember (same family as ivory Ember accents) */
-  --hw-cta: #b85c3a;
-  --hw-flame: #b85c3a;
-  --hw-flame-light: #c9724f;
-  --hw-flame-deep: #8f4027;
-  --hw-accent: #b85c3a;
-  --hw-accent-light: #c9724f;
-  /* Readable on brown. Pressed fills stay on --hw-flame-deep. */
-  --hw-accent-strong: #e7b08a;
-  --hw-cta-ink: #1a0f08;
-  --hw-flame-rgb: 184, 92, 58;
-  --hw-flame-light-rgb: 201, 114, 79;
-  --hw-flame-deep-rgb: 143, 64, 39;
-  --hw-accent-rgb: 184, 92, 58;
-  --hw-accent-light-rgb: 201, 114, 79;
-  --hw-accent-strong-rgb: 231, 176, 138;
-
-  /* Secondary — amber gold for labels / soft borders */
-  --hw-gold: #e0c09a;
-  --hw-gold-hover: #f0d7b4;
-  --hw-gold-rgb: 224, 192, 154;
-
-  --hw-red: #c45c5c;
-  --hw-red-rgb: 196, 92, 92;
-
-  --hw-border: rgba(var(--hw-gold-rgb), 0.14);
-  --hw-border-strong: rgba(var(--hw-flame-rgb), 0.32);
-  --hw-border-subtle: rgba(var(--hw-gold-rgb), 0.1);
-  --hw-shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.28);
-  --hw-shadow-md: 0 16px 40px rgba(0, 0, 0, 0.36);
-  --hw-shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.48);
-  --hw-shadow-fire: 0 10px 24px rgba(var(--hw-flame-rgb), 0.16);
-
-  --hw-canvas-surface: var(--hw-bg);
-  --hw-canvas-bg:
-    radial-gradient(circle at 68% 8%, rgba(var(--hw-flame-rgb), 0.2), transparent 34%),
-    radial-gradient(circle at 12% 12%, rgba(var(--hw-red-rgb), 0.12), transparent 30%),
-    radial-gradient(circle at 12% 0%, rgba(var(--hw-flame-rgb), 0.06), transparent 14%),
-    radial-gradient(circle at 88% 0%, rgba(var(--hw-flame-rgb), 0.05), transparent 14%),
-    linear-gradient(180deg, var(--hw-bg) 0%, var(--hw-bg-soft) 52%, var(--hw-bg-deep) 100%);
 
   --hw-surface: var(--hw-card);
   --hw-bg-rgb: 20, 13, 10;
