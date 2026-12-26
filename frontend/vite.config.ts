@@ -92,10 +92,12 @@ export default defineConfig({
       name: "hw-copy-three-vendor",
       apply: "build",
       writeBundle() {
-        const src = path.resolve(dirname, "node_modules/three/build/three.module.js");
+        const threeBuildDir = path.resolve(dirname, "node_modules/three/build");
         const destDir = path.join(themeAppDir, "assets/vendor");
         fs.mkdirSync(destDir, { recursive: true });
-        fs.copyFileSync(src, path.join(destDir, "three.module.js"));
+        for (const file of ["three.module.js", "three.core.js"]) {
+          fs.copyFileSync(path.join(threeBuildDir, file), path.join(destDir, file));
+        }
       },
     },
     react(),
