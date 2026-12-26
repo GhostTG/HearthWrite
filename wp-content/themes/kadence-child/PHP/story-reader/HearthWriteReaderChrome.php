@@ -380,10 +380,27 @@ if (!function_exists('hw_reader_display_html')) {
 
         $behavior = '<div class="hw-rd-row"><span class="hw-rd-row__l" id="hw-rd-l-auto">' . esc_html__('Auto-advance', 'default') . '</span>';
         $behavior .= '<button type="button" class="hw-rd-switch" role="switch" aria-checked="false" aria-pressed="false" aria-labelledby="hw-rd-l-auto" data-hw-auto-advance-toggle><span class="hw-rd-switch__rail" aria-hidden="true"><span class="hw-rd-switch__thumb"></span></span></button></div>';
-        $behavior .= '<div class="hw-rd-row"><span class="hw-rd-row__l">' . esc_html__('Listen (Audio)', 'default') . '</span>';
-        $behavior .= '<span class="hw-rd-row__acts"><button type="button" class="hw-rd-reset__btn" data-hw-tts-toggle aria-pressed="false">' . esc_html__('Play', 'default') . '</button> <button type="button" class="hw-rd-reset__btn" data-hw-tts-rate>1.0×</button></span></div>';
-        $behavior .= '<div class="hw-rd-row"><span class="hw-rd-row__l">' . esc_html__('Offline reading', 'default') . '</span>';
-        $behavior .= '<button type="button" class="hw-rd-reset__btn" data-hw-offline-save data-sw-url="' . esc_url(rest_url('hearthwrite/v1/sw.js')) . '">' . esc_html__('Save chapter', 'default') . '</button></div>';
+        $next_urls = function_exists('hw_offline_pwa_next_chapter_urls') ? hw_offline_pwa_next_chapter_urls() : [];
+        $next_urls_json = wp_json_encode($next_urls, JSON_UNESCAPED_SLASHES);
+        if (!is_string($next_urls_json)) {
+            $next_urls_json = '[]';
+        }
+        $sw_url = rest_url('hearthwrite/v1/sw.js');
+        $behavior .= '<div class="hw-rd-row hw-rd-row--stack"><span class="hw-rd-row__l">' . esc_html__('Listen (Audio)', 'default') . '</span>';
+        $behavior .= '<div class="hw-rd-row__acts">';
+        $behavior .= '<button type="button" class="hw-rd-reset__btn" data-hw-tts-toggle aria-pressed="false">' . esc_html__('Play', 'default') . '</button>';
+        $behavior .= '<button type="button" class="hw-rd-reset__btn" data-hw-tts-pause hidden>' . esc_html__('Pause', 'default') . '</button>';
+        $behavior .= '<button type="button" class="hw-rd-reset__btn" data-hw-tts-stop hidden>' . esc_html__('Stop', 'default') . '</button>';
+        $behavior .= '<button type="button" class="hw-rd-reset__btn" data-hw-tts-rate aria-label="' . esc_attr__('Playback speed', 'default') . '">1.0×</button>';
+        $behavior .= '</div>';
+        $behavior .= '<select class="hw-rd-tts-voice" data-hw-tts-voice aria-label="' . esc_attr__('Narrator voice', 'default') . '"><option value="">' . esc_html__('Default voice', 'default') . '</option></select>';
+        $behavior .= '</div>';
+        $behavior .= '<div class="hw-rd-row hw-rd-row--stack"><span class="hw-rd-row__l">' . esc_html__('Offline reading', 'default') . ' <span class="hw-rd-offline-badge" data-hw-offline-count></span></span>';
+        $behavior .= '<div class="hw-rd-row__acts">';
+        $behavior .= '<button type="button" class="hw-rd-reset__btn" data-hw-offline-save data-sw-url="' . esc_url($sw_url) . '">' . esc_html__('Save chapter', 'default') . '</button>';
+        $behavior .= '<button type="button" class="hw-rd-reset__btn" data-hw-offline-save-batch data-sw-url="' . esc_url($sw_url) . '" data-hw-offline-urls="' . esc_attr($next_urls_json) . '">' . esc_html__('Save next 10', 'default') . '</button>';
+        $behavior .= '<button type="button" class="hw-rd-reset__btn" data-hw-pwa-install hidden>' . esc_html__('Install app', 'default') . '</button>';
+        $behavior .= '</div></div>';
 
         $html = '<div class="hw-rd-acc">';
         $html .= hw_reader_display_group_html('text', __('Text', 'default'), $fonts, true);
