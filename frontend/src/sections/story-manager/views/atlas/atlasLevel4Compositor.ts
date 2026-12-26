@@ -1,3 +1,4 @@
+import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import type { LightingMood } from "./mapModel";
 import type { PointLight2D } from "./atlasLighting2d";
 import { createTier3Rng } from "./tier3Cartography";
@@ -284,16 +285,16 @@ export function drawRoom34WallsAndAO(
   // 1. Visible 3/4 North Wall Elevation Strip
   if (style === "scifi") {
     const g = ctx.createLinearGradient(0, y, 0, y + wallH);
-    g.addColorStop(0, "#46556a");
-    g.addColorStop(1, "#232c3a");
+    g.addColorStop(0, AP.c094);
+    g.addColorStop(1, AP.c095);
     ctx.fillStyle = g;
     ctx.fillRect(x, y, w, wallH);
     ctx.fillStyle = "rgba(78, 232, 255, 0.72)";
     ctx.fillRect(x + 4, y + wallH - 3.5, Math.max(0, w - 8), 1.8);
   } else if (style === "stone") {
     const g = ctx.createLinearGradient(0, y, 0, y + wallH);
-    g.addColorStop(0, "#7c7368");
-    g.addColorStop(1, "#4e473f");
+    g.addColorStop(0, AP.c096);
+    g.addColorStop(1, AP.c097);
     ctx.fillStyle = g;
     ctx.fillRect(x, y, w, wallH);
     ctx.strokeStyle = "rgba(24, 18, 14, 0.42)";
@@ -307,11 +308,11 @@ export function drawRoom34WallsAndAO(
   } else {
     // Timber-framed plaster upper + oak wainscoting lower + baseboard
     const upperH = wallH * 0.44;
-    ctx.fillStyle = "#7a634c";
+    ctx.fillStyle = AP.c098;
     ctx.fillRect(x, y, w, upperH);
-    ctx.fillStyle = "#5c3b24";
+    ctx.fillStyle = AP.c099;
     ctx.fillRect(x, y + upperH, w, wallH - upperH);
-    ctx.fillStyle = "#3a2214";
+    ctx.fillStyle = AP.c100;
     ctx.fillRect(x, y + upperH - 1.5, w, 2.5);
     ctx.fillRect(x, y + wallH - 2.5, w, 2.5);
     ctx.strokeStyle = "rgba(24, 13, 8, 0.4)";

@@ -1,9 +1,10 @@
+import { Atlas3DHud } from "./Atlas3DHud";
 import { ATLAS_PIN_COLORS } from "../../../../tokens/palettes/atlas";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import * as THREE from "three";
 import { color, H, readPalette, W, type Scene } from "./engine";
-import { readFeatures, readLayers, type AtlasBase, type CityStyle, type WorldClimate, type WorldSeaLevel, type WorldStyle, type WorldTheme } from "./presets";
-import { applySculptOps, hasBlankOp, type SculptOp } from "./worldSculpt";
+import { readFeatures, readLayers, type CityStyle, type WorldClimate, type WorldSeaLevel, type WorldStyle } from "./presets";
+import { applySculptOps, hasBlankOp } from "./worldSculpt";
 import { renderBlankBase2D, renderBuilderOps2D } from "./atlasBuilderOps";
 import { buildBuilderOpsThree } from "./three/buildThreeBuilderOps";
 import { renderWorld } from "./renderWorld";
@@ -11,7 +12,6 @@ import { renderCity } from "./renderCity";
 import { renderFloorplan } from "./renderFloorplan";
 import { renderEnvironment } from "./renderEnvironment";
 import { environmentStyleOf, simulateEnvironment } from "./environmentSim";
-import type { LightingMood, WorldSetting } from "./mapModel";
 import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
 import { simulateWorld } from "./worldSim";
 import { simulateCity } from "./citySim";
@@ -29,32 +29,8 @@ import { buildThreeCave } from "./three/buildThreeCave";
 import { buildIllustrated25D } from "./three/buildIllustrated25D";
 import { SpaceBloomComposer } from "./three/spaceBloom";
 
-export type Atlas3DPin = {
-  id: number;
-  name: string;
-  x: number; // [0..100]
-  y: number; // [0..100]
-  selected?: boolean;
-};
-
-export type Atlas3DCanvasProps = {
-  viewMode: "2.5d" | "3d" | "street";
-  preset: AtlasBase;
-  seed: string;
-  style?: string;
-  setting?: WorldSetting;
-  lighting?: LightingMood;
-  theme?: WorldTheme;
-  climate?: WorldClimate;
-  seaLevel?: WorldSeaLevel;
-  floor?: number;
-  layers?: string;
-  features?: string;
-  sculptOps?: SculptOp[];
-  imageUrl?: string;
-  pins: Atlas3DPin[];
-  onSelectPin: (id: number) => void;
-};
+import type { Atlas3DCanvasProps } from "./Atlas3DHud";
+export type { Atlas3DPin, Atlas3DCanvasProps } from "./Atlas3DHud";
 
 export default function Atlas3DCanvas({
   viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, pins, onSelectPin,
@@ -787,112 +763,25 @@ export default function Atlas3DCanvas({
       <canvas ref={glCanvasRef} className="atlas-3d-gl" />
       <canvas ref={hudCanvasRef} className="atlas-3d-hud" />
 
-      <div className="atlas-3d-bottom-left">
-        <strong>{viewMode === "street" ? "Street" : viewMode === "2.5d" ? "2.5D" : "3D"}</strong>
-        <span>Pitch {hudAngles.pitch}°</span>
-        <span>Azimuth {hudAngles.yaw}°</span>
-      </div>
-
-      <div className="atlas-3d-bottom-right">
-        {pins.length >= 2 ? (
-          <button
-            type="button"
-            className={`btn sm${flythroughActive ? " pri" : ""}`}
-            aria-pressed={flythroughActive}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (!flythroughActive) flyStartRef.current = performance.now();
-              setFlythroughActive(!flythroughActive);
-            }}
-          >
-            {flythroughActive ? "Stop Flythrough" : "Flythrough"}
-          </button>
-        ) : null}
-        <button
-          type="button"
-          className={`btn sm${controlsOpen ? " pri" : ""}`}
-          aria-pressed={controlsOpen}
-          onClick={(e) => {
-            e.stopPropagation();
-            setControlsOpen(!controlsOpen);
-          }}
-        >
-          Lighting
-        </button>
-        <button
-          type="button"
-          className="btn sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            setFlythroughActive(false);
-            targetCamRef.current = createDefaultCamera(viewMode, preset);
-          }}
-        >
-          Reset
-        </button>
-      </div>
-
-      {controlsOpen ? (
-        <div
-          className="atlas-3d-popover"
-          role="dialog"
-          aria-label="3D Camera and Lighting"
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <label className="atlas-3d-slider">
-            <span>{preset === "world" ? "Vertical Relief" : "Extrusion Height"}</span>
-            <strong>{exaggeration.toFixed(1)}×</strong>
-            <input
-              type="range"
-              min={6}
-              max={24}
-              value={Math.round(exaggeration * 10)}
-              onChange={(e) => setExaggeration(Number(e.target.value) / 10)}
-            />
-          </label>
-          <label className="atlas-3d-slider">
-            <span>Sun Elevation</span>
-            <strong>{sunElevation}°</strong>
-            <input
-              type="range"
-              min={preset === "planet" ? -45 : 12}
-              max={75}
-              value={sunElevation}
-              onChange={(e) => {
-                setSunElevation(Number(e.target.value));
-                if (preset === "planet") setSunOverrideKey(currentSunKey);
-              }}
-            />
-          </label>
-          {preset === "planet" ? (
-            <label className="atlas-3d-slider">
-              <span>Sun Azimuth</span>
-              <strong>{sunAzimuth}°</strong>
-              <input
-                type="range"
-                min={-180}
-                max={180}
-                value={sunAzimuth}
-                onChange={(e) => {
-                  setSunAzimuth(Number(e.target.value));
-                  setSunOverrideKey(currentSunKey);
-                }}
-              />
-            </label>
-          ) : null}
-          <label className="atlas-3d-slider">
-            <span>Atmospheric Haze</span>
-            <strong>{Math.round(haze * 100)}%</strong>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round(haze * 100)}
-              onChange={(e) => setHaze(Number(e.target.value) / 100)}
-            />
-          </label>
-        </div>
-      ) : null}
+      <Atlas3DHud
+        viewMode={viewMode}
+        preset={preset}
+        hudAngles={hudAngles}
+        pinCount={pins.length}
+        flythroughActive={flythroughActive}
+        onToggleFlythrough={() => { if (!flythroughActive) flyStartRef.current = performance.now(); setFlythroughActive(!flythroughActive); }}
+        controlsOpen={controlsOpen}
+        onToggleControls={() => setControlsOpen(!controlsOpen)}
+        onResetCamera={() => { setFlythroughActive(false); targetCamRef.current = createDefaultCamera(viewMode, preset); }}
+        exaggeration={exaggeration}
+        onExaggerationChange={setExaggeration}
+        sunElevation={sunElevation}
+        onSunElevationChange={(v) => { setSunElevation(v); if (preset === "planet") setSunOverrideKey(currentSunKey); }}
+        sunAzimuth={sunAzimuth}
+        onSunAzimuthChange={(v) => { setSunAzimuth(v); setSunOverrideKey(currentSunKey); }}
+        haze={haze}
+        onHazeChange={setHaze}
+      />
     </div>
   );
 }
