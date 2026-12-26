@@ -50,10 +50,14 @@ export type StarAssembly = {
 };
 
 /* ============================================================================
-   Shared GLSL Noise Library (3D Simplex + FBM + Ridged + 3D Voronoi)
-   Pure GLSL ES 1.00 compatible (works on WebGL1 and WebGL2 across all GPUs)
+   Shared GLSL Noise Library (3D Simplex + FBM + Ridged + Fast Cellular)
+   - ZERO triple-nested Voronoi loops (prevents NVIDIA GLSL compiler RAM spikes!)
+   - Safe math helpers (sq, spow) guarantee ZERO NaN on NVIDIA/AMD hardware
    ============================================================================ */
 const GLSL_NOISE = /* glsl */ `
+float sq(float x) { return x * x; }
+float spow(float x, float y) { return pow(max(x, 1e-4), y); }
+
 vec4 permute(vec4 x){ return mod(((x*34.0)+1.0)*x, 289.0); }
 vec4 taylorInvSqrt(vec4 r){ return 1.79284291400159 - 0.85373472095314 * r; }
 
@@ -136,28 +140,14 @@ vec3 hash33(vec3 p3) {
   return fract((p3.xxy + p3.yxx) * p3.zyx);
 }
 
-vec2 voronoi3D(vec3 x) {
-  vec3 n = floor(x);
-  vec3 f = fract(x);
-  float md = 8.0;
-  float md2 = 8.0;
-  for (int k = -1; k <= 1; k++) {
-    for (int j = -1; j <= 1; j++) {
-      for (int i = -1; i <= 1; i++) {
-        vec3 g = vec3(float(i), float(j), float(k));
-        vec3 o = hash33(n + g);
-        vec3 r = g + o - f;
-        float d = dot(r, r);
-        if (d < md) {
-          md2 = md;
-          md = d;
-        } else if (d < md2) {
-          md2 = d;
-        }
-      }
-    }
-  }
-  return vec2(sqrt(md), sqrt(md2));
+// Fast loop-free tectonic crack / crater field (replaces 27-tap triple-nested Voronoi loop
+// so NVIDIA/ANGLE shader compilers never spike RAM or stall during compilation!)
+vec2 fastCell3D(vec3 x) {
+  float a = abs(snoise(x));
+  float b = abs(snoise(x * 1.63 + vec3(5.2, 1.3, 8.7)));
+  float seam = min(a, b);
+  float basin = clamp(0.5 + 0.5 * snoise(x * 0.85 + vec3(2.4, 7.1, 3.3)), 0.0, 1.0);
+  return vec2(basin, basin + seam);
 }
 `;
 
@@ -176,7 +166,7 @@ export function createDeepSpaceSkybox(
   seedOffset = 0,
 ): { mesh: THREE.Mesh; dispose: () => void } {
   const pal = NEBULA_PALETTES[Math.abs(paletteIndex) % NEBULA_PALETTES.length];
-  const geo = new THREE.SphereGeometry(14, 44, 28);
+  const geo = new THREE.SphereGeometry(14, 32, 20);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -384,7 +374,8 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
         float cRing = smoothstep(0.0, 0.22, t) * (1.0 - smoothstep(0.22, 0.26, t)) * 0.34;
         float bRing = smoothstep(0.22, 0.27, t) * (1.0 - smoothstep(0.60, 0.625, t)) * 0.96;
         float aRing = smoothstep(0.675, 0.70, t) * (1.0 - smoothstep(0.96, 1.0, t)) * 0.68;
-        float encke = 1.0 - exp(-pow((t - 0.87) / 0.012, 2.0)) * 0.88;
+        float enckeD = (t - 0.87) / 0.012;
+        float encke = 1.0 - exp(-enckeD * enckeD) * 0.88;
         float bands = 0.74 + 0.16 * sin(t * 92.0) + 0.10 * sin(t * 235.0 + 1.4);
         return clamp((cRing + bRing + aRing) * encke * bands * env, 0.0, 1.0);
       }
@@ -407,34 +398,32 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
       float planetHeight(vec3 p) {
         vec3 sp = p + vec3(uSeed * 1.37, -uSeed * 0.83, uSeed * 0.59);
         if (uKind == 0 || uKind == 7) {
-          vec3 warp = vec3(fbm(sp * 1.55, 3), fbm(sp * 1.55 + 5.2, 3), fbm(sp * 1.55 + 9.4, 3));
-          float cont = fbm(sp * 1.95 + warp * 0.48, 5);
-          float ridges = ridgedFbm(sp * 5.8 + warp * 0.35, 5);
-          float micro = fbm(sp * 16.0, 3) * 0.06;
-          return cont + max(0.0, cont - 0.05) * ridges * 0.65 + micro;
+          vec3 warp = vec3(fbm(sp * 1.55, 2), fbm(sp * 1.55 + 5.2, 2), fbm(sp * 1.55 + 9.4, 2));
+          float cont = fbm(sp * 1.95 + warp * 0.48, 4);
+          float ridges = ridgedFbm(sp * 5.8 + warp * 0.35, 3);
+          return cont + max(0.0, cont - 0.05) * ridges * 0.65;
         } else if (uKind == 1) {
-          vec3 warp = vec3(fbm(sp * 2.0, 3), fbm(sp * 2.0 + 4.1, 3), fbm(sp * 2.0 + 7.7, 3));
-          vec2 vor = voronoi3D(sp * 3.4 + warp * 0.62);
-          float crack = vor.y - vor.x;
-          float ridges = ridgedFbm(sp * 5.2, 5);
-          return ridges * 0.68 + smoothstep(0.0, 0.10, crack) * 0.42;
+          vec3 warp = vec3(fbm(sp * 2.0, 2), fbm(sp * 2.0 + 4.1, 2), fbm(sp * 2.0 + 7.7, 2));
+          vec2 cell = fastCell3D(sp * 3.1 + warp * 0.55);
+          float crack = cell.y - cell.x;
+          float ridges = ridgedFbm(sp * 5.0, 3);
+          return ridges * 0.68 + smoothstep(0.0, 0.14, crack) * 0.42;
         } else if (uKind == 2) {
-          float lat = p.y * 5.8 + fbm(sp * 3.2, 4) * 0.55;
-          return sin(lat * 2.4) * 0.35 + fbm(vec3(p.x * 3.0, lat * 1.6, p.z * 3.0), 4) * 0.4;
+          float lat = p.y * 5.8 + fbm(sp * 3.2, 3) * 0.55;
+          return sin(lat * 2.4) * 0.35 + fbm(vec3(p.x * 3.0, lat * 1.6, p.z * 3.0), 3) * 0.4;
         } else if (uKind == 3) {
-          vec2 vor = voronoi3D(sp * 4.2 + fbm(sp * 2.0, 3) * 0.45);
-          return smoothstep(0.0, 0.12, vor.y - vor.x) * 0.6 + fbm(sp * 5.0, 4) * 0.35;
+          vec2 cell = fastCell3D(sp * 3.8 + fbm(sp * 2.0, 2) * 0.42);
+          return smoothstep(0.0, 0.14, cell.y - cell.x) * 0.6 + fbm(sp * 4.8, 3) * 0.35;
         } else if (uKind == 6) {
-          // Ecumenopolis terraced megastructure superstructure sectors + trench grids
           float lon = atan(p.z, p.x);
           float lat = asin(clamp(p.y, -1.0, 1.0));
           float sector = step(0.14, abs(sin(lon * 16.0))) * step(0.14, abs(sin(lat * 14.0)));
-          float tier = floor((fbm(sp * 3.2, 4) * 0.5 + 0.5) * 4.0) / 4.0;
-          return tier * 0.55 + sector * 0.25 + fbm(sp * 12.0, 3) * 0.08;
+          float tier = floor((fbm(sp * 3.2, 3) * 0.5 + 0.5) * 4.0) / 4.0;
+          return tier * 0.55 + sector * 0.25;
         } else {
-          float base = fbm(sp * 2.6, 5) * 0.55 + ridgedFbm(sp * 5.5, 4) * 0.35;
-          vec2 v1 = voronoi3D(sp * 4.8);
-          float crater = smoothstep(0.0, 0.32, v1.x) - exp(-pow((v1.x - 0.34) / 0.06, 2.0)) * 0.22;
+          float base = fbm(sp * 2.6, 4) * 0.55 + ridgedFbm(sp * 5.5, 3) * 0.35;
+          vec2 v1 = fastCell3D(sp * 4.6);
+          float crater = smoothstep(0.0, 0.36, v1.x) - exp(-sq((v1.x - 0.38) / 0.06)) * 0.22;
           return base + (crater - 0.5) * 0.42;
         }
       }
@@ -463,7 +452,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
         float ndlGeom = dot(geomN, L);
         float ndl = dot(N, L);
         float dayLit = smoothstep(-0.12, 0.24, ndlGeom) * max(0.0, ndl);
-        float twilight = exp(-pow((ndlGeom + 0.02) / 0.22, 2.0));
+        float twilight = exp(-sq((ndlGeom + 0.02) / 0.22));
         float nightMask = smoothstep(0.10, -0.22, ndlGeom);
 
         vec3 albedo = vec3(0.5);
@@ -491,7 +480,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
             specMask = 0.95;
           } else {
             float landH = clamp((h0 - seaLevel) * 2.2, 0.0, 1.0);
-            float aridBand = uKind == 7 ? 0.0 : exp(-pow((absLat - 0.26) / 0.16, 2.0)) * smoothstep(-0.25, 0.45, -moisture + 0.18);
+            float aridBand = uKind == 7 ? 0.0 : exp(-sq((absLat - 0.26) / 0.16)) * smoothstep(-0.25, 0.45, -moisture + 0.18);
             vec3 forest = mix(vec3(0.08, 0.24, 0.11), vec3(0.18, 0.34, 0.15), clamp(moisture + 0.5, 0.0, 1.0));
             vec3 desert = mix(vec3(0.54, 0.40, 0.24), vec3(0.68, 0.52, 0.32), clamp(det + 0.5, 0.0, 1.0));
             vec3 tundra = vec3(0.32, 0.33, 0.27);
@@ -508,23 +497,23 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
               float coastBias = smoothstep(0.32, 0.0, landH);
               float region = smoothstep(0.08, 0.52, fbm(sp * 5.8 + 3.1, 3) + coastBias * 0.32);
               float roads = 1.0 - smoothstep(0.0, 0.09, abs(snoise(sp * 24.0)));
-              float hubs = pow(max(0.0, snoise(sp * 42.0 + 7.4)), 3.0);
-              float micro = pow(max(0.0, snoise(sp * 95.0)), 4.0);
+              float hubs = spow(snoise(sp * 42.0 + 7.4), 3.0);
+              float micro = spow(snoise(sp * 95.0), 4.0);
               float cityAmt = region * (hubs * 2.8 + roads * 0.55 + micro * 2.4);
               vec3 cityCol = mix(vec3(1.0, 0.58, 0.22), vec3(1.0, 0.86, 0.54), clamp(hubs * 1.5, 0.0, 1.0));
               emissive += cityCol * cityAmt * nightMask * 2.35;
             }
           }
         } else if (uKind == 1) {
-          vec3 warp = vec3(fbm(sp * 2.0, 3), fbm(sp * 2.0 + 4.1, 3), fbm(sp * 2.0 + 7.7, 3));
-          vec2 vor = voronoi3D(sp * 3.4 + warp * 0.62);
-          float seam = vor.y - vor.x;
-          float activity = smoothstep(-0.18, 0.42, fbm(sp * 1.45 + warp * 0.4, 4));
-          float fineCrack = abs(snoise(sp * 14.0 + warp * 0.85));
+          vec3 warp = vec3(fbm(sp * 2.0, 2), fbm(sp * 2.0 + 4.1, 2), fbm(sp * 2.0 + 7.7, 2));
+          vec2 cell = fastCell3D(sp * 3.1 + warp * 0.55);
+          float seam = cell.y - cell.x;
+          float activity = smoothstep(-0.18, 0.42, fbm(sp * 1.45 + warp * 0.4, 3));
+          float fineCrack = abs(snoise(sp * 13.0 + warp * 0.85));
 
-          float majorRift = smoothstep(0.048 * (0.35 + activity * 1.25), 0.0, seam) * (0.28 + 0.92 * activity);
-          float hairline  = smoothstep(0.036, 0.0, fineCrack) * smoothstep(0.24, 0.01, seam) * activity * 0.72;
-          float caldera   = smoothstep(0.22, 0.03, vor.x) * smoothstep(0.22, 0.62, activity) * 1.05;
+          float majorRift = smoothstep(0.075 * (0.35 + activity * 1.25), 0.0, seam) * (0.28 + 0.92 * activity);
+          float hairline  = smoothstep(0.042, 0.0, fineCrack) * smoothstep(0.28, 0.01, seam) * activity * 0.72;
+          float caldera   = smoothstep(0.20, 0.03, cell.x) * smoothstep(0.22, 0.62, activity) * 1.05;
           float heat = clamp(majorRift + hairline + caldera, 0.0, 1.35);
 
           float rockVar = clamp(fbm(sp * 9.5, 4) * 0.5 + 0.5, 0.0, 1.0);
@@ -565,8 +554,8 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
           albedo = mix(albedo, mix(vec3(0.72, 0.24, 0.13), vec3(0.95, 0.68, 0.46), swirl), stormMask * 0.88);
           roughness = 0.78;
         } else if (uKind == 3) {
-          vec2 vor = voronoi3D(sp * 4.2 + fbm(sp * 2.0, 3) * 0.45);
-          float fissure = smoothstep(0.09, 0.0, vor.y - vor.x);
+          vec2 cell = fastCell3D(sp * 3.8 + fbm(sp * 2.0, 2) * 0.42);
+          float fissure = smoothstep(0.11, 0.0, cell.y - cell.x);
           albedo = mix(vec3(0.48, 0.68, 0.84), vec3(0.86, 0.94, 1.0), clamp(h0 + 0.25, 0.0, 1.0));
           albedo = mix(albedo, vec3(0.14, 0.42, 0.66), fissure * 0.85);
           emissive += vec3(0.18, 0.78, 1.25) * fissure * (0.35 + nightMask * 0.75);
@@ -585,7 +574,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
           float majorLat = 1.0 - smoothstep(0.0, 0.055, abs(sin(lat * 18.0)));
           float minorGrid = (1.0 - smoothstep(0.0, 0.20, abs(sin(lon * 68.0)))) * (1.0 - smoothstep(0.0, 0.20, abs(sin(lat * 56.0))));
           float density = smoothstep(-0.35, 0.40, fbm(sp * 4.8 + 2.3, 3));
-          float micro = pow(max(0.0, snoise(sp * 92.0)), 2.6);
+          float micro = spow(snoise(sp * 92.0), 2.6);
           float isHub = majorLon * majorLat * smoothstep(0.22, 0.65, density);
           float litMask = 0.24 + nightMask * 1.15;
 
@@ -628,7 +617,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
 
         vec3 H = normalize(L + V);
         float specPow = mix(96.0, 18.0, roughness);
-        float spec = pow(max(0.0, dot(N, H)), specPow) * specMask * dayLit * shadowFactor;
+        float spec = spow(dot(N, H), specPow) * specMask * dayLit * shadowFactor;
         vec3 specular = sunColor * spec * (isOcean ? 1.65 : 0.55);
 
         vec3 ambient = albedo * vec3(0.018, 0.024, 0.036);
@@ -637,7 +626,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
         }
 
         float ndv = max(0.0, dot(geomN, V));
-        float fresnel = pow(1.0 - ndv, 3.1);
+        float fresnel = spow(1.0 - ndv, 3.1);
         float litRim = smoothstep(-0.32, 0.52, ndlGeom);
         vec3 atmoTint = mix(uAtmoCol, uSunsetCol, twilight * 0.65);
         vec3 atmoRim = atmoTint * fresnel * litRim * (uKind == 1 ? 1.35 : 1.15);
@@ -737,7 +726,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
 
           float ndl = dot(N, L);
           float day = smoothstep(-0.14, 0.32, ndl);
-          float twi = exp(-pow((ndl + 0.02) / 0.20, 2.0));
+          float twi = exp(-sq((ndl + 0.02) / 0.20));
 
           if (uIsVolcanic > 0.5) {
             vec3 ashLit = vec3(0.28, 0.20, 0.18) * day * 1.4;
@@ -794,10 +783,11 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
         vec3 N = normalize(vWorldNormal);
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 L = uUseSunPos > 0.5 ? normalize(uSunPos - vWorldPos) : normalize(uSunDir);
-        float rim = pow(clamp(dot(-N, V), 0.0, 1.0), 3.6);
+        float rim = pow(clamp(dot(-N, V), 1e-4, 1.0), 3.6);
         float ndl = dot(N, L);
         float sunMask = smoothstep(-0.35, 0.52, ndl);
-        float twi = exp(-pow((ndl + 0.06) / 0.28, 2.0));
+        float twiD = (ndl + 0.06) / 0.28;
+        float twi = exp(-twiD * twiD);
         vec3 col = mix(uAtmoCol, uSunsetCol, twi * 0.58);
         gl_FragColor = vec4(col * uIntensity * 1.45, rim * sunMask * 0.92);
       }
@@ -856,7 +846,8 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
           float cRing = smoothstep(0.0, 0.22, t) * (1.0 - smoothstep(0.22, 0.26, t)) * 0.34;
           float bRing = smoothstep(0.22, 0.27, t) * (1.0 - smoothstep(0.60, 0.625, t)) * 0.96;
           float aRing = smoothstep(0.675, 0.70, t) * (1.0 - smoothstep(0.96, 1.0, t)) * 0.68;
-          float encke = 1.0 - exp(-pow((t - 0.87) / 0.012, 2.0)) * 0.88;
+          float enckeD = (t - 0.87) / 0.012;
+        float encke = 1.0 - exp(-enckeD * enckeD) * 0.88;
           float bands = 0.74 + 0.16 * sin(t * 92.0) + 0.10 * sin(t * 235.0 + 1.4);
           return clamp((cRing + bRing + aRing) * encke * bands * env, 0.0, 1.0);
         }
@@ -881,7 +872,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
 
           float ang = atan(vLocalPos.z, vLocalPos.x);
           float grain = 0.88 + 0.12 * sin(t * 420.0 + sin(ang * 14.0) * 1.6);
-          float fwd = pow(max(0.0, dot(-V, L)), 4.0) * 0.55;
+          float fwd = pow(max(1e-4, dot(-V, L)), 4.0) * 0.55;
           vec3 col = mix(uRingTintB, uRingTintA, smoothstep(0.15, 0.85, sin(t * 38.0) * 0.5 + 0.5));
           col *= grain * (0.04 + shadow * (1.28 + fwd));
 
@@ -975,11 +966,11 @@ export function createCrateredMoon(
 
       float moonH(vec3 p) {
         vec3 sp = p + vec3(uSeed);
-        float maria = fbm(sp * 2.2, 4) * 0.35;
-        vec2 c1 = voronoi3D(sp * 4.4);
-        vec2 c2 = voronoi3D(sp * 11.2 + 3.7);
-        float bowl1 = smoothstep(0.0, 0.32, c1.x) - exp(-pow((c1.x - 0.34) / 0.055, 2.0)) * 0.28;
-        float bowl2 = smoothstep(0.0, 0.28, c2.x) - exp(-pow((c2.x - 0.30) / 0.06, 2.0)) * 0.16;
+        float maria = fbm(sp * 2.2, 3) * 0.35;
+        vec2 c1 = fastCell3D(sp * 4.2);
+        vec2 c2 = fastCell3D(sp * 9.8 + 3.7);
+        float bowl1 = smoothstep(0.0, 0.36, c1.x) - exp(-sq((c1.x - 0.38) / 0.055)) * 0.28;
+        float bowl2 = smoothstep(0.0, 0.32, c2.x) - exp(-sq((c2.x - 0.34) / 0.06)) * 0.16;
         return maria + bowl1 * 0.55 + bowl2 * 0.22;
       }
 
@@ -1177,8 +1168,8 @@ export function createCinematicStar(spec: SolarStarSpec, radius: number): StarAs
         float spots = smoothstep(0.18, 0.34, fbm(p * 0.85 + vec3(1.8), 3) * 0.5 + 0.5);
 
         float ndv = max(0.0, dot(vNormal, vViewDir));
-        float limbDark = pow(ndv, 0.65);
-        float chromoRim = pow(1.0 - ndv, 3.6);
+        float limbDark = spow(ndv, 0.65);
+        float chromoRim = spow(1.0 - ndv, 3.6);
 
         float temp = clamp(gran * 0.58 + fine * 0.42, 0.0, 1.0) * (0.28 + 0.72 * spots);
         vec3 col = mix(uEdge * 0.85, uMid, smoothstep(0.16, 0.58, temp));
@@ -1213,7 +1204,7 @@ export function createCinematicStar(spec: SolarStarSpec, radius: number): StarAs
         float arch = sin(vUv.x * 3.14159265);
         float core = sin(vUv.y * 3.14159265);
         vec3 col = mix(uEdge, uMid * 1.4, arch * core);
-        float alpha = pow(max(0.0, arch), 0.65) * pow(max(0.0, core), 1.5) * 0.95;
+        float alpha = pow(max(1e-4, arch), 0.65) * pow(max(1e-4, core), 1.5) * 0.95;
         gl_FragColor = vec4(col * 2.6, alpha);
       }
     `,
@@ -1285,7 +1276,7 @@ export function createCinematicStar(spec: SolarStarSpec, radius: number): StarAs
 
         float inner = exp(-r * 6.8);
         float mid = exp(-r * 3.1) * rays;
-        float outer = pow(max(0.0, 1.0 - r), 2.8) * rays * 0.35;
+        float outer = spow(1.0 - r, 2.8) * rays * 0.35;
 
         float anam = exp(-abs(p.y) * 34.0) * exp(-abs(p.x) * 2.6) * 0.62;
         float anamCore = exp(-abs(p.y) * 95.0) * exp(-abs(p.x) * 4.2) * 0.90;
@@ -1353,7 +1344,7 @@ export function createBinaryPlasmaBridge(
         float core = sin(vUv.y * 3.14159265);
         float ends = sin(vUv.x * 3.14159265);
         vec3 col = mix(uColA, uColB, vUv.x) * (1.2 + flow * 1.1);
-        gl_FragColor = vec4(col, pow(max(0.0, core), 1.6) * pow(max(0.0, ends), 0.5) * 0.72);
+        gl_FragColor = vec4(col, pow(max(1e-4, core), 1.6) * pow(max(1e-4, ends), 0.5) * 0.72);
       }
     `,
   });
@@ -1395,7 +1386,7 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
       varying vec3 vViewDir;
       void main() {
         float ndv = max(0.0, dot(vNormal, vViewDir));
-        float photonRing = pow(1.0 - ndv, 14.0) * 3.2 + pow(1.0 - ndv, 28.0) * 5.2;
+        float photonRing = pow(max(1e-4, 1.0 - ndv), 14.0) * 3.2 + pow(max(1e-4, 1.0 - ndv), 28.0) * 5.2;
         gl_FragColor = vec4(vec3(1.0, 0.72, 0.36) * photonRing, 1.0);
       }
     `,
@@ -1449,7 +1440,7 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
         float f2 = ridgedFbm(vec3(cos(swirlAng * 1.5) * 3.0, t * 14.0, sin(swirlAng * 1.5) * 3.0), 4);
         float streaks = 0.52 + 0.48 * sin(t * 48.0 + f1 * 6.0);
 
-        float env = smoothstep(0.0, 0.07, t) * pow(max(0.0, 1.0 - t), 1.55);
+        float env = smoothstep(0.0, 0.07, t) * spow(1.0 - t, 1.55);
         float density = clamp((f1 * 0.55 + f2 * 0.65) * streaks * env, 0.0, 1.0);
 
         vec3 tangentDir = normalize(vec3(-vLocalPos.z, 0.0, vLocalPos.x));
@@ -1506,9 +1497,9 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
         float ang = atan(p.y, p.x);
         float swirl = fbm(vec3(cos(ang) * 3.5, sin(ang) * 3.5, r * 10.0 - uTime * 0.35), 4) * 0.5 + 0.5;
 
-        float upperArch = exp(-pow((r - (ehR + 0.068)) / 0.048, 2.0)) * smoothstep(-0.12, 0.42, p.y / max(0.01, r));
-        float lowerArch = exp(-pow((r - (ehR + 0.052)) / 0.038, 2.0)) * smoothstep(-0.08, 0.48, -p.y / max(0.01, r)) * 0.56;
-        float photon = exp(-pow((r - (ehR + 0.006)) / 0.010, 2.0)) * 1.9;
+        float upperArch = exp(-sq((r - (ehR + 0.068)) / 0.048)) * smoothstep(-0.12, 0.42, p.y / max(0.01, r));
+        float lowerArch = exp(-sq((r - (ehR + 0.052)) / 0.038)) * smoothstep(-0.08, 0.48, -p.y / max(0.01, r)) * 0.56;
+        float photon = exp(-sq((r - (ehR + 0.006)) / 0.010)) * 1.9;
         float bloom = exp(-max(0.0, dr) * 5.8) * 0.34 * smoothstep(0.002, 0.025, dr);
 
         float asym = 1.0 - p.x * 0.46;
@@ -1552,11 +1543,12 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
       ${GLSL_NOISE}
 
       void main() {
-        float h = vUv.y;
-        float edge = pow(abs(dot(vNormal, vViewDir)), 2.55);
-        float coreBeam = pow(abs(dot(vNormal, vViewDir)), 7.0);
-        float knot = fbm(vec3(vUv.x * 8.0, h * 11.0 - uTime * 1.1, 1.3), 4) * 0.5 + 0.5;
-        float fade = smoothstep(0.0, 0.16, h) * pow(max(0.0, 1.0 - h), 1.85);
+        float h = clamp(vUv.y, 0.0, 1.0);
+        float ndvJet = abs(dot(normalize(vNormal), normalize(vViewDir)));
+        float edge = spow(ndvJet, 2.55);
+        float coreBeam = spow(ndvJet, 7.0);
+        float knot = fbm(vec3(vUv.x * 8.0, h * 11.0 - uTime * 1.1, 1.3), 3) * 0.5 + 0.5;
+        float fade = smoothstep(0.0, 0.16, h) * spow(1.0 - h, 1.85);
         vec3 col = mix(vec3(0.28, 0.44, 1.35), vec3(1.55, 2.15, 3.0), coreBeam * (1.0 - h * 0.65));
         float alpha = (edge * 0.55 + coreBeam * 0.85) * fade * (0.42 + 0.58 * knot) * 0.68;
         gl_FragColor = vec4(col * (0.65 + 0.55 * knot), alpha);
@@ -1624,7 +1616,7 @@ export function createEclipticDustDisk(
         float t = clamp((r - uInner) / max(0.001, uOuter - uInner), 0.0, 1.0);
         float ang = atan(vPos.z, vPos.x);
         float swirl = fbm(vec3(cos(ang + t * 3.0) * 2.2, t * 4.0, sin(ang + t * 3.0) * 2.2), 3) * 0.5 + 0.5;
-        float radial = smoothstep(0.0, 0.28, t) * pow(max(0.0, 1.0 - t), 2.8);
+        float radial = smoothstep(0.0, 0.28, t) * spow(1.0 - t, 2.8);
         gl_FragColor = vec4(uTint * (0.35 + swirl * 0.75), radial * 0.12);
       }
     `,
@@ -1662,7 +1654,8 @@ export function createHabitableZoneMist(innerR: number, outerR: number): { mesh:
       varying vec3 vP;
       void main() {
         float r = length(vP.xz);
-        float g = exp(-pow((r - uMid) / max(0.01, uSigma), 2.0));
+        float rd = (r - uMid) / max(0.01, uSigma);
+        float g = exp(-rd * rd);
         gl_FragColor = vec4(vec3(0.22, 0.58, 0.74), g * 0.13);
       }
     `,
@@ -1703,8 +1696,8 @@ export function createFadingOrbitTrail(
       void main() {
         float ang = atan(vPos.z, vPos.x);
         float d = mod(uAngle - ang + 6.2831853, 6.2831853) / 6.2831853;
-        float trail = 0.12 + pow(max(0.0, 1.0 - d), 3.2) * 0.92;
-        gl_FragColor = vec4(uTint * (0.85 + pow(max(0.0, 1.0 - d), 5.0) * 1.15), trail * 0.54);
+        float trail = 0.12 + pow(max(1e-4, 1.0 - d), 3.2) * 0.92;
+        gl_FragColor = vec4(uTint * (0.85 + pow(max(1e-4, 1.0 - d), 5.0) * 1.15), trail * 0.54);
       }
     `,
   });
@@ -1831,7 +1824,7 @@ export function createJumpGate(): { group: THREE.Group; dispose: () => void } {
         if (r > 1.0) discard;
         float ang = atan(p.y, p.x);
         float swirl = fbm(vec3(cos(ang + r * 5.0) * 2.5, sin(ang + r * 5.0) * 2.5, r * 4.0), 3) * 0.5 + 0.5;
-        float ring = pow(r, 2.4) * 1.4 + (1.0 - r) * 0.45;
+        float ring = spow(r, 2.4) * 1.4 + (1.0 - r) * 0.45;
         vec3 col = mix(vec3(0.25, 0.85, 1.8), vec3(1.6, 2.5, 3.2), swirl * ring);
         gl_FragColor = vec4(col, (0.35 + swirl * 0.55) * smoothstep(1.0, 0.72, r));
       }

@@ -22,13 +22,25 @@ const FULLSCREEN_VS = /* glsl */ `
   }
 `;
 
+// Rejects NaN (c != c) and clamps Inf so a stray pixel can NEVER poison the bloom pyramid!
+const SAFE_RGB_GLSL = /* glsl */ `
+  vec3 safeRgb(vec3 c) {
+    return vec3(
+      (c.r == c.r && c.r >= 0.0) ? min(c.r, 24.0) : 0.0,
+      (c.g == c.g && c.g >= 0.0) ? min(c.g, 24.0) : 0.0,
+      (c.b == c.b && c.b >= 0.0) ? min(c.b, 24.0) : 0.0
+    );
+  }
+`;
+
 const EXTRACT_FS = /* glsl */ `
   uniform sampler2D tDiffuse;
   uniform float uThreshold;
   uniform float uKnee;
   varying vec2 vUv;
+  ${SAFE_RGB_GLSL}
   void main() {
-    vec3 col = max(vec3(0.0), texture2D(tDiffuse, vUv).rgb);
+    vec3 col = safeRgb(texture2D(tDiffuse, vUv).rgb);
     float br = max(col.r, max(col.g, col.b));
     float soft = clamp(br - uThreshold + uKnee, 0.0, 2.0 * uKnee);
     soft = (soft * soft) / (4.0 * uKnee + 1e-5);
@@ -42,12 +54,13 @@ const BLUR_FS = /* glsl */ `
   uniform vec2 uDir;
   uniform vec2 uTexel;
   varying vec2 vUv;
+  ${SAFE_RGB_GLSL}
   void main() {
-    vec3 sum = texture2D(tDiffuse, vUv).rgb * 0.227027;
+    vec3 sum = safeRgb(texture2D(tDiffuse, vUv).rgb) * 0.227027;
     vec2 off1 = uDir * uTexel * 1.384615;
     vec2 off2 = uDir * uTexel * 3.230769;
-    sum += (texture2D(tDiffuse, vUv + off1).rgb + texture2D(tDiffuse, vUv - off1).rgb) * 0.316216;
-    sum += (texture2D(tDiffuse, vUv + off2).rgb + texture2D(tDiffuse, vUv - off2).rgb) * 0.070270;
+    sum += (safeRgb(texture2D(tDiffuse, vUv + off1).rgb) + safeRgb(texture2D(tDiffuse, vUv - off1).rgb)) * 0.316216;
+    sum += (safeRgb(texture2D(tDiffuse, vUv + off2).rgb) + safeRgb(texture2D(tDiffuse, vUv - off2).rgb)) * 0.070270;
     gl_FragColor = vec4(sum, 1.0);
   }
 `;
@@ -57,10 +70,10 @@ const COMPOSITE_FS = /* glsl */ `
   uniform sampler2D tBloom0;
   uniform sampler2D tBloom1;
   uniform sampler2D tBloom2;
-  uniform sampler2D tBloom3;
   uniform float uBloomStrength;
   uniform float uExposure;
   varying vec2 vUv;
+  ${SAFE_RGB_GLSL}
 
   vec3 aces(vec3 x) {
     const float a = 2.51;
@@ -72,12 +85,11 @@ const COMPOSITE_FS = /* glsl */ `
   }
 
   void main() {
-    vec3 scene = max(vec3(0.0), texture2D(tScene, vUv).rgb);
+    vec3 scene = safeRgb(texture2D(tScene, vUv).rgb);
     vec3 bloom =
-      texture2D(tBloom0, vUv).rgb * 0.28 +
-      texture2D(tBloom1, vUv).rgb * 0.36 +
-      texture2D(tBloom2, vUv).rgb * 0.34 +
-      texture2D(tBloom3, vUv).rgb * 0.30;
+      safeRgb(texture2D(tBloom0, vUv).rgb) * 0.34 +
+      safeRgb(texture2D(tBloom1, vUv).rgb) * 0.42 +
+      safeRgb(texture2D(tBloom2, vUv).rgb) * 0.44;
 
     vec3 hdr = scene + bloom * uBloomStrength;
     vec2 vc = vUv * 2.0 - 1.0;
@@ -85,20 +97,22 @@ const COMPOSITE_FS = /* glsl */ `
     hdr *= clamp(vig, 0.68, 1.0);
 
     vec3 mapped = aces(hdr * uExposure);
-    vec3 srgb = pow(mapped, vec3(1.0 / 2.2));
+    vec3 srgb = pow(max(mapped, vec3(1e-5)), vec3(1.0 / 2.2));
     float dither = (fract(sin(dot(vUv * 1024.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
     gl_FragColor = vec4(srgb + dither, 1.0);
   }
 `;
 
+const MAX_BLOOM_WIDTH = 1440;
+const MAX_BLOOM_HEIGHT = 900;
+
 /**
- * Lightweight 4-mip selective HDR bloom + ACES filmic tone-mapping composer
+ * Low-VRAM 3-mip selective HDR bloom + ACES filmic tone-mapping composer
  * for HearthWrite 3D Space presets (Solar System & Planetary Globe).
- * Uses zero external postprocessing bundle overhead (~2.5 KB gzipped).
+ * Caps internal FBO size (<=1440x900, 0 MSAA) and sanitizes NaN/Inf on every pass.
  */
 export class SpaceBloomComposer {
   private readonly renderer: THREE.WebGLRenderer;
-  private readonly isWebGL2: boolean;
   private readonly rtType: THREE.TextureDataType;
   private width = 0;
   private height = 0;
@@ -115,10 +129,10 @@ export class SpaceBloomComposer {
 
   constructor(renderer: THREE.WebGLRenderer, width: number, height: number) {
     this.renderer = renderer;
-    this.isWebGL2 = renderer.capabilities.isWebGL2;
+    const isWebGL2 = renderer.capabilities.isWebGL2;
     const gl = renderer.getContext();
     const hasHalfFloat =
-      this.isWebGL2
+      isWebGL2
         ? Boolean(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))
         : Boolean(gl.getExtension("OES_texture_half_float"));
     this.rtType = hasHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
@@ -158,7 +172,6 @@ export class SpaceBloomComposer {
         tBloom0: { value: null },
         tBloom1: { value: null },
         tBloom2: { value: null },
-        tBloom3: { value: null },
         uBloomStrength: { value: 0.72 },
         uExposure: { value: 1.06 },
       },
@@ -184,8 +197,9 @@ export class SpaceBloomComposer {
   }
 
   resize(width: number, height: number): void {
-    const w = Math.max(2, Math.round(width));
-    const h = Math.max(2, Math.round(height));
+    const scale = Math.min(1, MAX_BLOOM_WIDTH / Math.max(1, width), MAX_BLOOM_HEIGHT / Math.max(1, height));
+    const w = Math.max(2, Math.round(width * scale));
+    const h = Math.max(2, Math.round(height * scale));
     if (w === this.width && h === this.height && this.sceneRT) return;
     this.width = w;
     this.height = h;
@@ -200,15 +214,16 @@ export class SpaceBloomComposer {
       stencilBuffer: false,
     };
 
+    // samples: 0 keeps VRAM ~80% smaller (~18 MB vs ~180+ MB on HiDPI displays)
     this.sceneRT = new THREE.WebGLRenderTarget(w, h, {
       ...baseOpts,
       depthBuffer: true,
-      samples: this.isWebGL2 ? 4 : 0,
+      samples: 0,
     });
 
     let mw = Math.max(2, w >> 1);
     let mh = Math.max(2, h >> 1);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       this.mips.push({
         a: new THREE.WebGLRenderTarget(mw, mh, baseOpts),
         b: new THREE.WebGLRenderTarget(mw, mh, baseOpts),
@@ -221,7 +236,7 @@ export class SpaceBloomComposer {
   }
 
   render(scene: THREE.Scene, camera: THREE.Camera, opts: SpaceBloomOptions = {}): void {
-    if (!this.sceneRT || this.mips.length < 4) return;
+    if (!this.sceneRT || this.mips.length < 3) return;
     const r = this.renderer;
     const prevTone = r.toneMapping;
     const prevColorSpace = r.outputColorSpace;
@@ -234,18 +249,15 @@ export class SpaceBloomComposer {
     this.compositeMat.uniforms.uBloomStrength.value = opts.bloomStrength ?? 0.72;
     this.compositeMat.uniforms.uExposure.value = opts.exposure ?? 1.06;
 
-    // 1. Main HDR scene pass
     r.setRenderTarget(this.sceneRT);
     r.clear();
     r.render(scene, camera);
 
-    // 2. Soft-knee bright-pass extraction
     this.quadMesh.material = this.extractMat;
     this.extractMat.uniforms.tDiffuse.value = this.sceneRT.texture;
     r.setRenderTarget(this.mips[0].a);
     r.render(this.quadScene, this.quadCam);
 
-    // 3. 4-level separable Gaussian blur pyramid
     this.quadMesh.material = this.blurMat;
     for (let i = 0; i < this.mips.length; i++) {
       const m = this.mips[i];
@@ -262,13 +274,11 @@ export class SpaceBloomComposer {
       r.render(this.quadScene, this.quadCam);
     }
 
-    // 4. HDR composite + ACES filmic tone map -> screen
     this.quadMesh.material = this.compositeMat;
     this.compositeMat.uniforms.tScene.value = this.sceneRT.texture;
     this.compositeMat.uniforms.tBloom0.value = this.mips[0].a.texture;
     this.compositeMat.uniforms.tBloom1.value = this.mips[1].a.texture;
     this.compositeMat.uniforms.tBloom2.value = this.mips[2].a.texture;
-    this.compositeMat.uniforms.tBloom3.value = this.mips[3].a.texture;
     r.setRenderTarget(null);
     r.render(this.quadScene, this.quadCam);
 

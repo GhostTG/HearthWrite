@@ -210,6 +210,10 @@ export default function Atlas3DCanvas({
       const isOrbital = preset === "orbital";
       const isPlanet = preset === "planet";
       const isSpace = isOrbital || isPlanet;
+      if (!isSpace && tr.bloom) {
+        tr.bloom.dispose();
+        tr.bloom = null;
+      }
       const bgHex = isSpace ? 0x03050a : isWorld ? 0x111d28 : 0x161210;
       tr.scene.background = new THREE.Color(bgHex);
       tr.scene.fog = isSpace ? null : new THREE.FogExp2(bgHex, 0.14 * (0.4 + haze));
@@ -469,7 +473,7 @@ export default function Atlas3DCanvas({
     const hudCanvas = hudCanvasRef.current;
     if (!tr || !glCanvas || !hudCanvas) return;
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const cssW = Math.max(1, glCanvas.clientWidth);
     const cssH = Math.max(1, glCanvas.clientHeight);
     const cw = Math.round(cssW * dpr);

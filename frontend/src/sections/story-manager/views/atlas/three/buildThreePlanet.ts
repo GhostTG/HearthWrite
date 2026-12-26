@@ -110,7 +110,7 @@ export function buildThreePlanet(
     sunsetColor,
     cloudCoverage: sim.cloudCoverage,
     axialTilt: sim.axialTilt,
-    segments: 96,
+    segments: 64,
   });
   group.add(planet.root);
   disposables.push(planet);

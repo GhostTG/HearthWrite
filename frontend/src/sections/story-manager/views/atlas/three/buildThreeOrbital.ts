@@ -171,7 +171,7 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
       sunsetColor: new THREE.Color(0xff6b2e),
       cloudCoverage: pKind === "terran" ? 0.46 : pKind === "volcanic" ? 0.22 : 0.0,
       axialTilt: p.hasRing ? p.ringTilt * 0.35 : (p.index % 2 === 0 ? 0.16 : -0.18),
-      segments: 56,
+      segments: 36,
     });
     built.root.position.set(px, starY, pz);
     group.add(built.root);
