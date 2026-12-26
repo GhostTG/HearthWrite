@@ -46,7 +46,9 @@ if (!function_exists('hw_messages_install')) {
             created_at DATETIME NOT NULL,
             PRIMARY KEY (id),
             UNIQUE KEY uniq_pair (user_a, user_b),
-            KEY idx_last (last_message_at)
+            KEY idx_last (last_message_at),
+            KEY idx_user_a_last (user_a, last_message_at),
+            KEY idx_user_b_last (user_b, last_message_at)
         ) {$charset};");
 
         $msg = hw_messages_table('hw_dm_messages');
@@ -59,7 +61,8 @@ if (!function_exists('hw_messages_install')) {
             edited_at DATETIME NULL DEFAULT NULL,
             created_at DATETIME NOT NULL,
             PRIMARY KEY (id),
-            KEY idx_conv_id (conversation_id, id)
+            KEY idx_conv_id (conversation_id, id),
+            KEY idx_conv_id_sender (conversation_id, id, sender_id)
         ) {$charset};");
 
         $read = hw_messages_table('hw_dm_read_state');
@@ -314,6 +317,7 @@ if (!function_exists('hw_dm_send_message')) {
 }
 
 if (!function_exists('hw_dm_ensure_edited_column')) {
+    /** @return void */
     function hw_dm_ensure_edited_column() {
         static $checked = false;
         if ($checked) {
@@ -332,7 +336,12 @@ if (!function_exists('hw_dm_ensure_edited_column')) {
 }
 
 if (!function_exists('hw_dm_edit_message')) {
-    /** @return array{ok:bool,error?:string,conversation_id?:int,message_id?:int} */
+    /**
+     * @param int    $user_id
+     * @param int    $message_id
+     * @param string $body
+     * @return array{ok:bool,error?:string,conversation_id?:int,message_id?:int}
+     */
     function hw_dm_edit_message($user_id, $message_id, $body) {
         global $wpdb;
         hw_dm_ensure_edited_column();
@@ -383,7 +392,11 @@ if (!function_exists('hw_dm_edit_message')) {
 }
 
 if (!function_exists('hw_dm_delete_message')) {
-    /** @return array{ok:bool,error?:string,conversation_id?:int,message_id?:int} */
+    /**
+     * @param int $user_id
+     * @param int $message_id
+     * @return array{ok:bool,error?:string,conversation_id?:int,message_id?:int}
+     */
     function hw_dm_delete_message($user_id, $message_id) {
         global $wpdb;
         $user_id = absint($user_id);

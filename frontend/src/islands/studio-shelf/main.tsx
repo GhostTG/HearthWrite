@@ -16,10 +16,7 @@ function readPayload(root: HTMLElement): { mode: StudioShelfMode; status: string
   if (!node?.textContent) return null;
   try {
     const data = JSON.parse(node.textContent) as Payload;
-    const mode: StudioShelfMode = data.mode === "wall" ? "wall" : "top";
-    const stories = Array.isArray(data.stories) ? data.stories.filter((story) => story && story.title) : [];
-    const status = typeof data.status === "string" && data.status ? data.status : "all";
-    return { mode, status, stories };
+    return { mode: data.mode === "wall" ? "wall" : "top", status: data.status || "all", stories: (data.stories || []).filter((x) => x?.title) };
   } catch {
     return null;
   }

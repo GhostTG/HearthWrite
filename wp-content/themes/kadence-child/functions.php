@@ -1077,6 +1077,7 @@ add_action('wp', static function () {
  * Founding Authors (/founding-authors/) & Affiliates (/affiliates/) — lazy-loaded.
  */
 if (!function_exists('kchw_hw_load_partner_pages')) {
+    /** @return void */
     function kchw_hw_load_partner_pages() {
         static $loaded = false;
         if ($loaded || function_exists('hw_founding_authors_shortcode')) {

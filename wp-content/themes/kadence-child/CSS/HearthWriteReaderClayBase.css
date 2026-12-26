@@ -113,7 +113,7 @@ body.single-chapter.hw-distraction-free .hw-rd-top {
   display: block;
   max-width: var(--hw-reader-width, 820px);
   margin: 0 auto;
-  padding-bottom: min(42vh, 420px);
+  padding-bottom: max(128px, min(42vh, 420px));
   filter: brightness(var(--rd-bright, 1));
 }
 

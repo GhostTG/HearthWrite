@@ -221,7 +221,7 @@ if (!function_exists('hw_author_dashboard_monetization_sums')) {
                 WHERE account_id = %d
                   AND account_type = %s
                   AND amount_cents > 0
-                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund')
+                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund', 'advance_chapter_credit', 'membership_credit', 'ad_revshare_credit', 'arc_download_credit', 'author_cosmetic_credit')
              ) AS credited
              WHERE cls <> 'ads'
              GROUP BY cls",
@@ -253,7 +253,7 @@ if (!function_exists('hw_author_dashboard_monetization_sums')) {
                 WHERE account_id = %d
                   AND account_type = %s
                   AND amount_cents > 0
-                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund')
+                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund', 'advance_chapter_credit', 'membership_credit', 'ad_revshare_credit', 'arc_download_credit', 'author_cosmetic_credit')
              ) AS credited
              WHERE cls <> 'ads'
                AND created_at >= %s

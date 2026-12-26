@@ -527,6 +527,14 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
 .hw-rd-field__hint { font: 500 11px/1 var(--ui); color: var(--muted); }
 .hw-rd-field__hint--end { justify-self: end; }
 
+.hw-rd-acc__head:focus-visible,
+.hw-rd-seg__btn:focus-visible,
+.hw-rd-font:focus-visible,
+.hw-rd-tile:focus-visible,
+.hw-rd-range:focus-visible {
+  outline: 2px solid var(--cbtn);
+  outline-offset: 2px;
+}
 .hw-rd-range {
   width: 100%;
   height: 28px;
@@ -534,6 +542,18 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   background: transparent;
   accent-color: var(--cbtn);
   cursor: pointer;
+}
+.hw-rd-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--well);
+  border: 1px solid var(--cline);
+}
+.hw-rd-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--well);
+  border: 1px solid var(--cline);
 }
 
 .hw-rd-row {

@@ -250,6 +250,13 @@ if (!function_exists('hw_community_author_anchor')) {
 }
 
 if (!function_exists('hw_community_render_reply_node')) {
+    /**
+     * @param array<string, mixed> $reply
+     * @param int                  $viewer_id
+     * @param bool                 $logged_in
+     * @param bool                 $is_platform
+     * @return string
+     */
     function hw_community_render_reply_node(array $reply, $viewer_id, $logged_in, $is_platform = false) {
         $depth = (int) ($reply['depth'] ?? 0);
         $id = (int) $reply['id'];

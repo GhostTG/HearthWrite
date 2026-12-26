@@ -94,9 +94,9 @@ final class CosmeticsTest extends HearthwriteTestCase {
         delete_option('hw_cosmetics_seed_v');
         hw_cosmetics_seed_catalog();
 
-        // 8 free circular avatar frames + 7 archetypes x 7 modular v3 kits = 57 (badges/stickers on hold)
-        $this->assertSame(57, (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $items_tbl)));
-        $this->assertSame(5, (int) get_option('hw_cosmetics_seed_v'));
+        // 14 avatar frames + 7 v3 archetype kits (49) + 5 legendary collections (35) + 1 founding collection (7) = 105
+        $this->assertSame(105, (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $items_tbl)));
+        $this->assertSame(15, (int) get_option('hw_cosmetics_seed_v'));
 
         $item = hw_cosmetics_get_item_by_slug('cathedral-rose-mosaic');
         $this->assertNotNull($item);
@@ -133,6 +133,10 @@ final class CosmeticsTest extends HearthwriteTestCase {
 
         $tile_item = hw_cosmetics_get_item_by_slug('container-pastel-cliffs');
         $this->assertNotNull($tile_item);
+        // Unowned Wisp-priced container style must be rejected until owned.
+        $unowned = hw_cosmetics_set_tile_style($this->user_id, 'favorites', (int) $tile_item['id']);
+        $this->assertFalse($unowned['ok']);
+        hw_cosmetics_grant($this->user_id, (int) $tile_item['id'], 'test_setup');
         $set = hw_cosmetics_set_tile_style($this->user_id, 'favorites', (int) $tile_item['id']);
         $this->assertTrue($set['ok']);
         $prefs2 = hw_cosmetics_part_prefs_get($this->user_id);

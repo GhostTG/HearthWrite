@@ -363,7 +363,7 @@ add_action('wp_ajax_hw_profile_save_layout', static function () {
         update_user_meta($uid, 'hw_profile_hidden_boxes', array_values(array_unique($valid_h)));
     }
     if (isset($_POST['box_spans'])) {
-        $raw_spans = wp_unslash((string) $_POST['box_spans']);
+        $raw_spans = sanitize_text_field(wp_unslash((string) $_POST['box_spans']));
         $decoded = json_decode($raw_spans, true);
         $clean_spans = ['reader' => [], 'author' => []];
         $allowed_map = [

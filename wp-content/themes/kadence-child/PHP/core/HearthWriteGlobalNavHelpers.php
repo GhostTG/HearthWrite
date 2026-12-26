@@ -74,9 +74,9 @@ function hw_render_global_nav() {
                 >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
                 </button>
-                <a class="wnav-logo" href="<?php echo esc_url($urls['home']); ?>" aria-label="<?php esc_attr_e('Hearthwrite home', 'default'); ?>">
+                <a class="wnav-logo" href="<?php echo esc_url($urls['home']); ?>" aria-label="<?php esc_attr_e('HearthWrite home', 'default'); ?>">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="hw-nav-lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--hw-rp-b1)"/><stop offset="1" stop-color="var(--hw-rp-b2)"/></linearGradient></defs><path fill="url(#hw-nav-lg)" d="M12 2c.8 4 6 6.2 6 11.6A6 6 0 0 1 12 19.6a6 6 0 0 1-6-6c0-2.8 1.6-4.2 2.8-5.8.4 2 1.2 3 2.2 3.5C10.6 8 11 5 12 2z"/><path fill="none" stroke="url(#hw-nav-lg)" stroke-width="1.6" d="M4 21.5h16"/></svg>
-                    Hearthwrite
+                    HearthWrite
                 </a>
                 <nav class="wnav-nav" aria-label="<?php esc_attr_e('Primary', 'default'); ?>">
                     <a href="<?php echo esc_url($urls['explore']); ?>" class="<?php echo $explore_on ? 'on' : ''; ?>" <?php echo $explore_on ? 'aria-current="page"' : ''; ?>><?php esc_html_e('Explore', 'default'); ?></a>
@@ -164,6 +164,7 @@ function hw_render_global_nav() {
                         <span class="wnav-switch-ico moon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.3 4.4a7.7 7.7 0 1 0 4.3 10.7 6 6 0 0 1-4.3-10.7z"/></svg></span>
                         <i class="wnav-switch-knob" aria-hidden="true"></i>
                     </button>
+                    <?php if ($logged_in) : ?>
                     <div class="wnav-notif">
                         <button
                             type="button"
@@ -268,8 +269,15 @@ function hw_render_global_nav() {
                             </div>
                         </div>
                     </div>
+                    <?php endif; ?>
+                    <?php if (!$logged_in) : ?>
+                    <div class="wnav-auth-guest">
+                        <a class="wnav-auth-link" href="<?php echo esc_url($urls['login']); ?>"><?php esc_html_e('Log in', 'default'); ?></a>
+                        <a class="wnav-auth-cta" href="<?php echo esc_url($urls['register']); ?>"><?php esc_html_e('Sign up', 'default'); ?></a>
+                    </div>
+                    <?php else : ?>
                     <?php
-                    $nav_uid = $logged_in ? get_current_user_id() : 0;
+                    $nav_uid = get_current_user_id();
                     $nav_avatar_url = ($nav_uid > 0) ? (string) get_avatar_url($nav_uid, ['size' => 72]) : '';
                     $nav_frame_html = ($nav_uid > 0 && function_exists('hw_cosmetics_render_frame')) ? hw_cosmetics_render_frame($nav_uid) : '';
                     $nav_av_classes = 'wnav-av'
@@ -340,6 +348,7 @@ function hw_render_global_nav() {
                             </div>
                         </div>
                     </div>
+                    <?php endif; ?>
                 </div>
             </div>
             <div class="wnav-sheet" data-hw-nav-mobile hidden>
@@ -348,7 +357,7 @@ function hw_render_global_nav() {
                     <div class="wnav-flyout-lip" aria-hidden="true"></div>
                     <div class="wnav-sheet-body">
                         <div class="wnav-sheet-head">
-                            Hearthwrite
+                            HearthWrite
                             <button type="button" class="wnav-sheet-close" data-hw-nav-mobile-close aria-label="<?php esc_attr_e('Close menu', 'default'); ?>">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
                             </button>

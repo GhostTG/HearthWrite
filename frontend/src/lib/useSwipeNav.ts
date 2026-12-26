@@ -105,10 +105,13 @@ export function useSwipeNav(
 export function useMediaMax(width: number | string): boolean {
   const query = typeof width === "number" ? `(max-width: ${width}px)` : width;
   const [matches, setMatches] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia(query).matches : false,
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia(query).matches
+      : false,
   );
 
   useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
     const mq = window.matchMedia(query);
     const sync = () => setMatches(mq.matches);
     sync();

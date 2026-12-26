@@ -321,10 +321,6 @@ if (!function_exists('hw_profile_banner_local_nsfw_check')) {
 
         $src_w = imagesx($src);
         $src_h = imagesy($src);
-        if ($src_w <= 0 || $src_h <= 0) {
-            imagedestroy($src);
-            return ['flagged' => false, 'reason' => ''];
-        }
 
         $sample_w = 96;
         $sample_h = 48;

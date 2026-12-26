@@ -4,14 +4,12 @@ import { SocialSideNav } from "../../components/SocialSideNav";
 import type { TaggedStoryOption } from "../../components/StoryTagPicker";
 import { useToast } from "../../components/useToast";
 import type { WpFeedBootstrap } from "../../islands/feed/bootstrap";
-import { fetchFeed } from "../../islands/feed/fetchFeed";
-import { fetchSocialPost } from "../../islands/social/fetchSocialPost";
 import { postAjax } from "../../lib/socialAjax";
 import { PostFocusView } from "../social/PostFocusView";
 import { FeedComposer } from "./FeedComposer";
 import { FeedRightRail } from "./FeedRightRail";
 import { initials } from "./feedUtils";
-import { useFeedSidebar } from "./useFeedSidebar";
+import { getJson, useFeedSidebar } from "./useFeedSidebar";
 import type {
   FeedPayload,
   FeedTab,
@@ -44,7 +42,8 @@ export function FeedApp({ boot }: FeedAppProps) {
 
   useEffect(() => {
     let cancelled = false;
-    void fetchFeed(boot.restFeed, tab, 1, boot.restNonce)
+    const u = new URL(boot.restFeed, location.origin); u.searchParams.set("tab", tab); u.searchParams.set("page", "1");
+    void getJson<FeedPayload>(u.toString(), boot.restNonce)
       .then((data) => {
         if (cancelled) return;
         setPayload(data);
@@ -52,9 +51,7 @@ export function FeedApp({ boot }: FeedAppProps) {
       })
       .catch((err) => {
         if (cancelled) return;
-        console.error(err);
-        const message = String((err as Error)?.message || "");
-        const msg = /\b429\b/.test(message)
+        const msg = /\b429\b/.test(String((err as Error)?.message || ""))
           ? "Too many requests. Wait a moment, then retry."
           : "Could not load feed.";
         setError(msg);
@@ -70,22 +67,22 @@ export function FeedApp({ boot }: FeedAppProps) {
 
   useEffect(() => {
     const onPop = () => {
-      const n = Number(new URLSearchParams(window.location.search).get("hw_post") || 0);
-      const nextPostId = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+      const nextPostId = Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get("hw_post")) || 0));
       setFocusPost(null);
       setFocusLoading(nextPostId > 0);
       setFocusError("");
       setPostId(nextPostId);
     };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
   }, []);
 
   useEffect(() => {
     if (postId <= 0) return;
     let cancelled = false;
-    const restPosts = boot.restPosts || `${String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/social/posts`;
-    void fetchSocialPost(restPosts, postId, boot.restNonce)
+    const restPosts = boot.restPosts || `${(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/social/posts`;
+    void getJson<{ post?: PostDTO }>(restPosts.replace(/\/?$/, "/") + postId, boot.restNonce)
+      .then((d) => { if (!d.post) throw 0; return d.post; })
       .then((post) => {
         if (!cancelled) setFocusPost(post);
       })
@@ -104,21 +101,15 @@ export function FeedApp({ boot }: FeedAppProps) {
   }, [boot.restNonce, boot.restPosts, boot.restUrl, postId]);
 
   const syncFeedPostUrl = (id: number, mode: "push" | "replace" = "push") => {
-    const url = new URL(window.location.href);
-    if (id > 0) url.searchParams.set("hw_post", String(id));
-    else url.searchParams.delete("hw_post");
-    const qs = url.searchParams.toString();
-    const next = `${url.pathname}${qs ? `?${qs}` : ""}`;
-    if (mode === "push") window.history.pushState({}, "", next);
-    else window.history.replaceState({}, "", next);
+    const u = new URL(location.href);
+    if (id > 0) u.searchParams.set("hw_post", String(id)); else u.searchParams.delete("hw_post");
+    history[mode === "push" ? "pushState" : "replaceState"]({}, "", u.pathname + (u.search || ""));
   };
 
+  const needLogin = () => { if (boot.loggedIn) return false; if (boot.loginUrl) location.href = boot.loginUrl; return true; };
   const votePost = useCallback(
     async (post: PostDTO, vote: 1 | -1) => {
-      if (!boot.loggedIn) {
-        if (boot.loginUrl) window.location.href = boot.loginUrl;
-        return;
-      }
+      if (needLogin()) return;
       setBusyId(post.id);
       const result = await postAjax<{
         mine: -1 | 0 | 1;
@@ -129,38 +120,16 @@ export function FeedApp({ boot }: FeedAppProps) {
       setBusyId(null);
       if (!result.ok || !result.data) return;
       const data = result.data;
-      setFocusPost((prev) =>
-        prev && prev.id === post.id
-          ? { ...prev, my_vote: data.mine, score: data.score, up_count: data.up_count, down_count: data.down_count }
-          : prev,
-      );
-      setPayload((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          items: prev.items.map((row) =>
-            row.id === post.id
-              ? {
-                  ...row,
-                  my_vote: data.mine,
-                  score: data.score,
-                  up_count: data.up_count,
-                  down_count: data.down_count,
-                }
-              : row,
-          ),
-        };
-      });
+      const patch = (r: PostDTO) => r.id === post.id ? { ...r, my_vote: data.mine, score: data.score, up_count: data.up_count, down_count: data.down_count } : r;
+      setFocusPost((p) => (p ? patch(p) : p));
+      setPayload((p) => (p ? { ...p, items: p.items.map(patch) } : p));
     },
     [boot],
   );
 
   const replyToPost = useCallback(
     async (post: PostDTO, body: string, parentId?: number) => {
-      if (!boot.loggedIn) {
-        if (boot.loginUrl) window.location.href = boot.loginUrl;
-        return;
-      }
+      if (needLogin()) return;
       setBusyId(post.id);
       const result = await postAjax<{ comment: PostCommentDTO }>(
         "hw_social_post_comment",
@@ -189,7 +158,7 @@ export function FeedApp({ boot }: FeedAppProps) {
   async function submitPost() {
     if (posting || !composerBody.trim()) return;
     if (!boot.loggedIn) {
-      if (boot.loginUrl) window.location.href = boot.loginUrl;
+      if (boot.loginUrl) location.href = boot.loginUrl;
       return;
     }
     setPosting(true);
@@ -231,13 +200,7 @@ export function FeedApp({ boot }: FeedAppProps) {
             navActive="activity"
             myCommunities={myCommunities}
             backLabel="Back to feed"
-            onBack={() => {
-              setPostId(0);
-              setFocusPost(null);
-              setFocusLoading(false);
-              setFocusError("");
-              syncFeedPostUrl(0, "push");
-            }}
+            onBack={() => { setPostId(0); setFocusPost(null); setFocusLoading(false); setFocusError(""); syncFeedPostUrl(0); }}
             currentUserId={Number(boot.userId || 0)}
             loggedIn={!!boot.loggedIn}
             busyId={busyId}
@@ -260,7 +223,7 @@ export function FeedApp({ boot }: FeedAppProps) {
                       key={value}
                       type="button"
                       role="tab"
-                      className={tab === value ? "m2f-stream-tab is-active" : "m2f-stream-tab"}
+                      className={`m2f-stream-tab${tab === value ? " is-active" : ""}`}
                       aria-selected={tab === value}
                       onClick={() => {
                         setLoading(true);
@@ -324,8 +287,8 @@ export function FeedApp({ boot }: FeedAppProps) {
                         fetchComments={async (p) => {
                           const restPosts =
                             boot.restPosts ||
-                            `${String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/social/posts`;
-                          const full = await fetchSocialPost(restPosts, p.id, boot.restNonce);
+                            `${(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/social/posts`;
+                          const full = await getJson<{ post?: PostDTO }>(`${(restPosts).replace(/\/?$/, "/")}${p.id}`, boot.restNonce).then((d) => { if (!d.post) throw 0; return d.post; });
                           const rows = full.comments || [];
                           setPayload((prev) => {
                             if (!prev) return prev;

@@ -99,7 +99,7 @@ if (!function_exists('hw_chapter_stub_info')) {
                         return $none; // Within free sample chapters!
                     }
                 }
-            } elseif ($found_vol_chapter && $next_live_id === 0) {
+            } elseif ($found_vol_chapter) {
                 $other_info = $cvol > 0 ? hw_volume_stub_info($cvol) : ['stubbed' => false];
                 if (empty($other_info['stubbed'])) {
                     $next_live_id = $cid;
@@ -129,6 +129,38 @@ if (!function_exists('hw_chapter_stub_info')) {
     }
 }
 
+if (!function_exists('hw_stubbed_volume_banner_html')) {
+    /**
+     * Render the KU/retail published volume store banner.
+     *
+     * @param array<string,mixed> $stub
+     */
+    function hw_stubbed_volume_banner_html(array $stub) {
+        ob_start();
+        ?>
+        <section class="hw-stub-banner lib-slab" aria-label="<?php esc_attr_e('Published volume notice', 'default'); ?>">
+            <div class="md-well">
+                <h2 class="hw-stub-banner__title"><?php echo esc_html(sprintf(__('%s has been published', 'default'), (string) ($stub['volume_title'] ?? ''))); ?></h2>
+                <p class="hw-stub-banner__copy"><?php esc_html_e('The opening sample chapters remain free on HearthWrite. The full volume is available in the published edition, and newer volumes continue serializing below.', 'default'); ?></p>
+                <div class="hw-stub-banner__actions">
+                    <?php if (!empty($stub['store_url'])) : ?>
+                        <a class="cbtn pri" href="<?php echo esc_url((string) $stub['store_url']); ?>" target="_blank" rel="noopener noreferrer">
+                            <?php echo esc_html((string) ($stub['store_label'] ?? __('Read published edition', 'default'))); ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php if (!empty($stub['next_live_url'])) : ?>
+                        <a class="cbtn" href="<?php echo esc_url((string) $stub['next_live_url']); ?>">
+                            <?php echo esc_html(sprintf(__('Continue with %s →', 'default'), (string) ($stub['next_live_title'] ?? ''))); ?>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </section>
+        <?php
+        return (string) ob_get_clean();
+    }
+}
+
 add_filter('the_content', static function ($content) {
     if (!is_singular('chapter') || !in_the_loop() || !is_main_query()) {
         return $content;
@@ -137,29 +169,23 @@ add_filter('the_content', static function ($content) {
     if (empty($stub['is_stubbed'])) {
         return $content;
     }
-    ob_start();
-    ?>
-    <section class="hw-stub-banner lib-slab" aria-label="<?php esc_attr_e('Published volume notice', 'default'); ?>">
-        <div class="md-well">
-            <h2 class="hw-stub-banner__title"><?php echo esc_html(sprintf(__('%s has been published', 'default'), (string) $stub['volume_title'])); ?></h2>
-            <p class="hw-stub-banner__copy"><?php esc_html_e('The opening sample chapters remain free on HearthWrite. The full volume is available in the published edition, and newer volumes continue serializing below.', 'default'); ?></p>
-            <div class="hw-stub-banner__actions">
-                <?php if ($stub['store_url'] !== '') : ?>
-                    <a class="cbtn pri" href="<?php echo esc_url($stub['store_url']); ?>" target="_blank" rel="noopener noreferrer">
-                        <?php echo esc_html((string) $stub['store_label']); ?>
-                    </a>
-                <?php endif; ?>
-                <?php if ($stub['next_live_url'] !== '') : ?>
-                    <a class="cbtn" href="<?php echo esc_url($stub['next_live_url']); ?>">
-                        <?php echo esc_html(sprintf(__('Continue with %s →', 'default'), (string) $stub['next_live_title'])); ?>
-                    </a>
-                <?php endif; ?>
-            </div>
-        </div>
-    </section>
-    <?php
-    return (string) ob_get_clean();
+    return hw_stubbed_volume_banner_html($stub);
 }, 6);
+
+add_filter('hw_chapter_reader_payload', static function ($payload, $chapter_id) {
+    if (!is_array($payload)) {
+        $payload = [];
+    }
+    $stub = hw_chapter_stub_info((int) $chapter_id);
+    if (empty($stub['is_stubbed'])) {
+        return $payload;
+    }
+    $payload['chapter_html'] = hw_stubbed_volume_banner_html($stub);
+    $payload['word_count'] = 0;
+    $payload['stubbed'] = true;
+    $payload['stub_info'] = $stub;
+    return $payload;
+}, 20, 2);
 
 add_action('wp_ajax_hw_story_volume_set_stub', static function () {
     check_ajax_referer('hw_story_nonce', 'nonce');
