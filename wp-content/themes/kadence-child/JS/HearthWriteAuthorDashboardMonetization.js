@@ -208,6 +208,12 @@
       });
   });
 
+  function usdToCents(val, fallback) {
+    var num = parseFloat(String(val == null ? "" : val).replace(/[^0-9.]/g, ""));
+    if (!isFinite(num) || num <= 0) return fallback;
+    return Math.max(100, Math.min(50000, Math.round(num * 100)));
+  }
+
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -234,13 +240,21 @@
         div.setAttribute("data-hw-tier-row", "");
         div.innerHTML =
           '<input type="hidden" name="slug" value="tier_' + idx + '">' +
-          '<label class="hw-mono-field"><span>Tier name</span><input type="text" name="title" value="" maxlength="60" required></label>' +
-          '<label class="hw-mono-field"><span>Embers / month</span><input type="number" name="embers" min="100" max="50000" step="50" value="500" required></label>' +
-          '<label class="hw-mono-field"><span>Card price (cents)</span><input type="number" name="price_cents" min="100" max="50000" step="50" value="500" required></label>' +
-          '<label class="hw-mono-field"><span>Perk</span><input type="text" name="perk" value="" maxlength="160"></label>' +
-          '<label class="hw-mono-check"><input type="checkbox" name="advance_access" value="1" checked><span>Includes advance chapters</span></label>' +
-          '<label class="hw-mono-check"><input type="checkbox" name="absorb_fee" value="1"><span>Absorb card processing fee</span></label>' +
-          '<button type="button" class="cbtn sm" data-hw-tier-remove>Remove</button>';
+          '<div class="hw-mono-fields-2">' +
+            '<label class="hw-mono-field"><span>Tier name</span><input type="text" name="title" value="" maxlength="60" required></label>' +
+            '<label class="hw-mono-field"><span>Perk</span><input type="text" name="perk" value="" maxlength="160"></label>' +
+          '</div>' +
+          '<div class="hw-mono-fields-2">' +
+            '<label class="hw-mono-field"><span>Embers / month</span><input type="number" name="embers" min="100" max="50000" step="50" value="500" required></label>' +
+            '<label class="hw-mono-field"><span>Card price (USD)</span><input type="number" name="price_usd" min="1.00" max="500.00" step="0.01" value="5.00" required></label>' +
+          '</div>' +
+          '<div class="hw-tier-row__foot">' +
+            '<div class="hw-tier-row__toggles">' +
+              '<label class="hw-mono-check"><input type="checkbox" name="advance_access" value="1" checked><span>Includes advance chapters</span></label>' +
+              '<label class="hw-mono-check"><input type="checkbox" name="absorb_fee" value="1"><span>Absorb card processing fee</span></label>' +
+            '</div>' +
+            '<button type="button" class="cbtn sm" data-hw-tier-remove>Remove</button>' +
+          '</div>';
         rowsBox.appendChild(div);
       });
     }
@@ -262,7 +276,7 @@
           slug: ((row.querySelector('[name="slug"]') || {}).value || ("tier_" + (i + 1))).trim(),
           title: title.trim(),
           embers: Number((row.querySelector('[name="embers"]') || {}).value || 500),
-          price_cents: Number((row.querySelector('[name="price_cents"]') || {}).value || 500),
+          price_cents: usdToCents((row.querySelector('[name="price_usd"]') || {}).value, 500),
           perk: ((row.querySelector('[name="perk"]') || {}).value || "").trim(),
           advance_access: !!(row.querySelector('[name="advance_access"]') || {}).checked,
           absorb_fee: !!(row.querySelector('[name="absorb_fee"]') || {}).checked,
@@ -312,7 +326,7 @@
             form.setAttribute("data-hw-gate-row", String(ch.id));
             var relVal = (ch.public_release_at || "").replace(" ", "T").slice(0, 16);
             form.innerHTML =
-              '<strong>' + esc(ch.title || ("Chapter #" + ch.id)) + '</strong>' +
+              '<strong class="hw-gate-row__title">' + esc(ch.title || ("Chapter #" + ch.id)) + '</strong>' +
               '<label class="hw-mono-check"><input type="checkbox" name="enabled" value="1"' + (ch.enabled ? " checked" : "") + '><span>Paid gate</span></label>' +
               '<label class="hw-mono-field"><span>Embers</span><input type="number" name="price_embers" min="10" max="5000" value="' + Number(ch.price_embers || 50) + '"></label>' +
               '<label class="hw-mono-field"><span>Public release' + (ch.release_locked ? " (earlier only)" : "") + '</span><input type="datetime-local" name="public_release_at" value="' + esc(relVal) + '"' + (ch.release_locked && relVal ? ' max="' + esc(relVal) + '"' : "") + '></label>' +
@@ -362,7 +376,7 @@
         story_id: (arcForm.querySelector('[name="story_id"]') || {}).value || "",
         volume_id: (arcForm.querySelector('[name="volume_id"]') || {}).value || "1",
         title: (arcForm.querySelector('[name="title"]') || {}).value || "",
-        price_cents: (arcForm.querySelector('[name="price_cents"]') || {}).value || "499",
+        price_cents: String(usdToCents((arcForm.querySelector('[name="price_usd"]') || {}).value, 499)),
         price_embers: (arcForm.querySelector('[name="price_embers"]') || {}).value || "500",
         absorb_fee: (arcForm.querySelector('[name="absorb_fee"]') || {}).checked ? "1" : "",
       })
