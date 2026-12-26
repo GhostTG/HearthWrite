@@ -1,6 +1,7 @@
 <?php
 /**
  * Studio Monetization data. Clay markup is HearthWriteAuthorDashboardMonetizationRender.php.
+* Studio Monetization data. Clay markup is HearthWriteStudioMembershipsRender.php.
  *
  * Ledger reads stay on the Embers table. Totals are SQL sums. The capped read
  * is only the tip and payout lists. Payout spends are entry_type spend with
