@@ -185,3 +185,10 @@ The guard script rejects new hex outside the token allow-list, stale theme `.min
 Clay checks (style lint, per-island gzip budget, clay shot comparison) run on every pull request into `develop` from [`.github/workflows/clay-checks.yml`](../.github/workflows/clay-checks.yml). They are separate jobs and do not change the ESLint, buildup, or room-guard baselines. Contract: [`ci-clay-checks.md`](ci-clay-checks.md).
 
 Storybook keeps `parameters.a11y.test = "todo"` for existing stories. A Room story fails the accessibility run when its title has a `Room` segment or it is tagged `room`. The two current token specimens (`Tokens/Room page palette`, `Tokens/Room heading font`) stay on the default. `npm run test:storybook:a11y` is not a CI gate: on 2026-10-12 it already fails for `Primitives/Gallery` and `Components/StoryCard` Default (axe color-contrast, about 4.2:1 and 3.4:1). Those files are outside this slice.
+
+
+## Wave 4B Bundle & Fallback Retirement (Dec 2026)
+
+- **Lazy `reader-atlas` island:** `frontend/src/islands/reader-atlas/main.tsx` dynamically imports `react`, `react-dom/client`, and `./ReaderAtlasApp` only when a reader clicks the Story Lore tab (`[data-tab="lore"]`) or the Chapter Reader Atlas drawer (`[data-hw-rd-open="atlas"]`). First-load JS dropped from 336 KB gz to ~2.1 KB gz (~245 KB gz moved into lazy chunks).
+- **React-free `weekly-prompt` island:** `frontend/src/islands/weekly-prompt/main.ts` binds `bindCinematicViewport()` via pure DOM (`src/shared/h3/cinematicViewportDom.ts`), shrinking first-load JS from 60 KB gz to ~0.48 KB gz.
+- **Retired `?hw_ui=php` hub fallbacks (2,501 LOC deleted):** Removed `HearthWriteHomepageRender.php`, `HearthWriteExploreRender.php`, `HearthWriteCollectionsRender.php`, `HearthWriteLibraryRender.php`, and `HearthWriteMessagesRender.php` after verifying all 5 routes (`/`, `/explore/`, `/collections/`, `/library/`, `/messages/`) render cleanly through their React islands.

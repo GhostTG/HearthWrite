@@ -243,3 +243,21 @@ Dev tools: `wp hw gam …` (ledger, rebuild, reverse, badges, flags, audit, migr
 - Explain likely regressions before editing.
 - Prefer minimally invasive fixes.
 - Always inspect dependencies before changing shared systems.
+
+---
+
+# Waves 1–4 Promise-Parity Additions (Dec 2026)
+
+- **Wave 1 (Foundations):** Shared Stripe Connect & webhook routing, creator payout ledger, and Clay design token compliance across Studio and reader surfaces.
+- **Wave 2 (Monetization & Cosmetics):**
+  - Completed-arc DRM-free downloads (EPUB/PDF/HTML, 90% author share) and Studio Monetization Arc Downloads manager.
+  - Author-tied cosmetics (70% author share) with Studio Cosmetics creation and Profile/Shop equip flow.
+  - Certified URL/DOCX/EPUB serial import polish and monetization audit wiring.
+- **Wave 3 (Premium, Founding 100 & Creator Last-Mile):**
+  - Reader ($4.99/mo) & Author ($9.99/mo) Premium perk parity (ad-free reading, 2× Ember boosts, priority discovery, 50 GB art storage, analytics exports).
+  - Founding 100 seat counter, eligibility evaluator, and 1-click admin grant.
+  - Creator last-mile UIs: Hearth Recommendations & Author Swaps (searchable story picker), Reader Follow Digest opt-in & cadence, Subscriber CSV export & Announcement composer, KU Volume Stubs + Story TOC `Stubbed` badge, EPUB 3 & Cross-Post export buttons, and Chapter Atlas Map embed dropdown.
+- **Wave 4 (Mobile PWA, TTS, Performance & Ops):**
+  - Styled offline chapter reading (`sw.js` v2 caching chapter HTML + Clay CSS/JS assets with `ignoreSearch: true`), "Save next 10 chapters" batch button, offline saved counter, and PWA install prompt.
+  - Sentence-chunked reader TTS with pause/resume/stop, active paragraph highlight (`.hw-tts-active`), voice & speed selectors, and Chrome 15s keepalive workaround.
+  - Performance & ops: lazy-loaded `reader-atlas` on Lore Map / Atlas click (336 KB → 2.1 KB gz first-load), React-free `weekly-prompt` (60 KB → 0.5 KB gz), retired 2,501 LOC of unused `?hw_ui=php` hub fallbacks, configurable marketing CDN base URL + upload script, and Redis/system-cron ops runbook.

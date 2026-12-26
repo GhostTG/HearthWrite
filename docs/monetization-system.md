@@ -465,3 +465,10 @@ Build keys with `hw_ledger_key($parts)`, anchored on something that only moves f
 ### Reconciliation
 
 `php infra/bin/hw-ledger-reconcile.php` checks negative balances, empty/duplicate keys, escrow/ledger parity, dual-currency posture, gate readiness, and webhooks → `infra/reports/ledger-reconcile.json`. Run before any monetization release.
+
+## Wave 2–4 Monetization & Marketing CDN Notes (Dec 2026)
+
+- **Completed-Arc Downloads (90% author share):** Managed in Studio Monetization; generates DRM-free bundles after Stripe settlement.
+- **Author-Tied Cosmetics (70% author share):** Authors mint story-linked cosmetics; revenue splits 70/30 automatically via the payout ledger.
+- **Premium Perk Parity & Founding 100:** Reader ($4.99/mo) and Author ($9.99/mo) tiers enforce perks in PHP/REST; Founding 100 seat counter and admin 1-click grant track the first 100 qualifying creators.
+- **Affiliate Marketing Kit CDN:** `hw_marketing_cdn_base_url()` in `HearthWritePartnerPagesAffiliatesView.php` serves the 94 MB B-roll/ZIP kit from `HW_MARKETING_CDN_BASE_URL` (R2/Spaces) when configured, falling back to local `assets/marketing/`.

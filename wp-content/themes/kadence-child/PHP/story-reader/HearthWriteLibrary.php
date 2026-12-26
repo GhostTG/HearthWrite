@@ -386,29 +386,37 @@ add_filter('body_class', static function ($classes) {
     return $classes;
 });
 
-function hw_library_load_php_render() {
-    static $loaded = false;
-    if ($loaded || function_exists('hw_library_shortcode_php')) {
-        $loaded = true;
-        return;
+if (!function_exists('hw_library_cover_is_generic')) {
+    /**
+     * Treat empty URLs and platform stock book icons as missing covers.
+     */
+    function hw_library_cover_is_generic(mixed $url): bool {
+        $url = strtolower((string) $url);
+        if ($url === '') {
+            return true;
+        }
+        $needles = [
+            'generic-book-placeholder',
+            'generic-book',
+            'book-placeholder',
+            'via.placeholder.com',
+            'placehold.co',
+            'placekitten.com',
+            'picsum.photos',
+        ];
+        foreach ($needles as $needle) {
+            if (strpos($url, $needle) !== false) {
+                return true;
+            }
+        }
+        return false;
     }
-    $path = __DIR__ . '/HearthWriteLibraryRender.php';
-    if (is_readable($path)) {
-        require_once $path;
-    }
-    $loaded = true;
 }
 
 if (!function_exists('hw_library_shortcode')) {
     function hw_library_shortcode() {
-        if (function_exists('hw_library_react_enabled') && hw_library_react_enabled()
-            && function_exists('hw_library_render_react_island')
-        ) {
+        if (function_exists('hw_library_render_react_island')) {
             return hw_library_render_react_island();
-        }
-        hw_library_load_php_render();
-        if (function_exists('hw_library_shortcode_php')) {
-            return hw_library_shortcode_php();
         }
         return '';
     }

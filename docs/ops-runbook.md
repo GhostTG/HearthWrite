@@ -346,3 +346,52 @@ Dead-code product reports, link crawler, asset duplicate auditor, new recommenda
 - [`launch-readiness.md`](launch-readiness.md) — shipped feature phases 0–6
 - [`release-quality-checklist.md`](release-quality-checklist.md) — ongoing QA program (reader, author, release gate)
 - [`closed-beta-promote.md`](closed-beta-promote.md) — promote `develop` → `main` for closed beta
+
+
+## Scale Ops: Redis Object Cache (`object-cache.php`)
+
+Install the WordPress Redis Object Cache drop-in (`wp-content/object-cache.php`) and configure `wp-config.php` before production traffic:
+
+```php
+define('WP_REDIS_HOST', '127.0.0.1');
+define('WP_REDIS_PORT', 6379);
+define('WP_REDIS_DATABASE', 0);
+define('WP_REDIS_PREFIX', 'hw_prod_');
+define('WP_REDIS_TIMEOUT', 1);
+define('WP_REDIS_READ_TIMEOUT', 1);
+define('WP_CACHE_KEY_SALT', 'hearthwrite.com:');
+```
+
+Verify and flush after schema or cache-key migrations:
+```bash
+wp redis status
+wp cache flush
+```
+
+## Scale Ops: System Cron (`DISABLE_WP_CRON`)
+
+Disable visitor-triggered pseudo-cron in `wp-config.php`:
+```php
+define('DISABLE_WP_CRON', true);
+```
+
+Run due events from a dedicated system cron (`/etc/cron.d/hearthwrite-wp-cron`) every minute:
+```cron
+* * * * * www-data /usr/local/bin/wp --path=/var/www/hearthwrite cron event run --due-now >/dev/null 2>&1
+```
+
+## Marketing Binaries CDN Offload (DigitalOcean Spaces / Cloudflare R2)
+
+The 94 MB affiliate/marketing media pack in `wp-content/themes/kadence-child/assets/marketing/` supports a configurable CDN base URL with automatic local fallback:
+
+1. Upload assets with `infra/bin/upload-marketing-cdn.sh`:
+   ```bash
+   CDN_BUCKET=hearthwrite-media CDN_ENDPOINT=https://<account>.r2.cloudflarestorage.com ./infra/bin/upload-marketing-cdn.sh --dry-run
+   CDN_BUCKET=hearthwrite-media CDN_ENDPOINT=https://<account>.r2.cloudflarestorage.com ./infra/bin/upload-marketing-cdn.sh
+   ```
+2. Verify public HTTPS delivery of `hearthwrite-broll-master-1080p.mp4`, `hearthwrite-affiliate-kit.zip`, and `hearthwrite-broll-poster.webp`.
+3. Configure the CDN base URL in `wp-config.php` (or option `hw_marketing_cdn_base_url`):
+   ```php
+   define('HW_MARKETING_CDN_BASE_URL', 'https://cdn.hearthwrite.com/marketing/');
+   ```
+4. When `HW_MARKETING_CDN_BASE_URL` is unset, `hw_marketing_cdn_base_url()` falls back seamlessly to local `assets/marketing/`. Only after CDN delivery is verified should binaries be removed from the repo and `.git` repacked.
