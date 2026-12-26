@@ -147,9 +147,8 @@ if (!function_exists('hw_chapter_ad_record_qualified_view')) {
         }
 
         $date_ymd = gmdate('Y-m-d');
-        $reader_key = $reader_uid > 0
-            ? ('u:' . $reader_uid)
-            : ('g:' . (function_exists('hw_current_user_or_guest_key') ? (string) hw_current_user_or_guest_key() : md5($ua . '|' . isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REMOTE_ADDR'])) : '')));
+        $guest_key = function_exists('hw_current_user_or_guest_key') ? (string) hw_current_user_or_guest_key() : md5($ua);
+        $reader_key = $reader_uid > 0 ? ('u:' . $reader_uid) : ('g:' . $guest_key);
 
         $dedupe_key = 'hw_cad_' . md5($date_ymd . '|' . $chapter_id . '|' . $slot_key . '|' . $reader_key);
         if (get_transient($dedupe_key) !== false) {
