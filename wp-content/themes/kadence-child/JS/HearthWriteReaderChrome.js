@@ -532,10 +532,12 @@
       window.speechSynthesis.onvoiceschanged = populateVoices;
     }
 
+    var ttsLabel = ttsBtn.querySelector('[data-hw-tts-label]') || ttsBtn;
     var syncTtsUi = function () {
-      ttsBtn.setAttribute('aria-pressed', ttsSpeaking ? 'true' : 'false');
-      ttsBtn.textContent = ttsSpeaking ? 'Playing' : 'Play';
-      ttsBtn.disabled = ttsSpeaking;
+      var state = !ttsSpeaking ? 'idle' : (ttsPaused ? 'paused' : 'playing');
+      ttsBtn.setAttribute('data-state', state);
+      ttsBtn.setAttribute('aria-pressed', ttsSpeaking && !ttsPaused ? 'true' : 'false');
+      ttsLabel.textContent = state === 'playing' ? 'Pause' : (state === 'paused' ? 'Resume' : 'Play');
       if (ttsPauseBtn) {
         ttsPauseBtn.hidden = !ttsSpeaking;
         ttsPauseBtn.textContent = ttsPaused ? 'Resume' : 'Pause';
@@ -614,7 +616,17 @@
     };
 
     ttsBtn.addEventListener('click', function () {
-      if (ttsSpeaking) return;
+      if (ttsSpeaking) {
+        if (!ttsPaused) {
+          ttsPaused = true;
+          try { window.speechSynthesis.pause(); } catch (e) {}
+        } else {
+          ttsPaused = false;
+          try { window.speechSynthesis.resume(); } catch (e) {}
+        }
+        syncTtsUi();
+        return;
+      }
       var q = buildQueue();
       if (!q.length) return;
       try { window.speechSynthesis.cancel(); } catch (e) {}
@@ -646,10 +658,10 @@
     }
 
     if (ttsRateBtn) {
-      ttsRateBtn.addEventListener('click', function () {
-        ttsRateIdx = (ttsRateIdx + 1) % ttsRates.length;
-        var r = ttsRates[ttsRateIdx];
-        ttsRateBtn.textContent = String(r.toFixed(r % 1 === 0 ? 1 : 2)) + '×';
+      ttsRateBtn.addEventListener('change', function () {
+        var chosen = parseFloat(ttsRateBtn.value) || 1.0;
+        var idx = ttsRates.indexOf(chosen);
+        ttsRateIdx = idx >= 0 ? idx : 0;
         if (ttsSpeaking && !ttsPaused) {
           try { window.speechSynthesis.cancel(); } catch (e) {}
           speakCurrent();
@@ -665,12 +677,12 @@
   var updateOfflineCount = function (explicitCount) {
     if (!offlineBadge) return;
     if (typeof explicitCount === 'number') {
-      offlineBadge.textContent = explicitCount > 0 ? '(' + explicitCount + ' saved)' : '';
+      offlineBadge.textContent = explicitCount > 0 ? (explicitCount === 1 ? '1 chapter saved' : explicitCount + ' chapters saved') : '';
       return;
     }
     if (!('caches' in window)) return;
     caches.open('hw-offline-chapters-v2').then(function (c) { return c.keys(); }).then(function (keys) {
-      offlineBadge.textContent = keys.length > 0 ? '(' + keys.length + ' saved)' : '';
+      offlineBadge.textContent = keys.length > 0 ? (keys.length === 1 ? '1 chapter saved' : keys.length + ' chapters saved') : '';
     }).catch(function () {});
   };
   updateOfflineCount();
@@ -764,7 +776,7 @@
         var parsed = JSON.parse(String(offlineBatchBtn.getAttribute('data-hw-offline-urls') || '[]'));
         if (Array.isArray(parsed) && parsed.length) urls = parsed;
       } catch (e) {}
-      cacheOfflineUrls(offlineBatchBtn, swUrl, urls, 'Saved (' + urls.length + ')');
+      cacheOfflineUrls(offlineBatchBtn, swUrl, urls, 'Saved');
     });
   }
 
