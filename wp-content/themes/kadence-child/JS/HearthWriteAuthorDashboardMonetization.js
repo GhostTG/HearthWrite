@@ -208,6 +208,14 @@
       });
   });
 
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   /* Wave 2A: Studio Tier Builder & Chapter Advance Gate controls */
   var tierForm = root.querySelector("[data-hw-tier-builder]");
   if (tierForm) {

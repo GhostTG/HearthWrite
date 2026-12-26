@@ -427,15 +427,39 @@ add_action('wp_ajax_hw_unlock_advance_chapter', static function () {
     wp_send_json_success(['unlocked' => true]);
 });
 
+if (!function_exists('hw_author_membership_parse_tiers_input')) {
+    /**
+     * Accept either a JSON string (from Studio Tier Builder JS) or a PHP array.
+     *
+     * @param mixed $raw
+     * @return list<array<string,mixed>>
+     */
+    function hw_author_membership_parse_tiers_input($raw): array {
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : [];
+        }
+        if (!is_array($raw)) {
+            return [];
+        }
+        $out = [];
+        foreach ($raw as $item) {
+            if (is_array($item)) {
+                $out[] = function_exists('map_deep') ? map_deep($item, 'sanitize_text_field') : $item;
+            }
+        }
+        return $out;
+    }
+}
+
 add_action('wp_ajax_hw_author_membership_save_tiers', static function () {
     check_ajax_referer('hw_story_nonce', 'nonce');
     $uid = get_current_user_id();
     if ($uid <= 0) {
         wp_send_json_error(['message' => __('Sign in required.', 'default')], 401);
     }
-    $raw_tiers = isset($_POST['tiers']) && is_array($_POST['tiers'])
-        ? map_deep(wp_unslash($_POST['tiers']), 'sanitize_text_field')
-        : [];
+    $raw_input = isset($_POST['tiers']) ? (is_array($_POST['tiers']) ? map_deep(wp_unslash($_POST['tiers']), 'sanitize_text_field') : sanitize_text_field(wp_unslash((string) $_POST['tiers']))) : [];
+    $raw_tiers = hw_author_membership_parse_tiers_input($raw_input);
     $clean = [];
     foreach (array_slice($raw_tiers, 0, 3) as $idx => $t) {
         if (!is_array($t)) {
@@ -746,6 +770,7 @@ add_action('wp_enqueue_scripts', static function () {
     }
     $on_route = is_singular('chapter')
         || is_singular('story')
+        || is_page(['studio', 'library'])
         || (function_exists('hw_is_profile_page') && hw_is_profile_page());
     if (!$on_route) {
         return;
