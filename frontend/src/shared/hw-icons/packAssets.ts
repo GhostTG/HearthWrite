@@ -56,6 +56,7 @@ function resolveHwIconsBase(): string {
   return "/wp-content/themes/kadence-child/assets/hw-icons/";
 }
 export function hwPackIconUrl(name: string): string {
+  if (name.startsWith("badge-")) return resolveHwIconsBase() + name + ".svg";
   const cached = urlCache.get(name);
   if (cached !== undefined) return cached;
   const raw = modules[`./svg/${name}.svg`];
