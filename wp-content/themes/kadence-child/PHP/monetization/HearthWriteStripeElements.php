@@ -105,12 +105,18 @@ if (!function_exists('hw_checkout_client_items')) {
             }
         }
         foreach (['reader_premium', 'author_premium'] as $slug) {
-            $q = hw_checkout_plan_quote($slug);
-            if ($q) {
-                $items['premium:' . $q['plan_slug']] = array_merge($q, [
-                    'mode' => 'subscription',
-                    'total_cents' => $q['price_cents'],
-                ]);
+            foreach (['month', 'year'] as $iv) {
+                $q = hw_checkout_plan_quote($slug, $iv);
+                if ($q) {
+                    $entry = array_merge($q, [
+                        'mode' => 'subscription',
+                        'total_cents' => $q['price_cents'],
+                    ]);
+                    $items['premium:' . $q['plan_slug'] . ':' . $iv] = $entry;
+                    if ($iv === 'month') {
+                        $items['premium:' . $q['plan_slug']] = $entry;
+                    }
+                }
             }
         }
         return $items;
@@ -163,18 +169,21 @@ if (!function_exists('hw_checkout_plan_price_id')) {
      * Recurring Price for a plan. Uses an admin-set Price ID when present; otherwise finds
      * or creates one by lookup key and caches it per Stripe mode.
      */
-    function hw_checkout_plan_price_id($plan_slug) {
-        $quote = hw_checkout_plan_quote($plan_slug);
+    function hw_checkout_plan_price_id($plan_slug, $interval = 'month') {
+        $interval = sanitize_key((string) $interval) === 'year' ? 'year' : 'month';
+        $quote = hw_checkout_plan_quote($plan_slug, $interval);
         if (!$quote) {
             return '';
         }
         $slug = $quote['plan_slug'];
-        $admin = function_exists('hw_stripe_subscription_price_id') ? (string) hw_stripe_subscription_price_id($slug) : '';
-        if ($admin !== '') {
-            return $admin;
+        if ($interval === 'month') {
+            $admin = function_exists('hw_stripe_subscription_price_id') ? (string) hw_stripe_subscription_price_id($slug) : '';
+            if ($admin !== '') {
+                return $admin;
+            }
         }
         $mode = hw_checkout_stripe_mode();
-        $lookup = 'hw_' . $slug . '_monthly_' . $quote['price_cents'];
+        $lookup = 'hw_' . $slug . '_' . $interval . '_' . $quote['price_cents'];
         $cache = get_option('hw_stripe_plan_price_cache', []);
         $cache = is_array($cache) ? $cache : [];
         if (!empty($cache[$mode][$lookup])) {
@@ -188,26 +197,39 @@ if (!function_exists('hw_checkout_plan_price_id')) {
         $price_id = '';
         if (!empty($found['ok']) && !empty($found['data']['data'][0]['id'])) {
             $price_id = (string) $found['data']['data'][0]['id'];
+        } elseif ($interval === 'month') {
+            $legacy_lookup = 'hw_' . $slug . '_monthly_' . $quote['price_cents'];
+            $legacy = hw_stripe_api_request('GET', 'prices', [
+                'lookup_keys' => [$legacy_lookup],
+                'active' => 'true',
+                'limit' => 1,
+            ]);
+            if (!empty($legacy['ok']) && !empty($legacy['data']['data'][0]['id'])) {
+                $price_id = (string) $legacy['data']['data'][0]['id'];
+            } else {
+                $product = hw_stripe_api_request('POST', 'products', [
+                    'name' => 'HearthWrite ' . $quote['title'],
+                    'metadata' => ['plan_slug' => $slug],
+                ], 'hw_prod_' . $mode . '_' . $slug);
+                if (empty($product['ok']) || empty($product['data']['id'])) {
+                    return '';
+                }
+                $price = hw_stripe_api_request('POST', 'prices', [
+                    'product' => (string) $product['data']['id'],
+                    'unit_amount' => $quote['price_cents'],
+                    'currency' => 'usd',
+                    'recurring' => ['interval' => 'month'],
+                    'lookup_key' => $lookup,
+                    'metadata' => ['plan_slug' => $slug, 'billing_interval' => 'month'],
+                ], 'hw_price_' . $mode . '_' . $lookup);
+                if (empty($price['ok']) || empty($price['data']['id'])) {
+                    return '';
+                }
+                $price_id = (string) $price['data']['id'];
+            }
         } else {
-            $product = hw_stripe_api_request('POST', 'products', [
-                'name' => 'HearthWrite ' . $quote['title'],
-                'metadata' => ['plan_slug' => $slug],
-            ], 'hw_prod_' . $mode . '_' . $slug);
-            if (empty($product['ok']) || empty($product['data']['id'])) {
-                return '';
-            }
-            $price = hw_stripe_api_request('POST', 'prices', [
-                'product' => (string) $product['data']['id'],
-                'unit_amount' => $quote['price_cents'],
-                'currency' => 'usd',
-                'recurring' => ['interval' => 'month'],
-                'lookup_key' => $lookup,
-                'metadata' => ['plan_slug' => $slug],
-            ], 'hw_price_' . $mode . '_' . $lookup);
-            if (empty($price['ok']) || empty($price['data']['id'])) {
-                return '';
-            }
-            $price_id = (string) $price['data']['id'];
+            // Annual prices must exist in Stripe with lookup key hw_{slug}_year_{cents}; fail gracefully if absent.
+            return '';
         }
         $cache[$mode][$lookup] = $price_id;
         update_option('hw_stripe_plan_price_cache', $cache, false);
@@ -290,8 +312,9 @@ if (!function_exists('hw_checkout_create_subscription')) {
     /**
      * @return array{ok:bool,error:string,client_secret?:string,ref?:string}
      */
-    function hw_checkout_create_subscription($user_id, $plan_slug, $terms_ack) {
-        $quote = hw_checkout_plan_quote($plan_slug);
+    function hw_checkout_create_subscription($user_id, $plan_slug, $terms_ack, $interval = 'month') {
+        $interval = sanitize_key((string) $interval) === 'year' ? 'year' : 'month';
+        $quote = hw_checkout_plan_quote($plan_slug, $interval);
         if (!$quote) {
             return ['ok' => false, 'error' => 'unknown_plan'];
         }
@@ -301,13 +324,14 @@ if (!function_exists('hw_checkout_create_subscription')) {
         if (hw_checkout_subscription_row_active($user_id, $quote['plan_slug'])) {
             return ['ok' => false, 'error' => 'already_active'];
         }
-        $price_id = hw_checkout_plan_price_id($quote['plan_slug']);
+        $price_id = hw_checkout_plan_price_id($quote['plan_slug'], $interval);
         if ($price_id === '') {
             return ['ok' => false, 'error' => 'price_unavailable'];
         }
         $meta = [
             'user_id' => (string) absint($user_id),
             'plan_slug' => $quote['plan_slug'],
+            'billing_interval' => $interval,
             'hw_kind' => 'premium_subscription',
             'hw_channel' => 'elements',
             'renewal_terms_ack' => '1',
@@ -552,7 +576,8 @@ add_action('wp_ajax_hw_checkout_create', static function () {
     if ($kind === 'embers') {
         $r = hw_checkout_create_ember_intent($uid, $id, $ack);
     } elseif ($kind === 'premium') {
-        $r = hw_checkout_create_subscription($uid, $id, $ack);
+        $interval = isset($_POST['interval']) ? sanitize_key(wp_unslash((string) $_POST['interval'])) : 'month';
+        $r = hw_checkout_create_subscription($uid, $id, $ack, $interval);
     } else {
         $r = ['ok' => false, 'error' => 'bad_kind'];
     }
@@ -647,14 +672,17 @@ add_action('wp_enqueue_scripts', static function () {
             'fee' => __('Processing fee', 'default'),
             'total' => __('Total', 'default'),
             'perMonth' => __('/ month', 'default'),
+            'perYear' => __('/ year', 'default'),
             'dueToday' => __('Due today', 'default'),
             'pay' => __('Pay %s', 'default'),
             'subscribe' => __('Subscribe · %s / month', 'default'),
+            'subscribeYear' => __('Subscribe · %s / year', 'default'),
             'processing' => __('Processing…', 'default'),
             'close' => __('Close', 'default'),
             'done' => __('Done', 'default'),
             'emberTerms' => __("Unspent Embers can be refunded within 14 days. Spent Embers can't be refunded. The processing fee is non-refundable.", 'default'),
             'planTerms' => __('I agree to be charged %s every month until I cancel in Manage billing.', 'default'),
+            'planTermsYear' => __('I agree to be charged %s every year until I cancel in Manage billing.', 'default'),
             'termsRequired' => __('Please accept the terms to continue.', 'default'),
             'error' => __('Payment could not be completed. You were not charged.', 'default'),
             'loadError' => __('Checkout could not load. Refresh and try again.', 'default'),

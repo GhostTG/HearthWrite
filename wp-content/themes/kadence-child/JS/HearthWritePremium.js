@@ -64,7 +64,7 @@
       var plan = btn.getAttribute("data-hw-subscribe");
       showMsg("");
       if (cfg.stripeLive && window.HWCheckout && window.HWCheckout.available()) {
-        window.HWCheckout.open("premium", plan, btn);
+        window.HWCheckout.open("premium", plan, btn, currentInterval);
         return;
       }
       btn.disabled = true;

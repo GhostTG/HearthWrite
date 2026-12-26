@@ -101,6 +101,7 @@ function InsightTip({
   text: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [portalTarget, setPortalTarget] = useState<Element | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number; place: "above" | "below" }>({
     top: 0,
     left: 0,
@@ -124,6 +125,7 @@ function InsightTip({
 
   const show = useCallback(() => {
     updatePos();
+    setPortalTarget(btnRef.current?.closest(".hw-sm-desk") ?? null);
     setOpen(true);
   }, [updatePos]);
 
@@ -180,7 +182,7 @@ function InsightTip({
               <strong>{label}</strong>
               <span>{text}</span>
             </span>,
-            btnRef.current?.closest(".hw-sm-desk") ?? document.body,
+            portalTarget ?? document.body,
           )
         : null}
     </span>

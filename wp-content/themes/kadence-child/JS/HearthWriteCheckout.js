@@ -125,7 +125,10 @@
 
   function payLabel() {
     var item = state.item;
-    if (state.kind === "premium") return t("subscribe").replace("%s", money(item.total_cents));
+    if (state.kind === "premium") {
+      var key = item.interval === "year" ? "subscribeYear" : "subscribe";
+      return t(key).replace("%s", money(item.total_cents));
+    }
     return t("pay").replace("%s", money(item.total_cents));
   }
 
@@ -140,8 +143,9 @@
 
   function trayHtml(kind, item) {
     if (kind === "premium") {
+      var per = item.interval === "year" ? t("perYear") : t("perMonth");
       return (
-        '<div class="hw-co__row"><span>' + esc(item.title) + "</span><b>" + money(item.price_cents) + " " + esc(t("perMonth")) + "</b></div>" +
+        '<div class="hw-co__row"><span>' + esc(item.title) + "</span><b>" + money(item.price_cents) + " " + esc(per) + "</b></div>" +
         '<div class="hw-co__row is-total"><span>' + esc(t("dueToday")) + "</span><b>" + money(item.total_cents) + "</b></div>"
       );
     }
@@ -229,7 +233,9 @@
       .submit()
       .then(function (res) {
         if (res && res.error) throw res.error;
-        return post("hw_checkout_create", { kind: s.kind, item: s.id, terms: "1" });
+        var payload = { kind: s.kind, item: s.id, terms: "1" };
+        if (s.kind === "premium") payload.interval = s.interval || "month";
+        return post("hw_checkout_create", payload);
       })
       .then(function (json) {
         if (!json || !json.success || !json.data || !json.data.client_secret) {
@@ -262,16 +268,17 @@
       });
   }
 
-  function open(kind, id, opener) {
+  function open(kind, id, opener, interval) {
     if (!available()) return false;
-    var item = cfg.items[kind + ":" + id];
+    var iv = interval === "year" ? "year" : "month";
+    var item = (kind === "premium" && cfg.items[kind + ":" + id + ":" + iv]) || cfg.items[kind + ":" + id];
     if (!item) return false;
     if (state) close();
     if (!stripe) stripe = window.Stripe(cfg.pk);
 
     var terms =
       kind === "premium"
-        ? t("planTerms").replace("%s", money(item.total_cents))
+        ? t(item.interval === "year" ? "planTermsYear" : "planTerms").replace("%s", money(item.total_cents))
         : t("emberTerms");
     var title = kind === "premium" ? item.title : t("buyEmbers");
     var root = shell(
@@ -283,7 +290,7 @@
         '<p class="hw-co__msg" data-hw-co-msg role="alert" hidden></p>'
     );
 
-    state = { root: root, kind: kind, id: id, item: item, busy: false, ready: false, complete: false, done: false, opener: opener || null };
+    state = { root: root, kind: kind, id: id, interval: item.interval || iv, item: item, busy: false, ready: false, complete: false, done: false, opener: opener || null };
     document.addEventListener("keydown", onKey);
 
     state.elements = stripe.elements({
