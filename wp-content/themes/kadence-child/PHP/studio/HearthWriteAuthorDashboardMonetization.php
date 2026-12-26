@@ -1,6 +1,7 @@
 <?php
 /**
  * Studio Monetization data. Clay markup is HearthWriteAuthorDashboardMonetizationRender.php.
+* Studio Monetization data. Clay markup is HearthWriteStudioMembershipsRender.php.
  *
  * Ledger reads stay on the Embers table. Totals are SQL sums. The capped read
  * is only the tip and payout lists. Payout spends are entry_type spend with
@@ -661,6 +662,10 @@ if (!function_exists('hw_author_dashboard_monetization_bars')) {
 $hw_mono_render = __DIR__ . '/HearthWriteAuthorDashboardMonetizationRender.php';
 if (is_readable($hw_mono_render)) {
     require_once $hw_mono_render;
+}
+$hw_mem_render = __DIR__ . '/HearthWriteStudioMembershipsRender.php';
+if (is_readable($hw_mem_render)) {
+    require_once $hw_mem_render;
 }
 
 add_filter('hw_author_dashboard_total_revenue', static function ($total, $story_ids) {
