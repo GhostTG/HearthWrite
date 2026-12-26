@@ -542,6 +542,7 @@ if (!function_exists('hw_marketplace_install_tables')) {
 }
 if (!function_exists('hw_cosmetics_install')) {
     kchw_hw_require_child_php('HearthWriteCosmetics.php');
+kchw_hw_require_child_php('HearthWriteAuthorCosmetics.php');
 }
 if (!function_exists('hw_cosmetics_earn_evaluate')) {
     kchw_hw_require_child_php('HearthWriteCosmeticsEarn.php');

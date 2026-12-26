@@ -350,4 +350,34 @@
         });
     });
   }
+  /* Wave 2D: Author-tied Story Cosmetic slot submission */
+  var cosForm = root.querySelector("[data-hw-author-cosmetic-form]");
+  if (cosForm) {
+    cosForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var btn = cosForm.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      showMsg("[data-hw-author-cosmetic-msg]", "", false);
+      post("hw_author_cosmetic_submit", {
+        story_id: (cosForm.querySelector('[name="story_id"]') || {}).value || "",
+        title: (cosForm.querySelector('[name="title"]') || {}).value || "",
+        category: (cosForm.querySelector('[name="category"]') || {}).value || "badge",
+        price: (cosForm.querySelector('[name="price"]') || {}).value || "300",
+        description: (cosForm.querySelector('[name="description"]') || {}).value || "",
+      })
+        .then(function (res) {
+          if (res && res.success) {
+            showMsg("[data-hw-author-cosmetic-msg]", "Submitted for admin approval.", true);
+            window.location.reload();
+          } else {
+            showMsg("[data-hw-author-cosmetic-msg]", (res && res.data && res.data.message) || "Submission failed.", false);
+            if (btn) btn.disabled = false;
+          }
+        })
+        .catch(function () {
+          showMsg("[data-hw-author-cosmetic-msg]", "Submission failed.", false);
+          if (btn) btn.disabled = false;
+        });
+    });
+  }
 })();
