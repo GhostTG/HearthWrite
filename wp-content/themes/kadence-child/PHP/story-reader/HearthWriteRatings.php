@@ -218,6 +218,9 @@ function hw_get_user_story_progress_ratio($user_id, $story_id, $reader_key = '')
 /**
  * Soft engagement curve — verified readers carry full weight; true 0-chapter
  * drive-by ratings are steeply dampened (0.30 floor; 0.40 with written review).
+ * @param float $ratio
+ * @param bool  $has_written
+ * @return float
  */
 function hw_ratings_engagement_modifier_from_ratio($ratio, $has_written = false) {
     $r = hw_ratings_clamp($ratio, 0.0, 1.0);

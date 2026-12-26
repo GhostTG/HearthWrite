@@ -110,6 +110,7 @@ function hw_chapter_discussion_install_tables() {
 if (!function_exists('hw_chapter_discussion_ensure_para_columns')) {
     /**
      * Runtime safety check ensuring paragraph_index and paragraph_quote exist on hw_chapter_comments.
+     * @return void
      */
     function hw_chapter_discussion_ensure_para_columns() {
         static $checked = false;

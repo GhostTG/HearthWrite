@@ -137,10 +137,8 @@ add_action('wp_ajax_hw_community_create_topic', static function () {
         'created_at' => $now,
     ];
     $insert_fmt = ['%s', '%d', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s'];
-    if ($has_spoiler_col) {
-        $insert_data['spoiler_chapter'] = $scope_type === 'story' ? $spoiler_chapter : 0;
-        $insert_fmt[] = '%d';
-    }
+    $insert_data['spoiler_chapter'] = $scope_type === 'story' ? $spoiler_chapter : 0;
+    $insert_fmt[] = '%d';
     $wpdb->insert($topics_table, $insert_data, $insert_fmt);
     $id = (int) $wpdb->insert_id;
     if ($scope_type !== 'platform') {

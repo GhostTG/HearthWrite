@@ -114,6 +114,10 @@ if (!function_exists('hw_cosmetics_part_prefs_get')) {
      *
      * @return array{parts:array<string,array<string,bool>>,tiles:array<string,int>}
      */
+    /**
+     * @param int $user_id
+     * @return array<string, mixed>
+     */
     function hw_cosmetics_part_prefs_get($user_id) {
         $user_id = absint($user_id);
         $out = ['parts' => [], 'tiles' => []];
@@ -163,6 +167,13 @@ if (!function_exists('hw_cosmetics_toggle_part')) {
      *
      * @return array{ok:bool,message?:string,prefs?:array<string,mixed>}
      */
+    /**
+     * @param int    $user_id
+     * @param string $category
+     * @param string $part
+     * @param bool   $enabled
+     * @return array<string, mixed>
+     */
     function hw_cosmetics_toggle_part($user_id, $category, $part, $enabled) {
         $user_id = absint($user_id);
         $category = sanitize_key((string) $category);
@@ -186,6 +197,12 @@ if (!function_exists('hw_cosmetics_set_tile_style')) {
      * Assign (or clear, when $item_id === 0) an owned container_style cosmetic to a specific profile Bento tile.
      *
      * @return array{ok:bool,message?:string,prefs?:array<string,mixed>}
+     */
+    /**
+     * @param int    $user_id
+     * @param string $box_key
+     * @param int    $item_id
+     * @return array<string, mixed>
      */
     function hw_cosmetics_set_tile_style($user_id, $box_key, $item_id) {
         $user_id = absint($user_id);
@@ -383,6 +400,10 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
     /**
      * Catalog seeder (v2). Legacy starter items were purged on 2026-12-15;
      * new modular v2 items are seeded idempotently as collections are approved.
+     */
+    /**
+     * @param bool $force
+     * @return void
      */
     function hw_cosmetics_seed_catalog($force = false) {
         if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 15) {
@@ -889,7 +910,7 @@ if (!function_exists('hw_cosmetics_purchase')) {
             return [
                 'ok' => true,
                 'item' => $item,
-                'balance' => null,
+                'balance' => 0,
             ];
         }
         $ref = function_exists('hw_ledger_key')
@@ -1474,6 +1495,11 @@ if (!function_exists('hw_cosmetics_purchase_pack')) {
      * and grant all bundled modular items for that pack.
      *
      * @return array{ok:bool,message?:string,pack_id?:string,balance?:int}
+     */
+    /**
+     * @param int    $user_id
+     * @param string $pack_id
+     * @return array<string, mixed>
      */
     function hw_cosmetics_purchase_pack($user_id, $pack_id) {
         $user_id = absint($user_id);

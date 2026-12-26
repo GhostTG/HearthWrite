@@ -291,17 +291,21 @@ add_action('wp_ajax_hw_author_announcement_publish', static function () {
             if ($fid <= 0 || $fid === $uid) {
                 continue;
             }
-            hw_notifications_insert([
-                'user_id' => $fid,
-                'type' => 'author_announcement',
-                'title' => sprintf(
-                    /* translators: 1: story title, 2: short announcement excerpt */
-                    __('Announcement from %1$s: %2$s', 'default'),
-                    $story_title,
-                    wp_trim_words(wp_strip_all_tags($body), 16, '…')
-                ),
-                'url' => $story_url,
-            ]);
+            hw_notifications_insert(
+                (string) $rk,
+                'author_announcement',
+                (int) $story_id,
+                0,
+                [
+                    'title' => sprintf(
+                        /* translators: 1: story title, 2: short announcement excerpt */
+                        __('Announcement from %1$s: %2$s', 'default'),
+                        $story_title,
+                        wp_trim_words(wp_strip_all_tags($body), 16, '…')
+                    ),
+                    'url' => $story_url,
+                ]
+            );
             $notified++;
         }
     }

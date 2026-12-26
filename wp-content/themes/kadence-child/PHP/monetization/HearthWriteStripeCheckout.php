@@ -417,6 +417,9 @@ if (!function_exists('hw_stripe_create_checkout_session')) {
 
 if (!function_exists('hw_stripe_create_premium_checkout_session')) {
     /**
+     * @param int    $user_id
+     * @param string $plan_slug
+     * @param string $interval
      * @return array{ok:bool,url:string,id:string,error:string,coming_soon?:bool}
      */
     function hw_stripe_create_premium_checkout_session($user_id, $plan_slug, $interval = 'month') {
@@ -936,6 +939,7 @@ if (!function_exists('hw_stripe_handle_checkout_session_completed')) {
 
 if (!function_exists('hw_stripe_subscription_row_by_id')) {
     /**
+     * @param string $sub_id
      * @return array{user_id?:int|string,plan_slug?:string}
      */
     function hw_stripe_subscription_row_by_id($sub_id) {
@@ -1095,7 +1099,7 @@ if (!function_exists('hw_stripe_payment_webhook_event')) {
         }
         if ($type === 'transfer.reversed' || $type === 'transfer.failed' || $type === 'charge.refunded' || $type === 'charge.dispute.created') {
             if (function_exists('hw_log')) {
-                hw_log('error', 'stripe_risk_event', [
+                hw_log('error', 'stripe', 'Stripe risk event: ' . sanitize_text_field((string) $type), [
                     'event_type' => $type,
                     'event_id' => $event_id,
                     'object_id' => sanitize_text_field((string) ($object['id'] ?? '')),

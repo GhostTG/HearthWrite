@@ -47,7 +47,8 @@ if (!function_exists('hw_partner_ensure_pages')) {
     /**
      * Auto-provision /founding-authors/ and /affiliates/ pages cleanly.
      */
-    function hw_partner_ensure_pages() {
+    /** @return void */
+function hw_partner_ensure_pages() {
         if (is_admin() && !wp_doing_ajax()) {
             return;
         }
@@ -104,7 +105,11 @@ if (!function_exists('hw_partner_ensure_pages')) {
 add_action('init', 'hw_partner_ensure_pages', 14);
 
 if (!function_exists('hw_partner_body_class')) {
-    function hw_partner_body_class($classes) {
+    /**
+ * @param array<int, string> $classes
+ * @return array<int, string>
+ */
+function hw_partner_body_class($classes) {
         if (hw_partner_is_page('any')) {
             $classes[] = 'hw-partner-page';
         }
@@ -135,7 +140,7 @@ if (!function_exists('hw_partner_affiliates_state')) {
         if ($cached_uid !== $uid) {
             $cached_uid = $uid;
             $raw = hw_affiliate_get_dashboard_state($uid);
-            $cached_state = is_array($raw) ? $raw : null;
+            $cached_state = $raw;
         }
         return $cached_state;
     }
@@ -145,14 +150,19 @@ if (!function_exists('hw_partner_format_usd_cents')) {
     /**
      * Format integer cents into a USD string (e.g. $50.00).
      */
-    function hw_partner_format_usd_cents($cents) {
+    /**
+ * @param int $cents
+ * @return string
+ */
+function hw_partner_format_usd_cents($cents) {
         $amt = max(0, (int) $cents) / 100;
         return '$' . number_format($amt, 2);
     }
 }
 
 if (!function_exists('hw_partner_enqueue_assets')) {
-    function hw_partner_enqueue_assets() {
+    /** @return void */
+function hw_partner_enqueue_assets() {
         if (is_admin() || !hw_partner_is_page('any')) {
             return;
         }
@@ -231,7 +241,11 @@ if (!function_exists('hw_partner_enqueue_assets')) {
 add_action('wp_enqueue_scripts', 'hw_partner_enqueue_assets', 42);
 
 if (!function_exists('hw_partner_format_bytes')) {
-    function hw_partner_format_bytes($bytes) {
+    /**
+ * @param int $bytes
+ * @return string
+ */
+function hw_partner_format_bytes($bytes) {
         $b = (float) $bytes;
         if ($b <= 0) {
             return '';
@@ -244,7 +258,8 @@ if (!function_exists('hw_partner_format_bytes')) {
 }
 
 if (!function_exists('hw_partner_studio_cta_url')) {
-    function hw_partner_studio_cta_url() {
+    /** @return string */
+function hw_partner_studio_cta_url() {
         $studio = function_exists('hw_get_page_url_by_path')
             ? hw_get_page_url_by_path('studio', '/studio/')
             : home_url('/studio/');
@@ -263,7 +278,8 @@ if (!function_exists('hw_founding_authors_shortcode')) {
     /**
      * [hearthwrite_founding_authors] — Founding Authors benefits & guidelines page.
      */
-    function hw_founding_authors_shortcode() {
+    /** @return string */
+function hw_founding_authors_shortcode() {
         $uri = trailingslashit(get_stylesheet_directory_uri());
         $cosm = $uri . 'assets/cosmetics/';
         $cta_url = hw_partner_studio_cta_url();
@@ -487,7 +503,8 @@ if (!function_exists('hw_affiliates_shortcode')) {
     /**
      * [hearthwrite_affiliates] — Affiliates talking points, 1080p B-roll marketing kit & application page.
      */
-    function hw_affiliates_shortcode() {
+    /** @return string */
+function hw_affiliates_shortcode() {
         $dir = trailingslashit(get_stylesheet_directory());
         $uri = trailingslashit(get_stylesheet_directory_uri());
         $mkt_dir = $dir . 'assets/marketing/';
@@ -809,9 +826,9 @@ if (!function_exists('hw_affiliates_shortcode')) {
                         </thead>
                         <tbody>
                             <?php foreach ($clips as $c) : ?>
-                                <tr class="hw-clip-row" data-hw-clip-row data-hw-clip-start="<?php echo esc_attr((string) ($c['start'] ?? 0)); ?>" data-hw-clip-end="<?php echo esc_attr((string) ($c['end'] ?? 0)); ?>">
+                                <tr class="hw-clip-row" data-hw-clip-row data-hw-clip-start="<?php echo esc_attr((string) $c['start']); ?>" data-hw-clip-end="<?php echo esc_attr((string) $c['end']); ?>">
                                     <td class="hw-clip-tc">
-                                        <?php if ($master_exists && isset($c['start'])) : ?>
+                                        <?php if ($master_exists) : ?>
                                             <button type="button" class="hw-tc-btn" data-hw-jump-sec="<?php echo esc_attr((string) $c['start']); ?>" aria-label="<?php echo esc_attr(sprintf(__('Jump video to %1$s: %2$s', 'default'), $c['time'], $c['title'])); ?>">
                                                 <svg class="hw-tc-btn__ico" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 1.5L8.5 5L2 8.5V1.5Z" fill="currentColor" /></svg>
                                                 <span><?php echo esc_html($c['time']); ?></span>

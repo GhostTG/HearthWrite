@@ -314,6 +314,7 @@ if (!function_exists('hw_dm_send_message')) {
 }
 
 if (!function_exists('hw_dm_ensure_edited_column')) {
+    /** @return void */
     function hw_dm_ensure_edited_column() {
         static $checked = false;
         if ($checked) {
@@ -332,7 +333,12 @@ if (!function_exists('hw_dm_ensure_edited_column')) {
 }
 
 if (!function_exists('hw_dm_edit_message')) {
-    /** @return array{ok:bool,error?:string,conversation_id?:int,message_id?:int} */
+    /**
+     * @param int    $user_id
+     * @param int    $message_id
+     * @param string $body
+     * @return array{ok:bool,error?:string,conversation_id?:int,message_id?:int}
+     */
     function hw_dm_edit_message($user_id, $message_id, $body) {
         global $wpdb;
         hw_dm_ensure_edited_column();
@@ -383,7 +389,11 @@ if (!function_exists('hw_dm_edit_message')) {
 }
 
 if (!function_exists('hw_dm_delete_message')) {
-    /** @return array{ok:bool,error?:string,conversation_id?:int,message_id?:int} */
+    /**
+     * @param int $user_id
+     * @param int $message_id
+     * @return array{ok:bool,error?:string,conversation_id?:int,message_id?:int}
+     */
     function hw_dm_delete_message($user_id, $message_id) {
         global $wpdb;
         $user_id = absint($user_id);

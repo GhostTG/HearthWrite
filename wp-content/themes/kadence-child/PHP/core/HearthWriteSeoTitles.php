@@ -1146,7 +1146,7 @@ add_action('rest_api_init', static function () {
             status_header(200);
             header('Content-Type: image/png');
             header('Cache-Control: public, max-age=3600');
-            if (!empty($request->get_param('download'))) {
+            if (!empty($req->get_param('download'))) {
                 $fname = 'hearthwrite-' . sanitize_file_name($kind . ($id > 0 ? '-' . $id : '')) . '-promo.png';
                 header('Content-Disposition: attachment; filename="' . $fname . '"');
             }

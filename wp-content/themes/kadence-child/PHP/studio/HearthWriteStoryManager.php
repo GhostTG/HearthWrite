@@ -1296,6 +1296,7 @@ if (!function_exists('hw_story_manager_ajax_world_category')) {
 }
 
 if (!function_exists('hw_story_manager_ajax_guide_seen')) {
+    /** @return void */
     function hw_story_manager_ajax_guide_seen() {
         hw_story_manager_require_author();
         $user_id = get_current_user_id();
