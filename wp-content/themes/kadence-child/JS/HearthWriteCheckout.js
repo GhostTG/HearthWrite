@@ -235,6 +235,11 @@
         if (res && res.error) throw res.error;
         var payload = { kind: s.kind, item: s.id, terms: "1" };
         if (s.kind === "premium") payload.interval = s.interval || "month";
+        if (s.extra && typeof s.extra === "object") {
+          Object.keys(s.extra).forEach(function (k) {
+            payload[k] = s.extra[k];
+          });
+        }
         return post("hw_checkout_create", payload);
       })
       .then(function (json) {
@@ -268,19 +273,22 @@
       });
   }
 
-  function open(kind, id, opener, interval) {
+  function open(kind, id, opener, intervalOrOpts) {
     if (!available()) return false;
-    var iv = interval === "year" ? "year" : "month";
-    var item = (kind === "premium" && cfg.items[kind + ":" + id + ":" + iv]) || cfg.items[kind + ":" + id];
+    var opts = intervalOrOpts && typeof intervalOrOpts === "object" ? intervalOrOpts : null;
+    var iv = (!opts && intervalOrOpts === "year") ? "year" : "month";
+    var item = (opts && opts.item) || (kind === "premium" && cfg.items[kind + ":" + id + ":" + iv]) || cfg.items[kind + ":" + id];
     if (!item) return false;
     if (state) close();
     if (!stripe) stripe = window.Stripe(cfg.pk);
 
     var terms =
-      kind === "premium"
+      (kind === "premium" || kind === "author_membership")
         ? t(item.interval === "year" ? "planTermsYear" : "planTerms").replace("%s", money(item.total_cents))
         : t("emberTerms");
-    var title = kind === "premium" ? item.title : t("buyEmbers");
+    var title = (kind === "premium" || kind === "author_membership" || kind === "author_tip" || kind === "arc_download")
+      ? (item.title || t("buyEmbers"))
+      : t("buyEmbers");
     var root = shell(
       title,
       '<div class="hw-co__tray">' + trayHtml(kind, item) + "</div>" +
@@ -290,7 +298,7 @@
         '<p class="hw-co__msg" data-hw-co-msg role="alert" hidden></p>'
     );
 
-    state = { root: root, kind: kind, id: id, interval: item.interval || iv, item: item, busy: false, ready: false, complete: false, done: false, opener: opener || null };
+    state = { root: root, kind: kind, id: id, interval: item.interval || iv, extra: opts && opts.extra ? opts.extra : null, item: item, busy: false, ready: false, complete: false, done: false, opener: opener || null };
     document.addEventListener("keydown", onKey);
 
     state.elements = stripe.elements({

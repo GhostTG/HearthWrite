@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('HW_AUTHOR_MEMBERSHIPS_DB_VERSION')) {
-    define('HW_AUTHOR_MEMBERSHIPS_DB_VERSION', '1.0.0');
+    define('HW_AUTHOR_MEMBERSHIPS_DB_VERSION', '1.1.0');
 }
 
 if (!function_exists('hw_author_memberships_table')) {
@@ -42,6 +42,11 @@ if (!function_exists('hw_author_memberships_install')) {
             member_user_id BIGINT UNSIGNED NOT NULL,
             tier_slug VARCHAR(48) NOT NULL DEFAULT 'supporter',
             embers_per_month INT UNSIGNED NOT NULL DEFAULT 500,
+            stripe_subscription_id VARCHAR(128) NOT NULL DEFAULT '',
+            billing_method VARCHAR(16) NOT NULL DEFAULT 'embers',
+            price_cents INT UNSIGNED NOT NULL DEFAULT 0,
+            absorb_fee TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+            cancel_at_period_end TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
             status VARCHAR(24) NOT NULL DEFAULT 'active',
             renews_at DATETIME NOT NULL,
             created_at DATETIME NOT NULL,
@@ -49,7 +54,8 @@ if (!function_exists('hw_author_memberships_install')) {
             PRIMARY KEY (id),
             UNIQUE KEY uniq_author_member (author_id, member_user_id),
             KEY idx_member_status (member_user_id, status, renews_at),
-            KEY idx_author_status (author_id, status)
+            KEY idx_author_status (author_id, status),
+            KEY idx_stripe_sub (stripe_subscription_id)
         ) {$charset}");
 
         update_option('hw_author_memberships_db_version', HW_AUTHOR_MEMBERSHIPS_DB_VERSION, false);
@@ -167,10 +173,16 @@ if (!function_exists('hw_author_membership_get_tiers')) {
             if ($slug === '' || $title === '') {
                 continue;
             }
+            $unit = function_exists('hw_ember_cents') ? max(1, (int) hw_ember_cents()) : 1;
+            $price_cents = isset($t['price_cents']) && absint($t['price_cents']) >= 100
+                ? min(50000, absint($t['price_cents']))
+                : max(100, $embers * $unit);
             $out[] = [
                 'slug' => $slug,
                 'title' => $title,
                 'embers' => $embers,
+                'price_cents' => $price_cents,
+                'absorb_fee' => !empty($t['absorb_fee']),
                 'perk' => trim(sanitize_text_field((string) ($t['perk'] ?? ''))),
                 'advance_access' => !empty($t['advance_access']),
             ];
@@ -304,13 +316,23 @@ add_action('wp_ajax_hw_chapter_set_advance_gate', static function () {
     $enabled = !empty($_POST['enabled']) ? '1' : '0';
     $price = max(10, min(5000, absint($_POST['price_embers'] ?? 50)));
     $release = isset($_POST['public_release_at']) ? trim(sanitize_text_field(wp_unslash((string) $_POST['public_release_at']))) : '';
-    if ($release !== '' && strtotime($release) === false) {
-        wp_send_json_error(['message' => __('Invalid public release date.', 'default')], 400);
+    $existing_release = trim((string) get_post_meta($chapter_id, 'hw_chapter_public_release_at', true));
+    $was_gated = (string) get_post_meta($chapter_id, 'hw_chapter_paid_gate', true) === '1';
+    $is_published = get_post_status($chapter_id) === 'publish';
+    $check = hw_advance_chapter_validate_release_date($existing_release, $release, $was_gated || $is_published);
+    if (empty($check['ok'])) {
+        wp_send_json_error(['message' => (string) ($check['message'] ?? __('Invalid public release date.', 'default'))], 400);
     }
+    $release = (string) ($check['release'] ?? $release);
     update_post_meta($chapter_id, 'hw_chapter_paid_gate', $enabled);
     update_post_meta($chapter_id, 'hw_chapter_ember_price', $price);
     update_post_meta($chapter_id, 'hw_chapter_public_release_at', $release);
-    wp_send_json_success(['enabled' => $enabled === '1', 'price_embers' => $price, 'public_release_at' => $release]);
+    wp_send_json_success([
+        'enabled' => $enabled === '1',
+        'price_embers' => $price,
+        'public_release_at' => $release,
+        'release_locked' => $release !== '',
+    ]);
 });
 
 add_action('wp_ajax_hw_unlock_advance_chapter', static function () {
@@ -423,10 +445,17 @@ add_action('wp_ajax_hw_author_membership_save_tiers', static function () {
         if ($title === '') {
             continue;
         }
+        $embers_val = max(100, min(50000, absint($t['embers'] ?? 500)));
+        $unit = function_exists('hw_ember_cents') ? max(1, (int) hw_ember_cents()) : 1;
+        $price_cents = isset($t['price_cents']) && absint($t['price_cents']) >= 100
+            ? min(50000, absint($t['price_cents']))
+            : max(100, $embers_val * $unit);
         $clean[] = [
             'slug' => sanitize_key((string) ($t['slug'] ?? ('tier_' . ($idx + 1)))),
             'title' => $title,
-            'embers' => max(100, min(50000, absint($t['embers'] ?? 500))),
+            'embers' => $embers_val,
+            'price_cents' => $price_cents,
+            'absorb_fee' => !empty($t['absorb_fee']),
             'perk' => trim(sanitize_text_field((string) ($t['perk'] ?? ''))),
             'advance_access' => !empty($t['advance_access']),
         ];
@@ -543,3 +572,198 @@ add_action('wp_ajax_hw_author_membership_subscribe', static function () {
 
     wp_send_json_success(['active' => true, 'renews_at' => $renews]);
 });
+
+if (!function_exists('hw_advance_chapter_validate_release_date')) {
+    /**
+     * One-way immutability rule for hw_chapter_public_release_at:
+     * Once a chapter is gated or published with a public release date, the date
+     * can only move earlier (<= existing), never later, and cannot be cleared.
+     *
+     * @return array{ok:bool,release?:string,message?:string}
+     */
+    function hw_advance_chapter_validate_release_date(string $existing_release, string $new_release, bool $was_gated_or_published): array {
+        $existing_release = trim($existing_release);
+        $new_release = trim($new_release);
+
+        if ($new_release !== '' && strtotime($new_release) === false) {
+            return ['ok' => false, 'message' => __('Invalid public release date.', 'default')];
+        }
+        if ($was_gated_or_published && $existing_release !== '') {
+            $existing_ts = strtotime($existing_release);
+            if ($new_release === '') {
+                return ['ok' => false, 'message' => __('Public release date cannot be cleared once set.', 'default')];
+            }
+            $new_ts = strtotime($new_release);
+            if ($existing_ts !== false && $new_ts !== false && $new_ts > $existing_ts) {
+                return ['ok' => false, 'message' => __('Public release date can only move earlier, never later.', 'default')];
+            }
+        }
+        return ['ok' => true, 'release' => $new_release];
+    }
+}
+
+if (!function_exists('hw_author_membership_find_by_stripe_sub')) {
+    /**
+     * @return array<string,mixed>|null
+     */
+    function hw_author_membership_find_by_stripe_sub(string $stripe_sub_id) {
+        $stripe_sub_id = sanitize_text_field($stripe_sub_id);
+        if ($stripe_sub_id === '') {
+            return null;
+        }
+        global $wpdb;
+        $table = hw_author_memberships_table();
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+            return null;
+        }
+        $row = $wpdb->get_row($wpdb->prepare(
+            'SELECT * FROM %i WHERE stripe_subscription_id = %s LIMIT 1',
+            $table,
+            $stripe_sub_id
+        ), ARRAY_A);
+        return is_array($row) ? $row : null;
+    }
+}
+
+if (!function_exists('hw_author_membership_upsert_stripe')) {
+    /**
+     * @param array<string,mixed> $args
+     */
+    function hw_author_membership_upsert_stripe(array $args): bool {
+        $author_id = absint($args['author_id'] ?? 0);
+        $member_id = absint($args['member_user_id'] ?? 0);
+        if ($author_id <= 0 || $member_id <= 0 || $author_id === $member_id) {
+            return false;
+        }
+        global $wpdb;
+        $table = hw_author_memberships_table();
+        $now = current_time('mysql');
+        $tier_slug = sanitize_key((string) ($args['tier_slug'] ?? 'supporter'));
+        $embers = max(100, absint($args['embers_per_month'] ?? 500));
+        $price_cents = max(100, absint($args['price_cents'] ?? $embers));
+        $absorb_fee = !empty($args['absorb_fee']) ? 1 : 0;
+        $cancel_end = !empty($args['cancel_at_period_end']) ? 1 : 0;
+        $sub_id = sanitize_text_field((string) ($args['stripe_subscription_id'] ?? ''));
+        $status = sanitize_key((string) ($args['status'] ?? 'active'));
+        $renews_at = sanitize_text_field((string) ($args['renews_at'] ?? gmdate('Y-m-d H:i:s', time() + 30 * DAY_IN_SECONDS)));
+
+        $res = $wpdb->query($wpdb->prepare(
+            "INSERT INTO %i
+                (author_id, member_user_id, tier_slug, embers_per_month, stripe_subscription_id, billing_method, price_cents, absorb_fee, cancel_at_period_end, status, renews_at, created_at, updated_at)
+             VALUES (%d, %d, %s, %d, %s, 'stripe', %d, %d, %d, %s, %s, %s, %s)
+             ON DUPLICATE KEY UPDATE
+                tier_slug = VALUES(tier_slug),
+                embers_per_month = VALUES(embers_per_month),
+                stripe_subscription_id = VALUES(stripe_subscription_id),
+                billing_method = 'stripe',
+                price_cents = VALUES(price_cents),
+                absorb_fee = VALUES(absorb_fee),
+                cancel_at_period_end = VALUES(cancel_at_period_end),
+                status = VALUES(status),
+                renews_at = VALUES(renews_at),
+                updated_at = VALUES(updated_at)",
+            $table,
+            $author_id,
+            $member_id,
+            $tier_slug,
+            $embers,
+            $sub_id,
+            $price_cents,
+            $absorb_fee,
+            $cancel_end,
+            $status,
+            $renews_at,
+            $now,
+            $now
+        ));
+        return $res !== false;
+    }
+}
+
+if (!function_exists('hw_author_membership_update_stripe_status')) {
+    function hw_author_membership_update_stripe_status(string $stripe_sub_id, string $status, ?bool $cancel_at_period_end = null): bool {
+        $stripe_sub_id = sanitize_text_field($stripe_sub_id);
+        if ($stripe_sub_id === '') {
+            return false;
+        }
+        global $wpdb;
+        $table = hw_author_memberships_table();
+        $data = [
+            'status' => sanitize_key($status),
+            'updated_at' => current_time('mysql'),
+        ];
+        $fmt = ['%s', '%s'];
+        if ($cancel_at_period_end !== null) {
+            $data['cancel_at_period_end'] = $cancel_at_period_end ? 1 : 0;
+            $fmt[] = '%d';
+        }
+        return $wpdb->update($table, $data, ['stripe_subscription_id' => $stripe_sub_id], $fmt, ['%s']) !== false;
+    }
+}
+
+add_action('wp_ajax_hw_author_membership_story_chapters', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    $uid = get_current_user_id();
+    $story_id = isset($_POST['story_id']) ? absint(wp_unslash($_POST['story_id'])) : 0;
+    if ($uid <= 0 || $story_id <= 0 || get_post_type($story_id) !== 'story') {
+        wp_send_json_error(['message' => __('Invalid story.', 'default')], 400);
+    }
+    if ((int) get_post_field('post_author', $story_id) !== $uid && !user_can($uid, 'edit_others_posts')) {
+        wp_send_json_error(['message' => __('Unauthorized.', 'default')], 403);
+    }
+    $chapters = get_posts([
+        'post_type' => 'chapter',
+        'post_status' => ['publish', 'draft', 'future'],
+        'posts_per_page' => 100,
+        'meta_query' => [
+            'relation' => 'OR',
+            ['key' => 'story', 'value' => $story_id],
+            ['key' => 'story_id', 'value' => $story_id],
+        ],
+        'orderby' => 'menu_order date',
+        'order' => 'DESC',
+    ]);
+    $out = [];
+    foreach ($chapters as $ch) {
+        $cid = (int) $ch->ID;
+        $rel = trim((string) get_post_meta($cid, 'hw_chapter_public_release_at', true));
+        $out[] = [
+            'id' => $cid,
+            'title' => (string) get_the_title($cid),
+            'status' => (string) $ch->post_status,
+            'enabled' => (string) get_post_meta($cid, 'hw_chapter_paid_gate', true) === '1',
+            'price_embers' => max(10, absint(get_post_meta($cid, 'hw_chapter_ember_price', true) ?: 50)),
+            'public_release_at' => $rel,
+            'release_locked' => $rel !== '' && ($ch->post_status === 'publish' || (string) get_post_meta($cid, 'hw_chapter_paid_gate', true) === '1'),
+        ];
+    }
+    wp_send_json_success(['chapters' => $out]);
+});
+
+add_action('wp_enqueue_scripts', static function () {
+    if (is_admin()) {
+        return;
+    }
+    $on_route = is_singular('chapter')
+        || is_singular('story')
+        || (function_exists('hw_is_profile_page') && hw_is_profile_page());
+    if (!$on_route) {
+        return;
+    }
+    $dir = trailingslashit(get_stylesheet_directory());
+    $uri = trailingslashit(get_stylesheet_directory_uri());
+    $css = $dir . 'CSS/HearthWriteMemberships.css';
+    if (is_readable($css)) {
+        wp_enqueue_style('hw-memberships', $uri . 'CSS/HearthWriteMemberships.css', [], (string) filemtime($css));
+    }
+    $js = $dir . 'JS/HearthWriteAdvanceChapters.js';
+    if (!is_readable($js)) {
+        return;
+    }
+    wp_enqueue_script('hw-advance-chapters', $uri . 'JS/HearthWriteAdvanceChapters.js', [], (string) filemtime($js), true);
+    wp_localize_script('hw-advance-chapters', 'hwAdvanceChapters', [
+        'ajax' => admin_url('admin-ajax.php'),
+        'nonce' => wp_create_nonce('hw_story_nonce'),
+        'stripeLive' => function_exists('hw_monetization_stripe_configured') && hw_monetization_stripe_configured(),
+    ]);
+}, 55);

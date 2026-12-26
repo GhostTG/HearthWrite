@@ -581,6 +581,15 @@ add_action('wp_ajax_hw_checkout_create', static function () {
     } elseif ($kind === 'premium') {
         $interval = isset($_POST['interval']) ? sanitize_key(wp_unslash((string) $_POST['interval'])) : 'month';
         $r = hw_checkout_create_subscription($uid, $id, $ack, $interval);
+    } elseif ($kind === 'author_membership' && function_exists('hw_checkout_create_author_membership_subscription')) {
+        $author_id = isset($_POST['author_id']) ? absint(wp_unslash($_POST['author_id'])) : 0;
+        $r = hw_checkout_create_author_membership_subscription($uid, $author_id, $id, $ack);
+    } elseif ($kind === 'author_tip' && function_exists('hw_checkout_create_tip_intent')) {
+        $story_id = isset($_POST['story_id']) ? absint(wp_unslash($_POST['story_id'])) : 0;
+        $amount_cents = isset($_POST['amount_cents']) ? absint(wp_unslash($_POST['amount_cents'])) : 0;
+        $note = isset($_POST['note']) ? sanitize_textarea_field(wp_unslash((string) $_POST['note'])) : '';
+        $tip_res = hw_checkout_create_tip_intent($uid, $story_id, $amount_cents, $note, $ack);
+        $r = is_wp_error($tip_res) ? ['ok' => false, 'error' => $tip_res->get_error_code()] : $tip_res;
     } else {
         $r = ['ok' => false, 'error' => 'bad_kind'];
     }
@@ -638,6 +647,36 @@ add_action('wp_ajax_hw_checkout_confirm', static function () {
         }
         wp_send_json_success(['message' => __('Premium is active.', 'default')]);
     }
+    if ($kind === 'author_membership' && strpos($ref, 'sub_') === 0 && function_exists('hw_checkout_fulfill_author_membership_subscription')) {
+        $res = hw_stripe_api_request('GET', 'subscriptions/' . rawurlencode($ref), ['expand' => ['latest_invoice']]);
+        $sub = !empty($res['ok']) ? (array) $res['data'] : [];
+        if ($sub === []) {
+            wp_send_json_error(['message' => hw_checkout_error_message('not_found')], 400);
+        }
+        $r = hw_checkout_fulfill_author_membership_subscription($sub, $uid);
+        if (empty($r['ok'])) {
+            if (!empty($r['pending'])) {
+                wp_send_json_success(['pending' => true, 'message' => __('Payment is processing. Membership will activate shortly.', 'default')]);
+            }
+            wp_send_json_error(['message' => hw_checkout_error_message((string) $r['error'])], 400);
+        }
+        wp_send_json_success(['message' => __('Membership is active.', 'default')]);
+    }
+    if ($kind === 'author_tip' && strpos($ref, 'pi_') === 0 && function_exists('hw_checkout_fulfill_tip_intent')) {
+        $res = hw_stripe_api_request('GET', 'payment_intents/' . rawurlencode($ref));
+        $pi = !empty($res['ok']) ? (array) $res['data'] : [];
+        if ($pi === [] || absint($pi['metadata']['user_id'] ?? 0) !== $uid) {
+            wp_send_json_error(['message' => hw_checkout_error_message('not_yours')], 403);
+        }
+        if (($pi['status'] ?? '') === 'processing') {
+            wp_send_json_success(['pending' => true, 'message' => __('Tip is processing.', 'default')]);
+        }
+        $r = hw_checkout_fulfill_tip_intent($pi);
+        if (empty($r['ok'])) {
+            wp_send_json_error(['message' => hw_checkout_error_message((string) $r['error'])], 400);
+        }
+        wp_send_json_success(['message' => __('Tip sent. Thank you for supporting the author!', 'default')]);
+    }
     wp_send_json_error(['message' => hw_checkout_error_message('bad_kind')], 400);
 });
 
@@ -650,7 +689,11 @@ add_action('wp_enqueue_scripts', static function () {
         return;
     }
     $on_page = (function_exists('hw_wallet_is_page') && hw_wallet_is_page())
-        || (function_exists('hw_premium_is_page') && hw_premium_is_page());
+        || (function_exists('hw_premium_is_page') && hw_premium_is_page())
+        || is_singular('story')
+        || is_singular('chapter')
+        || (function_exists('hw_is_profile_page') && hw_is_profile_page())
+        || (bool) apply_filters('hw_checkout_should_enqueue', false);
     if (!$on_page || !function_exists('hw_monetization_stripe_configured') || !hw_monetization_stripe_configured()) {
         return;
     }

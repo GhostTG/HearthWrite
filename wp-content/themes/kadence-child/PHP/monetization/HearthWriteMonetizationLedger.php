@@ -655,7 +655,9 @@ if (!function_exists('hw_paid_chapters_enabled')) {
      * Paid chapter gates are off until explicitly enabled platform-wide.
      */
     function hw_paid_chapters_enabled() {
-        return (bool) apply_filters('hw_paid_chapters_enabled', false);
+        $opt = get_option('hw_paid_chapters_enabled', '1');
+        $enabled = ($opt !== '0' && $opt !== 0 && $opt !== false && $opt !== '');
+        return (bool) apply_filters('hw_paid_chapters_enabled', $enabled);
     }
 }
 
@@ -776,7 +778,10 @@ add_action('wp_ajax_hw_create_tip_checkout', static function () {
         }
         wp_send_json_error(['message' => __('Tips checkout coming soon.', 'default'), 'coming_soon' => true], 503);
     }
-    wp_send_json_error(['message' => 'Tip checkout not configured.'], 501);
+    if (function_exists('hw_checkout_handle_card_tip_ajax')) {
+        hw_checkout_handle_card_tip_ajax($story_id, $tip_amount);
+    }
+    wp_send_json_error(['message' => __('Card tip checkout unavailable.', 'default')], 503);
 });
 
 add_filter('hw_chapter_reader_payload', static function ($payload, $chapter_id) {
