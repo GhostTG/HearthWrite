@@ -357,6 +357,9 @@ if (!function_exists('hw_founding_authors_shortcode')) {
         $guidelines_url = function_exists('hw_get_page_url_by_path')
             ? hw_get_page_url_by_path('guidelines', '/guidelines/')
             : home_url('/guidelines/');
+        $terms_url = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('terms', '/terms/')
+            : home_url('/terms/');
         $affiliates_url = function_exists('hw_get_page_url_by_path')
             ? hw_get_page_url_by_path('affiliates', '/affiliates/')
             : home_url('/affiliates/');
@@ -373,17 +376,62 @@ if (!function_exists('hw_founding_authors_shortcode')) {
         ];
 
         $creator_benefits = [
-            ['metric' => '90 / 10', 'title' => __('Direct Reader Support', 'default'), 'copy' => __('Keep 90% on reader tips, author memberships, and DRM-free completed-arc downloads, with 0% platform cash-out fee on monthly payouts at $50+ via Stripe Connect Express.', 'default')],
-            ['metric' => '70 / 30', 'title' => __('Immersion-Safe Ads & Story Flair', 'default'), 'copy' => __('Earn 70% net revenue share on chapter top/bottom placements (never mid-prose ads), 80/20 on advance chapters, and 70/30 on author-tied story cosmetics.', 'default')],
-            ['metric' => '30%', 'title' => __('Organic Discovery Reserve', 'default'), 'copy' => __('At least 30% of every discovery rotation stays strictly organic. Neither Embers nor Wisps can ever buy rankings, review stars, badges, or Commons Trust.', 'default')],
-            ['metric' => '$0', 'title' => __('Complete Author Studio Included', 'default'), 'copy' => __('Full Story Manager desk with Manuscript organizer, Index, Outline, Story-Relative Timeline, local AI-free Writing Insights, and core procedural 2D Atlas cartography.', 'default')],
+            ['metric' => __('Day 1', 'default'), 'title' => __('Guaranteed Launch Discovery', 'default'), 'copy' => __('Founding Authors receive guaranteed launch impressions and featured launch placement across HearthWrite\'s discovery surfaces when reader doors open—plus multi-lane organic discovery (Hidden Gems, Bingeable, Consistently Updated, Strongest Fans) and optional reader-crowdfunded boosts. Organic rankings, review stars, and trust can never be bought.', 'default')],
+            ['metric' => '90 / 10', 'title' => __('Unified Creator Monetization', 'default'), 'copy' => __('Keep 90% on native tips, author memberships, and DRM-free completed-arc downloads, 80% on advance chapters (with guaranteed free-release dates), and 70% net revenue share on chapter top/bottom ads (zero mid-prose ads) and author-tied cosmetics—with 0% platform fee on monthly Stripe payouts at $50+.', 'default')],
+            ['metric' => '100%', 'title' => __('Non-Exclusive Rights & Anti-Scraper Defense', 'default'), 'copy' => __('Keep full copyright under a strictly non-exclusive license that ends when you delete—cross-post freely and publish wide anytime. Every chapter ships with invisible forensic watermarks, hidden scraper decoys, and bot blocks, backed by creative-freedom policies that welcome mature and dark fiction.', 'default')],
+            ['metric' => '$0', 'title' => __('All-in-One Studio, Atlas & Certified Import', 'default'), 'copy' => __('Write in a three-pane Story Manager desk with Story Bible Index, Editorial Timeline, local AI-free Writing Insights, and built-in procedural 2D Atlas maps with spoiler-safe reader views. Migrate existing serials in minutes via certified URL, DOCX, or EPUB import with ownership verification.', 'default')],
+        ];
+
+        $comparison_rows = [
+            [
+                'label' => __('Chapter Ad Revenue', 'default'),
+                'hw' => __('70% net to author (top/bottom only, zero mid-prose ads)', 'default'),
+                'free' => __('0% (platform keeps 100%)', 'default'),
+                'contract' => __('Tied to exclusive contracts', 'default'),
+                'paywall' => __('None', 'default'),
+            ],
+            [
+                'label' => __('Direct Reader Support', 'default'),
+                'hw' => __('90% native tips, memberships & DRM-free downloads; 0% payout fee at $50+', 'default'),
+                'free' => __('No native paywall (off-site links only)', 'default'),
+                'contract' => __('Low initial splits & opaque coin cuts', 'default'),
+                'paywall' => __('90% minus fees + up to 30% iOS app cut', 'default'),
+            ],
+            [
+                'label' => __('Rights & Exclusivity', 'default'),
+                'hw' => __('100% yours, strictly non-exclusive; cross-post or publish wide anytime', 'default'),
+                'free' => __('Non-exclusive', 'default'),
+                'contract' => __('Long-term exclusivity & adaptation locks', 'default'),
+                'paywall' => __('Non-exclusive', 'default'),
+            ],
+            [
+                'label' => __('Discovery & Launch', 'default'),
+                'hw' => __('Guaranteed launch impressions for Founding Authors + multi-lane organic discovery', 'default'),
+                'free' => __('Crowded, genre-skewed charts; cold-start burial', 'default'),
+                'contract' => __('Paywalled algorithmic funnels', 'default'),
+                'paywall' => __('Zero built-in fiction discovery', 'default'),
+            ],
+            [
+                'label' => __('Writing & Worldbuilding', 'default'),
+                'hw' => __('Free 3-pane Studio, Index, Timeline, local AI-free Writing Insights & 2D Atlas', 'default'),
+                'free' => __('Basic chapter text box', 'default'),
+                'contract' => __('Basic upload form', 'default'),
+                'paywall' => __('Newsletter / blog editor only', 'default'),
+            ],
+            [
+                'label' => __('Anti-Piracy & Migration', 'default'),
+                'hw' => __('Forensic watermarks, scraper decoys, bot blocks + 1-click certified URL import', 'default'),
+                'free' => __('Heavy scraping; manual copy-paste', 'default'),
+                'contract' => __('Closed ecosystem', 'default'),
+                'paywall' => __('No serial anti-scraper protection', 'default'),
+            ],
         ];
 
         $guidelines = [
-            ['step' => '01', 'title' => __('First 100 Authors Cohort Cap', 'default'), 'copy' => __('Founding Author status is strictly capped at the first 100 qualifying authors. Once all 100 seats are granted, the cohort closes permanently and the First Hearth bundle will never be sold.', 'default')],
-            ['step' => '02', 'title' => __('Publish 1 Original Story (5,000+ Words or 3+ Chapters)', 'default'), 'copy' => __('Publish at least one original long-form story on Hearthwrite during the Founding window reaching either 5,000 published words or 3 substantive published chapters.', 'default')],
-            ['step' => '03', 'title' => __('Original Human-Crafted Fiction Only', 'default'), 'copy' => __('Submitted works must be your own original writing. Public-domain re-uploads, scraped text, spam drafts, duplicate chapters, or filler word-count padding do not qualify.', 'default')],
-            ['step' => '04', 'title' => __('Standing & Community Guidelines', 'default'), 'copy' => __('Accounts and published stories must abide by Hearthwrite\'s content guidelines and Terms of Service. Verified grants stay bound to your account permanently.', 'default')],
+            ['step' => '01', 'title' => __('First 100 Cohort Cap', 'default'), 'copy' => __('Founding Author status is strictly capped at the first 100 qualifying authors. Once all 100 seats are granted, the cohort closes permanently—your 8-piece animated First Hearth bundle stays bound to your account forever and will never be sold.', 'default')],
+            ['step' => '02', 'title' => __('Publishing Threshold (5,000+ Words or 3+ Chapters)', 'default'), 'copy' => __('Publish at least one long-form story on HearthWrite during the Founding window reaching either 5,000 published words or 3 substantive published chapters. Draft fresh in Story Manager or bring an existing serial via certified URL, DOCX, or EPUB import.', 'default')],
+            ['step' => '03', 'title' => __('Human-Crafted Authorship & Non-Exclusive Rights', 'default'), 'copy' => __('Qualifying stories must be your own original human-crafted writing—public-domain re-uploads, scraped text, duplicate chapters, and filler padding do not qualify. Your license to HearthWrite remains 100% non-exclusive, so you keep full copyright and can cross-post freely.', 'default')],
+            ['step' => '04', 'title' => __('Good Standing & Guaranteed Launch Placement', 'default'), 'copy' => __('Accounts and stories must follow HearthWrite\'s Terms of Service and Community Guidelines, including accurate content tagging for mature themes. Verified Founding Authors receive guaranteed launch impressions and featured launch placement when HearthWrite opens to readers.', 'default')],
         ];
 
         ob_start();
@@ -443,7 +491,7 @@ if (!function_exists('hw_founding_authors_shortcode')) {
 
             <section class="lib-slab" aria-labelledby="fh-benefits-h">
                 <header class="csh">
-                    <h2 class="cst" id="fh-benefits-h"><?php esc_html_e('Platform Benefits for Authors', 'default'); ?></h2>
+                    <h2 class="cst" id="fh-benefits-h"><?php esc_html_e('Why Publish on HearthWrite', 'default'); ?></h2>
                 </header>
                 <div class="hw-partner-grid hw-partner-grid--4">
                     <?php foreach ($creator_benefits as $b) : ?>
@@ -453,6 +501,36 @@ if (!function_exists('hw_founding_authors_shortcode')) {
                             <p><?php echo esc_html($b['copy']); ?></p>
                         </article>
                     <?php endforeach; ?>
+                </div>
+            </section>
+
+            <section class="lib-slab" aria-labelledby="fh-compare-h">
+                <header class="csh">
+                    <h2 class="cst" id="fh-compare-h"><?php esc_html_e('How HearthWrite Compares', 'default'); ?></h2>
+                </header>
+                <div class="hw-clip-table-wrap">
+                    <table class="hw-clip-table hw-compare-table">
+                        <thead>
+                            <tr>
+                                <th scope="col"><?php esc_html_e('What Matters', 'default'); ?></th>
+                                <th scope="col" class="hw-compare-hw"><?php esc_html_e('HearthWrite', 'default'); ?></th>
+                                <th scope="col"><?php esc_html_e('Free Serial Sites', 'default'); ?></th>
+                                <th scope="col"><?php esc_html_e('Contracted Serial Apps', 'default'); ?></th>
+                                <th scope="col"><?php esc_html_e('External Paywall Tools', 'default'); ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($comparison_rows as $row) : ?>
+                                <tr>
+                                    <th scope="row" class="hw-compare-label"><?php echo esc_html($row['label']); ?></th>
+                                    <td class="hw-compare-hw"><?php echo esc_html($row['hw']); ?></td>
+                                    <td><?php echo esc_html($row['free']); ?></td>
+                                    <td><?php echo esc_html($row['contract']); ?></td>
+                                    <td><?php echo esc_html($row['paywall']); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
                 </div>
             </section>
 
@@ -476,11 +554,12 @@ if (!function_exists('hw_founding_authors_shortcode')) {
             <section class="lib-slab hw-partner-cta-slab" aria-labelledby="fh-cta-h">
                 <div>
                     <h2 class="cst" id="fh-cta-h"><?php esc_html_e('Claim Your Seat in the First 100', 'default'); ?></h2>
-                    <p class="hw-partner-cta-copy"><?php esc_html_e('Open the Writing Studio, publish your first original chapters, and earn permanent Founding Author status before the cohort closes.', 'default'); ?></p>
+                    <p class="hw-partner-cta-copy"><?php esc_html_e('Import an existing serial in minutes or start fresh in Story Manager. Publish 5,000 words or 3 chapters to lock in guaranteed launch impressions, 90/10 direct monetization, and your permanent First Hearth bundle before the cohort closes.', 'default'); ?></p>
                 </div>
                 <div class="hw-partner-cta-actions">
                     <a class="cbtn pri" href="<?php echo esc_url($cta_url); ?>"><?php esc_html_e('Start Publishing', 'default'); ?></a>
                     <a class="cbtn" href="<?php echo esc_url($guidelines_url); ?>"><?php esc_html_e('Community Guidelines', 'default'); ?></a>
+                    <a class="e-link" href="<?php echo esc_url($terms_url); ?>"><?php esc_html_e('Terms of Service', 'default'); ?></a>
                     <a class="e-link" href="<?php echo esc_url($affiliates_url); ?>"><?php esc_html_e('Affiliate & Creator Kit', 'default'); ?></a>
                 </div>
             </section>
@@ -516,74 +595,80 @@ if (!function_exists('hw_affiliates_shortcode')) {
         $poster_url = $poster_exists ? ($mkt_uri . $poster_rel . '?v=' . filemtime($mkt_dir . $poster_rel)) : '';
 
         $clips = [
-            ['file' => '01-homepage-dark-light.mp4', 'time' => '0:00 – 0:06', 'title' => __('Homepage — Dark & Light Clay Themes', 'default'), 'shows' => __('Warm walnut-clay homepage shelves, hero story presentation, and live switch between Dark and Light modes.', 'default')],
-            ['file' => '02-explore-discovery.mp4', 'time' => '0:06 – 0:12', 'title' => __('Explore & Fair Organic Discovery', 'default'), 'shows' => __('Genre rails, discovery shelves, and book-cover hover previews without algorithmic clutter.', 'default')],
-            ['file' => '03-chapter-reader-4-themes.mp4', 'time' => '0:12 – 0:19', 'title' => __('Chapter Reader — All 4 Reading Themes', 'default'), 'shows' => __('Distraction-free serial reading cycling live through Dark, Ember, Sepia, and Light reading surfaces with zero mid-text ads.', 'default')],
-            ['file' => '04-story-manager-studio.mp4', 'time' => '0:19 – 0:26', 'title' => __('Story Manager Desk & Writing Insights', 'default'), 'shows' => __('Three-pane writing studio with Manuscript tree, Index (Codex), inline editor, and local AI-free Writing Insights analysis.', 'default')],
-            ['file' => '05-atlas-cartography-maps.mp4', 'time' => '0:26 – 0:32', 'title' => __('Atlas Procedural 2D Cartography', 'default'), 'shows' => __('Built-in World, City, Environment, Floorplan, and Solar System map generation directly inside the author workspace.', 'default')],
-            ['file' => '06-first-hearth-profile-cosmetics.mp4', 'time' => '0:32 – 0:39', 'title' => __('Animated First Hearth Profile & Cosmetics Shop', 'default'), 'shows' => __('Live 1080p animated Founding Author sanctuary backdrop, Roman Imperial Laurel border, and the modular Cosmetics hub.', 'default')],
-            ['file' => '07-collections-communities.mp4', 'time' => '0:39 – 0:45', 'title' => __('Collections & Reader Communities', 'default'), 'shows' => __('Curated community shelves, reading lists, and dedicated genre discussion spaces.', 'default')],
+            ['file' => '01-homepage-clay-shelves.mp4', 'time' => '0:00 – 0:08', 'start' => 0, 'end' => 7.7, 'title' => __('Homepage & Clay Bookshelves', 'default'), 'shows' => __('Dark Clay walnut homepage, 2.5D hero bookshelf spotlight interaction, brass-plank rails, genre shelves, Trending, and Weekly Prompt card.', 'default')],
+            ['file' => '02-dark-light-clay-themes.mp4', 'time' => '0:08 – 0:14', 'start' => 7.7, 'end' => 14.4, 'title' => __('Dark & Light Clay Theme Comparison', 'default'), 'shows' => __('Clean pixel-locked horizontal split-wipes comparing Dark Clay and Light Clay across Homepage and Explore.', 'default')],
+            ['file' => '03-explore-collections-library.mp4', 'time' => '0:14 – 0:23', 'start' => 14.4, 'end' => 23.1, 'title' => __('Explore, Collections & Library', 'default'), 'shows' => __('Explore discovery grid with filters & cover hover previews, Collections H3 live hero & Genre Spotlight mantel, and personal Library 2.5D shelf.', 'default')],
+            ['file' => '04-story-page-showcase.mp4', 'time' => '0:23 – 0:31', 'start' => 23.1, 'end' => 30.8, 'title' => __('Story Page Showcase', 'default'), 'shows' => __('Raised Clay Story Page hero, stats, Boost & Tip cards, tags, and interactive Volumes/Chapters Table of Contents.', 'default')],
+            ['file' => '05-chapter-reader-4-themes.mp4', 'time' => '0:31 – 0:41', 'start' => 30.8, 'end' => 40.5, 'title' => __('Chapter Reader (4 Reading Themes)', 'default'), 'shows' => __('Distraction-free Lora prose reader with Display controls and smooth transitions across Dark, Ember, Sepia, and Light reading surfaces.', 'default')],
+            ['file' => '06-studio-overview-import.mp4', 'time' => '0:41 – 0:48', 'start' => 40.5, 'end' => 48.2, 'title' => __('Author Studio & Certified Import', 'default'), 'shows' => __('Writing Studio Overview KPIs & Momentum chart, Author Stories wall, and 1-click Certified URL / DOCX / EPUB serial import setup.', 'default')],
+            ['file' => '07-story-manager-desk-insights.mp4', 'time' => '0:48 – 0:58', 'start' => 48.2, 'end' => 57.9, 'title' => __('Story Manager Desk & Local Writing Insights', 'default'), 'shows' => __('Three-pane writing desk with live local AI-free Writing Insights highlights (Adverbs, Passive voice, Rhythm, POV), Outline tree, Story Bible Index, and Editorial Timeline.', 'default')],
+            ['file' => '08-atlas-2d-cartography.mp4', 'time' => '0:58 – 1:08', 'start' => 57.9, 'end' => 67.7, 'title' => __('Atlas 2D Cartography (4 Map Types)', 'default'), 'shows' => __('Live interactive 2D procedural maps with pins and voyage routes: World & Regional Biomes, Walled City & Settlement, Environment & Wilds, and Solar System orbital map.', 'default')],
+            ['file' => '09-author-analytics-suite.mp4', 'time' => '1:08 – 1:15', 'start' => 67.7, 'end' => 75.4, 'title' => __('Author Analytics Suite', 'default'), 'shows' => __('Studio Analytics Overview with reader sparklines and trend curves, Retention drop-off curve, and Per-Chapter Ledger.', 'default')],
+            ['file' => '10-first-hearth-profile-rpg.mp4', 'time' => '1:15 – 1:24', 'start' => 75.4, 'end' => 84.1, 'title' => __('First Hearth Bundle, Profile Canvas & RPG Progression', 'default'), 'shows' => __('Live animated 8-piece First Hearth Sanctuary showcase, customizable Profile Canvas Sandbox, and Dual-Track RPG Progression 3D Satin-Heirloom medallions.', 'default')],
+            ['file' => '11-cosmetics-shop-loadout.mp4', 'time' => '1:24 – 1:32', 'start' => 84.1, 'end' => 91.8, 'title' => __('Cosmetics Shop & Loadout Organizer', 'default'), 'shows' => __('Logged-in Cosmetics Shop with Roman-numeral rarity tiers, Grand Bundles, animated Avatar Frames, and Loadout customization slots.', 'default')],
+            ['file' => '12-communities-prompts-jobs.mp4', 'time' => '1:32 – 1:40', 'start' => 91.8, 'end' => 100.4, 'title' => __('Communities, Weekly Prompts & Jobs Board', 'default'), 'shows' => __('Genre & craft Communities hall, Social activity feed, Weekly Prompt challenge hub, and escrowed Peer Jobs Board.', 'default')],
+            ['file' => '13-monetization-premium-guidebook.mp4', 'time' => '1:40 – 1:50', 'start' => 100.4, 'end' => 109.5, 'title' => __('Monetization, Premium, Wallet & Guidebook', 'default'), 'shows' => __('Studio Monetization & Stripe payouts, Reader ($4.99) & Author ($9.99) Premium plans with Monthly/Annual toggle, Embers/Wisps Wallet, and Guidebook.', 'default')],
         ];
 
         $talking_points = [
             [
-                'id' => 'tp-editorial',
-                'tag' => __('Reader Experience', 'default'),
-                'title' => __('Built for Long-Form Fiction, Not Social Feeds', 'default'),
+                'id' => 'tp-economics',
+                'tag' => __('Creator Economics', 'default'),
+                'title' => __('Keep 90% Direct Support & 70% Chapter Ad Revenue', 'default'),
                 'bullets' => [
-                    __('Warm walnut-clay bookshop aesthetic with Dark and Light themes sitewide.', 'default'),
-                    __('Distraction-free Chapter Reader with four dedicated reading themes: Dark, Light, Ember, and Sepia.', 'default'),
-                    __('Zero mid-text ad interruptions—ads sit strictly outside chapter prose.', 'default'),
+                    __('Major free serial sites keep 100% of chapter ad revenue and force writers to herd readers off-site to Patreon (losing margins to fee stacking and iOS app cuts).', 'default'),
+                    __('HearthWrite pays authors 90% on native tips, memberships, and DRM-free arc downloads, 80% on advance chapters, and 70% net on top/bottom chapter ads (zero mid-prose ads) and author-tied cosmetics.', 'default'),
+                    __('0% platform cash-out fee on free monthly Stripe Connect Express payouts at $50+, and nothing published free is ever re-locked.', 'default'),
+                ],
+            ],
+            [
+                'id' => 'tp-rights',
+                'tag' => __('Rights & Anti-Piracy', 'default'),
+                'title' => __('100% Non-Exclusive Ownership & Built-In Scraper Armor', 'default'),
+                'bullets' => [
+                    __('No predatory lock-ins: authors keep 100% copyright under a strictly non-exclusive license that ends on deletion—cross-post anywhere or publish wide to KDP/print anytime.', 'default'),
+                    __('Every chapter includes invisible per-reader forensic watermarks, hidden scraper decoys, bot/API blocks, and burst-read throttling to deter pirate aggregators.', 'default'),
+                    __('1-click certified URL import brings existing serials cleanly from Royal Road, Scribble Hub, Wattpad, AO3, WebNovel, Tapas, and Inkitt with ownership verification.', 'default'),
+                ],
+            ],
+            [
+                'id' => 'tp-discovery',
+                'tag' => __('Discovery & Launch', 'default'),
+                'title' => __('Guaranteed Launch Discovery & Multi-Lane Organic Rankings', 'default'),
+                'bullets' => [
+                    __('Founding Authors receive guaranteed launch impressions and featured launch placement when reader doors open—eliminating cold-start invisibility.', 'default'),
+                    __('Ongoing discovery rewards real reader retention across independent lanes (Hidden Gems, Bingeable, Momentum, Consistently Updated, Strongest Fans) so every genre has a fair shot.', 'default'),
+                    __('Readers can pool Embers to crowdfund clearly labeled story spotlights, while organic rankings, review stars, and Commons Trust can never be bought.', 'default'),
                 ],
             ],
             [
                 'id' => 'tp-studio',
-                'tag' => __('Author Workflow', 'default'),
-                'title' => __('All-in-One Story Manager & Local Writing Insights', 'default'),
+                'tag' => __('Author Studio & Atlas', 'default'),
+                'title' => __('Replace Five Paid Author Subscriptions With One Free Workspace', 'default'),
                 'bullets' => [
-                    __('Three-pane writing desk uniting Manuscript chapters, Index (Codex), Outline, and Story-Relative Timeline.', 'default'),
-                    __('Built-in local, AI-free Writing Insights highlights pacing, sentence rhythm, repetition, and dialogue balance right in the editor.', 'default'),
-                    __('Everything an author needs to draft, organize, and serialize without juggling five separate subscriptions.', 'default'),
+                    __('Three-pane Story Manager desk unites Manuscript volumes/arcs/chapters, Story Bible Index (@-mentions & appearance graphs), Outline, and Story-Relative Timeline with local Continuity Radar.', 'default'),
+                    __('Built-in local, AI-free Writing Insights highlights sentence rhythm, passive voice, filter words, adverbs, walls of text, POV balance, word echoes, and Index typos without uploading drafts to cloud AI.', 'default'),
+                    __('Native procedural 2D Atlas cartography generates World, City, Interior, Wilds, Planet, and Solar System maps—complete with live spoiler-safe reader maps that reveal pins only as far as a reader has read.', 'default'),
                 ],
             ],
             [
-                'id' => 'tp-atlas',
-                'tag' => __('Worldbuilding', 'default'),
-                'title' => __('Built-In Procedural 2D Atlas Cartography', 'default'),
+                'id' => 'tp-reader',
+                'tag' => __('Reader & Community', 'default'),
+                'title' => __('Calm Editorial Reading, Customizable Profiles & Living Communities', 'default'),
                 'bullets' => [
-                    __('Generate Regional Worlds, Fantasy Cities, Environments, Floorplans, and Solar Systems right inside Story Manager.', 'default'),
-                    __('Core Atlas tools are free for every author; specialized genre packs unlock via Embers or Author Premium.', 'default'),
-                    __('High-resolution exports and interactive reader map embeds keep worldbuilding attached to the manuscript.', 'default'),
-                ],
-            ],
-            [
-                'id' => 'tp-economics',
-                'tag' => __('Creator Economics', 'default'),
-                'title' => __('90/10 Direct Support & Fair Organic Discovery', 'default'),
-                'bullets' => [
-                    __('Authors keep 90% on reader tips, memberships, and DRM-free completed-arc downloads, with 0% payout fees at $50+.', 'default'),
-                    __('80/20 on advance chapters and 70/30 on chapter ads and author-tied cosmetics.', 'default'),
-                    __('30% organic discovery reserve—neither Embers nor Wisps can ever buy rankings, reviews, or trust.', 'default'),
+                    __('Warm walnut-clay bookshop aesthetic (Dark & Light sitewide) with a distraction-free Chapter Reader offering 4 reading surfaces (Dark, Ember, Sepia, Light) and zero mid-text ads.', 'default'),
+                    __('Free Dual-Track RPG Progression (Wanderer & Emberwright) with 3D Satin-Heirloom medallions, earnable Wisps cosmetics, and a style-flexible Profile Canvas Sandbox.', 'default'),
+                    __('First-class Communities, Collections, Weekly Prompts, moderated fan-art galleries, and an escrowed Peer Jobs Board for hiring beta readers and critique editors.', 'default'),
                 ],
             ],
             [
                 'id' => 'tp-tiers',
-                'tag' => __('Conversion Hook', 'default'),
-                'title' => __('Honest Free Tier + High-Value Premium ($4.99 / $9.99)', 'default'),
+                'tag' => __('Urgency & Premium', 'default'),
+                'title' => __('First 100 Founding Authors + High-Value Premium ($4.99 / $9.99)', 'default'),
                 'bullets' => [
-                    __('Free accounts keep complete reading, publishing, Dual-Track RPG progression, and earnable Wisps cosmetics.', 'default'),
-                    __('Reader Premium ($4.99/mo or $49.99/yr): Ad-free reading, 200 Embers/mo stipend, offline/EPUB reading, 10% off Cosmetics, and unlimited shelves.', 'default'),
-                    __('Author Premium ($9.99/mo or $99.99/yr): Everything in Reader Premium + all Atlas Map Expansion Packs + 300 Embers/mo Studio credit + Pro exports + 10% Jobs Board fee.', 'default'),
-                ],
-            ],
-            [
-                'id' => 'tp-founders',
-                'tag' => __('Urgency Angle', 'default'),
-                'title' => __('Limited First 100 Founding Authors Cohort', 'default'),
-                'bullets' => [
-                    __('The first 100 authors to publish an original story (5,000+ words or 3+ chapters) earn permanent Founding Author status.', 'default'),
-                    __('Includes the exclusive 8-piece animated First Hearth profile bundle—permanently granted, never sold.', 'default'),
-                    __('Strong call-to-action for BookTok, BookTube, writing Discords, and serial-fiction newsletters.', 'default'),
+                    __('Strong urgency CTA: the first 100 authors to publish 5,000+ words or 3+ chapters lock in guaranteed launch impressions plus the permanent, never-sold 8-piece animated First Hearth bundle.', 'default'),
+                    __('Reader Premium ($4.99/mo or $49.99/yr): Zero third-party ads, 200 Embers/mo creator-support stipend, offline/EPUB reading, 10% off Cosmetics, free monthly streak freeze, and unlimited shelves.', 'default'),
+                    __('Author Premium ($9.99/mo or $99.99/yr): All Reader perks + all 5 Atlas Genre Expansion Packs & 4K exports + 300 Embers/mo Studio credit + Pro typeset exports + deep retention analytics + 10% Jobs Board fee + 10% off ad bids.', 'default'),
                 ],
             ],
         ];
@@ -660,9 +745,9 @@ if (!function_exists('hw_affiliates_shortcode')) {
                 </header>
 
                 <div class="hw-broll-layout">
-                    <div class="md-well hw-broll-player">
+                    <div class="md-well hw-broll-player" data-hw-broll-wrap>
                         <?php if ($master_exists) : ?>
-                            <video controls playsinline preload="metadata"<?php if ($poster_url !== '') : ?> poster="<?php echo esc_url($poster_url); ?>"<?php endif; ?>>
+                            <video id="hw-broll-video" data-hw-broll-video controls playsinline preload="metadata"<?php if ($poster_url !== '') : ?> poster="<?php echo esc_url($poster_url); ?>"<?php endif; ?>>
                                 <source src="<?php echo esc_url($master_url); ?>" type="video/mp4" />
                             </video>
                         <?php else : ?>
@@ -673,10 +758,11 @@ if (!function_exists('hw_affiliates_shortcode')) {
                     <div class="hw-broll-downloads">
                         <div class="md-well hw-dl-card">
                             <h3><?php esc_html_e('Master Site Tour B-Roll', 'default'); ?></h3>
-                            <p><?php esc_html_e('Clean 1920×1080 30fps silent H.264 MP4 covering Dark & Light Clay themes, all 4 reader themes, Story Manager, Writing Insights, Atlas maps, and animated profiles—ready to slice in Premiere, DaVinci, or CapCut.', 'default'); ?></p>
+                            <p><?php esc_html_e('Smooth 1920×1080 30fps silent H.264 MP4 (1:50) touring the full HearthWrite platform—Dark & Light Clay themes, Explore, Collections, 4-theme Chapter Reader, Story Manager, Writing Insights, 4 live Atlas 2D map types, Analytics, First Hearth & RPG profiles, Cosmetics Shop, Communities, Jobs Board, Premium, and Wallet.', 'default'); ?></p>
                             <div class="hw-dl-meta">
                                 <span class="md-chip">1920×1080</span>
-                                <span class="md-chip">30 fps MP4</span>
+                                <span class="md-chip"><?php esc_html_e('30 fps · 1:50', 'default'); ?></span>
+                                <span class="md-chip"><?php esc_html_e('13 Scenes', 'default'); ?></span>
                                 <?php if ($master_size !== '') : ?>
                                     <span class="md-chip"><?php echo esc_html($master_size); ?></span>
                                 <?php endif; ?>
@@ -688,9 +774,9 @@ if (!function_exists('hw_affiliates_shortcode')) {
 
                         <div class="md-well hw-dl-card">
                             <h3><?php esc_html_e('Full Creator Kit Bundle (.ZIP)', 'default'); ?></h3>
-                            <p><?php esc_html_e('Includes all 7 individual pre-cut 1080p feature MP4 clips, 6 high-resolution stills, dark & light vector SVG logos, and a plain-text talking points sheet.', 'default'); ?></p>
+                            <p><?php esc_html_e('Includes all 13 individual pre-cut 1080p feature MP4 clips, 12 crisp 1080p PNG stills, dark/light/flame vector SVG logos, CLIP-INDEX.txt, and TALKING-POINTS.txt.', 'default'); ?></p>
                             <div class="hw-dl-meta">
-                                <span class="md-chip"><?php esc_html_e('7 Clips + Stills + SVGs', 'default'); ?></span>
+                                <span class="md-chip"><?php esc_html_e('13 Clips · 12 Stills · 3 SVGs', 'default'); ?></span>
                                 <?php if ($zip_size !== '') : ?>
                                     <span class="md-chip"><?php echo esc_html($zip_size); ?></span>
                                 <?php endif; ?>
@@ -714,8 +800,17 @@ if (!function_exists('hw_affiliates_shortcode')) {
                         </thead>
                         <tbody>
                             <?php foreach ($clips as $c) : ?>
-                                <tr>
-                                    <td class="hw-clip-tc"><?php echo esc_html($c['time']); ?></td>
+                                <tr class="hw-clip-row" data-hw-clip-row data-hw-clip-start="<?php echo esc_attr((string) ($c['start'] ?? 0)); ?>" data-hw-clip-end="<?php echo esc_attr((string) ($c['end'] ?? 0)); ?>">
+                                    <td class="hw-clip-tc">
+                                        <?php if ($master_exists && isset($c['start'])) : ?>
+                                            <button type="button" class="hw-tc-btn" data-hw-jump-sec="<?php echo esc_attr((string) $c['start']); ?>" aria-label="<?php echo esc_attr(sprintf(__('Jump video to %1$s: %2$s', 'default'), $c['time'], $c['title'])); ?>">
+                                                <svg class="hw-tc-btn__ico" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 1.5L8.5 5L2 8.5V1.5Z" fill="currentColor" /></svg>
+                                                <span><?php echo esc_html($c['time']); ?></span>
+                                            </button>
+                                        <?php else : ?>
+                                            <?php echo esc_html($c['time']); ?>
+                                        <?php endif; ?>
+                                    </td>
                                     <td><strong><?php echo esc_html($c['title']); ?></strong></td>
                                     <td><?php echo esc_html($c['shows']); ?></td>
                                     <td class="hw-clip-file"><code><?php echo esc_html($c['file']); ?></code></td>
@@ -799,7 +894,7 @@ if (!function_exists('hw_affiliates_shortcode')) {
                     </label>
 
                     <label class="hw-field">
-                        <span><?php esc_html_e('How You Plan to Share Hearthwrite', 'default'); ?></span>
+                        <span><?php esc_html_e('How You Plan to Share HearthWrite', 'default'); ?></span>
                         <textarea name="pitch" rows="4" required maxlength="2000" placeholder="<?php esc_attr_e('Tell us about your readers, writers, or video format and which features you plan to highlight.', 'default'); ?>"></textarea>
                     </label>
 

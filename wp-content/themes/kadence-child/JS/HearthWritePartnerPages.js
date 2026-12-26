@@ -130,4 +130,79 @@
       }
     });
   }
+
+  // 4) Interactive B-Roll Chapter-Jump & Active Row Sync
+  const video = document.querySelector("[data-hw-broll-video]");
+  const clipRows = [...document.querySelectorAll("[data-hw-clip-row]")];
+  if (video && clipRows.length) {
+    const playerWrap = document.querySelector("[data-hw-broll-wrap]") || video;
+    const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let activeRow = null;
+
+    const setActiveRow = (target) => {
+      if (activeRow === target) return;
+      clipRows.forEach((row) => {
+        const isOn = row === target;
+        row.classList.toggle("is-active", isOn);
+        const btn = row.querySelector("[data-hw-jump-sec]");
+        if (btn) {
+          if (isOn) btn.setAttribute("aria-current", "true");
+          else btn.removeAttribute("aria-current");
+        }
+      });
+      activeRow = target;
+    };
+
+    const syncRowToTime = (sec) => {
+      let matched = null;
+      for (let i = 0; i < clipRows.length; i += 1) {
+        const row = clipRows[i];
+        const start = Number(row.getAttribute("data-hw-clip-start") || 0);
+        const end = Number(row.getAttribute("data-hw-clip-end") || 0);
+        const isLast = i === clipRows.length - 1;
+        if (sec >= start && (sec < end || (isLast && sec <= end + 0.5))) {
+          matched = row;
+          break;
+        }
+      }
+      setActiveRow(matched);
+    };
+
+    const seekAndPlay = (sec) => {
+      const doSeek = () => {
+        try {
+          video.currentTime = sec;
+        } catch {}
+        const p = video.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      };
+      if (video.readyState >= 1) {
+        doSeek();
+      } else {
+        video.addEventListener("loadedmetadata", doSeek, { once: true });
+        video.load();
+      }
+    };
+
+    clipRows.forEach((row) => {
+      const btn = row.querySelector("[data-hw-jump-sec]");
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        const sec = Number(btn.getAttribute("data-hw-jump-sec"));
+        if (!Number.isFinite(sec) || sec < 0) return;
+        setActiveRow(row);
+        seekAndPlay(sec);
+        const rect = playerWrap.getBoundingClientRect();
+        if (rect.top < 72 || rect.bottom > window.innerHeight) {
+          playerWrap.scrollIntoView({
+            behavior: prefersReducedMotion ? "auto" : "smooth",
+            block: "center",
+          });
+        }
+      });
+    });
+
+    video.addEventListener("timeupdate", () => syncRowToTime(video.currentTime));
+    video.addEventListener("seeked", () => syncRowToTime(video.currentTime));
+  }
 })();

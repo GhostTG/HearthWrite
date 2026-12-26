@@ -636,10 +636,88 @@ body.hw-partner-page :is(.entry-content-wrap, .entry-content) {
   color: var(--clink);
 }
 
+.hw-tc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--clink);
+  font: 700 12.5px/1.2 var(--ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hw-tc-btn:hover {
+  border-color: var(--clink);
+}
+
+.hw-tc-btn:focus-visible,
+.hw-partner .cbtn:focus-visible {
+  outline: 2px solid var(--clink);
+  outline-offset: 2px;
+}
+
+.hw-tc-btn__ico {
+  flex: none;
+  display: block;
+}
+
+.hw-clip-row.is-active {
+  background: var(--surface);
+}
+
+.hw-clip-row.is-active .hw-tc-btn {
+  border-color: transparent;
+  background: var(--cbtn);
+  box-shadow: none;
+  color: var(--pri-ink);
+}
+
 .hw-clip-file code {
+  font-family: var(--ui);
   font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
+}
+
+/* Founding Authors — Comparison Table */
+.hw-compare-table {
+  min-width: 760px;
+}
+
+.hw-compare-table td {
+  color: var(--muted);
+}
+
+.hw-compare-table .hw-compare-label {
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.hw-compare-table th.hw-compare-hw {
+  color: var(--clink);
+  background: var(--surface);
+  border-left: 1px solid var(--cline);
+  border-right: 1px solid var(--cline);
+}
+
+.hw-compare-table td.hw-compare-hw {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--surface);
+  border-left: 1px solid var(--cline);
+  border-right: 1px solid var(--cline);
+}
+
+.hw-compare-table tbody tr:last-child th,
+.hw-compare-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 /* Affiliates — Copyable Talking Point Cards */
