@@ -45,10 +45,24 @@ if (!function_exists('hw_story_is_volume_stubbed')) {
 if (!function_exists('hw_story_toc_stub_badge_html')) {
     function hw_story_toc_stub_badge_html(int $story_id, int $volume_id): string {
         $map = hw_story_volume_stub_map($story_id);
-        if (empty($map[$volume_id]['stubbed'])) {
-            return '';
+        if ($volume_id === 0) {
+            $entry = null;
+            foreach ($map as $row) {
+                if (is_array($row) && !empty($row['stubbed'])) {
+                    $entry = $row;
+                    break;
+                }
+            }
+            if ($entry === null) {
+                return '';
+            }
+            $url = (string) ($entry['retail_url'] ?? '');
+        } else {
+            if (empty($map[$volume_id]['stubbed'])) {
+                return '';
+            }
+            $url = (string) ($map[$volume_id]['retail_url'] ?? '');
         }
-        $url = (string) ($map[$volume_id]['retail_url'] ?? '');
         $label = function_exists('__') ? __('Stubbed (KU / Retail)', 'default') : 'Stubbed (KU / Retail)';
         if ($url !== '' && function_exists('esc_url') && function_exists('esc_html')) {
             return '<a class="hw-membership-widget__badge" href="' . esc_url($url) . '" target="_blank" rel="noopener noreferrer">' . esc_html($label) . '</a>';

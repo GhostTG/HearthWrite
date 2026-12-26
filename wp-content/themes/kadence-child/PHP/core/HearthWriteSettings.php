@@ -1148,6 +1148,7 @@ if (!function_exists('hw_settings_shortcode')) {
                                 <a href="<?php echo esc_url($notif_url); ?>"><?php esc_html_e('Open inbox', 'default'); ?></a>
                             </p>
                         </div>
+                        <?php if (function_exists('hw_creator_ui_reader_digest_card')) { echo hw_creator_ui_reader_digest_card(); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
                         <div class="hw-settings__card hw-settings__card--notif">
                             <?php
                             // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- hw_notifications_render_prefs_form() escapes all dynamic values internally.

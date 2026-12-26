@@ -156,8 +156,9 @@ if (!function_exists('hw_chapter_author_note_html')) {
         $pos = $position === 'post' ? 'post' : 'pre';
         $meta_key = $pos === 'post' ? 'hw_chapter_post_note' : 'hw_chapter_pre_note';
         $note = trim((string) get_post_meta($chapter_id, $meta_key, true));
+        $atlas = ($pos === 'pre' && function_exists('hw_chapter_atlas_map_embed_html')) ? hw_chapter_atlas_map_embed_html($chapter_id) : '';
         if ($note === '') {
-            return '';
+            return $atlas;
         }
         $body_html = function_exists('hw_format_inline_spoilers_html')
             ? hw_format_inline_spoilers_html($note, false)
@@ -166,7 +167,7 @@ if (!function_exists('hw_chapter_author_note_html')) {
         return '<aside class="hw-rd-author-note hw-rd-author-note--' . esc_attr($pos) . '" data-hw-author-note="' . esc_attr($pos) . '" aria-label="' . esc_attr($label) . '">'
             . '<span class="hw-rd-author-note__k">' . esc_html($label) . '</span>'
             . '<div class="hw-rd-author-note__body">' . $body_html . '</div>'
-            . '</aside>';
+            . '</aside>' . $atlas;
     }
 }
 

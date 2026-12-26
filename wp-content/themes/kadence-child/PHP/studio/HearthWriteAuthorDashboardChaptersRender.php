@@ -341,6 +341,7 @@ if (!function_exists('hw_author_dashboard_render_chapters')) {
                         <p class="hw-ad-chapters__msg" data-hw-ad-structure-msg hidden></p>
                     </div>
                 </div>
+            <?php if (function_exists('hw_creator_ui_chapter_tools_panel')) { echo hw_creator_ui_chapter_tools_panel((int) $story_id, (int) $user_id); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
             <?php endif; ?>
         </section>
         <?php

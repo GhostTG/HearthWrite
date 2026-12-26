@@ -352,6 +352,7 @@ if (!function_exists('hw_author_dashboard_render_community')) {
                     </section>
                 </div>
             </div>
+            <?php if (function_exists('hw_creator_ui_audience_mail_panel')) { echo hw_creator_ui_audience_mail_panel($user_id); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
         </section>
         <script>
         (function () {
