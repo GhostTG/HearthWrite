@@ -10,7 +10,6 @@
 /* ---------- Page canvas ---------- */
 html body.hw-arena-page {
   background: var(--room) !important;
-  background-image: none !important;
   color: var(--text);
   overflow-x: clip;
 }

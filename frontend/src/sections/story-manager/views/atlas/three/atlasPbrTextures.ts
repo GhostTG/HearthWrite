@@ -1,17 +1,17 @@
 import { ATLAS_PBR_COLORS } from "../../../../../tokens/palettes/atlas";
-import * as THREE from "three";
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 
 export type PbrTextureSet = {
-  stoneDiffuse: THREE.CanvasTexture;
-  stoneBump: THREE.CanvasTexture;
-  timberWallDiffuse: THREE.CanvasTexture;
-  timberWallEmissive: THREE.CanvasTexture;
-  roofTileDiffuse: THREE.CanvasTexture;
-  roofTileBump: THREE.CanvasTexture;
-  woodPlankDiffuse: THREE.CanvasTexture;
-  woodPlankBump: THREE.CanvasTexture;
-  cobbleDiffuse: THREE.CanvasTexture;
-  cobbleBump: THREE.CanvasTexture;
+  stoneDiffuse: CanvasTexture;
+  stoneBump: CanvasTexture;
+  timberWallDiffuse: CanvasTexture;
+  timberWallEmissive: CanvasTexture;
+  roofTileDiffuse: CanvasTexture;
+  roofTileBump: CanvasTexture;
+  woodPlankDiffuse: CanvasTexture;
+  woodPlankBump: CanvasTexture;
+  cobbleDiffuse: CanvasTexture;
+  cobbleBump: CanvasTexture;
   dispose: () => void;
 };
 
@@ -23,13 +23,13 @@ function makeCanvas(size = 256): [HTMLCanvasElement, CanvasRenderingContext2D] {
   return [c, ctx];
 }
 
-function makeTex(canvas: HTMLCanvasElement, repeatX = 1, repeatY = 1, srgb = true): THREE.CanvasTexture {
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
+function makeTex(canvas: HTMLCanvasElement, repeatX = 1, repeatY = 1, srgb = true): CanvasTexture {
+  const tex = new CanvasTexture(canvas);
+  tex.wrapS = RepeatWrapping;
+  tex.wrapT = RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
   tex.anisotropy = 4;
-  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  if (srgb) tex.colorSpace = SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }

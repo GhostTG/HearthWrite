@@ -1,6 +1,7 @@
 /* H3 Home shell: page canvas + kit imports. Hero paint lives in home-cinematic.css. */
 @import "../../../shared/h3/h3-tokens.css";
 @import "../../../shared/h3/h3-components.css";
+@import "../../../shared/h3/h3-components-responsive.css";
 
 html.hw-h3-home[data-hw-palette],
 html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) {

@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import { BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, Group, Material, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, SRGBColorSpace, SphereGeometry } from "three";
 import { H, W } from "../engine";
 import type { FloorplanLayout, FloorRoom } from "../floorplanSim";
 import type { SculptOp } from "../worldSculpt";
@@ -32,20 +32,20 @@ export function buildThreeFloorplan(
   heightScale = 1.0,
   userOps?: SculptOp[],
 ): ThreeSceneResult {
-  const group = new THREE.Group();
+  const group = new Group();
   const disposables: Array<{ dispose: () => void }> = [];
-  const flickerLights: Array<{ light: THREE.PointLight; base: number; phase: number }> = [];
+  const flickerLights: Array<{ light: PointLight; base: number; phase: number }> = [];
   const hs = Math.max(0.4, Math.min(1.8, heightScale));
   const wallH = 0.088 * hs;
 
   // Floor plane carrying the 2D wood/stone floorplan texture + receiving real hearth & wall shadows!
-  const floorTex = new THREE.CanvasTexture(floorCanvas);
-  floorTex.colorSpace = THREE.SRGBColorSpace;
+  const floorTex = new CanvasTexture(floorCanvas);
+  floorTex.colorSpace = SRGBColorSpace;
   floorTex.anisotropy = 4;
   floorTex.needsUpdate = true;
-  const floorGeo = new THREE.PlaneGeometry(2.0, 1.25);
+  const floorGeo = new PlaneGeometry(2.0, 1.25);
   floorGeo.rotateX(-Math.PI / 2);
-  const floorMat = new THREE.MeshStandardMaterial({
+  const floorMat = new MeshStandardMaterial({
     map: floorTex,
     bumpMap: pbr.woodPlankBump,
     bumpScale: 0.003,
@@ -53,32 +53,32 @@ export function buildThreeFloorplan(
     metalness: 0.05,
   });
   disposables.push(floorTex, floorGeo, floorMat);
-  const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+  const floorMesh = new Mesh(floorGeo, floorMat);
   floorMesh.receiveShadow = true;
   group.add(floorMesh);
 
   // Shared PBR Materials
-  const stoneMat = new THREE.MeshStandardMaterial({ map: pbr.stoneDiffuse, bumpMap: pbr.stoneBump, bumpScale: 0.008, roughness: 0.88 });
-  const stoneCapMat = new THREE.MeshStandardMaterial({ color: 0xafa394, roughness: 0.78 });
-  const woodMat = new THREE.MeshStandardMaterial({ map: pbr.woodPlankDiffuse, bumpMap: pbr.woodPlankBump, bumpScale: 0.005, roughness: 0.76 });
-  const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x4d3320, roughness: 0.80 });
-  const clothMat = new THREE.MeshStandardMaterial({ color: 0xb85c3a, roughness: 0.90 });
-  const rugMat = new THREE.MeshStandardMaterial({ color: 0x7c3926, roughness: 0.94 });
-  const linenMat = new THREE.MeshStandardMaterial({ color: 0xe8dfd0, roughness: 0.88 });
-  const pewterMat = new THREE.MeshStandardMaterial({ color: 0xa49b92, roughness: 0.35, metalness: 0.72 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b86a, roughness: 0.30, metalness: 0.80 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x3b3f46, roughness: 0.48, metalness: 0.72 });
-  const emberMat = new THREE.MeshStandardMaterial({ color: 0xff8a30, emissive: new THREE.Color(0xff7222), emissiveIntensity: 2.2, roughness: 0.4 });
-  const candleFlameMat = new THREE.MeshStandardMaterial({ color: 0xfff0b4, emissive: new THREE.Color(0xffc456), emissiveIntensity: 2.4 });
+  const stoneMat = new MeshStandardMaterial({ map: pbr.stoneDiffuse, bumpMap: pbr.stoneBump, bumpScale: 0.008, roughness: 0.88 });
+  const stoneCapMat = new MeshStandardMaterial({ color: 0xafa394, roughness: 0.78 });
+  const woodMat = new MeshStandardMaterial({ map: pbr.woodPlankDiffuse, bumpMap: pbr.woodPlankBump, bumpScale: 0.005, roughness: 0.76 });
+  const darkWoodMat = new MeshStandardMaterial({ color: 0x4d3320, roughness: 0.80 });
+  const clothMat = new MeshStandardMaterial({ color: 0xb85c3a, roughness: 0.90 });
+  const rugMat = new MeshStandardMaterial({ color: 0x7c3926, roughness: 0.94 });
+  const linenMat = new MeshStandardMaterial({ color: 0xe8dfd0, roughness: 0.88 });
+  const pewterMat = new MeshStandardMaterial({ color: 0xa49b92, roughness: 0.35, metalness: 0.72 });
+  const goldMat = new MeshStandardMaterial({ color: 0xe6b86a, roughness: 0.30, metalness: 0.80 });
+  const ironMat = new MeshStandardMaterial({ color: 0x3b3f46, roughness: 0.48, metalness: 0.72 });
+  const emberMat = new MeshStandardMaterial({ color: 0xff8a30, emissive: new Color(0xff7222), emissiveIntensity: 2.2, roughness: 0.4 });
+  const candleFlameMat = new MeshStandardMaterial({ color: 0xfff0b4, emissive: new Color(0xffc456), emissiveIntensity: 2.4 });
   disposables.push(stoneMat, stoneCapMat, woodMat, darkWoodMat, clothMat, rugMat, linenMat, pewterMat, goldMat, ironMat, emberMat, candleFlameMat);
 
-  const unitBox = new THREE.BoxGeometry(1, 1, 1);
-  const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 10);
-  const unitSphere = new THREE.SphereGeometry(1, 8, 8);
+  const unitBox = new BoxGeometry(1, 1, 1);
+  const unitCyl = new CylinderGeometry(1, 1, 1, 10);
+  const unitSphere = new SphereGeometry(1, 8, 8);
   disposables.push(unitBox, unitCyl, unitSphere);
 
-  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0, cast = true) => {
-    const m = new THREE.Mesh(geo, mat);
+  const add = (geo: BufferGeometry, mat: Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0, cast = true) => {
+    const m = new Mesh(geo, mat);
     m.position.set(x, y, z);
     m.scale.set(sx, sy, sz);
     m.rotation.y = ry;
@@ -117,7 +117,7 @@ export function buildThreeFloorplan(
     }
     openings.sort((a, b) => a[0] - b[0]);
 
-    const addSolidSeg = (a: number, b: number, h: number, yBase: number, mat: THREE.Material, withCap: boolean) => {
+    const addSolidSeg = (a: number, b: number, h: number, yBase: number, mat: Material, withCap: boolean) => {
       if (b - a < 2) return;
       const [wx0, wz0] = isHoriz ? toWorldXZ(a, fixed) : toWorldXZ(fixed, a);
       const [wx1, wz1] = isHoriz ? toWorldXZ(b, fixed) : toWorldXZ(fixed, b);
@@ -374,7 +374,7 @@ export function buildThreeFloorplan(
     add(unitBox, darkWoodMat, hx, wallH * 0.44, hz, hw * 1.12, 0.006, hd * 1.12);
     add(unitBox, emberMat, hx, 0.010, hz, hw * 0.58, 0.012, hd * 0.58, 0, false);
 
-    const hearthLight = new THREE.PointLight(0xff9438, 1.85, 1.35, 1.6);
+    const hearthLight = new PointLight(0xff9438, 1.85, 1.35, 1.6);
     hearthLight.position.set(hx, 0.055, hz + 0.03);
     if (idx === 0) {
       hearthLight.castShadow = true;

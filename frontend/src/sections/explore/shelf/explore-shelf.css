@@ -1,6 +1,7 @@
 /* Explore shelf — layout/chrome only; shelf parts from shared H3 kit. */
 @import "../../../shared/h3/h3-tokens.css";
 @import "../../../shared/h3/h3-components.css";
+@import "../../../shared/h3/h3-components-responsive.css";
 /* D1/S1 surfaces + 48px edge / 1344 content column (same as cinematic Home). */
 @import "../../../tokens/h3-home.css";
 

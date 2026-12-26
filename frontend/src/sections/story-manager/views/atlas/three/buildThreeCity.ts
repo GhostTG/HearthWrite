@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import { BoxGeometry, BufferGeometry, Camera, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Material, Mesh, MeshStandardMaterial, PlaneGeometry, Shape, SphereGeometry, Vector3 } from "three";
 import { H, random, W } from "../engine";
 import type { CitySimulation, WardRole } from "../citySim";
 import type { SculptOp } from "../worldSculpt";
@@ -6,8 +6,8 @@ import { polygonCentroid, type Polygon } from "../voronoi";
 import type { PbrTextureSet } from "./atlasPbrTextures";
 
 export type ThreeSceneResult = {
-  group: THREE.Group;
-  update?: (timeSec: number, camera?: THREE.Camera, sunDir?: THREE.Vector3) => void;
+  group: Group;
+  update?: (timeSec: number, camera?: Camera, sunDir?: Vector3) => void;
   dispose: () => void;
 };
 
@@ -35,11 +35,11 @@ function polygonToExtrudedMesh(
   poly: Polygon,
   depth: number,
   yBase: number,
-  mat: THREE.Material,
+  mat: Material,
   disposables: Array<{ dispose: () => void }>,
-): THREE.Mesh | null {
+): Mesh | null {
   if (poly.length < 3) return null;
-  const shape = new THREE.Shape();
+  const shape = new Shape();
   const [x0, z0] = toWorldXZ(poly[0][0], poly[0][1]);
   shape.moveTo(x0, -z0);
   for (let i = 1; i < poly.length; i++) {
@@ -47,10 +47,10 @@ function polygonToExtrudedMesh(
     shape.lineTo(xi, -zi);
   }
   shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+  const geo = new ExtrudeGeometry(shape, { depth, bevelEnabled: false });
   geo.rotateX(-Math.PI / 2);
   disposables.push(geo);
-  const m = new THREE.Mesh(geo, mat);
+  const m = new Mesh(geo, mat);
   m.position.y = yBase;
   m.receiveShadow = true;
   m.castShadow = false;
@@ -71,7 +71,7 @@ export function buildThreeCity(
   heightScale = 1.0,
   userOps?: SculptOp[],
 ): ThreeSceneResult {
-  const group = new THREE.Group();
+  const group = new Group();
   const disposables: Array<{ dispose: () => void }> = [];
   const rand = random(`three-city-v2:${sim.style}:${sim.paletteIndex}:${Math.round(sim.coreX)}`);
   const hs = Math.max(0.4, Math.min(1.8, heightScale));
@@ -81,36 +81,36 @@ export function buildThreeCity(
 
   // 1. Native 3D Countryside Meadow Ground + Recessed Reflective 3D Water Plane
   const grassCol = archetype === "mediterranean" ? 0x5c623d : archetype === "harbor_cedar" ? 0x354634 : 0x3d4d32;
-  const meadowGeo = new THREE.PlaneGeometry(4.2, 3.2);
+  const meadowGeo = new PlaneGeometry(4.2, 3.2);
   meadowGeo.rotateX(-Math.PI / 2);
-  const meadowMat = new THREE.MeshStandardMaterial({ color: grassCol, roughness: 0.94, metalness: 0.02 });
+  const meadowMat = new MeshStandardMaterial({ color: grassCol, roughness: 0.94, metalness: 0.02 });
   disposables.push(meadowGeo, meadowMat);
-  const meadow = new THREE.Mesh(meadowGeo, meadowMat);
+  const meadow = new Mesh(meadowGeo, meadowMat);
   meadow.position.y = -0.006;
   meadow.receiveShadow = true;
   group.add(meadow);
 
-  const waterMat = new THREE.MeshStandardMaterial({
+  const waterMat = new MeshStandardMaterial({
     color: archetype === "mediterranean" ? 0x22687e : 0x1e4c60,
     roughness: 0.22,
     metalness: 0.28,
   });
-  const cobbleMat = new THREE.MeshStandardMaterial({
+  const cobbleMat = new MeshStandardMaterial({
     color: archetype === "mediterranean" ? 0xc2b29c : 0x8b7e72,
     map: pbr.cobbleDiffuse,
     bumpMap: pbr.cobbleBump,
     bumpScale: 0.008,
     roughness: 0.86,
   });
-  const roadMat = new THREE.MeshStandardMaterial({
+  const roadMat = new MeshStandardMaterial({
     color: archetype === "mediterranean" ? 0xb5a188 : 0x72665a,
     map: pbr.cobbleDiffuse,
     bumpMap: pbr.cobbleBump,
     bumpScale: 0.006,
     roughness: 0.88,
   });
-  const parkGrassMat = new THREE.MeshStandardMaterial({ color: 0x3e5e36, roughness: 0.90 });
-  const fieldMat = new THREE.MeshStandardMaterial({ color: archetype === "mediterranean" ? 0x8c7b48 : 0x5d6438, roughness: 0.94 });
+  const parkGrassMat = new MeshStandardMaterial({ color: 0x3e5e36, roughness: 0.90 });
+  const fieldMat = new MeshStandardMaterial({ color: archetype === "mediterranean" ? 0x8c7b48 : 0x5d6438, roughness: 0.94 });
   disposables.push(waterMat, cobbleMat, roadMat, parkGrassMat, fieldMat);
 
   // Build real 3D ground slabs for every ward cell (Cobblestone urban terraces, parks, fields, and recessed 3D water!)
@@ -136,16 +136,16 @@ export function buildThreeCity(
   }
 
   // Real 3D Arterial Cobblestone Roads extruded along sim.arterials
-  const unitBox = new THREE.BoxGeometry(1, 1, 1);
-  const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 10);
-  const unitCone = new THREE.ConeGeometry(1, 1, 10);
-  const unitSphere = new THREE.SphereGeometry(1, 14, 12);
-  const roofPrism = new THREE.ConeGeometry(0.72, 1, 4);
+  const unitBox = new BoxGeometry(1, 1, 1);
+  const unitCyl = new CylinderGeometry(1, 1, 1, 10);
+  const unitCone = new ConeGeometry(1, 1, 10);
+  const unitSphere = new SphereGeometry(1, 14, 12);
+  const roofPrism = new ConeGeometry(0.72, 1, 4);
   roofPrism.rotateY(Math.PI / 4);
   disposables.push(unitBox, unitCyl, unitCone, unitSphere, roofPrism);
 
-  const addMesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0, cast = true) => {
-    const m = new THREE.Mesh(geo, mat);
+  const addMesh = (geo: BufferGeometry, mat: Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0, cast = true) => {
+    const m = new Mesh(geo, mat);
     m.position.set(x, y, z);
     m.scale.set(sx, sy, sz);
     m.rotation.y = ry;
@@ -168,7 +168,7 @@ export function buildThreeCity(
   }
 
   // Archetype-specific PBR Architectural Materials
-  const stoneMat = new THREE.MeshStandardMaterial({
+  const stoneMat = new MeshStandardMaterial({
     color: archetype === "mediterranean" ? 0xdac8b0 : archetype === "imperial_stone" ? 0xc4bcb2 : 0xb5aa9e,
     map: pbr.stoneDiffuse,
     bumpMap: pbr.stoneBump,
@@ -176,15 +176,15 @@ export function buildThreeCity(
     roughness: 0.86,
   });
   const wallTint = archetype === "mediterranean" ? 0xf2e4d0 : archetype === "imperial_stone" ? 0xc8c0b6 : archetype === "harbor_cedar" ? 0xa69480 : 0xdccbb8;
-  const wallMat = new THREE.MeshStandardMaterial({
+  const wallMat = new MeshStandardMaterial({
     color: wallTint,
     map: pbr.timberWallDiffuse,
-    emissive: new THREE.Color(0xffb454),
+    emissive: new Color(0xffb454),
     emissiveMap: pbr.timberWallEmissive,
     emissiveIntensity: 0.78,
     roughness: 0.78,
   });
-  const woodMat = new THREE.MeshStandardMaterial({ map: pbr.woodPlankDiffuse, bumpMap: pbr.woodPlankBump, bumpScale: 0.005, roughness: 0.84 });
+  const woodMat = new MeshStandardMaterial({ map: pbr.woodPlankDiffuse, bumpMap: pbr.woodPlankBump, bumpScale: 0.005, roughness: 0.84 });
 
   const roofPalettes: Record<CityArchetype, number[]> = {
     northern_timber: [0xb85c3a, 0x9c563a, 0x526270, 0x8a4834],
@@ -192,7 +192,7 @@ export function buildThreeCity(
     imperial_stone: [0x4c5c6b, 0x3f4c59, 0x62707c, 0x7a5c4a],
     harbor_cedar: [0x6e5440, 0x52626e, 0x8c5238, 0x4b5c52],
   };
-  const roofMats = roofPalettes[archetype].map((hex) => new THREE.MeshStandardMaterial({
+  const roofMats = roofPalettes[archetype].map((hex) => new MeshStandardMaterial({
     color: hex,
     map: pbr.roofTileDiffuse,
     bumpMap: pbr.roofTileBump,
@@ -200,11 +200,11 @@ export function buildThreeCity(
     roughness: 0.72,
     metalness: 0.08,
   }));
-  const copperRoofMat = new THREE.MeshStandardMaterial({ color: archetype === "imperial_stone" ? 0x547872 : 0xc2623e, map: pbr.roofTileDiffuse, bumpMap: pbr.roofTileBump, bumpScale: 0.007, roughness: 0.56, metalness: 0.24 });
-  const slateRoofMat = new THREE.MeshStandardMaterial({ color: 0x4b5866, map: pbr.roofTileDiffuse, bumpMap: pbr.roofTileBump, bumpScale: 0.007, roughness: 0.68, metalness: 0.14 });
-  const goldSpireMat = new THREE.MeshStandardMaterial({ color: 0xe6b86a, roughness: 0.30, metalness: 0.78 });
-  const sailMat = new THREE.MeshStandardMaterial({ color: 0xf2e8d8, roughness: 0.82, side: THREE.DoubleSide });
-  const foliageMat = new THREE.MeshStandardMaterial({ color: archetype === "mediterranean" ? 0x2e5430 : 0x355c35, roughness: 0.88 });
+  const copperRoofMat = new MeshStandardMaterial({ color: archetype === "imperial_stone" ? 0x547872 : 0xc2623e, map: pbr.roofTileDiffuse, bumpMap: pbr.roofTileBump, bumpScale: 0.007, roughness: 0.56, metalness: 0.24 });
+  const slateRoofMat = new MeshStandardMaterial({ color: 0x4b5866, map: pbr.roofTileDiffuse, bumpMap: pbr.roofTileBump, bumpScale: 0.007, roughness: 0.68, metalness: 0.14 });
+  const goldSpireMat = new MeshStandardMaterial({ color: 0xe6b86a, roughness: 0.30, metalness: 0.78 });
+  const sailMat = new MeshStandardMaterial({ color: 0xf2e8d8, roughness: 0.82, side: DoubleSide });
+  const foliageMat = new MeshStandardMaterial({ color: archetype === "mediterranean" ? 0x2e5430 : 0x355c35, roughness: 0.88 });
   disposables.push(stoneMat, wallMat, woodMat, ...roofMats, copperRoofMat, slateRoofMat, goldSpireMat, sailMat, foliageMat);
 
   // Spatial collision registry (pre-seeded with user-placed ops & clear_zones so procedural buildings/trees never clip!)

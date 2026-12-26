@@ -56,6 +56,14 @@ export default defineConfig({
           const stub = path.resolve(dirname, "src/islands/studio-shelf/storyModalStub.ts");
           return `${stub}?${mark}`;
         }
+        if (source.endsWith("/packNames") || source === "./packNames") {
+          const stub = path.resolve(dirname, "src/islands/studio-shelf/packNamesStub.ts");
+          return `${stub}?${mark}`;
+        }
+        if (source.includes("wantToReadKit")) {
+          const stub = path.resolve(dirname, "src/islands/studio-shelf/wantToReadStub.ts");
+          return `${stub}?${mark}`;
+        }
         if (source === "./packAssets" || source.endsWith("/hw-icons/packAssets")) {
           const studioPack = path.resolve(dirname, "src/shared/hw-icons/packAssetsStudio.ts");
           return `${studioPack}?${mark}`;

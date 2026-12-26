@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import { AdditiveBlending, BoxGeometry, BufferAttribute, CircleGeometry, Color, ConeGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, ShaderMaterial, SphereGeometry, TorusGeometry } from "three";
 import { random } from "../engine";
 import { type Disposable, GLSL_NOISE } from "./spaceShaders";
 
@@ -8,15 +8,15 @@ import { type Disposable, GLSL_NOISE } from "./spaceShaders";
 export function createEclipticDustDisk(
   innerR: number,
   outerR: number,
-  tint: THREE.Color,
-): { mesh: THREE.Mesh; dispose: () => void } {
-  const geo = new THREE.RingGeometry(innerR, outerR, 96, 1);
+  tint: Color,
+): { mesh: Mesh; dispose: () => void } {
+  const geo = new RingGeometry(innerR, outerR, 96, 1);
   geo.rotateX(-Math.PI / 2);
-  const mat = new THREE.ShaderMaterial({
+  const mat = new ShaderMaterial({
     transparent: true,
-    side: THREE.DoubleSide,
+    side: DoubleSide,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: AdditiveBlending,
     uniforms: {
       uInner: { value: innerR },
       uOuter: { value: outerR },
@@ -43,7 +43,7 @@ export function createEclipticDustDisk(
     `,
   });
   return {
-    mesh: new THREE.Mesh(geo, mat),
+    mesh: new Mesh(geo, mat),
     dispose: () => {
       geo.dispose();
       mat.dispose();
@@ -52,16 +52,16 @@ export function createEclipticDustDisk(
 }
 
 
-export function createHabitableZoneMist(innerR: number, outerR: number): { mesh: THREE.Mesh; dispose: () => void } {
+export function createHabitableZoneMist(innerR: number, outerR: number): { mesh: Mesh; dispose: () => void } {
   const midR = (innerR + outerR) * 0.5;
   const halfW = Math.max(0.03, (outerR - innerR) * 0.5);
-  const geo = new THREE.RingGeometry(Math.max(0.1, midR - halfW * 1.9), midR + halfW * 1.9, 96, 1);
+  const geo = new RingGeometry(Math.max(0.1, midR - halfW * 1.9), midR + halfW * 1.9, 96, 1);
   geo.rotateX(-Math.PI / 2);
-  const mat = new THREE.ShaderMaterial({
+  const mat = new ShaderMaterial({
     transparent: true,
-    side: THREE.DoubleSide,
+    side: DoubleSide,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: AdditiveBlending,
     uniforms: {
       uMid: { value: midR },
       uSigma: { value: halfW * 0.72 },
@@ -83,7 +83,7 @@ export function createHabitableZoneMist(innerR: number, outerR: number): { mesh:
     `,
   });
   return {
-    mesh: new THREE.Mesh(geo, mat),
+    mesh: new Mesh(geo, mat),
     dispose: () => {
       geo.dispose();
       mat.dispose();
@@ -95,15 +95,15 @@ export function createHabitableZoneMist(innerR: number, outerR: number): { mesh:
 export function createFadingOrbitTrail(
   orbitR: number,
   planetAngle: number,
-  tint: THREE.Color,
+  tint: Color,
   thickness = 0.0018,
-): { mesh: THREE.Mesh; dispose: () => void } {
-  const geo = new THREE.TorusGeometry(orbitR, thickness, 6, 128);
+): { mesh: Mesh; dispose: () => void } {
+  const geo = new TorusGeometry(orbitR, thickness, 6, 128);
   geo.rotateX(Math.PI / 2);
-  const mat = new THREE.ShaderMaterial({
+  const mat = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: AdditiveBlending,
     uniforms: {
       uTint: { value: tint.clone() },
       uAngle: { value: planetAngle },
@@ -125,7 +125,7 @@ export function createFadingOrbitTrail(
     `,
   });
   return {
-    mesh: new THREE.Mesh(geo, mat),
+    mesh: new Mesh(geo, mat),
     dispose: () => {
       geo.dispose();
       mat.dispose();
@@ -140,13 +140,13 @@ export function createRichAsteroidBelt(
   beltW: number,
   yCenter: number,
   count = 720,
-): { group: THREE.Group; beltMesh: THREE.InstancedMesh; dispose: () => void } {
+): { group: Group; beltMesh: InstancedMesh; dispose: () => void } {
   const disposables: Disposable[] = [];
-  const group = new THREE.Group();
+  const group = new Group();
   const rand = random(`${seed}:rich-belt-v1`);
 
-  const baseGeo = new THREE.IcosahedronGeometry(0.0046, 1);
-  const pos = baseGeo.attributes.position as THREE.BufferAttribute;
+  const baseGeo = new IcosahedronGeometry(0.0046, 1);
+  const pos = baseGeo.attributes.position as BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
@@ -156,7 +156,7 @@ export function createRichAsteroidBelt(
   }
   baseGeo.computeVertexNormals();
 
-  const mat = new THREE.MeshStandardMaterial({
+  const mat = new MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.92,
     metalness: 0.08,
@@ -164,9 +164,9 @@ export function createRichAsteroidBelt(
   });
   disposables.push(baseGeo, mat);
 
-  const inst = new THREE.InstancedMesh(baseGeo, mat, count);
-  const dummy = new THREE.Object3D();
-  const col = new THREE.Color();
+  const inst = new InstancedMesh(baseGeo, mat, count);
+  const dummy = new Object3D();
+  const col = new Color();
   for (let i = 0; i < count; i++) {
     const ang = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.18;
     const r = beltR + (rand() - 0.5) * beltW * 1.35;
@@ -189,7 +189,7 @@ export function createRichAsteroidBelt(
   const dust = createEclipticDustDisk(
     Math.max(0.1, beltR - beltW * 0.85),
     beltR + beltW * 0.85,
-    new THREE.Color(0xa68c72),
+    new Color(0xa68c72),
   );
   dust.mesh.position.y = yCenter;
   group.add(dust.mesh);
@@ -205,36 +205,36 @@ export function createRichAsteroidBelt(
 }
 
 
-export function createJumpGate(): { group: THREE.Group; dispose: () => void } {
+export function createJumpGate(): { group: Group; dispose: () => void } {
   const disposables: Disposable[] = [];
-  const g = new THREE.Group();
-  const metal = new THREE.MeshStandardMaterial({ color: 0x7b8898, roughness: 0.36, metalness: 0.82 });
-  const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 2.2, 3.2) });
+  const g = new Group();
+  const metal = new MeshStandardMaterial({ color: 0x7b8898, roughness: 0.36, metalness: 0.82 });
+  const glowMat = new MeshBasicMaterial({ color: new Color(0.55, 2.2, 3.2) });
   disposables.push(metal, glowMat);
 
-  const rimGeo = new THREE.TorusGeometry(0.052, 0.006, 10, 36);
-  g.add(new THREE.Mesh(rimGeo, metal));
+  const rimGeo = new TorusGeometry(0.052, 0.006, 10, 36);
+  g.add(new Mesh(rimGeo, metal));
   disposables.push(rimGeo);
 
-  const pylonGeo = new THREE.BoxGeometry(0.013, 0.026, 0.013);
-  const tipGeo = new THREE.SphereGeometry(0.0042, 8, 8);
+  const pylonGeo = new BoxGeometry(0.013, 0.026, 0.013);
+  const tipGeo = new SphereGeometry(0.0042, 8, 8);
   disposables.push(pylonGeo, tipGeo);
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2;
-    const pylon = new THREE.Mesh(pylonGeo, metal);
+    const pylon = new Mesh(pylonGeo, metal);
     pylon.position.set(Math.cos(a) * 0.060, Math.sin(a) * 0.060, 0);
     pylon.rotation.z = a - Math.PI / 2;
     g.add(pylon);
-    const tip = new THREE.Mesh(tipGeo, glowMat);
+    const tip = new Mesh(tipGeo, glowMat);
     tip.position.set(Math.cos(a) * 0.045, Math.sin(a) * 0.045, 0);
     g.add(tip);
   }
 
-  const portalGeo = new THREE.CircleGeometry(0.046, 32);
-  const portalMat = new THREE.ShaderMaterial({
+  const portalGeo = new CircleGeometry(0.046, 32);
+  const portalMat = new ShaderMaterial({
     transparent: true,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
+    side: DoubleSide,
+    blending: AdditiveBlending,
     depthWrite: false,
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -255,7 +255,7 @@ export function createJumpGate(): { group: THREE.Group; dispose: () => void } {
       }
     `,
   });
-  g.add(new THREE.Mesh(portalGeo, portalMat));
+  g.add(new Mesh(portalGeo, portalMat));
   disposables.push(portalGeo, portalMat);
 
   return {
@@ -267,26 +267,26 @@ export function createJumpGate(): { group: THREE.Group; dispose: () => void } {
 }
 
 
-export function createSpaceComet(): { group: THREE.Group; dispose: () => void } {
+export function createSpaceComet(): { group: Group; dispose: () => void } {
   const disposables: Disposable[] = [];
-  const g = new THREE.Group();
-  const coreGeo = new THREE.IcosahedronGeometry(0.012, 1);
-  const coreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 2.1, 2.8) });
-  g.add(new THREE.Mesh(coreGeo, coreMat));
+  const g = new Group();
+  const coreGeo = new IcosahedronGeometry(0.012, 1);
+  const coreMat = new MeshBasicMaterial({ color: new Color(1.4, 2.1, 2.8) });
+  g.add(new Mesh(coreGeo, coreMat));
   disposables.push(coreGeo, coreMat);
 
-  const tailGeo = new THREE.ConeGeometry(0.018, 0.14, 16, 1, true);
+  const tailGeo = new ConeGeometry(0.018, 0.14, 16, 1, true);
   tailGeo.rotateZ(-Math.PI / 2);
   tailGeo.translate(0.072, 0, 0);
-  const tailMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(0.45, 1.4, 2.4),
+  const tailMat = new MeshBasicMaterial({
+    color: new Color(0.45, 1.4, 2.4),
     transparent: true,
     opacity: 0.42,
-    blending: THREE.AdditiveBlending,
+    blending: AdditiveBlending,
     depthWrite: false,
-    side: THREE.DoubleSide,
+    side: DoubleSide,
   });
-  g.add(new THREE.Mesh(tailGeo, tailMat));
+  g.add(new Mesh(tailGeo, tailMat));
   disposables.push(tailGeo, tailMat);
 
   return {
@@ -298,27 +298,27 @@ export function createSpaceComet(): { group: THREE.Group; dispose: () => void } 
 }
 
 
-export function createPulsarNode(): { group: THREE.Group; dispose: () => void } {
+export function createPulsarNode(): { group: Group; dispose: () => void } {
   const disposables: Disposable[] = [];
-  const g = new THREE.Group();
-  const coreGeo = new THREE.SphereGeometry(0.022, 24, 18);
-  const coreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.6, 3.6) });
-  g.add(new THREE.Mesh(coreGeo, coreMat));
+  const g = new Group();
+  const coreGeo = new SphereGeometry(0.022, 24, 18);
+  const coreMat = new MeshBasicMaterial({ color: new Color(2.2, 2.6, 3.6) });
+  g.add(new Mesh(coreGeo, coreMat));
   disposables.push(coreGeo, coreMat);
 
-  const beamGeo = new THREE.ConeGeometry(0.026, 0.24, 16, 1, true);
-  const beamMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(0.65, 1.65, 3.2),
+  const beamGeo = new ConeGeometry(0.026, 0.24, 16, 1, true);
+  const beamMat = new MeshBasicMaterial({
+    color: new Color(0.65, 1.65, 3.2),
     transparent: true,
     opacity: 0.52,
-    blending: THREE.AdditiveBlending,
+    blending: AdditiveBlending,
     depthWrite: false,
-    side: THREE.DoubleSide,
+    side: DoubleSide,
   });
   disposables.push(beamGeo, beamMat);
 
   for (const dir of [1, -1]) {
-    const b = new THREE.Mesh(beamGeo, beamMat);
+    const b = new Mesh(beamGeo, beamMat);
     b.position.y = dir * 0.125;
     if (dir > 0) b.rotation.x = Math.PI;
     g.add(b);

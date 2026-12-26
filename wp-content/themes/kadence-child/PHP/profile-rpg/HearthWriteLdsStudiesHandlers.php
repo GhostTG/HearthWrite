@@ -283,6 +283,7 @@ if (!function_exists('hw_lds_build_bootstrap')) {
 
 if (function_exists('add_shortcode')) {
 add_shortcode('hw_craft_studies', static function () {
+    wp_enqueue_script('hw-studio-cue', trailingslashit(get_stylesheet_directory_uri()) . 'assets/studio-instruments/studio-cue.js', array(), '1', true);
     if (!is_user_logged_in()) {
         return '<div class="hw-lds-desk"><p>' . esc_html__('Sign in to practice Craft Studies.', 'default') . '</p></div>';
     }

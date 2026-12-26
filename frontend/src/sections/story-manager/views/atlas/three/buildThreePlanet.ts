@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import { BufferGeometry, Camera, Color, Group, Line, LineBasicMaterial, Mesh, Vector3 } from "three";
 import { random } from "../engine";
 import type { LightingMood, WorldSetting } from "../mapModel";
 import { simulatePlanet } from "../planetSim";
@@ -26,11 +26,11 @@ function seedToFloat(seed: string): number {
   return ((h >>> 0) % 1000) / 100 + 0.35;
 }
 
-function defaultSunDirForMood(side: -1 | 1, lighting?: LightingMood): THREE.Vector3 {
-  if (lighting === "night") return new THREE.Vector3(side * 0.88, 0.16, -0.38).normalize();
-  if (lighting === "dusk") return new THREE.Vector3(side * 0.88, 0.20, 0.08).normalize();
-  if (lighting === "golden") return new THREE.Vector3(side * 0.84, 0.22, 0.24).normalize();
-  return new THREE.Vector3(side * 0.82, 0.24, 0.26).normalize();
+function defaultSunDirForMood(side: -1 | 1, lighting?: LightingMood): Vector3 {
+  if (lighting === "night") return new Vector3(side * 0.88, 0.16, -0.38).normalize();
+  if (lighting === "dusk") return new Vector3(side * 0.88, 0.20, 0.08).normalize();
+  if (lighting === "golden") return new Vector3(side * 0.84, 0.22, 0.24).normalize();
+  return new Vector3(side * 0.82, 0.24, 0.26).normalize();
 }
 
 export function buildThreePlanet(
@@ -45,7 +45,7 @@ export function buildThreePlanet(
       : "terran";
   const sim = simulatePlanet(seed, style);
   const rand = random(`${seed}:three-planet-v2`);
-  const group = new THREE.Group();
+  const group = new Group();
   const disposables: Array<{ dispose: () => void }> = [];
 
   const seedNum = seedToFloat(seed);
@@ -83,14 +83,14 @@ export function buildThreePlanet(
       ? (sim.exoticVariant === "volcanic" ? "volcanic" : "ice")
       : style;
 
-  const atmoColor = new THREE.Color(sim.atmoColor[0] / 255, sim.atmoColor[1] / 255, sim.atmoColor[2] / 255);
+  const atmoColor = new Color(sim.atmoColor[0] / 255, sim.atmoColor[1] / 255, sim.atmoColor[2] / 255);
   const sunsetColor =
     planetKind === "volcanic"
-      ? new THREE.Color(0xff9c38)
+      ? new Color(0xff9c38)
       : planetKind === "ice"
-        ? new THREE.Color(0x6ecbff)
-        : new THREE.Color(0xff6b2e);
-  const ringTintA = new THREE.Color(sim.ringColor[0] / 255, sim.ringColor[1] / 255, sim.ringColor[2] / 255);
+        ? new Color(0x6ecbff)
+        : new Color(0xff6b2e);
+  const ringTintA = new Color(sim.ringColor[0] / 255, sim.ringColor[1] / 255, sim.ringColor[2] / 255);
   const ringTintB = ringTintA.clone().multiplyScalar(0.56);
 
   const planetRadius = 0.48;
@@ -117,8 +117,8 @@ export function buildThreePlanet(
 
   // 4. Orbiting Cratered Normal-Mapped Moons
   const moonNodes: Array<{
-    mesh: THREE.Mesh;
-    setSunDir: (dir: THREE.Vector3) => void;
+    mesh: Mesh;
+    setSunDir: (dir: Vector3) => void;
     dist: number;
     angle: number;
     speed: number;
@@ -128,7 +128,7 @@ export function buildThreePlanet(
   for (let i = 0; i < sim.moons.length; i++) {
     const m = sim.moons[i];
     const mr = planetRadius * m.radiusMult * 0.92;
-    const tint = new THREE.Color(m.tint[0] / 255, m.tint[1] / 255, m.tint[2] / 255);
+    const tint = new Color(m.tint[0] / 255, m.tint[1] / 255, m.tint[2] / 255);
     const moon = createCrateredMoon(mr, sunDir, null, tint, (m.craterSeed % 500) / 37 + 1.1);
     const dist = planetRadius * (1.42 + i * 0.36 + (m.orbitMult - 1.52) * 0.32);
     const yOff = (i % 2 === 0 ? 1 : -1) * (0.20 + i * 0.08);
@@ -147,7 +147,7 @@ export function buildThreePlanet(
 
   // 5. Fantasy Rotating Brass Celestial Astrolabe OR Sci-Fi 3D Orbital Stations + Space Elevator
   let astrolabe: ReturnType<typeof createFantasyAstrolabe> | null = null;
-  const stationNodes: Array<{ group: THREE.Group; spin: number }> = [];
+  const stationNodes: Array<{ group: Group; spin: number }> = [];
 
   if (isFantasy) {
     astrolabe = createFantasyAstrolabe(planetRadius);
@@ -170,11 +170,11 @@ export function buildThreePlanet(
       stationNodes.push({ group: stBuilt.group, spin: 0.18 + i * 0.09 });
 
       if (st.kind === "elevator" || i === 0) {
-        const endPt = new THREE.Vector3(sx, sy, sz);
+        const endPt = new Vector3(sx, sy, sz);
         const startPt = endPt.clone().normalize().multiplyScalar(planetRadius * 0.996);
-        const tetherGeo = new THREE.BufferGeometry().setFromPoints([startPt, endPt]);
-        const tetherMat = new THREE.LineBasicMaterial({ color: 0x7ad8ff, transparent: true, opacity: 0.52 });
-        group.add(new THREE.Line(tetherGeo, tetherMat));
+        const tetherGeo = new BufferGeometry().setFromPoints([startPt, endPt]);
+        const tetherMat = new LineBasicMaterial({ color: 0x7ad8ff, transparent: true, opacity: 0.52 });
+        group.add(new Line(tetherGeo, tetherMat));
         disposables.push(tetherGeo, tetherMat);
       }
     }
@@ -182,7 +182,7 @@ export function buildThreePlanet(
 
   return {
     group,
-    update(timeSec: number, _camera?: THREE.Camera, liveSunDir?: THREE.Vector3) {
+    update(timeSec: number, _camera?: Camera, liveSunDir?: Vector3) {
       if (liveSunDir) {
         planet.setSunDir(liveSunDir);
         for (const mn of moonNodes) mn.setSunDir(liveSunDir);
