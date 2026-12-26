@@ -200,6 +200,7 @@ export function HeroWindowAlcove() {
         showGlass={showGlGlass}
         showAtmo={showGlAtmo}
         flaring={propActive}
+        isLight={isLight}
         onStatusChange={handleGlStatus}
       />
       <svg

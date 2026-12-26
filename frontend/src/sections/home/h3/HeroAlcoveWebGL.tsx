@@ -4,6 +4,7 @@ interface HeroAlcoveWebGLProps {
   showGlass: boolean;
   showAtmo: boolean;
   flaring: boolean;
+  isLight?: boolean;
   onStatusChange?: (active: boolean) => void;
 }
 
@@ -12,7 +13,7 @@ void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position
 
 const FS = `#version 300 es
 precision highp float;
-uniform vec2 uRes;uniform float uTime,uFlare;uniform int uMode;out vec4 fragColor;
+uniform vec2 uRes;uniform float uTime,uFlare,uLight;uniform int uMode;out vec4 fragColor;
 float h12(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+1.),f.x),f.y);}
@@ -127,32 +128,38 @@ void main(){
     return;
   }
   vec3 col=vec3(0);float alpha=0.;
-  float rayProj=(p.x-224.)*.52+(p.y-106.)*.85;
-  float rayBeam=smoothstep(-110.,55.,rayProj)*smoothstep(230.,-25.,rayProj)*smoothstep(74.,112.,p.y)*smoothstep(344.,212.,p.y);
-  float raySpread=smoothstep(24.,142.,p.x);
-  float shaft=rayBeam*raySpread*(.58+.42*fbm(vec2(rayProj*.024,p.y*.018-t*.04)));
-  col+=vec3(.56,.72,.96)*shaft*.11;alpha=max(alpha,shaft*.12);
-  float sm=smokeMask(p,emb,t);
+  float edgeFade=smoothstep(2.,28.,p.x)*smoothstep(2.,26.,p.y)*smoothstep(350.,334.,p.y);
+  if(uLight<.5){
+    float rayProj=(p.x-224.)*.52+(p.y-106.)*.85;
+    float rayBeam=smoothstep(-110.,55.,rayProj)*smoothstep(230.,-25.,rayProj)*smoothstep(74.,112.,p.y)*smoothstep(344.,212.,p.y);
+    float raySpread=smoothstep(32.,142.,p.x);
+    float shaft=rayBeam*raySpread*(.58+.42*fbm(vec2(rayProj*.024,p.y*.018-t*.04)));
+    col+=vec3(.56,.72,.96)*shaft*.11;alpha=max(alpha,shaft*.12);
+  }
+  float sm=smokeMask(p,emb,t)*edgeFade;
   if(sm>.003){
     float dy=clamp((emb.y-p.y)/140.,0.,1.);
-    vec3 sCol=mix(vec3(1.,.74,.46),vec3(.78,.84,.94),smoothstep(.04,.58,dy));
-    col+=sCol*sm*.72;alpha=max(alpha,sm*.66);
+    vec3 sColDark=mix(vec3(1.,.74,.46),vec3(.78,.84,.94),smoothstep(.04,.58,dy));
+    vec3 sColLight=mix(vec3(.88,.72,.58),vec3(.68,.61,.55),smoothstep(.04,.58,dy));
+    vec3 sCol=mix(sColDark,sColLight,uLight);
+    float smOp=mix(.72,.30,uLight);
+    col+=sCol*sm*smOp;alpha=max(alpha,sm*mix(.66,.26,uLight));
   }
   float dE=length(p-emb);
   float pulse=1.+.07*sin(t*2.6)+uFlare*.75;
-  float halo=exp(-dE*.046)*pulse;
-  float core=exp(-dE*.26)*pulse;
-  col+=vec3(.96,.46,.18)*halo*.50+vec3(1.,.86,.56)*core*1.12;
-  alpha=max(alpha,clamp(halo*.48+core*.82,0.,1.));
+  float halo=exp(-dE*mix(.075,.11,uLight))*pulse*edgeFade;
+  float core=exp(-dE*.28)*pulse;
+  col+=vec3(.96,.46,.18)*halo*mix(.46,.32,uLight)+vec3(1.,.86,.56)*core*1.12;
+  alpha=max(alpha,clamp(halo*mix(.44,.28,uLight)+core*.82,0.,1.));
   for(int i=0;i<3;i++){
     float fi=float(i);
     float age=fract(t*(.22+fi*.07)+fi*.33);
     vec2 sp=emb+vec2(sin(age*5.4+fi*2.1)*(4.5+fi*2.8),-age*(34.+fi*14.));
     float dS=length(p-sp);
-    float sInt=exp(-dS*1.1)*(1.-age)*(.75+uFlare*.6);
+    float sInt=exp(-dS*1.1)*(1.-age)*(.75+uFlare*.6)*edgeFade;
     col+=vec3(1.,.82,.44)*sInt;alpha=max(alpha,sInt*.78);
   }
-  fragColor=vec4(aces(col),clamp(alpha,0.,1.));
+  fragColor=vec4(aces(col),clamp(alpha*edgeFade,0.,1.));
 }`;
 
 function isReducedMotion(): boolean {
@@ -170,6 +177,7 @@ interface GLContextState {
   uRes: WebGLUniformLocation | null;
   uTime: WebGLUniformLocation | null;
   uFlare: WebGLUniformLocation | null;
+  uLight: WebGLUniformLocation | null;
   uMode: WebGLUniformLocation | null;
   mode: number;
 }
@@ -226,14 +234,15 @@ function initGL(canvas: HTMLCanvasElement, mode: number): GLContextState | null 
     uRes: gl.getUniformLocation(prog, "uRes"),
     uTime: gl.getUniformLocation(prog, "uTime"),
     uFlare: gl.getUniformLocation(prog, "uFlare"),
+    uLight: gl.getUniformLocation(prog, "uLight"),
     uMode: gl.getUniformLocation(prog, "uMode"),
     mode,
   };
 }
 
-function drawPass(ctx: GLContextState | null, tSec: number, flare: number) {
+function drawPass(ctx: GLContextState | null, tSec: number, flare: number, isLight: boolean) {
   if (!ctx) return;
-  const { gl, prog, vao, uRes, uTime, uFlare, uMode, mode } = ctx;
+  const { gl, prog, vao, uRes, uTime, uFlare, uLight, uMode, mode } = ctx;
   gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
@@ -242,6 +251,7 @@ function drawPass(ctx: GLContextState | null, tSec: number, flare: number) {
   gl.uniform2f(uRes, gl.canvas.width, gl.canvas.height);
   gl.uniform1f(uTime, tSec);
   gl.uniform1f(uFlare, flare);
+  gl.uniform1f(uLight, isLight ? 1 : 0);
   gl.uniform1i(uMode, mode);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
@@ -251,11 +261,12 @@ function drawPass(ctx: GLContextState | null, tSec: number, flare: number) {
  * powering the default Ember Dark alcove window glass (Layer 1) and
  * foreground moonlight / curl-noise incense smoke / ember bloom (Layer 4).
  */
-export function HeroAlcoveWebGL({ showGlass, showAtmo, flaring, onStatusChange }: HeroAlcoveWebGLProps) {
+export function HeroAlcoveWebGL({ showGlass, showAtmo, flaring, isLight = false, onStatusChange }: HeroAlcoveWebGLProps) {
   const glassRef = useRef<HTMLCanvasElement | null>(null);
   const atmoRef = useRef<HTMLCanvasElement | null>(null);
   const flareRef = useRef(0);
   const flaringPropRef = useRef(flaring);
+  const isLightRef = useRef(isLight);
 
   useEffect(() => {
     flaringPropRef.current = flaring;
@@ -263,6 +274,10 @@ export function HeroAlcoveWebGL({ showGlass, showAtmo, flaring, onStatusChange }
       flareRef.current = 1;
     }
   }, [flaring]);
+
+  useEffect(() => {
+    isLightRef.current = isLight;
+  }, [isLight]);
 
   useEffect(() => {
     if (!showGlass && !showAtmo) {
@@ -281,8 +296,8 @@ export function HeroAlcoveWebGL({ showGlass, showAtmo, flaring, onStatusChange }
     const t0 = performance.now();
 
     const renderStatic = () => {
-      drawPass(gGlass, 1.4, flareRef.current);
-      drawPass(gAtmo, 1.4, flareRef.current);
+      drawPass(gGlass, 1.4, flareRef.current, isLightRef.current);
+      drawPass(gAtmo, 1.4, flareRef.current, isLightRef.current);
     };
 
     const tick = (now: number) => {
@@ -301,8 +316,8 @@ export function HeroAlcoveWebGL({ showGlass, showAtmo, flaring, onStatusChange }
       } else {
         flareRef.current = Math.max(0, flareRef.current - 0.025);
       }
-      drawPass(gGlass, tSec, flareRef.current);
-      drawPass(gAtmo, tSec, flareRef.current);
+      drawPass(gGlass, tSec, flareRef.current, isLightRef.current);
+      drawPass(gAtmo, tSec, flareRef.current, isLightRef.current);
       rafId = window.requestAnimationFrame(tick);
     };
 
