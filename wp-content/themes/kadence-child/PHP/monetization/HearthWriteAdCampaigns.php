@@ -336,7 +336,7 @@ if (!function_exists('hw_ad_campaign_create')) {
             'gross_embers' => $budget,
             'remaining_embers' => $working,
             'fee_bps' => $bps,
-            'impression_cost' => (int) ($catalog[$placement]['impression_cost'] ?? 10),
+            'impression_cost' => function_exists('hw_ad_campaign_effective_impression_cost') ? hw_ad_campaign_effective_impression_cost((int) ($catalog[$placement]['impression_cost'] ?? 10), $user_id) : (int) ($catalog[$placement]['impression_cost'] ?? 10),
         ];
         $inserted = $wpdb->insert(
             $bids,
