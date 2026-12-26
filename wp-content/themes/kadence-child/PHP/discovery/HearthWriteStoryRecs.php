@@ -473,3 +473,44 @@ add_action('wp_ajax_hw_story_rec_respond_swap', static function () {
     ], ['%d', '%s'], ['%d', '%d']);
     wp_send_json_success(['status' => 'accepted']);
 });
+
+if (!function_exists('hw_ajax_story_rec_search')) {
+    function hw_ajax_story_rec_search(): void {
+        if (!is_user_logged_in()) {
+            wp_send_json_error(['message' => __('Please log in.', 'default')], 401);
+        }
+        check_ajax_referer('hw_story_recs_nonce', 'nonce');
+        $raw_q = filter_input(INPUT_POST, 'q');
+        $q = is_string($raw_q) ? sanitize_text_field(wp_unslash($raw_q)) : '';
+        $exclude_id = absint(filter_input(INPUT_POST, 'exclude_id'));
+        $args = [
+            'post_type' => 'story',
+            'post_status' => 'publish',
+            'posts_per_page' => 10,
+            'orderby' => 'title',
+            'order' => 'ASC',
+            'no_found_rows' => true,
+        ];
+        if ($q !== '') {
+            $args['s'] = $q;
+        }
+        if ($exclude_id > 0) {
+            $args['post__not_in'] = [$exclude_id];
+        }
+        $posts = get_posts($args);
+        $items = [];
+        foreach ($posts as $p) {
+            if (!($p instanceof WP_Post)) {
+                continue;
+            }
+            $author_name = (string) get_the_author_meta('display_name', (int) $p->post_author);
+            $items[] = [
+                'id' => (int) $p->ID,
+                'title' => (string) get_the_title($p->ID),
+                'author' => $author_name !== '' ? $author_name : __('Author', 'default'),
+            ];
+        }
+        wp_send_json_success(['items' => $items]);
+    }
+    add_action('wp_ajax_hw_story_rec_search', 'hw_ajax_story_rec_search');
+}
