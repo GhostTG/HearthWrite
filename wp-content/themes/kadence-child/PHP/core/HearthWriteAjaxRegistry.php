@@ -377,6 +377,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_arc_save_product' => ['limit' => 20],
             'hw_arc_purchase_embers' => ['limit' => 15],
             'hw_arc_download_epub' => ['limit' => 30],
+            'hw_author_cosmetic_submit' => ['limit' => 10],
             'hw_author_membership_story_chapters' => ['limit' => 20],
             'hw_author_membership_subscribe' => ['limit' => 15],
             'hw_checkout_create' => ['limit' => 10, 'window' => 300],

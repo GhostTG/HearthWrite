@@ -939,6 +939,11 @@ if (!function_exists('hw_cosmetics_purchase')) {
             ];
         }
 
+        if ($currency !== 'site_currency' && function_exists('hw_author_cosmetic_credit_split')) {
+            $paid_embers = isset($charge_price) ? (int) $charge_price : $price;
+            hw_author_cosmetic_credit_split($user_id, $item, $paid_embers, $ref);
+        }
+
         return [
             'ok' => true,
             'item' => $item,
