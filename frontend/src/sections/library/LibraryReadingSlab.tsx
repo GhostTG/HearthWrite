@@ -7,6 +7,7 @@ import { BookOpenIcon } from "./libraryIcons";
 import { LibraryStudyNiche } from "./LibraryStudyNiche";
 import { formatChapterProgress, type ReadingEntry } from "./libraryShelfData";
 import "../../shared/h3/h3-components.css";
+import "../../shared/h3/h3-components-responsive.css";
 
 type LibraryReadingSlabProps = {
   entries: ReadingEntry[];

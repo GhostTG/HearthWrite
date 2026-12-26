@@ -357,6 +357,33 @@ add_action('wp_enqueue_scripts', static function () {
         ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens'],
         kchw_hw_child_asset_ver('CSS/HearthWriteThemePacks.css')
     );
+    wp_enqueue_style(
+        'kchw-hw-phone-islands',
+        kchw_hw_child_asset_uri('CSS/HearthWritePhoneIslands.css'),
+        ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens', 'kchw-hw-theme-packs'],
+        kchw_hw_child_asset_ver('CSS/HearthWritePhoneIslands.css'),
+        '(max-width: 767px)'
+    );
+    wp_enqueue_style(
+        'kchw-hw-badge-seal',
+        kchw_hw_child_asset_uri('CSS/HearthWriteBadgeSeal.css'),
+        ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens'],
+        kchw_hw_child_asset_ver('CSS/HearthWriteBadgeSeal.css')
+    );
+    wp_enqueue_script(
+        'kchw-hw-badge-data',
+        kchw_hw_child_asset_uri('JS/HearthWriteBadgeData.js'),
+        [],
+        kchw_hw_child_asset_ver('JS/HearthWriteBadgeData.js'),
+        false
+    );
+    wp_enqueue_script(
+        'kchw-hw-badge-engine',
+        kchw_hw_child_asset_uri('JS/HearthWriteBadgeEngine.js'),
+        ['kchw-hw-badge-data'],
+        kchw_hw_child_asset_ver('JS/HearthWriteBadgeEngine.js'),
+        false
+    );
     // Shared interactive chrome (buttons, chips, tabs, inputs) — after packs so remaps apply.
     wp_enqueue_style(
         'kchw-hw-controls',

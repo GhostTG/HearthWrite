@@ -6,9 +6,6 @@ import type { LeaderboardBundle, StudioRecords } from "../craft-studies/StatsLea
 import { FlowSprintCanvas, type SprintResult } from "./FlowSprintCanvas";
 import { StudioInstrument } from "./StudioInstruments";
 import {
-  CRUCIBLE_PRESSURES,
-  CUT_ROOM_PASSAGES,
-  DISTILLER_AXES,
   REMIX_CONSTRAINTS,
   dealFourTerms,
   type CutRoomPassage,
@@ -39,10 +36,12 @@ export interface SoloStudioBootstrap {
   records?: StudioRecords;
   leaderboards?: Record<string, LeaderboardBundle>;
   initialTab?: "craft" | "studio" | "stats";
+  assetBase?: string;
+  lexicon?: { distillerAxes?: import('./lexicon').LexiconAxis[]; cruciblePressures?: Array<{ id: string; title: string; constraint: string }>; cutRoomPassages?: import('./lexicon').CutRoomPassage[]; toolTiles?: import('./soloStudioHelpers').ToolTileDef[] };
   craftStudies?: unknown;
 }
 
-import { countWords, randomItem, resolveProgressTier, TOOL_TILES, type ActivitySlug } from "./soloStudioHelpers";
+import { countWords, randomItem, resolveProgressTier, type ActivitySlug } from "./soloStudioHelpers";
 
 interface SoloStudioAppProps {
   boot: SoloStudioBootstrap;
@@ -57,19 +56,16 @@ export function SoloStudioApp({
   onSelectStoryId,
   onSessionActiveChange,
 }: SoloStudioAppProps) {
+  const distillerAxes = boot.lexicon?.distillerAxes ?? [];
+  const cruciblePressures = boot.lexicon?.cruciblePressures ?? [];
+  const cutRoomPassages = boot.lexicon?.cutRoomPassages ?? [];
+  const toolTiles = boot.lexicon?.toolTiles ?? [];
   const [localStoryId, setLocalStoryId] = useState<number>(boot.stories[0]?.id ?? 0);
   const selectedStoryId = controlledStoryId ?? localStoryId;
   const setSelectedStoryId = onSelectStoryId ?? setLocalStoryId;
 
   const [counts, setCounts] = useState<Record<string, number>>(
-    boot.records?.counts ?? {
-      piece_distiller: 0,
-      remix_room: 0,
-      character_crucible: 0,
-      cut_room: 0,
-      epistolary_desk: 0,
-      flow_sprint: 0,
-    },
+    boot.records?.counts ?? {},
   );
   const [toast, setToast] = useState("");
   const [selectedTool, setSelectedTool] = useState<ActivitySlug>("remix_room");
@@ -93,7 +89,7 @@ export function SoloStudioApp({
   const [axisIndex, setAxisIndex] = useState(0);
   const [distilled, setDistilled] = useState<Array<{ axis: string; term: string }>>([]);
   const [currentOptions, setCurrentOptions] = useState<string[]>(() =>
-    dealFourTerms(DISTILLER_AXES[0], new Set()),
+    dealFourTerms(distillerAxes[0], new Set()),
   );
   const [distillEnded, setDistillEnded] = useState(false);
 
@@ -104,12 +100,12 @@ export function SoloStudioApp({
   const remixWasOkRef = useRef(false);
 
   // 3. Tough Spot
-  const [crucibleCard, setCrucibleCard] = useState(() => randomItem(CRUCIBLE_PRESSURES));
+  const [crucibleCard, setCrucibleCard] = useState(() => randomItem(cruciblePressures));
   const [crucibleRerolled, setCrucibleRerolled] = useState(false);
   const [crucibleDraft, setCrucibleDraft] = useState("");
 
   // 4. Tighten Up (Cut Room)
-  const [cutPassage, setCutPassage] = useState<CutRoomPassage>(() => randomItem(CUT_ROOM_PASSAGES));
+  const [cutPassage, setCutPassage] = useState<CutRoomPassage>(() => randomItem(cutRoomPassages));
   const [cutDraft, setCutDraft] = useState(cutPassage.text);
   const [cutViewMode, setCutViewMode] = useState<"edit" | "diff">("edit");
   const [importingExcerpt, setImportingExcerpt] = useState(false);
@@ -165,88 +161,41 @@ export function SoloStudioApp({
     cutWasLockedRef.current = locked;
   }, [activeActivity, cutDraft, cutPassage.targetWords]);
 
-  function notify(msg: string) {
-    setToast(msg);
-    window.setTimeout(() => setToast(""), 3400);
-  }
+  function notify(msg: string) { setToast(msg); setTimeout(() => setToast(""), 3200); }
 
-  async function saveOutput(
-    slug: ActivitySlug,
-    title: string,
-    payload: Record<string, unknown>,
-    exportTarget?: "note" | "chapter",
-  ) {
+  async function postStudio<T>(action: string, fields: Record<string, string>) {
+    const fd = new FormData();
+    fd.append("action", action); fd.append("nonce", boot.nonce);
+    for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+    const res = await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd });
+    return (await res.json()) as { success?: boolean; data?: T };
+  }
+  async function saveOutput(slug: ActivitySlug, title: string, payload: Record<string, unknown>, exportTarget?: "note" | "chapter") {
     try {
-      const fd = new FormData();
-      fd.append("action", "hw_studio_activity_save");
-      fd.append("activity_slug", slug);
-      fd.append("title", title);
-      fd.append("payload", JSON.stringify(payload));
-      fd.append("nonce", boot.nonce);
-      const res = await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd });
-      const json = (await res.json()) as { success?: boolean; data?: { id?: number; output_id?: number; xp_granted?: number } };
-      if (!json.success || !json.data) {
-        playStudioCue("bad");
-        notify("Could not save output.");
-        return;
-      }
+      const json = await postStudio<{ id?: number; output_id?: number; xp_granted?: number }>("hw_studio_activity_save", { activity_slug: slug, title, payload: JSON.stringify(payload) });
+      if (!json.success || !json.data) { playStudioCue("bad"); notify("Could not save output."); return; }
       playStudioCue("complete");
-      setCounts((prev) => ({ ...prev, [slug]: (prev[slug] ?? 0) + 1 }));
+      setCounts((p) => ({ ...p, [slug]: (p[slug] ?? 0) + 1 }));
       const outId = Number(json.data.id ?? json.data.output_id ?? 0);
       if (exportTarget && outId > 0 && selectedStoryId > 0) {
-        const efd = new FormData();
-        efd.append("action", "hw_studio_activity_export");
-        efd.append("output_id", String(outId));
-        efd.append("story_id", String(selectedStoryId));
-        efd.append("mode", exportTarget);
-        efd.append("nonce", boot.nonce);
-        await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body: efd });
+        await postStudio("hw_studio_activity_export", { output_id: String(outId), story_id: String(selectedStoryId), mode: exportTarget });
         notify(exportTarget === "chapter" ? "Exported as draft chapter." : "Saved to Story Manager.");
       } else {
         const xp = Number(json.data.xp_granted ?? 0);
         notify(xp > 0 ? `Saved · +${xp} XP` : "Saved to studio.");
       }
-    } catch {
-      playStudioCue("bad");
-      notify("Save failed.");
-    }
+    } catch { playStudioCue("bad"); notify("Save failed."); }
   }
-
   async function importStoryExcerpt() {
     if (selectedStoryId <= 0 || importingExcerpt) return;
     setImportingExcerpt(true);
     try {
-      const fd = new FormData();
-      fd.append("action", "hw_studio_story_excerpt");
-      fd.append("story_id", String(selectedStoryId));
-      fd.append("nonce", boot.nonce);
-      const res = await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd });
-      const json = (await res.json()) as {
-        success?: boolean;
-        data?: { id?: string; title?: string; text?: string; targetWords?: number; message?: string };
-      };
+      const json = await postStudio<{ id?: string; title?: string; text?: string; targetWords?: number; message?: string }>("hw_studio_story_excerpt", { story_id: String(selectedStoryId) });
       if (json.success && json.data?.text) {
-        const nextP: CutRoomPassage = {
-          id: json.data.id ?? `story_${selectedStoryId}`,
-          title: json.data.title ?? "Story Excerpt",
-          text: json.data.text,
-          targetWords: Number(json.data.targetWords ?? 65),
-        };
-        setCutPassage(nextP);
-        setCutDraft(nextP.text);
-        setCutViewMode("edit");
-        playStudioCue("deal");
-        notify(`Loaded “${nextP.title}”`);
-      } else {
-        playStudioCue("bad");
-        notify(json.data?.message ?? "No chapter prose found.");
-      }
-    } catch {
-      playStudioCue("bad");
-      notify("Import failed.");
-    } finally {
-      setImportingExcerpt(false);
-    }
+        const nextP: CutRoomPassage = { id: json.data.id ?? `story_${selectedStoryId}`, title: json.data.title ?? "Story Excerpt", text: json.data.text, targetWords: Number(json.data.targetWords ?? 65) };
+        setCutPassage(nextP); setCutDraft(nextP.text); setCutViewMode("edit"); playStudioCue("deal"); notify(`Loaded “${nextP.title}”`);
+      } else { playStudioCue("bad"); notify(json.data?.message ?? "No chapter prose found."); }
+    } catch { playStudioCue("bad"); notify("Import failed."); } finally { setImportingExcerpt(false); }
   }
 
   function launchActivity(slug: ActivitySlug) {
@@ -255,7 +204,7 @@ export function SoloStudioApp({
       setDistilled([]);
       setAxisIndex(0);
       setDistillEnded(false);
-      setCurrentOptions(dealFourTerms(DISTILLER_AXES[0], new Set()));
+      setCurrentOptions(dealFourTerms(distillerAxes[0], new Set()));
     } else if (slug === "remix_room") {
       setRemixDraft("");
     } else if (slug === "character_crucible") {
@@ -278,17 +227,17 @@ export function SoloStudioApp({
   ============================================================ */
   if (activeActivity === "piece_distiller") {
     const comp = components[compIndex % components.length];
-    const axis = DISTILLER_AXES[axisIndex % DISTILLER_AXES.length];
+    const axis = distillerAxes[axisIndex % distillerAxes.length];
     const usedSet = new Set(distilled.map((d) => d.term));
 
     const pickTerm = (term: string) => {
       playStudioCue("ok");
       const nextDistilled = [...distilled, { axis: axis.axis, term }];
-      const nextAxisIdx = (axisIndex + 1) % DISTILLER_AXES.length;
+      const nextAxisIdx = (axisIndex + 1) % distillerAxes.length;
       const nextUsed = new Set(nextDistilled.map((d) => d.term));
       setDistilled(nextDistilled);
       setAxisIndex(nextAxisIdx);
-      setCurrentOptions(dealFourTerms(DISTILLER_AXES[nextAxisIdx], nextUsed));
+      setCurrentOptions(dealFourTerms(distillerAxes[nextAxisIdx], nextUsed));
     };
 
     if (distillEnded) {
@@ -413,9 +362,9 @@ export function SoloStudioApp({
                   className="hw-ss__btn-clay"
                   onClick={() => {
                     playStudioCue("tick");
-                    const nextIdx = (axisIndex + 1) % DISTILLER_AXES.length;
+                    const nextIdx = (axisIndex + 1) % distillerAxes.length;
                     setAxisIndex(nextIdx);
-                    setCurrentOptions(dealFourTerms(DISTILLER_AXES[nextIdx], usedSet));
+                    setCurrentOptions(dealFourTerms(distillerAxes[nextIdx], usedSet));
                   }}
                 >
                   Skip Category
@@ -787,14 +736,14 @@ export function SoloStudioApp({
      SOLO STUDIO DASHBOARD HUB (v8 / v10 LOCKED)
      Clean top focal container + 6 bottom tiles with Satin-Heirloom Seals & progress bars
   ============================================================ */
-  const activeDef = TOOL_TILES.find((t) => t.slug === selectedTool) ?? TOOL_TILES[0];
+  const activeDef = toolTiles.find((t) => t.slug === selectedTool) ?? toolTiles[0];
   const currentComp = components[compIndex % components.length];
 
   return (
     <section className="hw-ss" aria-label="Solo Studio">
       <div className="hw-ss__focal">
         <div className="hw-ss__instrument">
-          <StudioInstrument slug={selectedTool} sprintMinutes={sprintMinutes} />
+          <StudioInstrument slug={selectedTool} sprintMinutes={sprintMinutes} assetBase={boot.assetBase} />
         </div>
 
         <div className="hw-ss__focal-body">
@@ -926,7 +875,7 @@ export function SoloStudioApp({
                   className="hw-ss__btn-clay"
                   onClick={() => {
                     playStudioCue("deal");
-                    setCrucibleCard((prev) => randomItem(CRUCIBLE_PRESSURES, prev));
+                    setCrucibleCard((prev) => randomItem(cruciblePressures, prev));
                     setCrucibleRerolled(true);
                   }}
                 >
@@ -939,7 +888,7 @@ export function SoloStudioApp({
                   className="hw-ss__btn-clay"
                   onClick={() => {
                     playStudioCue("deal");
-                    const p = randomItem(CUT_ROOM_PASSAGES, cutPassage);
+                    const p = randomItem(cutRoomPassages, cutPassage);
                     setCutPassage(p);
                     setCutDraft(p.text);
                   }}
@@ -957,7 +906,7 @@ export function SoloStudioApp({
       </div>
 
       <div className="hw-ss__tool-strip">
-        {TOOL_TILES.map((tile) => {
+        {toolTiles.map((tile) => {
           const cnt = counts[tile.slug] ?? 0;
           const prog = resolveProgressTier(cnt, tile.goalCount);
           const isSel = tile.slug === selectedTool;

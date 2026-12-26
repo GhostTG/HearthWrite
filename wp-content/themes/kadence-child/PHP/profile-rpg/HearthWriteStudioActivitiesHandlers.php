@@ -251,6 +251,10 @@ add_shortcode('hw_solo_studio', static function () {
     $uid = get_current_user_id();
     $boot = hw_studio_build_bootstrap($uid);
     $boot['initialTab'] = 'studio';
+    $boot['assetBase'] = trailingslashit(get_stylesheet_directory_uri()) . 'assets/studio-instruments/';
+    wp_enqueue_script('hw-studio-cue', $boot['assetBase'] . 'studio-cue.js', array(), '1', true);
+    $lex_file = trailingslashit(get_stylesheet_directory()) . 'assets/studio-instruments/lexicon.json';
+    if (is_readable($lex_file)) { $lex = json_decode((string) file_get_contents($lex_file), true); if (is_array($lex)) { $boot['lexicon'] = $lex; } }
     if (function_exists('hw_lds_build_bootstrap')) {
         $boot['craftStudies'] = hw_lds_build_bootstrap($uid);
     }

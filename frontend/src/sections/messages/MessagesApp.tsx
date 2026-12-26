@@ -4,7 +4,6 @@ import { createPortal } from "react-dom";
 import { EmberField } from "../../components/EmberField";
 import { SocialSideNav } from "../../components/SocialSideNav";
 import { useToast } from "../../components/useToast";
-import { fetchCommunitiesDiscovery } from "../../islands/communities/fetchCommunities";
 import type { WpMessagesBootstrap } from "../../islands/messages/bootstrap";
 import { deleteMessage, editMessage, fetchMessages, sendMessage } from "../../islands/messages/fetchMessages";
 import { Button } from "../../primitives/Button";
@@ -45,21 +44,21 @@ export function MessagesApp({ boot }: MessagesAppProps) {
   const [pending, setPending] = useState<UiMessage[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
-  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
   const { showToast, ToastSlot } = useToast();
 
   const clearLongPress = useCallback(() => {
     if (longPressTimerRef.current !== null) {
-      window.clearTimeout(longPressTimerRef.current);
+      clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
     }
     longPressOriginRef.current = null;
   }, []);
 
   const openContextMenu = useCallback((msg: UiMessage, clientX: number, clientY: number) => {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const vw = innerWidth;
+    const vh = innerHeight;
     const x = Math.max(CTX_MENU_PAD, Math.min(clientX, vw - CTX_MENU_W - CTX_MENU_PAD));
     const y = Math.max(CTX_MENU_PAD, Math.min(clientY, vh - CTX_MENU_H - CTX_MENU_PAD));
     setContextMenu({ msg, x, y });
@@ -81,7 +80,7 @@ export function MessagesApp({ boot }: MessagesAppProps) {
       clearLongPress();
       longPressOriginRef.current = { x: touch.clientX, y: touch.clientY };
       const { clientX, clientY } = touch;
-      longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = setTimeout(() => {
         longPressTimerRef.current = null;
         openContextMenu(msg, clientX, clientY);
       }, LONG_PRESS_MS);
@@ -106,8 +105,8 @@ export function MessagesApp({ boot }: MessagesAppProps) {
     const menuEl = contextMenuRef.current;
     if (menuEl) {
       const rect = menuEl.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vw = innerWidth;
+      const vh = innerHeight;
       const clampedX = Math.max(CTX_MENU_PAD, Math.min(contextMenu.x, vw - rect.width - CTX_MENU_PAD));
       const clampedY = Math.max(CTX_MENU_PAD, Math.min(contextMenu.y, vh - rect.height - CTX_MENU_PAD));
       if (clampedX !== contextMenu.x || clampedY !== contextMenu.y) {
@@ -128,13 +127,13 @@ export function MessagesApp({ boot }: MessagesAppProps) {
 
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("keydown", onKeyDown);
-    window.addEventListener("scroll", onScrollOrResize, true);
-    window.addEventListener("resize", onScrollOrResize);
+    addEventListener("scroll", onScrollOrResize, true);
+    addEventListener("resize", onScrollOrResize);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("scroll", onScrollOrResize, true);
-      window.removeEventListener("resize", onScrollOrResize);
+      removeEventListener("scroll", onScrollOrResize, true);
+      removeEventListener("resize", onScrollOrResize);
     };
   }, [contextMenu]);
 
@@ -281,7 +280,7 @@ export function MessagesApp({ boot }: MessagesAppProps) {
     if (!loggedIn) return;
     let cancelled = false;
     const base = String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/");
-    void fetchCommunitiesDiscovery(`${base}hw/v1/social/communities`, boot.restNonce)
+    void fetch(`${base}hw/v1/social/communities`, { credentials: "include", headers: boot.restNonce ? { Accept: "application/json", "X-WP-Nonce": boot.restNonce } : { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!cancelled && data && Array.isArray(data.my_communities)) {
           setMyCommunities(data.my_communities);

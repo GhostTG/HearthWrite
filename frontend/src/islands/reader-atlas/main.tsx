@@ -1,6 +1,5 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "../../tokens/clay.css";
 import "../../tokens/radius.css";
 import "./reader-atlas.css";
 import { ReaderAtlasApp, type ReaderAtlasBootstrap } from "./ReaderAtlasApp";
