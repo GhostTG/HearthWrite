@@ -307,6 +307,9 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteQuestBoardOfficial.php' => 'content/HearthWriteQuestBoardOfficial.php',
             'HearthWriteQuestBoardPost.php' => 'content/HearthWriteQuestBoardPost.php',
             'HearthWriteQuestBoardRender.php' => 'content/HearthWriteQuestBoardRender.php',
+            'HearthWriteStoryHeroParts.php' => 'story-reader/HearthWriteStoryHeroParts.php',
+            'HearthWriteProfileRenderSections.php' => 'profile-rpg/HearthWriteProfileRenderSections.php',
+
         ];
 
         return $manifest;
