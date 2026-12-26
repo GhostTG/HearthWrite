@@ -9,7 +9,6 @@ const modules = import.meta.glob(
     "./svg/genre-*.svg",
     "./svg/status-*.svg",
     "./svg/score-*.svg",
-    "./svg/badge-*.svg",
     "./svg/stat-rating.svg",
     "./svg/stat-votes.svg",
     "./svg/stat-readers.svg",
@@ -46,6 +45,16 @@ export function hwPackIconSvg(name: string): string {
 }
 
 /** Pack SVG data-URI (empty when the key has no shipped SVG). */
+function resolveHwIconsBase(): string {
+  if (typeof document !== "undefined") {
+    const link = document.querySelector<HTMLLinkElement>('link[href*="/wp-content/themes/kadence-child/"]');
+    if (link?.href) {
+      const idx = link.href.indexOf("/wp-content/themes/kadence-child/");
+      if (idx >= 0) return link.href.slice(0, idx) + "/wp-content/themes/kadence-child/assets/hw-icons/";
+    }
+  }
+  return "/wp-content/themes/kadence-child/assets/hw-icons/";
+}
 export function hwPackIconUrl(name: string): string {
   const cached = urlCache.get(name);
   if (cached !== undefined) return cached;
