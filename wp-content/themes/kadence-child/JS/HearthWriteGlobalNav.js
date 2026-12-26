@@ -903,9 +903,14 @@
 
       if (!trigger || !panel) return;
 
+      var hoverOpenedAt = 0;
+
       item.addEventListener("mouseenter", function () {
         if (isMobile()) return;
         clearNavMenuCloseTimer();
+        if (!item.classList.contains("is-open")) {
+          hoverOpenedAt = Date.now();
+        }
         openNavMenu(item);
       });
 
@@ -920,6 +925,11 @@
         if (mode === "toggle") {
           e.preventDefault();
           e.stopPropagation();
+          if (item.classList.contains("is-open") && Date.now() - hoverOpenedAt < 400) {
+            hoverOpenedAt = 0;
+            return;
+          }
+          hoverOpenedAt = 0;
           toggleNavMenu(item);
           return;
         }
