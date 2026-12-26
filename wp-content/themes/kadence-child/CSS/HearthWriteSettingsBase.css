@@ -1,0 +1,116 @@
+/* Split from HearthWriteSettings.css for buildup line-cap gate. */
+
+html body.hw-global-nav-active.hw-settings-page,
+html body.hw-settings-page {
+  overflow-x: clip;
+  background: var(--room) !important;
+  background-attachment: scroll !important;
+  color: var(--text);
+  font-family: var(--ui);
+}
+body.hw-settings-page :is(.site, #wrapper, #inner-wrap, .site-content, #content, .content-bg, .content-container, .site-container, .content-wrap, .content-area, .site-main, #primary, main, .entry-content, .entry-content-wrap, article.page) {
+  width: 100% !important;
+  max-width: none !important;
+  margin-inline: 0 !important;
+  padding-inline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.hw-settings-page :is(.entry-hero, .entry-header, .entry-title, h1.entry-title) {
+  display: none !important;
+}
+
+.hw-settings {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: calc(var(--hw-global-nav-h, 64px) + 8px) var(--gx, 48px) 40px;
+  color: var(--text);
+  font-family: var(--ui);
+}
+.hw-settings__header {
+  margin-bottom: 18px;
+}
+.hw-settings__title {
+  margin: 22px 0 10px;
+  color: var(--text);
+  font: 600 clamp(44px, 5vw, 62px)/1 var(--disp);
+  letter-spacing: -0.005em;
+}
+.hw-settings__lead {
+  margin: 0;
+  max-width: 760px;
+  color: var(--text);
+  font: 400 17px/1.55 var(--acc);
+}
+.hw-settings__layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* Sidebar slab */
+.hw-settings__rail {
+  position: sticky;
+  top: calc(var(--hw-global-nav-h, 64px) + 12px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+.hw-settings__who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  padding: 8px 8px 14px;
+  border-bottom: 1px solid var(--cline);
+}
+.hw-settings__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  font: 700 13px/1 var(--ui);
+  box-shadow: var(--clay-press);
+}
+.hw-settings__who-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hw-settings__who-text strong {
+  color: var(--text);
+  font: 700 14px/1.2 var(--ui);
+}
+.hw-settings__who-text small {
+  overflow: hidden;
+  color: var(--muted);
+  font: 400 11px/1.2 var(--ui);
+  text-overflow: ellipsis;
+}
+.hw-settings__rail-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: var(--radius, 8px);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+.hw-settings__rail-link strong {
+  color: var(--text);
+  font: 700 13px/1.2 var(--ui);
+}
