@@ -1144,7 +1144,6 @@ if (!function_exists('hw_settings_shortcode')) {
                         <div class="hw-settings__panel-head">
                             <h2><?php esc_html_e('Notifications', 'default'); ?></h2>
                             <p>
-                                <?php esc_html_e('Choose what reaches your in-app inbox and email.', 'default'); ?>
                                 <a href="<?php echo esc_url($notif_url); ?>"><?php esc_html_e('Open inbox', 'default'); ?></a>
                             </p>
                         </div>

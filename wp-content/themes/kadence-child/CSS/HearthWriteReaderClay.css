@@ -791,3 +791,131 @@ body.hw-distraction-free .hw-rd-main.hw-chapter-main {
 .hw-rd-reset__btn[hidden] {
   display: none !important;
 }
+
+/* Review polish — Reading behavior: left-aligned Listen / Offline rows, Clay TTS controls and selects */
+.hw-rd-row.hw-rd-row--stack {
+  align-items: stretch;
+  text-align: left;
+}
+.hw-rd-row--stack > .hw-rd-row__l {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.hw-rd-row__l--split {
+  display: flex !important;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hw-rd-row--stack .hw-rd-row__acts {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.hw-rd-tts-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--text);
+  font: 600 13.5px/1 var(--ui);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.hw-rd-tts-btn:hover,
+.hw-rd-tts-btn:focus-visible {
+  background: var(--surface);
+  border-color: var(--cbtn);
+}
+.hw-rd-tts-btn:focus-visible,
+.hw-rd-select select:focus-visible {
+  outline: 2px solid var(--cbtn);
+  outline-offset: 2px;
+}
+.hw-rd-tts-btn--pri {
+  border-color: color-mix(in srgb, var(--cbtn) 70%, var(--cline));
+  background: color-mix(in srgb, var(--cbtn) 18%, var(--control));
+}
+.hw-rd-tts-btn--pri[data-state="playing"] {
+  background: var(--cbtn);
+  border-color: var(--cbtn);
+  color: var(--on-cbtn, var(--surface));
+}
+.hw-rd-tts-btn--pri[data-state="paused"] {
+  background: color-mix(in srgb, var(--cbtn) 32%, var(--control));
+}
+.hw-rd-tts-btn[hidden] {
+  display: none !important;
+}
+.hw-rd-tts-btn__ico {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid currentColor;
+}
+.hw-rd-tts-btn--pri[data-state="playing"] .hw-rd-tts-btn__ico {
+  width: 9px;
+  height: 10px;
+  border: 0;
+  background: linear-gradient(to right, currentColor 0 3px, transparent 3px 6px, currentColor 6px 9px);
+}
+.hw-rd-tts-btn__ico--stop {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 2px;
+  background: currentColor;
+}
+.hw-rd-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.hw-rd-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 40px;
+  padding: 0 34px 0 14px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 600 13.5px/1.2 var(--ui);
+  cursor: pointer;
+}
+.hw-rd-select--voice {
+  display: flex;
+  width: 100%;
+}
+.hw-rd-select--voice select {
+  width: 100%;
+  font-weight: 500;
+}
+.hw-rd-select::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.hw-rd-offline-badge {
+  color: var(--muted);
+  font: 600 12.5px/1.2 var(--ui);
+}
+.hw-rd-offline-badge:empty {
+  display: none;
+}

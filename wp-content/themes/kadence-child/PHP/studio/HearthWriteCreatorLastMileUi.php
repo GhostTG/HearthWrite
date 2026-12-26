@@ -96,7 +96,7 @@ if (!function_exists('hw_creator_ui_author_atlas_maps')) {
             $name = trim((string) ($r['name'] ?? ''));
             $out[] = [
                 'id' => $mid,
-                'name' => $name !== '' ? $name : sprintf(__('Map #%d', 'default'), $mid),
+                'name' => $name !== '' ? $name : __('Story map', 'default'),
             ];
         }
         return $out;
@@ -319,7 +319,7 @@ if (!function_exists('hw_creator_ui_audience_mail_panel')) {
         $html .= '</header>';
 
         $html .= '<div class="hw-clm-actions">';
-        $html .= '<button type="button" class="cbtn" data-hw-clm-csv-export>' . esc_html__('Export subscribers (.csv)', 'default') . '</button>';
+        $html .= '<button type="button" class="cbtn" data-hw-clm-csv-export>' . esc_html__('Export subscribers', 'default') . '</button>';
         $html .= '<span class="hw-clm-msg" data-hw-clm-csv-msg role="status" hidden></span>';
         $html .= '</div>';
 
@@ -343,6 +343,45 @@ if (!function_exists('hw_creator_ui_audience_mail_panel')) {
         $html .= '<span class="hw-clm-msg" data-hw-clm-msg role="status" hidden></span></div>';
         $html .= '</form></section>';
         return $html;
+    }
+}
+
+if (!function_exists('hw_creator_ui_story_volume_choices')) {
+    /**
+     * Volume number => label for a story's volumes (falls back to Volume 1).
+     *
+     * @return array<int,string>
+     */
+    function hw_creator_ui_story_volume_choices(int $story_id): array {
+        $out = [];
+        $vols = get_posts([
+            'post_type' => 'story_volume',
+            'post_status' => ['publish', 'draft', 'pending', 'private'],
+            'posts_per_page' => 99,
+            'meta_query' => [
+                'relation' => 'OR',
+                ['key' => 'volume_story', 'value' => (string) $story_id],
+                ['key' => 'story_id', 'value' => (string) $story_id],
+            ],
+            'no_found_rows' => true,
+        ]);
+        foreach ($vols as $v) {
+            if (!($v instanceof WP_Post)) {
+                continue;
+            }
+            $vn = (int) get_post_meta($v->ID, 'volume_number', true);
+            if ($vn <= 0) {
+                $vn = count($out) + 1;
+            }
+            $title = trim((string) get_the_title($v->ID));
+            $base = sprintf(__('Volume %d', 'default'), $vn);
+            $out[$vn] = ($title !== '' && strcasecmp($title, $base) !== 0) ? $base . ' · ' . $title : $base;
+        }
+        if ($out === []) {
+            $out[1] = __('Volume 1', 'default');
+        }
+        ksort($out);
+        return $out;
     }
 }
 
@@ -373,17 +412,24 @@ if (!function_exists('hw_creator_ui_chapter_tools_panel')) {
 
         // Card 1: Volume Stubs
         $html .= '<section class="hw-clm-panel">';
-        $html .= '<header class="hw-clm-head"><h3>' . esc_html__('Volume Stubs', 'default') . '</h3></header>';
+        $html .= '<header class="hw-clm-head"><h3>' . esc_html__('Sold in stores only', 'default') . '</h3></header>';
         $html .= '<form class="hw-clm-form" data-hw-clm-stub-form>';
         $html .= '<input type="hidden" name="story_id" value="' . esc_attr((string) $story_id) . '">';
         $html .= '<div class="hw-clm-grid">';
         $html .= '<label class="hw-clm-field"><span>' . esc_html__('Volume', 'default') . '</span>';
-        $html .= '<input type="number" name="volume_id" min="1" step="1" value="1" required></label>';
+        $html .= '<select name="volume_id" required>';
+        $volume_choices = hw_creator_ui_story_volume_choices($story_id);
+        $first_vn = (int) array_key_first($volume_choices);
+        foreach ($volume_choices as $vn => $vlabel) {
+            $is_store = !empty($stub_map[$vn]['stubbed']);
+            $html .= '<option value="' . esc_attr((string) (int) $vn) . '">' . esc_html($vlabel . ($is_store ? ' — ' . __('In stores', 'default') : '')) . '</option>';
+        }
+        $html .= '</select></label>';
         $html .= '<label class="hw-clm-field"><span>' . esc_html__('Retail link', 'default') . '</span>';
         $html .= '<input type="url" name="retail_url" placeholder="https://www.amazon.com/dp/..."></label>';
         $html .= '</div>';
-        $html .= '<label class="hw-clm-toggle"><input type="checkbox" name="stubbed" value="1"><span>' . esc_html__('Mark volume as stubbed', 'default') . '</span></label>';
-        $html .= '<div class="hw-clm-actions"><button type="submit" class="cbtn pri">' . esc_html__('Save volume stub', 'default') . '</button>';
+        $html .= '<label class="hw-clm-toggle"><input type="checkbox" name="stubbed" value="1"' . checked(!empty($stub_map[$first_vn]['stubbed']), true, false) . '><span>' . esc_html__('Sold in stores only', 'default') . '</span></label>';
+        $html .= '<div class="hw-clm-actions"><button type="submit" class="cbtn pri">' . esc_html__('Save', 'default') . '</button>';
         $html .= '<span class="hw-clm-msg" data-hw-clm-msg role="status" hidden></span></div>';
         $html .= '</form>';
 
@@ -394,7 +440,7 @@ if (!function_exists('hw_creator_ui_chapter_tools_panel')) {
                     continue;
                 }
                 $html .= '<div class="hw-clm-row"><strong>' . esc_html(sprintf(__('Volume %d', 'default'), (int) $vid)) . '</strong>';
-                $html .= '<span class="hw-clm-pill">' . esc_html__('Stubbed', 'default') . '</span></div>';
+                $html .= '<span class="hw-clm-pill">' . esc_html__('In stores', 'default') . '</span></div>';
             }
             $html .= '</div>';
         }
@@ -421,8 +467,8 @@ if (!function_exists('hw_creator_ui_chapter_tools_panel')) {
         }
         $html .= '</select></label>';
         $html .= '</div>';
-        $html .= '<label class="hw-clm-toggle"><input type="checkbox" name="spoiler_safe" value="1"' . checked(!empty($cur_embed['spoiler_safe']), true, false) . '><span>' . esc_html__('Spoiler-safe mode', 'default') . '</span></label>';
-        $html .= '<div class="hw-clm-actions"><button type="submit" class="cbtn pri">' . esc_html__('Save map embed', 'default') . '</button>';
+        $html .= '<label class="hw-clm-toggle"><input type="checkbox" name="spoiler_safe" value="1"' . checked(!empty($cur_embed['spoiler_safe']), true, false) . '><span>' . esc_html__('Hide later chapters', 'default') . '</span></label>';
+        $html .= '<div class="hw-clm-actions"><button type="submit" class="cbtn pri">' . esc_html__('Save map', 'default') . '</button>';
         $html .= '<span class="hw-clm-msg" data-hw-clm-msg role="status" hidden></span></div>';
         $html .= '</form>';
         $html .= '</section>';
@@ -432,9 +478,56 @@ if (!function_exists('hw_creator_ui_chapter_tools_panel')) {
     }
 }
 
+if (!function_exists('hw_chapter_atlas_embed_get')) {
+    /**
+     * Chapter atlas embed settings. Reads the hw_chapter_atlas_map array written by
+     * the Studio embed form, falling back to the legacy split meta keys.
+     *
+     * @return array{map_id:int,spoiler_safe:bool}
+     */
+    function hw_chapter_atlas_embed_get(int $chapter_id): array {
+        $meta = get_post_meta($chapter_id, 'hw_chapter_atlas_map', true);
+        if (is_array($meta) && array_key_exists('map_id', $meta)) {
+            return [
+                'map_id' => absint($meta['map_id']),
+                'spoiler_safe' => !array_key_exists('spoiler_safe', $meta) || !empty($meta['spoiler_safe']),
+            ];
+        }
+        return [
+            'map_id' => absint(get_post_meta($chapter_id, 'hw_chapter_atlas_map_id', true)),
+            'spoiler_safe' => true,
+        ];
+    }
+}
+
+if (!function_exists('hw_chapter_atlas_map_title')) {
+    /**
+     * Author-given name of an Atlas map, or '' when unknown.
+     */
+    function hw_chapter_atlas_map_title(int $map_id): string {
+        global $wpdb;
+        if ($map_id <= 0 || !isset($wpdb)) {
+            return '';
+        }
+        $table = function_exists('hw_reader_atlas_table_name')
+            ? hw_reader_atlas_table_name('hw_story_manager_entities')
+            : $wpdb->prefix . 'hw_story_manager_entities';
+        if (function_exists('hw_reader_atlas_table_exists') && !hw_reader_atlas_table_exists($table)) {
+            return '';
+        }
+        $name = $wpdb->get_var($wpdb->prepare(
+            'SELECT name FROM %i WHERE id = %d AND entity_type = %s',
+            $table,
+            $map_id,
+            'map'
+        ));
+        return is_string($name) ? trim($name) : '';
+    }
+}
+
 if (!function_exists('hw_chapter_atlas_map_embed_html')) {
     /**
-     * Chapter Reader pre/post note: Interactive Atlas map card when a map is attached.
+     * Chapter Reader pre/post note: Atlas map card showing the map title and an Open button.
      */
     function hw_chapter_atlas_map_embed_html(int $chapter_id): string {
         if ($chapter_id <= 0 || !function_exists('hw_chapter_atlas_embed_get')) {
@@ -448,17 +541,31 @@ if (!function_exists('hw_chapter_atlas_map_embed_html')) {
         hw_creator_last_mile_enqueue_ui();
         $story_id = (int) get_post_meta($chapter_id, 'story', true);
         if ($story_id <= 0) {
+            $story_id = (int) get_post_meta($chapter_id, 'story_id', true);
+        }
+        if ($story_id <= 0) {
             $story_id = (int) get_post_meta($chapter_id, '_hw_story_id', true);
         }
-        $story_url = $story_id > 0 ? get_permalink($story_id) : '';
-        $atlas_url = $story_url ? add_query_arg(['hw_tab' => 'lore', 'map' => $map_id], $story_url) : '#atlas';
+        $title = hw_chapter_atlas_map_title($map_id);
+        if ($title === '') {
+            $title = __('Story map', 'default');
+        }
         $spoiler_safe = !empty($embed['spoiler_safe']);
+        $has_sheet = $story_id > 0
+            && function_exists('hw_story_has_reader_atlas')
+            && hw_story_has_reader_atlas($story_id);
 
         $html = '<aside class="hw-clm-atlas-card" data-hw-chapter-atlas-card data-map-id="' . esc_attr((string) $map_id) . '" data-spoiler-safe="' . ($spoiler_safe ? '1' : '0') . '">';
         $html .= '<div class="hw-clm-atlas-card__meta">';
-        $html .= '<strong>' . esc_html__('Chapter Atlas Map', 'default') . '</strong>';
+        $html .= '<strong>' . esc_html($title) . '</strong>';
         $html .= '</div>';
-        $html .= '<a class="cbtn" href="' . esc_url($atlas_url) . '">' . esc_html__('Open Atlas', 'default') . '</a>';
+        if ($has_sheet) {
+            $html .= '<button type="button" class="cbtn" data-hw-rd-open="atlas" data-hw-chapter-atlas-open aria-controls="hw-rd-sheet-atlas" aria-expanded="false">' . esc_html__('Open map', 'default') . '</button>';
+        } else {
+            $story_url = $story_id > 0 ? get_permalink($story_id) : '';
+            $atlas_url = $story_url ? add_query_arg(['hw_tab' => 'lore'], $story_url) : '#atlas';
+            $html .= '<a class="cbtn" href="' . esc_url($atlas_url) . '">' . esc_html__('Open map', 'default') . '</a>';
+        }
         $html .= '</aside>';
         return $html;
     }
