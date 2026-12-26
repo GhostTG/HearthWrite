@@ -570,6 +570,9 @@ function hw_story_hero_shortcode_html($atts = []) {
         if ($hw_story_author_id > 0 && function_exists('hw_render_author_membership_widget')) {
             echo hw_render_author_membership_widget($hw_story_author_id, (int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
         }
+        if (function_exists('hw_render_story_arc_card')) {
+            echo hw_render_story_arc_card((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
+        }
         ?>
         <?php
         $hw_boost_html = function_exists('hw_ad_campaign_boost_panel_html')

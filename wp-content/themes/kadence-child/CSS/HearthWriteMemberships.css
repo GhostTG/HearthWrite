@@ -117,3 +117,5 @@
 .hw-ac-msg.is-ok {
   color: var(--hw-ok);
 }
+
+.hw-tier-row input[type="checkbox"] { width: auto; flex: 0 0 auto; }

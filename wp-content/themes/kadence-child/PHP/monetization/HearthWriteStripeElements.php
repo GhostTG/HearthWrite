@@ -590,6 +590,9 @@ add_action('wp_ajax_hw_checkout_create', static function () {
         $note = isset($_POST['note']) ? sanitize_textarea_field(wp_unslash((string) $_POST['note'])) : '';
         $tip_res = hw_checkout_create_tip_intent($uid, $story_id, $amount_cents, $note, $ack);
         $r = is_wp_error($tip_res) ? ['ok' => false, 'error' => $tip_res->get_error_code()] : $tip_res;
+    } elseif ($kind === 'arc_download' && function_exists('hw_checkout_create_arc_intent')) {
+        $product_id = isset($_POST['product_id']) ? absint(wp_unslash($_POST['product_id'])) : 0;
+        $r = hw_checkout_create_arc_intent($uid, $product_id, $ack);
     } else {
         $r = ['ok' => false, 'error' => 'bad_kind'];
     }
@@ -676,6 +679,18 @@ add_action('wp_ajax_hw_checkout_confirm', static function () {
             wp_send_json_error(['message' => hw_checkout_error_message((string) $r['error'])], 400);
         }
         wp_send_json_success(['message' => __('Tip sent. Thank you for supporting the author!', 'default')]);
+    }
+    if ($kind === 'arc_download' && strpos($ref, 'pi_') === 0 && function_exists('hw_checkout_fulfill_arc_intent')) {
+        $res = hw_stripe_api_request('GET', 'payment_intents/' . rawurlencode($ref));
+        $pi = !empty($res['ok']) ? (array) $res['data'] : [];
+        if ($pi === [] || absint($pi['metadata']['user_id'] ?? 0) !== $uid) {
+            wp_send_json_error(['message' => hw_checkout_error_message('not_yours')], 403);
+        }
+        $r = hw_checkout_fulfill_arc_intent($pi);
+        if (empty($r['ok'])) {
+            wp_send_json_error(['message' => hw_checkout_error_message((string) ($r['error'] ?? 'error'))], 400);
+        }
+        wp_send_json_success(['message' => __('Completed arc unlocked. Ready in Library -> Downloads.', 'default')]);
     }
     wp_send_json_error(['message' => hw_checkout_error_message('bad_kind')], 400);
 });

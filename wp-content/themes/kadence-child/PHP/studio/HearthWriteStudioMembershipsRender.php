@@ -98,6 +98,7 @@ if (!function_exists('hw_studio_memberships_panel_html')) {
         <?php
         return (string) ob_get_clean()
             . (function_exists('hw_studio_ad_revshare_card_html') ? hw_studio_ad_revshare_card_html($uid) : '')
-            . (function_exists('hw_studio_author_cosmetic_slot_html') ? hw_studio_author_cosmetic_slot_html($ctx) : '');
+            . (function_exists('hw_studio_author_cosmetic_slot_html') ? hw_studio_author_cosmetic_slot_html($ctx) : '')
+            . (function_exists('hw_studio_arc_downloads_card_html') ? hw_studio_arc_downloads_card_html($ctx) : '');
     }
 }

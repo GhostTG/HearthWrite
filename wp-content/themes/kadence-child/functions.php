@@ -443,6 +443,7 @@ if (!function_exists('hw_chapter_digest_send_batch')) {
 }
 if (!function_exists('hw_author_memberships_install')) {
     kchw_hw_require_child_php('HearthWriteAdvanceChapters.php');
+kchw_hw_require_child_php('HearthWriteArcDownloads.php');
 kchw_hw_require_child_php('HearthWriteMembershipWidget.php');
 }
 if (!function_exists('hw_volume_stub_info')) {
