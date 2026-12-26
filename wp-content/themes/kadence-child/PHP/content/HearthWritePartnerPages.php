@@ -4,72 +4,14 @@
  *  - Founding Authors (/founding-authors/, [hearthwrite_founding_authors])
  *  - Affiliates & Creator Marketing Kit (/affiliates/, [hearthwrite_affiliates])
  *
- * Includes private WP Admin CPT (hw_affiliate_app) and hardened AJAX submission
- * endpoint (hw_affiliate_apply) for affiliate partner applications.
+ * Self-serve affiliate link generation, tracking, commissions, and payouts
+ * live in PHP/monetization/HearthWriteAffiliates.php.
  *
  * @package Kadence_Child
  */
 
 if (!defined('ABSPATH')) {
     exit;
-}
-
-if (!function_exists('hw_partner_register_cpt')) {
-    /**
-     * Private WP Admin inbox for Affiliate Partner applications.
-     */
-    function hw_partner_register_cpt() {
-        register_post_type('hw_affiliate_app', [
-            'labels' => [
-                'name' => __('Affiliate Applications', 'default'),
-                'singular_name' => __('Affiliate Application', 'default'),
-                'menu_name' => __('Affiliate Apps', 'default'),
-                'not_found' => __('No affiliate applications yet.', 'default'),
-            ],
-            'public' => false,
-            'show_ui' => true,
-            'show_in_menu' => true,
-            'menu_icon' => 'dashicons-megaphone',
-            'capability_type' => 'post',
-            'map_meta_cap' => true,
-            'supports' => ['title', 'editor', 'custom-fields'],
-        ]);
-    }
-}
-add_action('init', 'hw_partner_register_cpt', 9);
-
-if (!function_exists('hw_partner_admin_columns')) {
-    function hw_partner_admin_columns($cols) {
-        return [
-            'cb' => $cols['cb'] ?? '<input type="checkbox" />',
-            'title' => __('Applicant', 'default'),
-            'hw_aff_platform' => __('Platform', 'default'),
-            'hw_aff_audience' => __('Audience', 'default'),
-            'hw_aff_url' => __('Channel URL', 'default'),
-            'hw_aff_email' => __('Email', 'default'),
-            'date' => __('Submitted', 'default'),
-        ];
-    }
-    add_filter('manage_hw_affiliate_app_posts_columns', 'hw_partner_admin_columns');
-
-    function hw_partner_admin_column_content($col, $post_id) {
-        if ($col === 'hw_aff_platform') {
-            echo esc_html((string) get_post_meta($post_id, '_hw_aff_platform', true));
-        } elseif ($col === 'hw_aff_audience') {
-            echo esc_html((string) get_post_meta($post_id, '_hw_aff_audience', true));
-        } elseif ($col === 'hw_aff_url') {
-            $u = (string) get_post_meta($post_id, '_hw_aff_url', true);
-            if ($u !== '') {
-                echo '<a href="' . esc_url($u) . '" target="_blank" rel="noopener noreferrer">' . esc_html($u) . '</a>';
-            }
-        } elseif ($col === 'hw_aff_email') {
-            $e = (string) get_post_meta($post_id, '_hw_aff_email', true);
-            if ($e !== '') {
-                echo '<a href="mailto:' . esc_attr($e) . '">' . esc_html($e) . '</a>';
-            }
-        }
-    }
-    add_action('manage_hw_affiliate_app_posts_custom_column', 'hw_partner_admin_column_content', 10, 2);
 }
 
 if (!function_exists('hw_partner_is_page')) {
@@ -177,6 +119,38 @@ if (!function_exists('hw_partner_body_class')) {
 }
 add_filter('body_class', 'hw_partner_body_class', 25);
 
+if (!function_exists('hw_partner_affiliates_state')) {
+    /**
+     * Request-memoized self-serve affiliate dashboard state for the current user.
+     *
+     * @return array<string,mixed>|null
+     */
+    function hw_partner_affiliates_state() {
+        static $cached_uid = null;
+        static $cached_state = null;
+        if (!is_user_logged_in() || !function_exists('hw_affiliate_get_dashboard_state')) {
+            return null;
+        }
+        $uid = get_current_user_id();
+        if ($cached_uid !== $uid) {
+            $cached_uid = $uid;
+            $raw = hw_affiliate_get_dashboard_state($uid);
+            $cached_state = is_array($raw) ? $raw : null;
+        }
+        return $cached_state;
+    }
+}
+
+if (!function_exists('hw_partner_format_usd_cents')) {
+    /**
+     * Format integer cents into a USD string (e.g. $50.00).
+     */
+    function hw_partner_format_usd_cents($cents) {
+        $amt = max(0, (int) $cents) / 100;
+        return '$' . number_format($amt, 2);
+    }
+}
+
 if (!function_exists('hw_partner_enqueue_assets')) {
     function hw_partner_enqueue_assets() {
         if (is_admin() || !hw_partner_is_page('any')) {
@@ -201,17 +175,53 @@ if (!function_exists('hw_partner_enqueue_assets')) {
         }
         $js = $dir . 'JS/HearthWritePartnerPages.js';
         if (is_readable($js)) {
+            $is_aff = hw_partner_is_page('affiliates');
+            $logged_in = is_user_logged_in();
+            $nonce_action = defined('HW_AFF_NONCE_ACTION') ? (string) HW_AFF_NONCE_ACTION : 'hw_affiliate_self_nonce';
+            $dest_urls = [
+                'home' => trailingslashit(home_url('/')),
+                'founding' => function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('founding-authors', '/founding-authors/') : home_url('/founding-authors/'),
+                'explore' => function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('explore', '/explore/') : home_url('/explore/'),
+                'premium' => function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('premium', '/premium/') : home_url('/premium/'),
+            ];
             wp_enqueue_script('hw-partner-pages', $uri . 'JS/HearthWritePartnerPages.js', [], (string) filemtime($js), true);
             wp_localize_script('hw-partner-pages', 'hwPartner', [
                 'ajax' => admin_url('admin-ajax.php'),
-                'nonce' => wp_create_nonce('hw_affiliate_apply_nonce'),
+                'nonce' => ($is_aff && $logged_in) ? wp_create_nonce($nonce_action) : '',
+                'loggedIn' => $logged_in,
+                'homeUrl' => $dest_urls['home'],
+                'destinations' => $dest_urls,
+                'state' => $is_aff ? hw_partner_affiliates_state() : null,
                 'i18n' => [
                     'copied' => __('Copied', 'default'),
                     'copy' => __('Copy', 'default'),
+                    'copyLink' => __('Copy Link', 'default'),
                     'copyAll' => __('Copy all talking points', 'default'),
                     'copiedAll' => __('All talking points copied', 'default'),
-                    'submitting' => __('Submitting...', 'default'),
-                    'submit' => __('Submit Application', 'default'),
+                    'generating' => __('Generating...', 'default'),
+                    'generate' => __('Generate My Affiliate Link', 'default'),
+                    'saving' => __('Saving...', 'default'),
+                    'saveDetails' => __('Save Details', 'default'),
+                    'connecting' => __('Connecting...', 'default'),
+                    'connectStripe' => __('Connect Stripe Payouts', 'default'),
+                    'requestingPayout' => __('Requesting...', 'default'),
+                    'requestPayout' => __('Request Payout', 'default'),
+                    'instantAccess' => __('Instant Access', 'default'),
+                    'suspended' => __('Suspended', 'default'),
+                    'standardTier' => __('Standard · 20% / 25%', 'default'),
+                    'partnerTier' => __('Partner · 25% / 30%', 'default'),
+                    'partnerUnlocked' => __('Partner Tier Unlocked', 'default'),
+                    'tierProgressSuffix' => __('conversions to unlock 25% / 30% Partner tier', 'default'),
+                    'connectReady' => __('Stripe Payouts Ready', 'default'),
+                    'connectIncomplete' => __('Finish Stripe Onboarding', 'default'),
+                    'connectNone' => __('Stripe Not Connected', 'default'),
+                    'connectUnavailable' => __('Stripe Connect Not Configured', 'default'),
+                    'minPayout' => __('$50 minimum payout', 'default'),
+                    'payoutReady' => __('Payout Eligible', 'default'),
+                    'linkCreated' => __('Your affiliate link is live.', 'default'),
+                    'detailsSaved' => __('Channel details saved.', 'default'),
+                    'payoutSent' => __('Payout requested.', 'default'),
+                    'autoHandle' => __('your-handle', 'default'),
                     'errGeneric' => __('Something went wrong. Please try again.', 'default'),
                 ],
             ]);
@@ -248,103 +258,6 @@ if (!function_exists('hw_partner_studio_cta_url')) {
     }
 }
 
-if (!function_exists('hw_ajax_affiliate_apply')) {
-    /**
-     * Hardened AJAX handler for Affiliate Partner applications.
-     */
-    function hw_ajax_affiliate_apply() {
-        if (!check_ajax_referer('hw_affiliate_apply_nonce', 'nonce', false)) {
-            wp_send_json_error(['message' => __('Session expired. Please reload and try again.', 'default')], 403);
-        }
-
-        // Silent honeypot trap for bots.
-        $honeypot = isset($_POST['website_fax']) ? trim((string) wp_unslash($_POST['website_fax'])) : '';
-        if ($honeypot !== '') {
-            wp_send_json_success(['message' => __('Application received. Our partnerships team will follow up by email.', 'default')]);
-        }
-
-        // IP-hashed rate limit: max 3 submissions per hour.
-        $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : 'unknown';
-        $rl_key = 'hw_aff_rl_' . substr(hash('sha256', $ip . wp_salt('auth')), 0, 20);
-        $attempts = (int) get_transient($rl_key);
-        if ($attempts >= 3) {
-            wp_send_json_error(['message' => __('Too many applications from this connection. Please try again later.', 'default')], 429);
-        }
-
-        $name = isset($_POST['name']) ? sanitize_text_field((string) wp_unslash($_POST['name'])) : '';
-        $email = isset($_POST['email']) ? sanitize_email((string) wp_unslash($_POST['email'])) : '';
-        $platform = isset($_POST['platform']) ? sanitize_text_field((string) wp_unslash($_POST['platform'])) : '';
-        $channel_url = isset($_POST['channel_url']) ? esc_url_raw((string) wp_unslash($_POST['channel_url'])) : '';
-        $audience = isset($_POST['audience']) ? sanitize_text_field((string) wp_unslash($_POST['audience'])) : '';
-        $pitch = isset($_POST['pitch']) ? sanitize_textarea_field((string) wp_unslash($_POST['pitch'])) : '';
-
-        $allowed_platforms = ['YouTube', 'TikTok / Reels / Shorts', 'Newsletter / Substack', 'Blog / Review Site', 'Podcast', 'Discord / Community', 'Other'];
-        if (!in_array($platform, $allowed_platforms, true)) {
-            $platform = 'Other';
-        }
-        $allowed_audiences = ['Under 2,500', '2,500 – 10,000', '10,000 – 50,000', '50,000 – 250,000', '250,000+'];
-        if (!in_array($audience, $allowed_audiences, true)) {
-            $audience = 'Under 2,500';
-        }
-
-        if (mb_strlen($name) < 2 || mb_strlen($name) > 120) {
-            wp_send_json_error(['message' => __('Please enter your name or creator handle.', 'default')], 400);
-        }
-        if (!is_email($email)) {
-            wp_send_json_error(['message' => __('Please enter a valid contact email address.', 'default')], 400);
-        }
-        if ($channel_url === '' || !preg_match('#^https?://#i', $channel_url)) {
-            wp_send_json_error(['message' => __('Please enter a valid http(s) link to your primary channel or site.', 'default')], 400);
-        }
-        if (mb_strlen($pitch) < 15 || mb_strlen($pitch) > 2000) {
-            wp_send_json_error(['message' => __('Please tell us a little about your audience and how you plan to feature Hearthwrite (at least 15 characters).', 'default')], 400);
-        }
-
-        $post_id = wp_insert_post([
-            'post_type' => 'hw_affiliate_app',
-            'post_status' => 'private',
-            'post_title' => sprintf('%s (%s)', $name, $platform),
-            'post_content' => $pitch,
-        ], true);
-
-        if (is_wp_error($post_id) || !$post_id) {
-            wp_send_json_error(['message' => __('Could not save your application right now. Please try again.', 'default')], 500);
-        }
-
-        update_post_meta($post_id, '_hw_aff_name', $name);
-        update_post_meta($post_id, '_hw_aff_email', $email);
-        update_post_meta($post_id, '_hw_aff_platform', $platform);
-        update_post_meta($post_id, '_hw_aff_url', $channel_url);
-        update_post_meta($post_id, '_hw_aff_audience', $audience);
-        if (is_user_logged_in()) {
-            update_post_meta($post_id, '_hw_aff_user_id', get_current_user_id());
-        }
-
-        set_transient($rl_key, $attempts + 1, HOUR_IN_SECONDS);
-
-        $admin_email = (string) get_option('admin_email');
-        if (is_email($admin_email)) {
-            $subject = sprintf('[Hearthwrite Affiliates] New application: %s (%s)', $name, $platform);
-            $body = sprintf(
-                "Name: %s\nEmail: %s\nPlatform: %s\nAudience: %s\nChannel URL: %s\n\nPitch:\n%s\n\nReview in WP Admin: %s",
-                $name,
-                $email,
-                $platform,
-                $audience,
-                $channel_url,
-                $pitch,
-                admin_url('post.php?post=' . (int) $post_id . '&action=edit')
-            );
-            @wp_mail($admin_email, $subject, $body);
-        }
-
-        wp_send_json_success([
-            'message' => __('Application received. We review partner requests weekly and will reach out by email with your referral link.', 'default'),
-        ]);
-    }
-}
-add_action('wp_ajax_hw_affiliate_apply', 'hw_ajax_affiliate_apply');
-add_action('wp_ajax_nopriv_hw_affiliate_apply', 'hw_ajax_affiliate_apply');
 
 if (!function_exists('hw_founding_authors_shortcode')) {
     /**
@@ -673,8 +586,104 @@ if (!function_exists('hw_affiliates_shortcode')) {
             ],
         ];
 
-        $user_name = is_user_logged_in() ? wp_get_current_user()->display_name : '';
-        $user_email = is_user_logged_in() ? wp_get_current_user()->user_email : '';
+        $is_logged_in = is_user_logged_in();
+        $aff_state = $is_logged_in ? hw_partner_affiliates_state() : null;
+        $backend_ready = is_array($aff_state);
+        $has_link = $backend_ready && !empty($aff_state['has_link']);
+        $aff_status = $has_link ? (string) ($aff_state['status'] ?? 'active') : 'none';
+        $is_suspended = ($aff_status === 'suspended');
+        $aff_tier = $has_link ? (string) ($aff_state['tier'] ?? 'standard') : 'standard';
+        $aff_rates = ($backend_ready && isset($aff_state['rates']) && is_array($aff_state['rates']))
+            ? $aff_state['rates']
+            : ['reader_pct' => ($aff_tier === 'partner' ? 25 : 20), 'author_pct' => ($aff_tier === 'partner' ? 30 : 25), 'ember_bonus_pct' => 10];
+        $aff_stats = ($backend_ready && isset($aff_state['stats']) && is_array($aff_state['stats'])) ? $aff_state['stats'] : [];
+        $aff_clicks = (int) ($aff_stats['clicks'] ?? 0);
+        $aff_signups = (int) ($aff_stats['signups'] ?? 0);
+        $aff_conversions = (int) ($aff_stats['conversions'] ?? 0);
+        $aff_pending_cents = (int) ($aff_stats['pending_cents'] ?? 0);
+        $aff_payable_cents = (int) ($aff_stats['payable_cents'] ?? 0);
+        $aff_paid_cents = (int) ($aff_stats['paid_cents'] ?? 0);
+        $partner_threshold = max(1, (int) ($aff_stats['partner_threshold'] ?? (defined('HW_AFF_PARTNER_THRESHOLD') ? HW_AFF_PARTNER_THRESHOLD : 25)));
+        $payout_min_cents = max(100, (int) ($aff_stats['payout_min_cents'] ?? (defined('HW_AFF_PAYOUT_MIN_CENTS') ? HW_AFF_PAYOUT_MIN_CENTS : 5000)));
+        $aff_connect = ($backend_ready && isset($aff_state['stripe_connect']) && is_array($aff_state['stripe_connect'])) ? $aff_state['stripe_connect'] : [];
+        $connect_configured = !empty($aff_connect['configured']);
+        $payouts_enabled = !empty($aff_connect['payouts_enabled']);
+        $details_submitted = !empty($aff_connect['details_submitted']);
+        $can_request_payout = !$is_suspended && !empty($aff_state['can_request_payout']);
+        $allowed_platforms = ($backend_ready && !empty($aff_state['allowed_platforms']) && is_array($aff_state['allowed_platforms']))
+            ? $aff_state['allowed_platforms']
+            : (function_exists('hw_affiliate_allowed_platforms')
+                ? hw_affiliate_allowed_platforms()
+                : ['YouTube', 'TikTok / Reels / Shorts', 'Newsletter / Substack', 'Blog / Review Site', 'Podcast', 'Discord / Community', 'Other']);
+        $suggested_code = $backend_ready ? (string) ($aff_state['suggested_code'] ?? '') : '';
+        $current_platform = $backend_ready ? (string) ($aff_state['platform'] ?? '') : '';
+        $current_channel_url = $backend_ready ? (string) ($aff_state['channel_url'] ?? '') : '';
+        $home_base = trailingslashit(home_url('/'));
+        $preview_handle = $suggested_code !== '' ? $suggested_code : __('your-handle', 'default');
+        $preview_url = $home_base . '?ref=' . $preview_handle;
+        $aff_code = $has_link ? (string) ($aff_state['code'] ?? '') : '';
+        $active_ref_url = '';
+        if ($has_link) {
+            $active_ref_url = (string) ($aff_state['referral_url'] ?? '');
+            if ($active_ref_url === '' && $aff_code !== '') {
+                $active_ref_url = function_exists('hw_affiliate_build_url')
+                    ? hw_affiliate_build_url($aff_code, '/')
+                    : add_query_arg('ref', rawurlencode($aff_code), $home_base);
+            }
+        }
+
+        $hub_pill_text = __('Instant Access', 'default');
+        $hub_pill_class = 'clay-pill';
+        if ($has_link) {
+            if ($is_suspended) {
+                $hub_pill_text = __('Suspended', 'default');
+                $hub_pill_class = 'clay-pill hw-aff-pill--suspended';
+            } elseif ($aff_tier === 'partner') {
+                $hub_pill_text = __('Partner · 25% / 30%', 'default');
+                $hub_pill_class = 'clay-pill hw-aff-pill--partner';
+            } else {
+                $hub_pill_text = __('Standard · 20% / 25%', 'default');
+                $hub_pill_class = 'clay-pill hw-aff-pill--standard';
+            }
+        }
+
+        $aff_hub_return = (function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('affiliates', '/affiliates/')
+            : home_url('/affiliates/')) . '#affiliate-hub';
+        $login_base = function_exists('hw_auth_login_url')
+            ? hw_auth_login_url()
+            : (function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('login', '/login/') : wp_login_url());
+        $register_base = function_exists('hw_auth_register_url')
+            ? hw_auth_register_url()
+            : (function_exists('hw_get_page_url_by_path') ? hw_get_page_url_by_path('register', '/register/') : wp_registration_url());
+        $aff_login_url = add_query_arg('redirect_to', rawurlencode($aff_hub_return), $login_base);
+        $aff_register_url = add_query_arg('redirect_to', rawurlencode($aff_hub_return), $register_base);
+
+        $tier_pct = ($aff_tier === 'partner')
+            ? 100
+            : (int) min(100, round(($aff_conversions / $partner_threshold) * 100));
+        $tier_label = ($aff_tier === 'partner')
+            ? __('Partner Tier Unlocked', 'default')
+            : sprintf(__('%1$d / %2$d conversions to unlock 25%% / 30%% Partner tier', 'default'), $aff_conversions, $partner_threshold);
+        $tier_rates_text = sprintf(
+            __('%1$d%% Reader · %2$d%% Author', 'default'),
+            (int) ($aff_rates['reader_pct'] ?? 20),
+            (int) ($aff_rates['author_pct'] ?? 25)
+        );
+        if (!$connect_configured) {
+            $connect_pill_text = __('Stripe Connect Not Configured', 'default');
+            $connect_pill_class = 'md-chip';
+        } elseif ($payouts_enabled) {
+            $connect_pill_text = __('Stripe Payouts Ready', 'default');
+            $connect_pill_class = 'md-chip hw-aff-chip--ok';
+        } elseif ($details_submitted || !empty($aff_connect['account_id'])) {
+            $connect_pill_text = __('Finish Stripe Onboarding', 'default');
+            $connect_pill_class = 'md-chip hw-aff-chip--warn';
+        } else {
+            $connect_pill_text = __('Stripe Not Connected', 'default');
+            $connect_pill_class = 'md-chip';
+        }
+        $meets_min_payout = ($aff_payable_cents >= $payout_min_cents);
 
         ob_start();
         ?>
@@ -683,7 +692,7 @@ if (!function_exists('hw_affiliates_shortcode')) {
                 <h1 class="lib-h1"><?php esc_html_e('Affiliates & Creator Kit', 'default'); ?></h1>
                 <div class="lib-top-r">
                     <a class="cbtn" href="#marketing-kit"><?php esc_html_e('B-Roll Kit', 'default'); ?></a>
-                    <a class="cbtn pri" href="#affiliate-apply"><?php esc_html_e('Apply to Join', 'default'); ?></a>
+                    <a class="cbtn pri" href="#affiliate-hub"><?php esc_html_e('Get Your Link', 'default'); ?></a>
                 </div>
             </div>
 
@@ -846,70 +855,156 @@ if (!function_exists('hw_affiliates_shortcode')) {
                 </div>
             </section>
 
-            <section class="lib-slab" id="affiliate-apply" aria-labelledby="aff-apply-h">
+            <section class="lib-slab" id="affiliate-hub" aria-labelledby="aff-hub-h" data-hw-aff-hub>
                 <header class="csh">
-                    <h2 class="cst" id="aff-apply-h"><?php esc_html_e('Apply to the Affiliate Program', 'default'); ?></h2>
+                    <h2 class="cst" id="aff-hub-h"><?php esc_html_e('Your Affiliate Link', 'default'); ?></h2>
                     <div class="cshr">
-                        <span class="clay-pill"><?php esc_html_e('Reviewed Weekly', 'default'); ?></span>
+                        <span class="<?php echo esc_attr($hub_pill_class); ?>" data-hw-aff-header-pill><?php echo esc_html($hub_pill_text); ?></span>
                     </div>
                 </header>
 
-                <form class="hw-aff-form" data-hw-aff-form novalidate>
-                    <div class="hw-aff-form__grid">
-                        <label class="hw-field">
-                            <span><?php esc_html_e('Name or Creator Handle', 'default'); ?></span>
-                            <input type="text" name="name" required maxlength="120" value="<?php echo esc_attr($user_name); ?>" placeholder="<?php esc_attr_e('e.g. Morgan Vance', 'default'); ?>" />
-                        </label>
-                        <label class="hw-field">
-                            <span><?php esc_html_e('Contact Email', 'default'); ?></span>
-                            <input type="email" name="email" required maxlength="160" value="<?php echo esc_attr($user_email); ?>" placeholder="<?php esc_attr_e('you@domain.com', 'default'); ?>" />
-                        </label>
-                        <label class="hw-field">
-                            <span><?php esc_html_e('Primary Platform', 'default'); ?></span>
-                            <select name="platform" required>
-                                <option value="YouTube"><?php esc_html_e('YouTube', 'default'); ?></option>
-                                <option value="TikTok / Reels / Shorts"><?php esc_html_e('TikTok / Reels / Shorts', 'default'); ?></option>
-                                <option value="Newsletter / Substack"><?php esc_html_e('Newsletter / Substack', 'default'); ?></option>
-                                <option value="Blog / Review Site"><?php esc_html_e('Blog / Review Site', 'default'); ?></option>
-                                <option value="Podcast"><?php esc_html_e('Podcast', 'default'); ?></option>
-                                <option value="Discord / Community"><?php esc_html_e('Discord / Community', 'default'); ?></option>
-                                <option value="Other"><?php esc_html_e('Other', 'default'); ?></option>
-                            </select>
-                        </label>
-                        <label class="hw-field">
-                            <span><?php esc_html_e('Approximate Audience Size', 'default'); ?></span>
-                            <select name="audience" required>
-                                <option value="Under 2,500"><?php esc_html_e('Under 2,500', 'default'); ?></option>
-                                <option value="2,500 – 10,000"><?php esc_html_e('2,500 – 10,000', 'default'); ?></option>
-                                <option value="10,000 – 50,000"><?php esc_html_e('10,000 – 50,000', 'default'); ?></option>
-                                <option value="50,000 – 250,000"><?php esc_html_e('50,000 – 250,000', 'default'); ?></option>
-                                <option value="250,000+"><?php esc_html_e('250,000+', 'default'); ?></option>
-                            </select>
-                        </label>
+                <?php if (!$is_logged_in) : ?>
+                    <div class="md-well hw-aff-guest">
+                        <p class="hw-aff-guest__copy"><?php esc_html_e('Anyone with a free HearthWrite account can generate a personal referral link immediately—earn 20% recurring on Reader Premium, 25% on Author Premium (auto-upgrading to 25% / 30% at 25+ conversions), and a +10% bonus on each referred member\'s first Ember pack.', 'default'); ?></p>
+                        <div class="hw-aff-guest__actions">
+                            <a class="cbtn pri" href="<?php echo esc_url($aff_login_url); ?>"><?php esc_html_e('Sign In to Get Your Link', 'default'); ?></a>
+                            <a class="cbtn" href="<?php echo esc_url($aff_register_url); ?>"><?php esc_html_e('Create Free Account', 'default'); ?></a>
+                        </div>
+                    </div>
+                <?php elseif (!$backend_ready) : ?>
+                    <div class="md-well hw-aff-guest">
+                        <p class="hw-aff-guest__copy"><?php esc_html_e('Self-serve affiliate tools are currently initializing. Please refresh this page shortly.', 'default'); ?></p>
+                    </div>
+                <?php else : ?>
+                    <div class="md-well hw-aff-gen" data-hw-aff-state="create"<?php echo $has_link ? ' hidden' : ''; ?>>
+                        <form class="hw-aff-form" data-hw-aff-create-form novalidate>
+                            <div class="hw-aff-gen__grid">
+                                <label class="hw-field hw-field--code">
+                                    <span><?php esc_html_e('Custom Handle (Optional)', 'default'); ?></span>
+                                    <input type="text" name="custom_code" maxlength="24" autocomplete="off" spellcheck="false" pattern="[a-zA-Z0-9_-]{3,24}" placeholder="<?php echo esc_attr($preview_handle); ?>" data-hw-aff-code-input />
+                                    <span class="hw-aff-url-preview" data-hw-aff-code-preview><?php echo esc_html($preview_url); ?></span>
+                                </label>
+                                <label class="hw-field">
+                                    <span><?php esc_html_e('Primary Platform (Optional)', 'default'); ?></span>
+                                    <select name="platform">
+                                        <option value=""><?php esc_html_e('Select platform (optional)', 'default'); ?></option>
+                                        <?php foreach ($allowed_platforms as $plat) : ?>
+                                            <option value="<?php echo esc_attr($plat); ?>"><?php echo esc_html($plat); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                                <label class="hw-field">
+                                    <span><?php esc_html_e('Channel or Site URL (Optional)', 'default'); ?></span>
+                                    <input type="url" name="channel_url" maxlength="300" placeholder="https://youtube.com/@yourchannel" />
+                                </label>
+                            </div>
+                            <div class="hw-aff-form__foot">
+                                <button type="submit" class="cbtn pri" data-hw-aff-create-btn><?php esc_html_e('Generate My Affiliate Link', 'default'); ?></button>
+                                <p class="hw-aff-form__status" role="status" aria-live="polite" data-hw-aff-create-status></p>
+                            </div>
+                        </form>
                     </div>
 
-                    <label class="hw-field">
-                        <span><?php esc_html_e('Primary Channel, Newsletter, or Website URL', 'default'); ?></span>
-                        <input type="url" name="channel_url" required maxlength="300" placeholder="https://youtube.com/@yourchannel" />
-                    </label>
+                    <div class="hw-aff-dash" data-hw-aff-state="dashboard"<?php echo !$has_link ? ' hidden' : ''; ?>>
+                        <div class="md-well hw-aff-notice hw-aff-notice--suspended" data-hw-aff-suspended-banner<?php echo !$is_suspended ? ' hidden' : ''; ?>>
+                            <strong class="hw-aff-notice__title"><?php esc_html_e('Affiliate Link Suspended', 'default'); ?></strong>
+                            <p class="hw-aff-notice__copy"><?php esc_html_e('This affiliate link is currently suspended. Referral tracking, link generation, and payout requests are disabled while suspended.', 'default'); ?></p>
+                        </div>
 
-                    <label class="hw-field">
-                        <span><?php esc_html_e('How You Plan to Share HearthWrite', 'default'); ?></span>
-                        <textarea name="pitch" rows="4" required maxlength="2000" placeholder="<?php esc_attr_e('Tell us about your readers, writers, or video format and which features you plan to highlight.', 'default'); ?>"></textarea>
-                    </label>
+                        <div class="md-well hw-aff-link-box">
+                            <div class="hw-aff-dest-row" role="group" aria-label="<?php esc_attr_e('Referral link destination', 'default'); ?>">
+                                <button type="button" class="hw-dest-btn is-active" data-hw-aff-dest="home" aria-pressed="true"><?php esc_html_e('Homepage', 'default'); ?></button>
+                                <button type="button" class="hw-dest-btn" data-hw-aff-dest="founding" aria-pressed="false"><?php esc_html_e('Founding Authors', 'default'); ?></button>
+                                <button type="button" class="hw-dest-btn" data-hw-aff-dest="explore" aria-pressed="false"><?php esc_html_e('Explore', 'default'); ?></button>
+                                <button type="button" class="hw-dest-btn" data-hw-aff-dest="premium" aria-pressed="false"><?php esc_html_e('Premium', 'default'); ?></button>
+                            </div>
+                            <div class="hw-aff-link-row">
+                                <input type="text" readonly class="hw-aff-url-input" data-hw-aff-url-input value="<?php echo esc_attr($active_ref_url); ?>" aria-label="<?php esc_attr_e('Your referral link', 'default'); ?>" />
+                                <button type="button" class="cbtn pri hw-aff-copy-btn" data-hw-aff-copy-link<?php echo $is_suspended ? ' disabled' : ''; ?>><?php esc_html_e('Copy Link', 'default'); ?></button>
+                            </div>
+                            <p class="hw-aff-form__status hw-aff-link-status" role="status" aria-live="polite" data-hw-aff-link-status></p>
+                        </div>
 
-                    <div class="hw-hp-wrap" aria-hidden="true">
-                        <label>
-                            <span>Fax</span>
-                            <input type="text" name="website_fax" tabindex="-1" autocomplete="off" />
-                        </label>
+                        <div class="hw-partner-grid hw-aff-metrics-grid">
+                            <article class="md-well hw-aff-metric">
+                                <span class="hw-aff-metric__label"><?php esc_html_e('Clicks', 'default'); ?></span>
+                                <strong class="hw-aff-metric__val" data-hw-aff-stat="clicks"><?php echo esc_html(number_format_i18n($aff_clicks)); ?></strong>
+                            </article>
+                            <article class="md-well hw-aff-metric">
+                                <span class="hw-aff-metric__label"><?php esc_html_e('Signups', 'default'); ?></span>
+                                <strong class="hw-aff-metric__val" data-hw-aff-stat="signups"><?php echo esc_html(number_format_i18n($aff_signups)); ?></strong>
+                            </article>
+                            <article class="md-well hw-aff-metric">
+                                <span class="hw-aff-metric__label"><?php esc_html_e('Conversions', 'default'); ?></span>
+                                <strong class="hw-aff-metric__val" data-hw-aff-stat="conversions"><?php echo esc_html(number_format_i18n($aff_conversions)); ?></strong>
+                            </article>
+                            <article class="md-well hw-aff-metric">
+                                <span class="hw-aff-metric__label"><?php esc_html_e('Pending (30d Hold)', 'default'); ?></span>
+                                <strong class="hw-aff-metric__val" data-hw-aff-stat="pending"><?php echo esc_html(hw_partner_format_usd_cents($aff_pending_cents)); ?></strong>
+                            </article>
+                            <article class="md-well hw-aff-metric hw-aff-metric--accent">
+                                <span class="hw-aff-metric__label"><?php esc_html_e('Payable Balance', 'default'); ?></span>
+                                <strong class="hw-aff-metric__val" data-hw-aff-stat="payable"><?php echo esc_html(hw_partner_format_usd_cents($aff_payable_cents)); ?></strong>
+                            </article>
+                            <article class="md-well hw-aff-metric">
+                                <span class="hw-aff-metric__label"><?php esc_html_e('Total Paid', 'default'); ?></span>
+                                <strong class="hw-aff-metric__val" data-hw-aff-stat="paid"><?php echo esc_html(hw_partner_format_usd_cents($aff_paid_cents)); ?></strong>
+                            </article>
+                        </div>
+
+                        <div class="md-well hw-aff-bar">
+                            <div class="hw-aff-tier">
+                                <div class="hw-aff-tier__head">
+                                    <span class="hw-aff-tier__label" data-hw-aff-tier-label><?php echo esc_html($tier_label); ?></span>
+                                    <span class="md-chip" data-hw-aff-tier-rates><?php echo esc_html($tier_rates_text); ?></span>
+                                </div>
+                                <div class="hw-aff-progress" role="progressbar" aria-label="<?php esc_attr_e('Partner tier progress', 'default'); ?>" aria-valuemin="0" aria-valuemax="<?php echo esc_attr((string) $partner_threshold); ?>" aria-valuenow="<?php echo esc_attr((string) min($aff_conversions, $partner_threshold)); ?>" data-hw-aff-tier-bar>
+                                    <span class="hw-aff-progress__fill" data-hw-aff-tier-fill style="width: <?php echo esc_attr((string) $tier_pct); ?>%"></span>
+                                </div>
+                            </div>
+
+                            <div class="hw-aff-payout">
+                                <div class="hw-aff-payout__info">
+                                    <span class="<?php echo esc_attr($connect_pill_class); ?>" data-hw-aff-connect-pill><?php echo esc_html($connect_pill_text); ?></span>
+                                    <span class="md-chip<?php echo $meets_min_payout ? ' hw-aff-chip--ok' : ''; ?>" data-hw-aff-min-pill><?php echo esc_html($meets_min_payout ? __('Payout Eligible', 'default') : __('$50 minimum payout', 'default')); ?></span>
+                                </div>
+                                <div class="hw-aff-payout__actions">
+                                    <button type="button" class="cbtn" data-hw-aff-connect-btn<?php echo $payouts_enabled ? ' hidden' : ''; ?><?php echo $is_suspended ? ' disabled' : ''; ?>><?php esc_html_e('Connect Stripe Payouts', 'default'); ?></button>
+                                    <button type="button" class="cbtn pri" data-hw-aff-payout-btn<?php echo !$payouts_enabled ? ' hidden' : ''; ?><?php echo !$can_request_payout ? ' disabled' : ''; ?>><?php esc_html_e('Request Payout', 'default'); ?></button>
+                                </div>
+                            </div>
+                            <p class="hw-aff-form__status hw-aff-payout__status" role="status" aria-live="polite" data-hw-aff-payout-status></p>
+                        </div>
+
+                        <details class="md-well hw-aff-details">
+                            <summary class="hw-aff-details__sum">
+                                <span><?php esc_html_e('Channel Details (Optional)', 'default'); ?></span>
+                                <span class="hw-aff-details__chev" aria-hidden="true"></span>
+                            </summary>
+                            <form class="hw-aff-form hw-aff-details__body" data-hw-aff-profile-form novalidate>
+                                <div class="hw-aff-form__grid">
+                                    <label class="hw-field">
+                                        <span><?php esc_html_e('Primary Platform (Optional)', 'default'); ?></span>
+                                        <select name="platform" data-hw-aff-profile-platform>
+                                            <option value=""><?php esc_html_e('Select platform (optional)', 'default'); ?></option>
+                                            <?php foreach ($allowed_platforms as $plat) : ?>
+                                                <option value="<?php echo esc_attr($plat); ?>"<?php selected($current_platform, $plat); ?>><?php echo esc_html($plat); ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </label>
+                                    <label class="hw-field">
+                                        <span><?php esc_html_e('Channel or Site URL (Optional)', 'default'); ?></span>
+                                        <input type="url" name="channel_url" maxlength="300" value="<?php echo esc_attr($current_channel_url); ?>" placeholder="https://youtube.com/@yourchannel" data-hw-aff-profile-url />
+                                    </label>
+                                </div>
+                                <div class="hw-aff-form__foot">
+                                    <button type="submit" class="cbtn sm" data-hw-aff-profile-btn<?php echo $is_suspended ? ' disabled' : ''; ?>><?php esc_html_e('Save Details', 'default'); ?></button>
+                                    <p class="hw-aff-form__status" role="status" aria-live="polite" data-hw-aff-profile-status></p>
+                                </div>
+                            </form>
+                        </details>
                     </div>
-
-                    <div class="hw-aff-form__foot">
-                        <button type="submit" class="cbtn pri" data-hw-aff-submit><?php esc_html_e('Submit Application', 'default'); ?></button>
-                        <p class="hw-aff-form__status" role="status" aria-live="polite" data-hw-aff-status></p>
-                    </div>
-                </form>
+                <?php endif; ?>
             </section>
         </main>
         <?php

@@ -70,6 +70,7 @@ Canonical list of functions that call `dbDelta`. Generation is gated by `HW_SCHE
 | `hw_story_manager_install` | 3 — story manager entities, notes, links | yes | `HearthWriteStoryManager.php` | — |
 | `hw_story_recs_install` | 1 — hearth recommendations and mutual author swaps | no | `HearthWriteStoryRecs.php` | — |
 | `hw_author_memberships_install` | 1 — author memberships (90/10 creator split) | no | `HearthWriteAdvanceChapters.php` | — |
+| `hw_affiliates_install` | 2 — self-serve affiliate links and commission ledger | no | `HearthWriteAffiliates.php` | — |
 <!-- END GENERATED -->
 
 ## Table inventory (Hearthwrite-owned)
@@ -110,6 +111,8 @@ Canonical list of functions that call `dbDelta`. Generation is gated by `HW_SCHE
 | `hw_payment_events` | Webhook replay store — UNIQUE(`provider`,`event_id`); `attempts`, `payload_hash`, status ignored/processed/failed. |
 | `hw_subscriptions` | Premium rows (`user_id`, `plan_slug` = `reader_premium`\|`author_premium`, Stripe ids, status). |
 | `hw_chapter_entitlements` | Paid chapter unlocks per user (`user_id`, `chapter_id`). |
+| `hw_affiliate_links` | Self-serve affiliate referral links (`user_id` UNIQUE, `code` UNIQUE, `status`, `tier`, optional `platform`/`channel_url`, click/signup/conversion counters). |
+| `hw_affiliate_commissions` | Idempotent affiliate commission ledger (`provider_event_id` UNIQUE, `event_type`, `gross_cents`, `rate_bps`, `commission_cents`, 30-day hold `available_at`, `status` = `pending`\|`payable`\|`paid`\|`voided`, `payout_ref`). |
 | `hw_ad_slots` / `hw_ad_bids` / `hw_sponsor_pools` / `hw_ad_impressions` | Ad marketplace inventory (phase 4+). |
 | `hw_cosmetic_listings` / `hw_user_cosmetics` | Artist marketplace storefront (phase 4+). |
 | `hw_fraud_signals` | Centralized fraud/moderation signals (also written by Phase 1 queue enqueue). |
@@ -838,6 +841,17 @@ Installed by `hw_marketplace_install_tables` (`HearthWriteMarketplace.php`) afte
 | `hw_artist_purchases` | **Archived** Embers purchases + fee split snapshot |
 | `hw_cosmetics_catalog` | Platform/seller cosmetics (WSP or EMB) — **archived stub**; buy/equip lives on `hw_cosmetic_*` |
 | `hw_fraud_signals` | Centralized fraud / quarantine signals |
+
+### Self-serve affiliates (`0014`, schema v14)
+
+Installed by `hw_affiliates_install` ([`HearthWriteAffiliates.php`](../wp-content/themes/kadence-child/PHP/monetization/HearthWriteAffiliates.php)), migration [`infra/migrations/0014-affiliates.php`](../infra/migrations/0014-affiliates.php). Powers instant self-serve referral links, first-touch HMAC-signed `?ref=` attribution (`hw_aff_ref`), Stripe Checkout/Elements/webhook commission accrual, 30-day hold promotion, and Stripe Connect payouts.
+
+| Suffix | Key columns & uniqueness |
+|--------|--------------------------|
+| `hw_affiliate_links` | `id` PK, `user_id` BIGINT UNSIGNED **UNIQUE**, `code` VARCHAR(32) **UNIQUE**, `status` (`active`\|`suspended`), `tier` (`standard`\|`partner`), `platform`, `channel_url`, `clicks_count`, `signups_count`, `conversions_count`, `created_at`, `updated_at`. |
+| `hw_affiliate_commissions` | `id` PK, `affiliate_user_id`, `referred_user_id`, `link_id`, `event_type` (`reader_premium`\|`author_premium`\|`ember_pack`), `provider_event_id` VARCHAR(128) **UNIQUE** (idempotency key), `gross_cents`, `rate_bps`, `commission_cents`, `status` (`pending`\|`payable`\|`paid`\|`voided`), `available_at` (30-day hold), `paid_at`, `payout_ref`, `created_at`. |
+
+Permanent signup attribution is stored on referred users via user meta `_hw_referred_by`, `_hw_referred_link_id`, `_hw_referred_code`, and `_hw_referred_at` (with strict self-referral blocking on `user_id` and normalized email). See [`monetization-system.md`](monetization-system.md).
 
 ### Profile cosmetics (`0006`)
 
