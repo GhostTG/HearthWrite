@@ -2,10 +2,21 @@ import { useEffect, useId, useMemo, useState } from "react";
 
 type RoomThemeKey = "ember" | "obsidian" | "alabaster" | "midnight" | "botanical";
 
+function parseThemeKey(val: string | null): RoomThemeKey | null {
+  if (!val) return null;
+  const low = val.toLowerCase();
+  if (low === "ember" || low === "obsidian" || low === "alabaster" || low === "midnight" || low === "botanical") {
+    return low;
+  }
+  return null;
+}
+
 function resolveRoomTheme(): RoomThemeKey {
   if (typeof document === "undefined") return "ember";
-  const raw = (document.documentElement.getAttribute("data-hw-theme") || "ember").toLowerCase();
-  return raw === "obsidian" || raw === "alabaster" || raw === "midnight" || raw === "botanical" ? raw : "ember";
+  const h = document.documentElement;
+  const base: RoomThemeKey = parseThemeKey(h.getAttribute("data-hw-theme")) || "ember";
+  const shelfAttr = h.getAttribute("data-hw-theme-shelf");
+  return shelfAttr === "0" ? "ember" : parseThemeKey(shelfAttr) || base;
 }
 
 function resolveIsLightMode(): boolean {
@@ -24,7 +35,7 @@ function useRoomTheme(): RoomThemeKey {
     const obs = new MutationObserver(() => setTheme(resolveRoomTheme()));
     obs.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-hw-theme"],
+      attributeFilter: ["data-hw-theme", "data-hw-theme-shelf"],
     });
     return () => obs.disconnect();
   }, []);

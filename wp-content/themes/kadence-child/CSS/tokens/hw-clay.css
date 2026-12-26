@@ -317,9 +317,9 @@ html[data-theme]:not([data-hw-reader-scheme="dark"]):not([data-hw-reader-scheme=
 /*
  * Free Starter Site-Wide Room Theme Packs (v2)
  * Controlled by html[data-hw-theme] + per-part toggles:
- *   data-hw-theme-palette="1|0"
- *   data-hw-theme-pattern="1|0"
- *   data-hw-theme-shelf="1|0"
+ *   data-hw-theme-palette="<theme>|ember|0"
+ *   data-hw-theme-pattern="<theme>|ember|0"
+ *   data-hw-theme-shelf="<theme>|ember|0"
  */
 
 /* --- 1. Obsidian (True Dark) --- */
@@ -368,18 +368,48 @@ html[data-hw-theme="obsidian"]:not([data-hw-theme-pattern]):not([data-theme="lig
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 0 L48 24 L24 48 L0 24 Z' fill='none' stroke='%23ffffff' stroke-opacity='0.032' stroke-width='0.8'/%3E%3C/svg%3E");
 }
 
-html[data-hw-theme-shelf="obsidian"] .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme-shelf="obsidian"] .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme-shelf="obsidian"] .hw-h3 .ledge,
-html[data-hw-theme-shelf="obsidian"] .hw-h3 .s-ledge,
-html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .ledge,
-html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
+html:is([data-hw-theme-shelf="obsidian"], [data-hw-theme="obsidian"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
   background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 18px, transparent 18px 42px),
-    linear-gradient(180deg, #2b2b33 0%, #19191f 36%, #0c0c10 100%);
-  border-top-color: rgba(255, 255, 255, 0.18);
+    linear-gradient(90deg, rgba(255, 210, 180, 0.04), rgba(255, 210, 180, 0.16) 50%, rgba(255, 210, 180, 0.04)),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 18px, transparent 18px 42px),
+    linear-gradient(180deg, #121218 0%, #2a2a35 100%);
+  border-bottom-color: rgba(212, 116, 72, 0.62);
+}
+
+html:is([data-hw-theme-shelf="obsidian"], [data-hw-theme="obsidian"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0%, transparent 6%, transparent 94%, rgba(0, 0, 0, 0.45) 100%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.028) 0 18px, transparent 18px 42px),
+    linear-gradient(180deg, #32323e 0%, #1d1d26 30%, #101016 80%, #050508 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 208, 0.24),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.92),
+    0 4px 8px -2px rgba(0, 0, 0, 0.78),
+    0 11px 20px -6px rgba(0, 0, 0, 0.68);
+}
+
+html:is([data-hw-theme-shelf="obsidian"], [data-hw-theme="obsidian"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
+  background:
+    linear-gradient(90deg, rgba(255, 245, 238, 0.22), rgba(255, 245, 238, 0.52) 50%, rgba(255, 245, 238, 0.22)),
+    repeating-linear-gradient(90deg, rgba(74, 64, 56, 0.03) 0 18px, transparent 18px 42px),
+    linear-gradient(180deg, #b8b0a6 0%, #dcd6ce 100%);
+  border-bottom-color: rgba(184, 92, 58, 0.56);
+}
+
+html:is([data-hw-theme-shelf="obsidian"], [data-hw-theme="obsidian"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    linear-gradient(90deg, rgba(74, 64, 56, 0.18) 0%, transparent 6%, transparent 94%, rgba(74, 64, 56, 0.18) 100%),
+    repeating-linear-gradient(90deg, rgba(74, 64, 56, 0.028) 0 18px, transparent 18px 42px),
+    linear-gradient(180deg, #e0dad2 0%, #c6beb4 30%, #aba297 78%, #8f867b 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 238, 0.72),
+    inset 0 -1.5px 0 rgba(74, 64, 56, 0.42),
+    0 4px 8px -2px rgba(74, 64, 56, 0.26),
+    0 10px 18px -6px rgba(74, 64, 56, 0.22);
+}
+
+html:is([data-hw-theme-shelf="obsidian"], [data-hw-theme="obsidian"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip)::after {
+  opacity: 0.09;
 }
 
 /* --- 1b. Alabaster (True White) --- */
@@ -441,18 +471,28 @@ html[data-hw-theme="alabaster"]:not([data-hw-theme-pattern]) .hw-h3 {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M0 20 H40 M20 0 V40' fill='none' stroke='%23161412' stroke-opacity='0.024' stroke-width='0.6'/%3E%3C/svg%3E");
 }
 
-html[data-hw-theme-shelf="alabaster"] .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme-shelf="alabaster"] .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme-shelf="alabaster"] .hw-h3 .ledge,
-html[data-hw-theme-shelf="alabaster"] .hw-h3 .s-ledge,
-html[data-hw-theme="alabaster"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme="alabaster"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme="alabaster"]:not([data-hw-theme-shelf]) .hw-h3 .ledge,
-html[data-hw-theme="alabaster"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
+html:is([data-hw-theme-shelf="alabaster"], [data-hw-theme="alabaster"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
   background:
-    repeating-linear-gradient(108deg, rgba(22, 20, 18, 0.022) 0 18px, transparent 18px 54px),
-    linear-gradient(180deg, #ffffff 0%, #f1f1f4 46%, #dcdce2 100%);
-  border-top-color: rgba(255, 255, 255, 0.96);
+    linear-gradient(90deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.85) 50%, rgba(255, 255, 255, 0.35)),
+    repeating-linear-gradient(108deg, rgba(22, 20, 18, 0.026) 0 18px, transparent 18px 54px),
+    linear-gradient(180deg, #e5e5ec 0%, #f9f9fb 100%);
+  border-bottom-color: rgba(198, 156, 94, 0.62);
+}
+
+html:is([data-hw-theme-shelf="alabaster"], [data-hw-theme="alabaster"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    linear-gradient(90deg, rgba(58, 56, 54, 0.10) 0%, transparent 6%, transparent 94%, rgba(58, 56, 54, 0.10) 100%),
+    repeating-linear-gradient(108deg, rgba(22, 20, 18, 0.028) 0 18px, transparent 18px 54px),
+    linear-gradient(180deg, #ffffff 0%, #f1f1f5 36%, #dfdfe6 82%, #c9c9d3 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 0 rgba(120, 118, 128, 0.42),
+    0 4px 10px -2px rgba(22, 20, 18, 0.18),
+    0 10px 20px -6px rgba(22, 20, 18, 0.14);
+}
+
+html:is([data-hw-theme-shelf="alabaster"], [data-hw-theme="alabaster"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip)::after {
+  opacity: 0.04;
 }
 
 /* --- 2. Midnight Slate --- */
@@ -539,18 +579,46 @@ html[data-hw-theme="midnight"]:not([data-hw-theme-pattern]):not([data-theme="lig
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M0 32 V0 H32' fill='none' stroke='%238cb0e6' stroke-opacity='0.042' stroke-width='0.8'/%3E%3C/svg%3E");
 }
 
-html[data-hw-theme-shelf="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme-shelf="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme-shelf="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .ledge,
-html[data-hw-theme-shelf="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .s-ledge,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .ledge,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .s-ledge {
+html:is([data-hw-theme-shelf="midnight"], [data-hw-theme="midnight"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
   background:
-    linear-gradient(90deg, rgba(160, 196, 255, 0.07), transparent 35%, rgba(160, 196, 255, 0.06) 70%, transparent),
-    linear-gradient(180deg, #334561 0%, #1e2a3d 34%, #101724 100%);
-  border-top-color: rgba(173, 204, 252, 0.36);
+    linear-gradient(90deg, rgba(173, 204, 252, 0.06), rgba(220, 236, 255, 0.20) 32%, rgba(160, 196, 255, 0.08) 64%, rgba(220, 236, 255, 0.14) 84%, rgba(160, 196, 255, 0.05)),
+    linear-gradient(180deg, #162030 0%, #2e405b 100%);
+  border-bottom-color: rgba(173, 204, 252, 0.56);
+}
+
+html:is([data-hw-theme-shelf="midnight"], [data-hw-theme="midnight"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    linear-gradient(90deg, rgba(4, 7, 12, 0.42) 0%, transparent 6%, transparent 94%, rgba(4, 7, 12, 0.42) 100%),
+    linear-gradient(90deg, rgba(160, 196, 255, 0.08), transparent 34%, rgba(186, 214, 255, 0.09) 68%, transparent),
+    linear-gradient(180deg, #3a4f6e 0%, #233147 32%, #131c2b 80%, #090e18 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(237, 245, 255, 0.30),
+    inset 0 -1.5px 0 rgba(4, 7, 12, 0.88),
+    0 4px 8px -2px rgba(3, 6, 12, 0.76),
+    0 11px 20px -6px rgba(3, 6, 12, 0.64);
+}
+
+html:is([data-hw-theme-shelf="midnight"], [data-hw-theme="midnight"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.62) 34%, rgba(173, 204, 252, 0.14) 68%, rgba(255, 255, 255, 0.42)),
+    linear-gradient(180deg, #b8c9df 0%, #e4edf8 100%);
+  border-bottom-color: rgba(108, 138, 179, 0.62);
+}
+
+html:is([data-hw-theme-shelf="midnight"], [data-hw-theme="midnight"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    linear-gradient(90deg, rgba(40, 65, 102, 0.18) 0%, transparent 6%, transparent 94%, rgba(40, 65, 102, 0.18) 100%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.24), transparent 36%, rgba(255, 255, 255, 0.18) 70%, transparent),
+    linear-gradient(180deg, #e5eef9 0%, #c8d7ea 32%, #a8bcd6 78%, #8aa1c0 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    inset 0 -1.5px 0 rgba(54, 75, 104, 0.42),
+    0 4px 8px -2px rgba(40, 65, 102, 0.24),
+    0 10px 18px -6px rgba(40, 65, 102, 0.18);
+}
+
+html:is([data-hw-theme-shelf="midnight"], [data-hw-theme="midnight"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip)::after {
+  opacity: 0.06;
 }
 
 /* --- 3. Botanical Study (Moss & Brass) --- */
@@ -631,18 +699,48 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-pattern]):not([data-theme="li
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 4 Q40 16 28 28 Q16 16 28 4 Z M28 28 Q40 40 28 52 Q16 40 28 28 Z' fill='none' stroke='%23cfa666' stroke-opacity='0.05' stroke-width='0.9'/%3E%3C/svg%3E");
 }
 
-html[data-hw-theme-shelf="botanical"] .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme-shelf="botanical"] .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme-shelf="botanical"] .hw-h3 .ledge,
-html[data-hw-theme-shelf="botanical"] .hw-h3 .s-ledge,
-html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .ledge,
-html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
+html:is([data-hw-theme-shelf="botanical"], [data-hw-theme="botanical"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
   background:
-    repeating-linear-gradient(90deg, rgba(207, 166, 102, 0.045) 0 24px, transparent 24px 56px),
-    linear-gradient(180deg, #3c2a1c 0%, #2a1d13 38%, #160f0a 100%);
-  border-top-color: rgba(207, 166, 102, 0.62);
+    linear-gradient(90deg, rgba(207, 166, 102, 0.08), rgba(242, 210, 146, 0.24) 50%, rgba(207, 166, 102, 0.08)),
+    repeating-linear-gradient(90deg, rgba(207, 166, 102, 0.04) 0 24px, transparent 24px 56px),
+    linear-gradient(180deg, #21170f 0%, #443121 100%);
+  border-bottom-color: rgba(207, 166, 102, 0.74);
+}
+
+html:is([data-hw-theme-shelf="botanical"], [data-hw-theme="botanical"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    linear-gradient(90deg, rgba(7, 10, 6, 0.44) 0%, transparent 6%, transparent 94%, rgba(7, 10, 6, 0.44) 100%),
+    repeating-linear-gradient(90deg, rgba(207, 166, 102, 0.048) 0 24px, transparent 24px 56px),
+    linear-gradient(180deg, #4b3523 0%, #312217 34%, #1d140d 80%, #0f0a06 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 194, 0.34),
+    inset 0 -1.5px 0 rgba(12, 8, 5, 0.90),
+    0 4px 8px -2px rgba(5, 11, 8, 0.74),
+    0 11px 20px -6px rgba(5, 11, 8, 0.62);
+}
+
+html:is([data-hw-theme-shelf="botanical"], [data-hw-theme="botanical"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
+  background:
+    linear-gradient(90deg, rgba(255, 251, 235, 0.24), rgba(255, 244, 206, 0.56) 50%, rgba(255, 251, 235, 0.24)),
+    repeating-linear-gradient(90deg, rgba(158, 124, 62, 0.04) 0 24px, transparent 24px 56px),
+    linear-gradient(180deg, #bfb399 0%, #e5ddca 100%);
+  border-bottom-color: rgba(158, 124, 62, 0.66);
+}
+
+html:is([data-hw-theme-shelf="botanical"], [data-hw-theme="botanical"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    linear-gradient(90deg, rgba(60, 58, 44, 0.16) 0%, transparent 6%, transparent 94%, rgba(60, 58, 44, 0.16) 100%),
+    repeating-linear-gradient(90deg, rgba(158, 124, 62, 0.045) 0 24px, transparent 24px 56px),
+    linear-gradient(180deg, #e5ddca 0%, #cfc2a6 34%, #b5a587 78%, #968569 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 251, 235, 0.82),
+    inset 0 -1.5px 0 rgba(87, 64, 24, 0.36),
+    0 4px 8px -2px rgba(60, 58, 44, 0.24),
+    0 10px 18px -6px rgba(60, 58, 44, 0.18);
+}
+
+html:is([data-hw-theme-shelf="botanical"], [data-hw-theme="botanical"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip)::after {
+  opacity: 0.15;
 }
 
 /* Unified Editorial Nib & Wash inline icon rules */
