@@ -1220,7 +1220,7 @@ if (!function_exists('hw_auth_render_welcome_banner')) {
         $dismiss = remove_query_arg('hw_welcome');
         ?>
         <div class="hw-auth-welcome" role="status">
-            <p class="hw-auth-welcome__title"><?php esc_html_e('You’re in. Welcome to Hearthwrite.', 'default'); ?></p>
+            <p class="hw-auth-welcome__title"><?php esc_html_e('You’re in. Welcome to HearthWrite.', 'default'); ?></p>
             <?php if ($delivery === 'sent') : ?>
                 <p class="hw-auth-welcome__note"><?php esc_html_e('We sent a verification link to your email. You’ll need it before importing stories or posting jobs — you can read and explore now.', 'default'); ?></p>
             <?php endif; ?>

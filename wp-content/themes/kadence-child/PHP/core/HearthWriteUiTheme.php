@@ -659,6 +659,41 @@ add_action('wp_head', static function () {
 }, 1);
 
 add_action('wp_head', static function () {
+    if (is_admin() || is_user_logged_in()) {
+        return;
+    }
+    // Saved guest preference cookie always wins over OS prefers-color-scheme.
+    if (isset($_COOKIE['hw_ui_scheme_guest']) || isset($_COOKIE['hw_ui_theme_guest'])) {
+        return;
+    }
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only QA override check.
+    if (isset($_GET['hw_theme'])) {
+        return;
+    }
+    ?>
+    <script>
+    (function(){
+      try {
+        var c = document.cookie || "";
+        if (/(?:^|;\s*)(?:hw_ui_scheme_guest|hw_ui_theme_guest)=/.test(c)) return;
+        var isLight = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+        var scheme = isLight ? "light" : "dark";
+        document.documentElement.setAttribute("data-hw-scheme", scheme);
+        document.addEventListener("DOMContentLoaded", function () {
+          var sw = document.querySelector("[data-hw-wnav-switch]");
+          if (!sw) return;
+          var isDark = scheme !== "light";
+          sw.classList.toggle("is-night", isDark);
+          sw.classList.toggle("is-day", !isDark);
+          sw.setAttribute("aria-checked", isDark ? "true" : "false");
+        });
+      } catch (e) {}
+    })();
+    </script>
+    <?php
+}, 0);
+
+add_action('wp_head', static function () {
     if (is_admin() || hw_cursor_fx_get(0, null) !== null) {
         return;
     }

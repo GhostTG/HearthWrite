@@ -140,7 +140,7 @@ if (!function_exists('hw_feature_promo_strip_catalog')) {
                 'page_slug' => 'explore',
                 'kicker' => __('Explore', 'default'),
                 'title' => __('Discover your next serial', 'default'),
-                'desc' => __('Browse by genre, mood, and momentum — curated from the nightly discovery snapshot.', 'default'),
+                'desc' => __('Browse by genre, mood, and momentum across active serials.', 'default'),
                 'cta' => __('Explore stories', 'default'),
                 'url' => $urls['explore'],
                 'meta' => '',
@@ -308,8 +308,24 @@ if (!function_exists('hw_feature_promo_is_editorial_shell')) {
             'cosmetics',
             'wallet',
             'creator-onboarding',
+            'founding-authors',
+            'affiliates',
+            'premium',
         ];
-        return $slug !== '' && in_array($slug, $editorial, true);
+        if ($slug !== '' && in_array($slug, $editorial, true)) {
+            return true;
+        }
+        if (function_exists('hw_guidebook_is_page') && hw_guidebook_is_page()) {
+            return true;
+        }
+        if (is_singular('hw_guide')) {
+            return true;
+        }
+        $req_uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI'])) : '';
+        if ($req_uri !== '' && preg_match('#/(founding-authors|affiliates|premium|guidebook)(?:/|$|\?)#i', $req_uri)) {
+            return true;
+        }
+        return false;
     }
 }
 

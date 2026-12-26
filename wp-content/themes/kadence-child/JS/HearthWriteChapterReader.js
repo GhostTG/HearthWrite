@@ -785,6 +785,7 @@
     var finish = getFinishLineY();
     var height = Math.max(article.scrollHeight || rect.height || 0, 1);
 
+    if (getDocumentScrollY() <= 2 && rect.top >= -4) return 0;
     if (rect.bottom <= finish) return 1;
     if (rect.top >= finish) return 0;
 
@@ -1287,17 +1288,40 @@
     if (state.singleChapter) return Promise.resolve(null);
     if (!chapterId || chapterId <= 0) return Promise.resolve(null);
     if (state.prefetchedPayloads[chapterId]) return Promise.resolve(state.prefetchedPayloads[chapterId]);
+    /* Per-chapter retry cap + exponential backoff so 403/429/5xx stop hammering REST. */
+    if (!state.failedPayloads) state.failedPayloads = {};
+    var failInfo = state.failedPayloads[chapterId];
+    if (failInfo && (failInfo.count >= 3 || Date.now() < failInfo.retryAfter)) {
+      return Promise.resolve(null);
+    }
     /* One request per chapter: progress ticks past 42% used to refetch until the first reply landed. */
     if (!state.inflightPayloads) state.inflightPayloads = {};
     if (state.inflightPayloads[chapterId]) return state.inflightPayloads[chapterId];
+    var recordFailure = function (status) {
+      var prev = state.failedPayloads[chapterId] || { count: 0, retryAfter: 0 };
+      var terminal = status === 401 || status === 403 || status === 404;
+      var count = terminal ? 3 : prev.count + 1;
+      var delayMs = status === 429 ? Math.min(60000, 15000 * count) : Math.min(45000, 5000 * Math.pow(3, count - 1));
+      state.failedPayloads[chapterId] = { count: count, retryAfter: Date.now() + delayMs };
+    };
     var req = fetch(restBase + String(chapterId), { credentials: 'same-origin' })
-      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (res) {
+        if (!res.ok) {
+          recordFailure(res.status);
+          return null;
+        }
+        return res.json();
+      })
       .then(function (payload) {
         if (!payload || Number(payload.story_id || 0) !== storyId) return null;
+        delete state.failedPayloads[chapterId];
         state.prefetchedPayloads[chapterId] = payload;
         return payload;
       })
-      .catch(function () { return null; })
+      .catch(function () {
+        recordFailure(0);
+        return null;
+      })
       .then(function (payload) {
         delete state.inflightPayloads[chapterId];
         return payload;

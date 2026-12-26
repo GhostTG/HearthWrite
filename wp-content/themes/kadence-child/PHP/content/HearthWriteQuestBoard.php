@@ -245,7 +245,7 @@ if (!function_exists('hw_calling_platform_catalog')) {
                 'series' => __('First Steps', 'default'),
                 'requirements' => __('None — open to all Wanderers.', 'default'),
                 'steps' => [
-                    ['title' => __('Open Communities', 'default'), 'body' => __('Visit any community room on Hearthwrite.', 'default')],
+                    ['title' => __('Open Communities', 'default'), 'body' => __('Visit any community room on HearthWrite.', 'default')],
                     ['title' => __('React once', 'default'), 'body' => __('Leave a single reaction on a post or reply.', 'default')],
                     ['title' => __('Settle', 'default'), 'body' => __('Wisps land when the reaction is recorded.', 'default')],
                 ],

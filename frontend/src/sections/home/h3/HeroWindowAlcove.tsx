@@ -22,8 +22,11 @@ function resolveThemeState(): {
   const base: RoomThemeKey = parseThemeKey(h.getAttribute("data-hw-theme")) || "ember";
   const winAttr = h.getAttribute("data-hw-theme-window");
   const propAttr = h.getAttribute("data-hw-theme-prop");
-  const windowTheme: RoomThemeKey =
+  const isLight = h.getAttribute("data-hw-scheme") === "light";
+  const rawWindowTheme: RoomThemeKey =
     winAttr === "0" ? "ember" : parseThemeKey(winAttr) || base;
+  const windowTheme: RoomThemeKey =
+    isLight && rawWindowTheme === "ember" ? "alabaster" : rawWindowTheme;
   const propTheme: RoomThemeKey =
     propAttr === "0" ? "ember" : parseThemeKey(propAttr) || base;
   return { windowTheme, propTheme };
@@ -51,7 +54,7 @@ export function HeroWindowAlcove() {
     const obs = new MutationObserver(() => setState(resolveThemeState()));
     obs.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-hw-theme", "data-hw-theme-window", "data-hw-theme-prop"],
+      attributeFilter: ["data-hw-theme", "data-hw-scheme", "data-hw-theme-window", "data-hw-theme-prop"],
     });
     return () => obs.disconnect();
   }, []);

@@ -500,8 +500,14 @@ function hw_explore_rest_get_filter_schema(WP_REST_Request $request) {
     if (taxonomy_exists('story_status')) {
         $terms = get_terms(['taxonomy' => 'story_status', 'hide_empty' => false]);
         if (!is_wp_error($terms)) {
+            $seen_status_names = [];
             foreach ((array) $terms as $term) {
                 if (!$term instanceof WP_Term) continue;
+                $slug = strtolower(trim((string) $term->slug));
+                $name_key = strtolower(trim((string) $term->name));
+                if ($slug === 'draft' || $name_key === 'draft') continue;
+                if (isset($seen_status_names[$name_key])) continue;
+                $seen_status_names[$name_key] = true;
                 $statuses[] = ['slug' => (string) $term->slug, 'name' => (string) $term->name];
             }
         }
