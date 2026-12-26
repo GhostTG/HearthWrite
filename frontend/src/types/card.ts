@@ -39,4 +39,8 @@ export type CardDTO = {
   boosted?: boolean;
   /** Hand-drawn pack badge keys earned from real story data (e.g. badge-chapter-10). */
   badges?: string[];
+  /** Normalized story status slug (ongoing | completed | hiatus). */
+  status?: string;
+  /** True when the story or its latest chapter was updated within the last 7 days. */
+  updated_7d?: boolean;
 };

@@ -121,6 +121,10 @@ if (!function_exists('hw_explore_card_dto_from_data')) {
             'genres' => $genres,
             'tags' => $tags,
             'recommend_percent' => $recommend,
+            'status' => (string) ($card_data['status'] ?? (function_exists('hw_home_pack_story_status') ? hw_home_pack_story_status($sid) : '')),
+            'updated_7d' => array_key_exists('updated_7d', $card_data)
+                ? (bool) $card_data['updated_7d']
+                : (function_exists('hw_home_pack_updated_7d') ? hw_home_pack_updated_7d($sid) : false),
         ];
         if (is_array($cloth)) {
             $dto['cloth'] = $cloth;

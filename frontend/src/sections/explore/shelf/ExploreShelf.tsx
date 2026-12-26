@@ -264,7 +264,6 @@ export function ExploreShelf(props: ExploreShelfProps) {
                       >
                         {phone && (
                           <>
-                            {card.author && <div className="au">{plain(card.author)}</div>}
                             {card.genre && <span className="hw-e7-genre">{plain(card.genre)}</span>}
                           </>
                         )}

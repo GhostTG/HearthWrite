@@ -11,6 +11,10 @@ export type HwPackIconName =
   | "genre-romance"
   | "genre-sci-fi"
   | "genre-thriller"
+  | "status-updated-7d"
+  | "status-ongoing"
+  | "status-completed"
+  | "status-hiatus"
   | "stat-rating"
   | "stat-votes"
   | "stat-readers"
@@ -83,4 +87,23 @@ export function genrePackIcon(slugOrName?: string | null): HwPackIconName | null
 /** Always returns a real genre-* pack mark (closest map hit or adventure fallback). */
 export function genrePackIconOrFallback(slugOrName?: string | null): HwPackIconName {
   return genrePackIcon(slugOrName) || HW_PACK_GENRE_FALLBACK;
+}
+
+const STATUS_MAP: Record<string, { icon: HwPackIconName; label: string }> = {
+  ongoing: { icon: "status-ongoing", label: "Ongoing" },
+  active: { icon: "status-ongoing", label: "Ongoing" },
+  completed: { icon: "status-completed", label: "Completed" },
+  complete: { icon: "status-completed", label: "Completed" },
+  finished: { icon: "status-completed", label: "Completed" },
+  hiatus: { icon: "status-hiatus", label: "Hiatus" },
+  "on-hiatus": { icon: "status-hiatus", label: "Hiatus" },
+  on_hiatus: { icon: "status-hiatus", label: "Hiatus" },
+  paused: { icon: "status-hiatus", label: "Hiatus" },
+};
+
+/** Resolve a story status string to its soft-gradient status-* pack icon + label. */
+export function statusPackMeta(status?: string | null): { icon: HwPackIconName; label: string } | null {
+  if (!status) return null;
+  const key = status.trim().toLowerCase().replace(/\s+/g, "-");
+  return STATUS_MAP[key] || STATUS_MAP[key.replace(/_/g, "-")] || null;
 }

@@ -127,6 +127,20 @@ html[data-hw-scheme="dark"] {
   --hw-fh-hero-wash: radial-gradient(ellipse 52% 88% at 15% 46%, rgba(184, 92, 58, 0.22), transparent 72%), radial-gradient(ellipse 40% 62% at 88% 18%, rgba(232, 188, 114, 0.11), transparent 70%);
   --hw-fh-spine-border: rgba(232, 188, 114, 0.48);
   --hw-fh-spine-shadow: inset 0 6px 0 -4px rgba(243, 203, 129, 0.55), inset 0 -6px 0 -4px rgba(243, 203, 129, 0.55), 0 8px 18px rgba(8, 4, 2, 0.36);
+
+  /* Cover frosted micro-badges & cover-sampled hero glow (Dark) */
+  --hw-cov-badge-r: 7px;
+  --hw-cov-badge-bg: rgba(20, 13, 10, 0.76);
+  --hw-cov-badge-border: rgba(255, 244, 230, 0.18);
+  --hw-cov-badge-ink: #fff4e6;
+  --hw-cov-badge-shadow: 0 4px 10px -2px rgba(8, 4, 2, 0.52);
+  --hw-cov-glow-pct: 24%;
+  --hw-cov-glow-soft-pct: 10%;
+  --hw-cov-glow-halo-pct: 46%;
+  --hw-status-updated-ink: #9ef0b8;
+  --hw-status-ongoing-ink: #96e6b0;
+  --hw-status-completed-ink: #9ce4f5;
+  --hw-status-hiatus-ink: #fae094;
 }
 
 html[data-theme="light"],
@@ -206,6 +220,19 @@ html[data-hw-scheme="light"] {
   --hw-fh-hero-wash: radial-gradient(ellipse 52% 88% at 15% 46%, rgba(184, 92, 58, 0.12), transparent 72%), radial-gradient(ellipse 40% 62% at 88% 18%, rgba(216, 162, 94, 0.14), transparent 70%);
   --hw-fh-spine-border: rgba(184, 92, 58, 0.45);
   --hw-fh-spine-shadow: inset 0 6px 0 -4px rgba(184, 92, 58, 0.45), inset 0 -6px 0 -4px rgba(184, 92, 58, 0.45), 0 6px 14px rgba(68, 36, 18, 0.16);
+
+  /* Cover frosted micro-badges & cover-sampled hero glow (Light) */
+  --hw-cov-badge-bg: rgba(28, 18, 14, 0.78);
+  --hw-cov-badge-border: rgba(255, 244, 230, 0.24);
+  --hw-cov-badge-ink: #fff4e6;
+  --hw-cov-badge-shadow: 0 4px 10px -2px rgba(53, 32, 24, 0.34);
+  --hw-cov-glow-pct: 16%;
+  --hw-cov-glow-soft-pct: 6%;
+  --hw-cov-glow-halo-pct: 28%;
+  --hw-status-updated-ink: #2c6e44;
+  --hw-status-ongoing-ink: #2c6e44;
+  --hw-status-completed-ink: #235d73;
+  --hw-status-hiatus-ink: #8a5c14;
 }
 
 /* Walnut palette on every page. Reader dark and sepia keep the R5e locks in hw-reader-clay.css. */

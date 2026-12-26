@@ -124,11 +124,6 @@ export function LibraryReadingSlab({ entries, exploreUrl }: LibraryReadingSlabPr
                   <h3 className="hw-lib-selected-bar__title">
                     <a href={selectedEntry.story.url || selectedEntry.href}>{selectedTitle}</a>
                   </h3>
-                  {selectedEntry.story.author ? (
-                    <span className="hw-lib-selected-bar__by">
-                      by {decode(selectedEntry.story.author)}
-                    </span>
-                  ) : null}
                 </div>
                 <div className="hw-lib-selected-bar__meta">
                   <span>

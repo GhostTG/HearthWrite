@@ -85,7 +85,66 @@ function hw_home_pack_badge_keys($story_id, $chapters = null) {
 }
 
 /**
- * Attach author_id / chapters / badges for cinematic CapStats + hover marks.
+ * Normalized story status slug (`ongoing`, `completed`, `hiatus`) from taxonomy or meta.
+ */
+function hw_home_pack_story_status(int $story_id): string {
+    if ($story_id <= 0) {
+        return '';
+    }
+    $raw = '';
+    if (taxonomy_exists('story_status')) {
+        $terms = get_the_terms($story_id, 'story_status');
+        if (is_array($terms) && !empty($terms) && !is_wp_error($terms)) {
+            $first = reset($terms);
+            if ($first instanceof WP_Term) {
+                $raw = (string) $first->slug;
+            }
+        }
+    }
+    if ($raw === '') {
+        $raw = (string) get_post_meta($story_id, 'story_status', true);
+    }
+    $key = sanitize_key($raw);
+    if (in_array($key, ['completed', 'complete', 'finished'], true)) {
+        return 'completed';
+    }
+    if (in_array($key, ['hiatus', 'on_hiatus', 'on-hiatus', 'paused'], true)) {
+        return 'hiatus';
+    }
+    if (in_array($key, ['ongoing', 'active'], true)) {
+        return 'ongoing';
+    }
+    return get_post_status($story_id) === 'publish' ? 'ongoing' : '';
+}
+
+/**
+ * True when the story (or its latest chapter timestamp meta) was updated within 7 days.
+ */
+function hw_home_pack_updated_7d(int $story_id): bool {
+    if ($story_id <= 0) {
+        return false;
+    }
+    $now = (int) current_time('timestamp', true);
+    $cutoff = $now - (7 * DAY_IN_SECONDS);
+    $mod = (int) get_post_modified_time('U', true, $story_id);
+    if ($mod >= $cutoff && $mod <= $now + DAY_IN_SECONDS) {
+        return true;
+    }
+    foreach (['hw_last_chapter_at', 'last_chapter_date'] as $meta_key) {
+        $val = get_post_meta($story_id, $meta_key, true);
+        if ($val === '' || $val === null) {
+            continue;
+        }
+        $ts = is_numeric($val) ? (int) $val : (int) strtotime((string) $val);
+        if ($ts >= $cutoff && $ts <= $now + DAY_IN_SECONDS) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Attach author_id / chapters / badges / status / updated_7d for cinematic CapStats + cover micro-badges.
  *
  * @param array<string,mixed> $row
  * @param int $story_id
@@ -106,6 +165,12 @@ function hw_home_attach_pack_card_fields(array $row, $story_id = 0) {
     }
     if (!isset($row['badges'])) {
         $row['badges'] = hw_home_pack_badge_keys($story_id, (int) $row['chapters']);
+    }
+    if (!isset($row['status']) || $row['status'] === '') {
+        $row['status'] = hw_home_pack_story_status($story_id);
+    }
+    if (!isset($row['updated_7d'])) {
+        $row['updated_7d'] = hw_home_pack_updated_7d($story_id);
     }
     return $row;
 }

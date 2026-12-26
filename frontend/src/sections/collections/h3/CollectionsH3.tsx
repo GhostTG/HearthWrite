@@ -266,7 +266,6 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
     .filter((s) => s.id !== feat.id)
     .slice(0, 4);
   const featTitle = decode(feat.title);
-  const featAuthor = decode(feat.author);
   const featBlurb = feat.excerpt ? overlayBlurb(feat.excerpt) : "";
   const growth7d = Math.max(0, Math.round(Number(panel.stats?.growth_7d) || 0));
 
@@ -333,7 +332,6 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
               <h3>
                 <a href={feat.url || "#"}>{featTitle}</a>
               </h3>
-              {featAuthor ? <div className="gs-lead-au">{featAuthor}</div> : null}
               {featBlurb ? <p className="gs-lead-blurb">{featBlurb}</p> : null}
               <CapStats card={feat} />
               <div className="tr1-lead-act">

@@ -7,6 +7,7 @@
 const modules = import.meta.glob(
   [
     "./svg/genre-*.svg",
+    "./svg/status-*.svg",
     "./svg/badge-*.svg",
     "./svg/stat-rating.svg",
     "./svg/stat-votes.svg",

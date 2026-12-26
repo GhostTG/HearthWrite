@@ -4,7 +4,7 @@ import { SHELF_COVER_W, SHELF_VARS } from "./shelfVars";
 import { decode, isRealCover } from "../../sections/home/h3/h3data";
 import { H3_CLOTH_FALLBACK, H3_CLOTH_BLEND } from "../../tokens/readerThemeSwatches";
 import { HwPackIcon } from "../hw-icons/HwPackIcon";
-import { type HwPackIconName } from "../hw-icons/packNames";
+import { genrePackIcon, statusPackMeta, type HwPackIconName } from "../hw-icons/packNames";
 import { openStoryPreview, useStoryModal } from "../story-modal";
 import { Arrow } from "./icons";
 import { fitShelfGap } from "./shelfFit";
@@ -56,7 +56,6 @@ function ClothFace({ s, w }: { s: Coverable; w: number }) {
       }}
     >
       <b>{decode(s.title)}</b>
-      {s.author ? <em>{decode(s.author)}</em> : null}
     </div>
   );
 }
@@ -164,6 +163,11 @@ export function Book({
     boosted || card.boosted || card.stat_kind === "boost" || (card.supporters ?? 0) > 0,
   );
   const fxClasses = `${isPodium ? " hw-fx-embers" : ""}${dramaticEmbers ? " hw-fx-embers--dramatic" : ""}${isBoosted ? " hw-fx-sparkles" : ""}`;
+  const showCoverBadges = w >= 96;
+  const statusMeta = showCoverBadges ? statusPackMeta(card.status) : null;
+  const primaryGenreLabel = decode(card.genre || card.genres?.[0] || "");
+  const genreIcon = showCoverBadges ? genrePackIcon(primaryGenreLabel) : null;
+  const showUpdated = Boolean(showCoverBadges && card.updated_7d);
   return (
     <div className={`bk${lead ? " lead" : ""}${rank ? " trk" : ""}${fxClasses} ${cls}`.trim()}>
       {isPodium ? <EmberLayer dramatic={dramaticEmbers} /> : null}
@@ -188,6 +192,29 @@ export function Book({
           <CoverFace s={card} w={w} priority={priority} />
         </a>
         {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
+        {showUpdated ? (
+          <span
+            className={`hw-cov-upd${rank && rank > 0 ? " hw-cov-upd--ranked" : ""}`}
+            title={card.updated_title || "Updated in the last 7 days"}
+          >
+            <HwPackIcon name="status-updated-7d" size={13} className="hw-cov-upd__ico" />
+            <span>Updated 7d</span>
+          </span>
+        ) : null}
+        {statusMeta || genreIcon ? (
+          <span className="hw-cov-tiles">
+            {statusMeta ? (
+              <span className="hw-cov-tile" title={statusMeta.label}>
+                <HwPackIcon name={statusMeta.icon} size={15} />
+              </span>
+            ) : null}
+            {genreIcon ? (
+              <span className="hw-cov-tile" title={primaryGenreLabel || "Genre"}>
+                <HwPackIcon name={genreIcon} size={15} />
+              </span>
+            ) : null}
+          </span>
+        ) : null}
         {wtrPin ? <WantToReadPin card={card} /> : null}
       </div>
     </div>

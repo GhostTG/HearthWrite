@@ -136,7 +136,6 @@ export function CollectionsTrending({
   const row1 = stories.slice(1, 4);
   const row2 = stories.slice(4, 7);
   const leadTitle = decode(lead.title);
-  const leadAuthor = decode(lead.author);
   const leadGenre = decode(lead.genre || "");
   const leadBlurb = lead.excerpt ? overlayBlurb(lead.excerpt) : "";
   const boardStat = leadBoardStat(lead, current.stat_kind);
@@ -230,7 +229,6 @@ export function CollectionsTrending({
                   {leadTitle}
                 </a>
               </h2>
-              {leadAuthor ? <div className="ch-au">{leadAuthor}</div> : null}
               {leadBlurb ? <p className="ch-blurb">{leadBlurb}</p> : null}
               <div className="ch-stat-pill">
                 {boardStat ? <span className="ch-stat-hi">{boardStat}</span> : null}

@@ -54,9 +54,15 @@ if (!function_exists('hw_pack_icon_html')) {
         if ($cache[$key] === '') {
             return '';
         }
+        static $seq = 0;
+        $seq++;
+        $svg_out = $cache[$key];
+        if (strpos($svg_out, 'hw-p-') !== false) {
+            $svg_out = str_replace('hw-p-', 'hw-p-s' . $seq . '-', $svg_out);
+        }
         $px = max(10, (int) $size);
         $classes = trim('hw-pack-icon hw-pack-icon--svg hw-pack-icon--' . $key . ' ' . (string) $class);
-        return '<span class="' . esc_attr($classes) . '" style="width:' . $px . 'px;height:' . $px . 'px;display:inline-flex;align-items:center;justify-content:center;flex:none" aria-hidden="true">' . $cache[$key] . '</span>';
+        return '<span class="' . esc_attr($classes) . '" style="width:' . $px . 'px;height:' . $px . 'px;display:inline-flex;align-items:center;justify-content:center;flex:none" aria-hidden="true">' . $svg_out . '</span>';
     }
 }
 

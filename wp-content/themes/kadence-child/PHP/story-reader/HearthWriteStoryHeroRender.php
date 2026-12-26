@@ -215,6 +215,37 @@ function hw_story_hero_shortcode_html($atts = []) {
         $hw_sentence($story_type_label),
     ]));
     $status_line = implode(' · ', $status_bits);
+    $story_status_slug = function_exists('hw_home_pack_story_status')
+        ? hw_home_pack_story_status((int) $story_id)
+        : sanitize_key((string) $story_status_label);
+    $status_icon_key = in_array($story_status_slug, ['ongoing', 'completed', 'hiatus'], true)
+        ? ('status-' . $story_status_slug)
+        : '';
+    $status_icon_html = ($status_icon_key !== '' && function_exists('hw_pack_icon_html'))
+        ? hw_pack_icon_html($status_icon_key, 'hw-story-status__icon', 16)
+        : '';
+    $updated_7d_label = '';
+    $updated_7d_icon = '';
+    $now_u = (int) current_time('timestamp', true);
+    $mod_u = (int) get_post_modified_time('U', true, $story_id);
+    foreach (['hw_last_chapter_at', 'last_chapter_date'] as $meta_k) {
+        $mv = get_post_meta($story_id, $meta_k, true);
+        if ($mv !== '' && $mv !== null) {
+            $ts_m = is_numeric($mv) ? (int) $mv : (int) strtotime((string) $mv);
+            if ($ts_m > $mod_u && $ts_m <= $now_u + DAY_IN_SECONDS) {
+                $mod_u = $ts_m;
+            }
+        }
+    }
+    if ($mod_u > 0 && ($now_u - $mod_u) <= (7 * DAY_IN_SECONDS) && $mod_u <= $now_u + DAY_IN_SECONDS) {
+        $days_ago = max(0, (int) floor(($now_u - $mod_u) / DAY_IN_SECONDS));
+        $updated_7d_label = $days_ago === 0
+            ? __('Updated today', 'default')
+            : sprintf(__('Updated %dd ago', 'default'), $days_ago);
+        $updated_7d_icon = function_exists('hw_pack_icon_html')
+            ? hw_pack_icon_html('status-updated-7d', 'hw-story-updated__icon', 15)
+            : '';
+    }
 
     $tip_bps = function_exists('hw_monetization_fee_bps_tips') ? (int) hw_monetization_fee_bps_tips() : 1000;
     $tip_author_pct = (int) round((10000 - max(0, min(10000, $tip_bps))) / 100);
@@ -274,7 +305,10 @@ function hw_story_hero_shortcode_html($atts = []) {
             <div class="hw-story-hero__meta">
                 <?php echo $genre_chips; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php if ($status_line !== '') : ?>
-                    <span class="hw-story-status"><?php echo esc_html($status_line); ?></span>
+                    <span class="hw-story-status<?php echo $story_status_slug !== '' ? ' hw-story-status--' . esc_attr($story_status_slug) : ''; ?>"><?php echo $status_icon_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html($status_line); ?></span>
+                <?php endif; ?>
+                <?php if ($updated_7d_label !== '') : ?>
+                    <span class="hw-story-updated"><?php echo $updated_7d_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html($updated_7d_label); ?></span>
                 <?php endif; ?>
             </div>
 

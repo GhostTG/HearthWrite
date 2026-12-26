@@ -517,4 +517,59 @@
   if (root.querySelector("[data-hw-release-ts]")) {
     window.setInterval(refreshScheduledReleasePills, 30000);
   }
+
+  /* Cover-sampled unclipped radial glow (Mockup 4): samples dominant warm/mineral
+     RGB from the hero cover with saturation & lightness clamps, falling back to
+     the Clay token --hw-cov-glow-rgb on cross-origin or missing covers. */
+  function initCoverGlow() {
+    var hero = root.querySelector(".hw-story-hero");
+    var img = hero ? hero.querySelector(".hw-cover") : null;
+    if (!hero || !img) return;
+
+    function sample() {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      try {
+        var c = document.createElement("canvas");
+        c.width = 24;
+        c.height = 36;
+        var ctx = c.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, 24, 36);
+        var data = ctx.getImageData(0, 0, 24, 36).data;
+        var rSum = 0, gSum = 0, bSum = 0, wSum = 0;
+        for (var i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 200) continue;
+          var r = data[i], g = data[i + 1], b = data[i + 2];
+          var max = Math.max(r, g, b), min = Math.min(r, g, b);
+          var lum = (max + min) / 510;
+          if (lum < 0.14 || lum > 0.88) continue;
+          var sat = max === min ? 0 : (max - min) / (lum > 0.5 ? (510 - max - min) : (max + min));
+          var weight = 0.25 + sat * 2.2;
+          rSum += r * weight;
+          gSum += g * weight;
+          bSum += b * weight;
+          wSum += weight;
+        }
+        if (wSum <= 0) return;
+        var rAvg = rSum / wSum, gAvg = gSum / wSum, bAvg = bSum / wSum;
+        /* Gently lift very dark averages and dampen neon peaks to stay within Clay mineral harmony. */
+        var avgMax = Math.max(rAvg, gAvg, bAvg, 1);
+        var targetPeak = Math.max(135, Math.min(220, avgMax));
+        var scale = targetPeak / avgMax;
+        var rOut = Math.round(Math.min(235, Math.max(48, rAvg * scale)));
+        var gOut = Math.round(Math.min(225, Math.max(42, gAvg * scale)));
+        var bOut = Math.round(Math.min(225, Math.max(42, bAvg * scale)));
+        hero.style.setProperty("--hw-cover-glow", "rgb(" + rOut + ", " + gOut + ", " + bOut + ")");
+      } catch (e) {
+        /* Cross-origin or canvas error: CSS falls back cleanly to --hw-cov-glow-rgb. */
+      }
+    }
+
+    if (img.complete && img.naturalWidth > 0) {
+      sample();
+    } else {
+      img.addEventListener("load", sample, { once: true });
+    }
+  }
+  initCoverGlow();
 })();
