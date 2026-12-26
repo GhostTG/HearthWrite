@@ -38,10 +38,10 @@ export function createDefaultCamera(mode: "2.5d" | "3d" | "street", preset: stri
     return { target: [0, 0.02, 0], yaw: -0.58, pitch: 0.78, distance: 1.65, fov: (40 * Math.PI) / 180 };
   }
   if (preset === "orbital") {
-    return { target: [0, 0.04, 0], yaw: -0.48, pitch: 0.56, distance: 1.72, fov: (42 * Math.PI) / 180 };
+    return { target: [0, 0.04, 0], yaw: -0.26, pitch: 0.44, distance: 1.88, fov: (40 * Math.PI) / 180 };
   }
   if (preset === "planet") {
-    return { target: [0, 0, 0], yaw: -0.45, pitch: 0.24, distance: 1.56, fov: (38 * Math.PI) / 180 };
+    return { target: [0, 0, 0], yaw: -0.20, pitch: 0.24, distance: 1.78, fov: (36 * Math.PI) / 180 };
   }
   return { target: [0, 0.04, 0], yaw: -0.54, pitch: 0.74, distance: 1.98, fov: (42 * Math.PI) / 180 };
 }

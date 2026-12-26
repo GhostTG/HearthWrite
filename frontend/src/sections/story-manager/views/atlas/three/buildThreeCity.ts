@@ -7,7 +7,7 @@ import type { PbrTextureSet } from "./atlasPbrTextures";
 
 export type ThreeSceneResult = {
   group: THREE.Group;
-  update?: (timeSec: number, camera?: THREE.Camera) => void;
+  update?: (timeSec: number, camera?: THREE.Camera, sunDir?: THREE.Vector3) => void;
   dispose: () => void;
 };
 

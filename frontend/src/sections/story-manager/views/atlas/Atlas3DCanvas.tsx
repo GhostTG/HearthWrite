@@ -4,7 +4,8 @@ import * as THREE from "three";
 import { color, H, readPalette, W, type Scene } from "./engine";
 import { readFeatures, readLayers, type AtlasBase, type CityStyle, type WorldClimate, type WorldSeaLevel, type WorldStyle, type WorldTheme } from "./presets";
 import { applySculptOps, hasBlankOp, type SculptOp } from "./worldSculpt";
-import { buildBuilderOpsThree, renderBlankBase2D, renderBuilderOps2D } from "./atlasBuilderOps";
+import { renderBlankBase2D, renderBuilderOps2D } from "./atlasBuilderOps";
+import { buildBuilderOpsThree } from "./three/buildThreeBuilderOps";
 import { renderWorld } from "./renderWorld";
 import { renderCity } from "./renderCity";
 import { renderFloorplan } from "./renderFloorplan";
@@ -26,6 +27,7 @@ import { buildThreeOrbital } from "./three/buildThreeOrbital";
 import { buildThreePlanet } from "./three/buildThreePlanet";
 import { buildThreeCave } from "./three/buildThreeCave";
 import { buildIllustrated25D } from "./three/buildIllustrated25D";
+import { SpaceBloomComposer } from "./three/spaceBloom";
 
 export type Atlas3DPin = {
   id: number;
@@ -62,6 +64,10 @@ export default function Atlas3DCanvas({
 
   const [exaggeration, setExaggeration] = useState(1.1);
   const [sunElevation, setSunElevation] = useState(32);
+  const [sunAzimuth, setSunAzimuth] = useState(30);
+  const [sunOverrideKey, setSunOverrideKey] = useState<string | null>(null);
+  const currentSunKey = `${preset}:${seed}:${lighting ?? ""}`;
+  const sunOverride = sunOverrideKey === currentSunKey;
   const [haze, setHaze] = useState(0.32);
   const [controlsOpen, setControlsOpen] = useState(false);
   const [flythroughKey, setFlythroughKey] = useState<string | null>(null);
@@ -87,6 +93,7 @@ export default function Atlas3DCanvas({
     hemiLight: THREE.HemisphereLight;
     pbr: PbrTextureSet;
     contentRoot: THREE.Group;
+    bloom: SpaceBloomComposer | null;
   } | null>(null);
   const heldKeysRef = useRef<Set<string>>(new Set());
   const lastFrameMsRef = useRef<number>(0);
@@ -145,7 +152,7 @@ export default function Atlas3DCanvas({
     scene.background = new THREE.Color(0x131d26);
     scene.fog = new THREE.FogExp2(0x131d26, 0.14);
 
-    const camera = new THREE.PerspectiveCamera(42, 16 / 10, 0.02, 22);
+    const camera = new THREE.PerspectiveCamera(42, 16 / 10, 0.02, 36);
 
     const hemiLight = new THREE.HemisphereLight(0xf6dfc6, 0x2a2420, 0.72);
     scene.add(hemiLight);
@@ -168,11 +175,12 @@ export default function Atlas3DCanvas({
     scene.add(contentRoot);
     const pbr = createAtlasPbrTextures();
 
-    threeRef.current = { renderer, scene, camera, sunLight, hemiLight, pbr, contentRoot };
+    threeRef.current = { renderer, scene, camera, sunLight, hemiLight, pbr, contentRoot, bloom: null };
 
     return () => {
       if (worldResultRef.current) { worldResultRef.current.dispose(); worldResultRef.current = null; }
       if (activeSceneRef.current) { activeSceneRef.current.dispose(); activeSceneRef.current = null; }
+      threeRef.current?.bloom?.dispose();
       pbr.dispose();
       renderer.dispose();
       threeRef.current = null;
@@ -202,15 +210,15 @@ export default function Atlas3DCanvas({
       const isOrbital = preset === "orbital";
       const isPlanet = preset === "planet";
       const isSpace = isOrbital || isPlanet;
-      const bgHex = isSpace ? 0x070910 : isWorld ? 0x111d28 : 0x161210;
+      const bgHex = isSpace ? 0x03050a : isWorld ? 0x111d28 : 0x161210;
       tr.scene.background = new THREE.Color(bgHex);
       tr.scene.fog = isSpace ? null : new THREE.FogExp2(bgHex, 0.14 * (0.4 + haze));
       tr.sunLight.visible = !isOrbital;
-      tr.sunLight.intensity = isPlanet ? 2.45 : preset === "city" ? 2.25 : 1.95;
-      tr.hemiLight.intensity = isSpace ? 0.22 : preset === "city" ? 1.12 : preset === "floorplan" ? 0.64 : 0.84;
+      tr.sunLight.intensity = isPlanet ? 3.2 : preset === "city" ? 2.25 : 1.95;
+      tr.hemiLight.intensity = isSpace ? 0.12 : preset === "city" ? 1.12 : preset === "floorplan" ? 0.64 : 0.84;
 
       if (isOrbital) {
-        const res = buildThreeOrbital(seed, exaggeration);
+        const res = buildThreeOrbital(seed, style, exaggeration);
         if (sculptOps?.length) {
           const userBuilt = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
           res.group.add(userBuilt.group);
@@ -223,7 +231,7 @@ export default function Atlas3DCanvas({
       }
 
       if (isPlanet) {
-        const res = buildThreePlanet(seed, style);
+        const res = buildThreePlanet(seed, style, setting, lighting);
         if (sculptOps?.length) {
           const userBuilt = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
           res.group.add(userBuilt.group);
@@ -544,12 +552,38 @@ export default function Atlas3DCanvas({
 
     // Update directional sun position & animated scene elements
     const sunRad = (sunElevation * Math.PI) / 180;
-    tr.sunLight.position.set(Math.cos(sunRad) * 2.2, Math.sin(sunRad) * 2.4 + 0.4, -Math.cos(sunRad) * 1.6);
+    const azRad = (sunAzimuth * Math.PI) / 180;
+    const isSpace = preset === "orbital" || preset === "planet";
+    let liveSunDir: THREE.Vector3 | undefined;
+    if (preset === "planet" && sunOverride) {
+      liveSunDir = new THREE.Vector3(
+        Math.cos(sunRad) * Math.cos(azRad),
+        Math.sin(sunRad) * 0.72,
+        Math.cos(sunRad) * Math.sin(azRad),
+      ).normalize();
+      tr.sunLight.position.copy(liveSunDir).multiplyScalar(5.0);
+    } else {
+      tr.sunLight.position.set(Math.cos(sunRad) * 2.2, Math.sin(sunRad) * 2.4 + 0.4, -Math.cos(sunRad) * 1.6);
+    }
     const timeSec = nowMs * 0.001;
     worldResultRef.current?.update(timeSec, exaggeration);
-    activeSceneRef.current?.update?.(timeSec, tr.camera);
+    activeSceneRef.current?.update?.(timeSec, tr.camera, liveSunDir);
 
-    tr.renderer.render(tr.scene, tr.camera);
+    if (isSpace) {
+      if (!tr.bloom) {
+        tr.bloom = new SpaceBloomComposer(tr.renderer, cw, ch);
+      } else {
+        tr.bloom.resize(cw, ch);
+      }
+      const isSingularity = preset === "orbital" && style === "singularity";
+      tr.bloom.render(tr.scene, tr.camera, {
+        threshold: isSingularity ? 0.88 : 0.82,
+        bloomStrength: isSingularity ? 0.64 : preset === "orbital" ? 0.74 : 0.70,
+        exposure: 1.05,
+      });
+    } else {
+      tr.renderer.render(tr.scene, tr.camera);
+    }
 
     // Aligned 2D Pin & Story Journey Arc HUD Overlay
     const hctx = hudCanvas.getContext("2d");
@@ -817,12 +851,31 @@ export default function Atlas3DCanvas({
             <strong>{sunElevation}°</strong>
             <input
               type="range"
-              min={12}
+              min={preset === "planet" ? -45 : 12}
               max={75}
               value={sunElevation}
-              onChange={(e) => setSunElevation(Number(e.target.value))}
+              onChange={(e) => {
+                setSunElevation(Number(e.target.value));
+                if (preset === "planet") setSunOverrideKey(currentSunKey);
+              }}
             />
           </label>
+          {preset === "planet" ? (
+            <label className="atlas-3d-slider">
+              <span>Sun Azimuth</span>
+              <strong>{sunAzimuth}°</strong>
+              <input
+                type="range"
+                min={-180}
+                max={180}
+                value={sunAzimuth}
+                onChange={(e) => {
+                  setSunAzimuth(Number(e.target.value));
+                  setSunOverrideKey(currentSunKey);
+                }}
+              />
+            </label>
+          ) : null}
           <label className="atlas-3d-slider">
             <span>Atmospheric Haze</span>
             <strong>{Math.round(haze * 100)}%</strong>

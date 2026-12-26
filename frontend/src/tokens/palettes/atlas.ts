@@ -50,14 +50,3 @@ export const ATLAS_PBR_COLORS = {
   cobbleBase: "#3b322b",
   cobbleStoneBump: "#cccccc",
 } as const;
-
-export const ATLAS_ORBITAL_COLORS = {
-  gasBands: ["#d8b582", "#b88a56", "#e4cfa4", "#986a42", "#c89f6c"],
-  ocean: "#26586e",
-  continents: "#4d7852",
-  emissiveOff: "#000000",
-  cityLights: "#ffca6e",
-  ice: "#5c8cb8",
-  arid: "#b8623d",
-  rock: "#8a7f76",
-} as const;

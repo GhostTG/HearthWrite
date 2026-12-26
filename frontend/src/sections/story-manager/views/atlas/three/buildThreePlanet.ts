@@ -1,295 +1,198 @@
 import * as THREE from "three";
-import { noise2D, random, type RGB } from "../engine";
-import { simulatePlanet, type PlanetSimulation } from "../planetSim";
+import { random } from "../engine";
+import type { LightingMood, WorldSetting } from "../mapModel";
+import { simulatePlanet } from "../planetSim";
 import type { PlanetStyle } from "../presets";
+import type { SolarStarSpec } from "../solarSim";
 import type { ThreeSceneResult } from "./buildThreeCity";
-
-const FRESNEL_VS = `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  void main() {
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-const FRESNEL_FS = `
-  uniform vec3 uColor;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  void main() {
-    float rim = pow(1.0 - max(0.0, dot(vNormal, vViewDir)), 2.6);
-    gl_FragColor = vec4(uColor, rim * 0.82);
-  }
-`;
-
-function clampByte(v: number): number {
-  return Math.max(0, Math.min(255, Math.round(v)));
-}
-
-function lerpRgb(a: RGB, b: RGB, t: number): RGB {
-  const k = Math.max(0, Math.min(1, t));
-  return [
-    clampByte(a[0] + (b[0] - a[0]) * k),
-    clampByte(a[1] + (b[1] - a[1]) * k),
-    clampByte(a[2] + (b[2] - a[2]) * k),
-  ];
-}
-
-function buildPlanetMaps(seed: string, sim: PlanetSimulation): {
-  diffuse: THREE.CanvasTexture;
-  emissive: THREE.CanvasTexture;
-  clouds: THREE.CanvasTexture;
-} {
-  const w = 512;
-  const h = 256;
-  const diffC = document.createElement("canvas");
-  diffC.width = w;
-  diffC.height = h;
-  const diffCtx = diffC.getContext("2d")!;
-  const diffImg = diffCtx.createImageData(w, h);
-
-  const emC = document.createElement("canvas");
-  emC.width = w;
-  emC.height = h;
-  const emCtx = emC.getContext("2d")!;
-  const emImg = emCtx.createImageData(w, h);
-
-  const clC = document.createElement("canvas");
-  clC.width = w;
-  clC.height = h;
-  const clCtx = clC.getContext("2d")!;
-  const clImg = clCtx.createImageData(w, h);
-
-  const contN = noise2D(`${seed}:3d-planet-cont`);
-  const detailN = noise2D(`${seed}:3d-planet-det`);
-  const cloudN = noise2D(`${seed}:3d-planet-cld`);
-
-  for (let py = 0; py < h; py++) {
-    const v = py / h;
-    const lat = (v - 0.5) * Math.PI;
-    const cosLat = Math.cos(lat);
-    const sinLat = Math.sin(lat);
-    const absLat = Math.abs(sinLat);
-
-    for (let px = 0; px < w; px++) {
-      const u = px / w;
-      const lon = u * Math.PI * 2;
-      const nx = cosLat * Math.cos(lon);
-      const ny = sinLat;
-      const nz = cosLat * Math.sin(lon);
-
-      const sx = nx * 2.1 + nz * 0.65;
-      const sy = ny * 2.1 - nz * 0.45;
-      const macro = contN(sx, sy, 4);
-      const detail = detailN(sx * 3.1 + 4.2, sy * 3.1 + 1.8, 3);
-      const hVal = macro * 0.72 + detail * 0.28;
-
-      let rgb: RGB;
-      let em: RGB = [0, 0, 0];
-
-      if (sim.style === "terran") {
-        if (absLat > 0.84 + detail * 0.08) {
-          rgb = [232, 240, 248];
-        } else if (hVal < 0.02) {
-          rgb = lerpRgb([14, 42, 82], [44, 126, 152], Math.min(1, (hVal + 0.55) / 0.57));
-        } else {
-          rgb = hVal < 0.24 ? lerpRgb([58, 114, 66], [134, 148, 86], hVal / 0.24) : lerpRgb([134, 124, 98], [220, 224, 228], Math.min(1, (hVal - 0.24) / 0.32));
-          if (hVal < 0.16 && detail > 0.36) {
-            em = [255, 198, 108];
-          }
-        }
-      } else if (sim.style === "ecumenopolis") {
-        rgb = lerpRgb([24, 30, 42], [68, 76, 94], Math.min(1, (hVal + 0.6) / 1.2));
-        const gridLine = Math.abs(Math.sin(lon * 24)) < 0.14 || Math.abs(Math.sin(lat * 20)) < 0.14;
-        if (gridLine || detail > 0.18) {
-          em = detail > 0.42 ? [126, 222, 255] : [255, 188, 96];
-        }
-      } else if (sim.style === "arid") {
-        rgb = hVal < -0.1 ? lerpRgb([118, 56, 34], [176, 96, 54], Math.min(1, (hVal + 0.5) / 0.4)) : lerpRgb([184, 112, 62], [234, 186, 128], Math.min(1, (hVal + 0.1) / 0.6));
-      } else if (sim.style === "oceanic") {
-        if (absLat > 0.88 + detail * 0.05) {
-          rgb = [224, 242, 252];
-        } else if (hVal < 0.28) {
-          rgb = lerpRgb([10, 46, 86], [56, 168, 182], Math.min(1, (hVal + 0.55) / 0.83));
-        } else {
-          rgb = lerpRgb([184, 168, 124], [74, 126, 78], Math.min(1, (hVal - 0.28) / 0.25));
-        }
-      } else {
-        if (sim.exoticVariant === "volcanic") {
-          rgb = lerpRgb([26, 20, 22], [68, 54, 52], Math.min(1, (hVal + 0.5) / 1.0));
-          const rift = Math.abs(detail + macro * 0.4);
-          if (rift < 0.075) {
-            rgb = [255, 146, 46];
-            em = [255, 126, 38];
-          }
-        } else {
-          rgb = lerpRgb([134, 178, 214], [236, 246, 255], Math.min(1, (hVal + 0.55) / 1.1));
-          const crack = Math.abs(detail);
-          if (crack < 0.065) {
-            em = [76, 194, 246];
-          }
-        }
-      }
-
-      const idx = (py * w + px) * 4;
-      diffImg.data[idx] = rgb[0];
-      diffImg.data[idx + 1] = rgb[1];
-      diffImg.data[idx + 2] = rgb[2];
-      diffImg.data[idx + 3] = 255;
-
-      emImg.data[idx] = em[0];
-      emImg.data[idx + 1] = em[1];
-      emImg.data[idx + 2] = em[2];
-      emImg.data[idx + 3] = 255;
-
-      const cNoise = cloudN(sx * 2.4 + 9.2, sy * 2.8 - 3.4, 3);
-      const cAlpha = sim.cloudCoverage > 0.02 ? Math.max(0, Math.min(1, (cNoise - (0.58 - sim.cloudCoverage * 0.65)) * 2.6)) : 0;
-      clImg.data[idx] = 246;
-      clImg.data[idx + 1] = 250;
-      clImg.data[idx + 2] = 255;
-      clImg.data[idx + 3] = clampByte(cAlpha * 185);
-    }
-  }
-
-  diffCtx.putImageData(diffImg, 0, 0);
-  emCtx.putImageData(emImg, 0, 0);
-  clCtx.putImageData(clImg, 0, 0);
-
-  const diffuse = new THREE.CanvasTexture(diffC);
-  diffuse.colorSpace = THREE.SRGBColorSpace;
-  const emissive = new THREE.CanvasTexture(emC);
-  emissive.colorSpace = THREE.SRGBColorSpace;
-  const clouds = new THREE.CanvasTexture(clC);
-  clouds.colorSpace = THREE.SRGBColorSpace;
-  return { diffuse, emissive, clouds };
-}
+import {
+  createCinematicStar,
+  createCrateredMoon,
+  createDeepSpaceSkybox,
+  createFantasyAstrolabe,
+  createOrbitalStation,
+  createProceduralPlanet,
+  type ProceduralPlanetKind,
+} from "./spaceShaders";
 
 const VALID_PLANET_STYLES = new Set<PlanetStyle>(["terran", "ecumenopolis", "arid", "oceanic", "exotic"]);
 
-export function buildThreePlanet(seed: string, rawStyle?: string): ThreeSceneResult {
-  const style: PlanetStyle = rawStyle && VALID_PLANET_STYLES.has(rawStyle as PlanetStyle)
-    ? (rawStyle as PlanetStyle)
-    : "terran";
+function seedToFloat(seed: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 1000) / 100 + 0.35;
+}
+
+function defaultSunDirForMood(side: -1 | 1, lighting?: LightingMood): THREE.Vector3 {
+  if (lighting === "night") return new THREE.Vector3(side * 0.88, 0.16, -0.38).normalize();
+  if (lighting === "dusk") return new THREE.Vector3(side * 0.88, 0.20, 0.08).normalize();
+  if (lighting === "golden") return new THREE.Vector3(side * 0.84, 0.22, 0.24).normalize();
+  return new THREE.Vector3(side * 0.82, 0.24, 0.26).normalize();
+}
+
+export function buildThreePlanet(
+  seed: string,
+  rawStyle?: string,
+  setting?: WorldSetting,
+  lighting?: LightingMood,
+): ThreeSceneResult {
+  const style: PlanetStyle =
+    rawStyle && VALID_PLANET_STYLES.has(rawStyle as PlanetStyle)
+      ? (rawStyle as PlanetStyle)
+      : "terran";
   const sim = simulatePlanet(seed, style);
-  const rand = random(`${seed}:three-planet-v1`);
+  const rand = random(`${seed}:three-planet-v2`);
   const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
 
-  const { diffuse, emissive, clouds } = buildPlanetMaps(seed, sim);
-  disposables.push(diffuse, emissive, clouds);
+  const seedNum = seedToFloat(seed);
+  const isFantasy = setting === "fantasy";
+  const sunDir = defaultSunDirForMood(sim.starLimbSide, lighting);
 
-  // Starfield backdrop
-  const starCount = 650;
-  const starPos = new Float32Array(starCount * 3);
-  for (let i = 0; i < starCount; i++) {
-    const theta = rand() * Math.PI * 2;
-    const phi = Math.acos(2 * rand() - 1);
-    const r = 6.2 + rand() * 3.5;
-    starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-    starPos[i * 3 + 1] = r * Math.cos(phi);
-    starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-  }
-  const starGeo = new THREE.BufferGeometry();
-  starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
-  const starMat = new THREE.PointsMaterial({ color: 0xe6eefc, size: 0.032, transparent: true, opacity: 0.85 });
-  group.add(new THREE.Points(starGeo, starMat));
-  disposables.push(starGeo, starMat);
+  // 1. Procedural 3D Nebula + Milky Way + Multi-Spectral Star Skybox
+  const skyPalette =
+    style === "exotic" && sim.exoticVariant === "volcanic"
+      ? 2
+      : sim.nebulaPaletteIndex;
+  const skybox = createDeepSpaceSkybox(skyPalette, seedNum);
+  group.add(skybox.mesh);
+  disposables.push(skybox);
 
-  // Planet pivot with axial tilt
-  const pivot = new THREE.Group();
-  pivot.rotation.z = sim.axialTilt;
-  group.add(pivot);
+  // 2. Subtle Distant Parent Star Glare off the Sunlit Limb
+  const distantStarSpec: SolarStarSpec = {
+    spectral: "G",
+    core: [255, 250, 240],
+    mid: sim.atmoColor,
+    halo: [184, 92, 58],
+    hexCore: 0xfffaf0,
+    hexEdge: 0xb85c3a,
+    haloCss: "rgba(255, 198, 124, 0.72)",
+    radiusNorm: 0.08,
+  };
+  const distantSun = createCinematicStar(distantStarSpec, 0.078);
+  distantSun.group.position.set(sim.starLimbSide * 3.5, 1.35, -3.2);
+  group.add(distantSun.group);
+  disposables.push(distantSun);
 
-  const planetGeo = new THREE.SphereGeometry(0.46, 56, 40);
-  const planetMat = new THREE.MeshStandardMaterial({
-    map: diffuse,
-    emissive: new THREE.Color(0xffffff),
-    emissiveMap: emissive,
-    emissiveIntensity: sim.style === "ecumenopolis" ? 0.85 : sim.style === "exotic" ? 1.05 : 0.45,
-    roughness: sim.style === "oceanic" || sim.style === "terran" ? 0.56 : 0.84,
-    metalness: sim.style === "ecumenopolis" ? 0.25 : 0.04,
+  // 3. GPU Procedural Planet with Analytical Normals, Cloud Shadows, Night Lights & Shadowed Rings
+  const planetKind: ProceduralPlanetKind =
+    style === "exotic"
+      ? (sim.exoticVariant === "volcanic" ? "volcanic" : "ice")
+      : style;
+
+  const atmoColor = new THREE.Color(sim.atmoColor[0] / 255, sim.atmoColor[1] / 255, sim.atmoColor[2] / 255);
+  const sunsetColor =
+    planetKind === "volcanic"
+      ? new THREE.Color(0xff9c38)
+      : planetKind === "ice"
+        ? new THREE.Color(0x6ecbff)
+        : new THREE.Color(0xff6b2e);
+  const ringTintA = new THREE.Color(sim.ringColor[0] / 255, sim.ringColor[1] / 255, sim.ringColor[2] / 255);
+  const ringTintB = ringTintA.clone().multiplyScalar(0.56);
+
+  const planetRadius = 0.48;
+  const planet = createProceduralPlanet({
+    radius: planetRadius,
+    kind: planetKind,
+    seed: seedNum,
+    sunDir,
+    hasRing: sim.hasRing,
+    ringInner: sim.ringInnerMult,
+    ringOuter: sim.ringOuterMult,
+    ringTiltX: 0.26,
+    ringTiltZ: sim.ringTilt * 0.65,
+    ringTintA,
+    ringTintB,
+    atmoColor,
+    sunsetColor,
+    cloudCoverage: sim.cloudCoverage,
+    axialTilt: sim.axialTilt,
+    segments: 96,
   });
-  const planetMesh = new THREE.Mesh(planetGeo, planetMat);
-  pivot.add(planetMesh);
-  disposables.push(planetGeo, planetMat);
+  group.add(planet.root);
+  disposables.push(planet);
 
-  // Cloud layer
-  let cloudMesh: THREE.Mesh | null = null;
-  if (sim.cloudCoverage > 0.04) {
-    const cloudGeo = new THREE.SphereGeometry(0.472, 48, 34);
-    const cloudMat = new THREE.MeshStandardMaterial({
-      map: clouds,
-      transparent: true,
-      depthWrite: false,
-      roughness: 0.9,
+  // 4. Orbiting Cratered Normal-Mapped Moons
+  const moonNodes: Array<{
+    mesh: THREE.Mesh;
+    setSunDir: (dir: THREE.Vector3) => void;
+    dist: number;
+    angle: number;
+    speed: number;
+    yOff: number;
+  }> = [];
+
+  for (let i = 0; i < sim.moons.length; i++) {
+    const m = sim.moons[i];
+    const mr = planetRadius * m.radiusMult * 0.92;
+    const tint = new THREE.Color(m.tint[0] / 255, m.tint[1] / 255, m.tint[2] / 255);
+    const moon = createCrateredMoon(mr, sunDir, null, tint, (m.craterSeed % 500) / 37 + 1.1);
+    const dist = planetRadius * (1.42 + i * 0.36 + (m.orbitMult - 1.52) * 0.32);
+    const yOff = (i % 2 === 0 ? 1 : -1) * (0.20 + i * 0.08);
+    moon.mesh.position.set(Math.cos(m.angle) * dist, yOff, Math.sin(m.angle) * dist);
+    group.add(moon.mesh);
+    disposables.push(moon);
+    moonNodes.push({
+      mesh: moon.mesh,
+      setSunDir: moon.setSunDir,
+      dist,
+      angle: m.angle,
+      speed: 0.065 + rand() * 0.065,
+      yOff,
     });
-    cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
-    pivot.add(cloudMesh);
-    disposables.push(cloudGeo, cloudMat);
   }
 
-  // Rayleigh Fresnel Atmosphere Halo
-  const atmoGeo = new THREE.SphereGeometry(0.505, 44, 32);
-  const atmoMat = new THREE.ShaderMaterial({
-    vertexShader: FRESNEL_VS,
-    fragmentShader: FRESNEL_FS,
-    uniforms: {
-      uColor: {
-        value: new THREE.Color(sim.atmoColor[0] / 255, sim.atmoColor[1] / 255, sim.atmoColor[2] / 255),
-      },
-    },
-    transparent: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.FrontSide,
-  });
-  pivot.add(new THREE.Mesh(atmoGeo, atmoMat));
-  disposables.push(atmoGeo, atmoMat);
+  // 5. Fantasy Rotating Brass Celestial Astrolabe OR Sci-Fi 3D Orbital Stations + Space Elevator
+  let astrolabe: ReturnType<typeof createFantasyAstrolabe> | null = null;
+  const stationNodes: Array<{ group: THREE.Group; spin: number }> = [];
 
-  // Planetary Ring
-  if (sim.hasRing) {
-    const ringGeo = new THREE.RingGeometry(0.46 * sim.ringInnerMult, 0.46 * sim.ringOuterMult, 72);
-    ringGeo.rotateX(Math.PI / 2);
-    const ringMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(sim.ringColor[0] / 255, sim.ringColor[1] / 255, sim.ringColor[2] / 255),
-      transparent: true,
-      opacity: 0.62,
-      roughness: 0.82,
-      side: THREE.DoubleSide,
-    });
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    ringMesh.rotation.z = sim.ringTilt * 0.45;
-    pivot.add(ringMesh);
-    disposables.push(ringGeo, ringMat);
-  }
+  if (isFantasy) {
+    astrolabe = createFantasyAstrolabe(planetRadius);
+    group.add(astrolabe.group);
+    disposables.push(astrolabe);
+  } else {
+    const stationSubset = sim.stations.slice(0, 2);
+    for (let i = 0; i < stationSubset.length; i++) {
+      const st = stationSubset[i];
+      const stBuilt = createOrbitalStation();
+      const orbitDist = planetRadius * Math.min(1.62, st.orbitMult + 0.14);
+      const sx = Math.cos(st.angle) * orbitDist;
+      const sy = (i % 2 === 0 ? 0.24 : -0.22);
+      const sz = Math.sin(st.angle) * orbitDist * 0.72 + 0.22;
+      stBuilt.group.position.set(sx, sy, sz);
+      stBuilt.group.rotation.set(0.32, -st.angle * 0.5, -0.22);
+      stBuilt.group.scale.setScalar(i === 0 ? 1.24 : 0.92);
+      group.add(stBuilt.group);
+      disposables.push(stBuilt);
+      stationNodes.push({ group: stBuilt.group, spin: 0.18 + i * 0.09 });
 
-  // Orbiting Moons
-  const moonNodes: Array<{ mesh: THREE.Mesh; dist: number; angle: number; speed: number; yOff: number }> = [];
-  const moonGeo = new THREE.SphereGeometry(1, 20, 16);
-  disposables.push(moonGeo);
-  for (const m of sim.moons) {
-    const mMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(m.tint[0] / 255, m.tint[1] / 255, m.tint[2] / 255),
-      roughness: 0.9,
-    });
-    const mMesh = new THREE.Mesh(moonGeo, mMat);
-    const mr = 0.46 * m.radiusMult;
-    mMesh.scale.setScalar(mr);
-    const dist = 0.46 * (1.28 + (m.orbitMult - 1.35) * 0.72);
-    mMesh.position.set(Math.cos(m.angle) * dist, Math.sin(m.angle) * 0.14, Math.sin(m.angle) * dist);
-    group.add(mMesh);
-    disposables.push(mMat);
-    moonNodes.push({ mesh: mMesh, dist, angle: m.angle, speed: 0.08 + rand() * 0.09, yOff: Math.sin(m.angle) * 0.14 });
+      if (st.kind === "elevator" || i === 0) {
+        const endPt = new THREE.Vector3(sx, sy, sz);
+        const startPt = endPt.clone().normalize().multiplyScalar(planetRadius * 0.996);
+        const tetherGeo = new THREE.BufferGeometry().setFromPoints([startPt, endPt]);
+        const tetherMat = new THREE.LineBasicMaterial({ color: 0x7ad8ff, transparent: true, opacity: 0.52 });
+        group.add(new THREE.Line(tetherGeo, tetherMat));
+        disposables.push(tetherGeo, tetherMat);
+      }
+    }
   }
 
   return {
     group,
-    update(timeSec: number) {
-      planetMesh.rotation.y = timeSec * 0.065;
-      if (cloudMesh) cloudMesh.rotation.y = timeSec * 0.088;
+    update(timeSec: number, _camera?: THREE.Camera, liveSunDir?: THREE.Vector3) {
+      if (liveSunDir) {
+        planet.setSunDir(liveSunDir);
+        for (const mn of moonNodes) mn.setSunDir(liveSunDir);
+      }
+      planet.update(timeSec, 0.055);
+      distantSun.update(timeSec);
+      astrolabe?.update(timeSec);
+      for (const sn of stationNodes) {
+        sn.group.rotation.y = timeSec * sn.spin;
+      }
       for (const mn of moonNodes) {
         const a = mn.angle + timeSec * mn.speed;
         mn.mesh.position.set(Math.cos(a) * mn.dist, mn.yOff, Math.sin(a) * mn.dist);
