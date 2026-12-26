@@ -200,4 +200,14 @@ final class MembershipsAdvanceChaptersTest extends TestCase {
             ['sub_abc', 'past_due', null],
         ], $updates);
     }
+    public function test_tier_builder_parses_both_json_string_and_array(): void {
+        $json = json_encode([['slug' => 'patron', 'title' => 'Patron', 'embers' => 500, 'price_cents' => 500, 'absorb_fee' => true]]);
+        $fromJson = hw_author_membership_parse_tiers_input($json);
+        $this->assertCount(1, $fromJson);
+        $this->assertSame('Patron', $fromJson[0]['title']);
+
+        $fromArr = hw_author_membership_parse_tiers_input([['slug' => 'vip', 'title' => 'VIP', 'embers' => 1000]]);
+        $this->assertCount(1, $fromArr);
+        $this->assertSame('VIP', $fromArr[0]['title']);
+    }
 }
