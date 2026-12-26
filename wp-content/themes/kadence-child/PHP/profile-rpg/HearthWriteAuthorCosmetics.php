@@ -330,32 +330,36 @@ if (!function_exists('hw_studio_author_cosmetic_slot_html')) {
         else :
             ?>
             <form class="hw-mono-form" data-hw-author-cosmetic-form>
-                <label class="hw-mono-field">
-                    <span><?php esc_html_e('Story', 'default'); ?></span>
-                    <select name="story_id" required>
-                        <?php foreach ($stories as $st) : ?>
-                            <?php if (!is_array($st)) { continue; } ?>
-                            <option value="<?php echo esc_attr((string) ($st['id'] ?? 0)); ?>"><?php echo esc_html((string) ($st['title'] ?? '')); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </label>
-                <label class="hw-mono-field">
-                    <span><?php esc_html_e('Cosmetic title', 'default'); ?></span>
-                    <input type="text" name="title" maxlength="64" required>
-                </label>
-                <label class="hw-mono-field">
-                    <span><?php esc_html_e('Category', 'default'); ?></span>
-                    <select name="category">
-                        <option value="badge"><?php esc_html_e('Badge', 'default'); ?></option>
-                        <option value="frame"><?php esc_html_e('Frame', 'default'); ?></option>
-                        <option value="title"><?php esc_html_e('Title', 'default'); ?></option>
-                        <option value="backdrop"><?php esc_html_e('Backdrop', 'default'); ?></option>
-                    </select>
-                </label>
-                <label class="hw-mono-field">
-                    <span><?php esc_html_e('Price (Embers)', 'default'); ?></span>
-                    <input type="number" name="price" min="100" max="5000" step="50" value="300" required>
-                </label>
+                <div class="hw-mono-fields-2">
+                    <label class="hw-mono-field">
+                        <span><?php esc_html_e('Story', 'default'); ?></span>
+                        <select name="story_id" required>
+                            <?php foreach ($stories as $st) : ?>
+                                <?php if (!is_array($st)) { continue; } ?>
+                                <option value="<?php echo esc_attr((string) ($st['id'] ?? 0)); ?>"><?php echo esc_html((string) ($st['title'] ?? '')); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label class="hw-mono-field">
+                        <span><?php esc_html_e('Cosmetic title', 'default'); ?></span>
+                        <input type="text" name="title" maxlength="64" required>
+                    </label>
+                </div>
+                <div class="hw-mono-fields-2">
+                    <label class="hw-mono-field">
+                        <span><?php esc_html_e('Category', 'default'); ?></span>
+                        <select name="category">
+                            <option value="badge"><?php esc_html_e('Badge', 'default'); ?></option>
+                            <option value="frame"><?php esc_html_e('Frame', 'default'); ?></option>
+                            <option value="title"><?php esc_html_e('Title', 'default'); ?></option>
+                            <option value="backdrop"><?php esc_html_e('Backdrop', 'default'); ?></option>
+                        </select>
+                    </label>
+                    <label class="hw-mono-field">
+                        <span><?php esc_html_e('Price (Embers)', 'default'); ?></span>
+                        <input type="number" name="price" min="100" max="5000" step="50" value="300" required>
+                    </label>
+                </div>
                 <label class="hw-mono-field">
                     <span><?php esc_html_e('Description', 'default'); ?></span>
                     <input type="text" name="description" maxlength="160">

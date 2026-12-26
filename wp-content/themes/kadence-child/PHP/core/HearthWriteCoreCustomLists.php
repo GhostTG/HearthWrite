@@ -288,6 +288,18 @@ function hw_ajax_create_custom_list() {
         wp_send_json_error(['message' => 'Please enter a list name.']);
     }
 
+    $uid = get_current_user_id();
+    $cap = function_exists('hw_premium_custom_shelf_cap') ? hw_premium_custom_shelf_cap($uid) : 5;
+    if ($cap > 0) {
+        $existing_lists = hw_get_user_custom_lists();
+        if (is_array($existing_lists) && count($existing_lists) >= $cap) {
+            wp_send_json_error([
+                'code' => 'shelf_cap_reached',
+                'cap' => $cap,
+                'message' => sprintf(__('Free accounts can create up to %d custom shelves. Upgrade to Reader Premium for unlimited shelves.', 'default'), $cap),
+            ], 403);
+        }
+    }
     $list = hw_create_custom_list($name);
 
     if (!$list) {
