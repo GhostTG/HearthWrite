@@ -81,7 +81,7 @@ foreach ($rows as $row) {
 }
 $generated .= "<!-- END GENERATED -->\n";
 
-$write = in_array('--write-docs', $argv, true);
+$write = in_array('--write-docs', $argv ?? [], true);
 if (!$write) {
     echo $generated;
     exit(0);

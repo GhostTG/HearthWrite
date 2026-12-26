@@ -495,6 +495,7 @@ final class PaymentWebhookTest extends HearthwriteTestCase {
                 'object' => [
                     'id' => 'cs_ember_1',
                     'mode' => 'payment',
+                    'payment_status' => 'paid',
                     'metadata' => [
                         'hw_kind' => 'ember_pack',
                         'user_id' => (string) $user_id,
@@ -537,6 +538,7 @@ final class PaymentWebhookTest extends HearthwriteTestCase {
                 'object' => [
                     'id' => 'cs_sub_1',
                     'mode' => 'subscription',
+                    'payment_status' => 'paid',
                     'customer' => 'cus_test_1',
                     'subscription' => 'sub_test_1',
                     'metadata' => [

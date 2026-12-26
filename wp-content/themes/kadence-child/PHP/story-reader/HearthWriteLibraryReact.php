@@ -376,7 +376,7 @@ if (!function_exists('hw_library_build_weekly_stats')) {
                     $terms = get_the_terms($sid, 'story_tag');
                     if (is_array($terms)) {
                         foreach ($terms as $t) {
-                            $tn = trim((string) ($t->name ?? ''));
+                            $tn = trim((string) $t->name);
                             if ($tn !== '') {
                                 $tag_tally[$tn] = ($tag_tally[$tn] ?? 0) + 1;
                             }

@@ -99,7 +99,7 @@ if (!function_exists('hw_chapter_stub_info')) {
                         return $none; // Within free sample chapters!
                     }
                 }
-            } elseif ($found_vol_chapter && $next_live_id === 0) {
+            } elseif ($found_vol_chapter) {
                 $other_info = $cvol > 0 ? hw_volume_stub_info($cvol) : ['stubbed' => false];
                 if (empty($other_info['stubbed'])) {
                     $next_live_id = $cid;

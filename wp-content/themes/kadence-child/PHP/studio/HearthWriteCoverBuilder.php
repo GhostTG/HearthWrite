@@ -245,7 +245,7 @@ add_action('wp_ajax_hw_story_manager_upload_image', static function () {
         wp_send_json_error(['message' => (string) ($uploaded['error'] ?? __('Invalid image file.', 'default'))], 400);
     }
     $attach_id = wp_insert_attachment([
-        'post_mime_type' => (string) ($uploaded['type'] ?? 'image/png'),
+        'post_mime_type' => (string) $uploaded['type'],
         'post_title' => sanitize_file_name(pathinfo((string) $uploaded['file'], PATHINFO_FILENAME)),
         'post_content' => '',
         'post_status' => 'inherit',

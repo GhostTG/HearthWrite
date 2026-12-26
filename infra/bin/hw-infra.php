@@ -42,7 +42,7 @@ require $infra_root . '/checks/database/MigrateCheck.php';
 require $infra_root . '/checks/perf/PerfCheck.php';
 require $infra_root . '/checks/quality/QualityCheck.php';
 
-$args = array_slice($argv, 1);
+$args = array_slice($argv ?? [], 1);
 $as_json = in_array('--json', $args, true);
 $as_ci = in_array('--ci', $args, true);
 $apply_migrate = in_array('--apply', $args, true);

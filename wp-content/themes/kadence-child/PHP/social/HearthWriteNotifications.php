@@ -40,6 +40,10 @@ if (!function_exists('hw_notifications_invalidate_unread_cache')) {
      *
      * @param string|int $reader_key_or_user_id Reader key (e.g. 'user_42') or numeric user ID.
      */
+    /**
+     * @param int|string $reader_key_or_user_id
+     * @return void
+     */
     function hw_notifications_invalidate_unread_cache($reader_key_or_user_id) {
         if (is_int($reader_key_or_user_id) || ctype_digit((string) $reader_key_or_user_id)) {
             $uid = absint($reader_key_or_user_id);
@@ -472,6 +476,10 @@ if (!function_exists('hw_story_notify_cadence_for_user')) {
 }
 
 if (!function_exists('hw_story_notify_cadence_label')) {
+    /**
+     * @param string $mode
+     * @return string
+     */
     function hw_story_notify_cadence_label($mode) {
         if ($mode === 'digest') {
             return __('Alerts · Weekly', 'default');
@@ -484,6 +492,12 @@ if (!function_exists('hw_story_notify_cadence_label')) {
 }
 
 if (!function_exists('hw_story_save_notify_cadence_for_user')) {
+    /**
+     * @param int    $user_id
+     * @param int    $story_id
+     * @param string $mode
+     * @return string
+     */
     function hw_story_save_notify_cadence_for_user($user_id, $story_id, $mode) {
         $user_id = (int) $user_id;
         $story_id = (int) $story_id;
@@ -512,6 +526,15 @@ if (!function_exists('hw_story_save_notify_cadence_for_user')) {
 }
 
 if (!function_exists('hw_notifications_queue_weekly_chapter_digest')) {
+    /**
+     * @param int    $user_id
+     * @param int    $story_id
+     * @param int    $chapter_id
+     * @param string $story_title
+     * @param string $chapter_title
+     * @param string $url
+     * @return void
+     */
     function hw_notifications_queue_weekly_chapter_digest($user_id, $story_id, $chapter_id, $story_title, $chapter_title, $url) {
         $user_id = (int) $user_id;
         $story_id = (int) $story_id;
@@ -544,6 +567,7 @@ if (!function_exists('hw_notifications_queue_weekly_chapter_digest')) {
 }
 
 if (!function_exists('hw_notifications_flush_weekly_chapter_digests')) {
+    /** @return void */
     function hw_notifications_flush_weekly_chapter_digests() {
         $uids = get_users([
             'meta_key' => 'hw_weekly_chapter_digest_queue',

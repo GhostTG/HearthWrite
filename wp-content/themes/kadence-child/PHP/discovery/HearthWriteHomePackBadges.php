@@ -94,7 +94,7 @@ function hw_home_pack_story_status(int $story_id): string {
     $raw = '';
     if (taxonomy_exists('story_status')) {
         $terms = get_the_terms($story_id, 'story_status');
-        if (is_array($terms) && !empty($terms) && !is_wp_error($terms)) {
+        if (is_array($terms) && !empty($terms)) {
             $first = reset($terms);
             if ($first instanceof WP_Term) {
                 $raw = (string) $first->slug;

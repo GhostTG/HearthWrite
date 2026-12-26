@@ -435,6 +435,11 @@ if (!function_exists('hw_ui_theme_parts_resolved')) {
      *
      * @return array<string,string>
      */
+    /**
+     * @param int    $user_id
+     * @param string $theme
+     * @return array<string, mixed>
+     */
     function hw_ui_theme_parts_resolved($user_id = 0, $theme = '') {
         $theme = $theme !== '' ? hw_ui_theme_sanitize($theme) : ($user_id > 0 ? hw_ui_theme_get($user_id) : hw_ui_theme_default());
         $parts = hw_ui_theme_parts_get($user_id);
@@ -491,6 +496,10 @@ if (!function_exists('hw_ui_theme_parts_set')) {
 }
 
 if (!function_exists('hw_ui_motion_sanitize')) {
+    /**
+     * @param mixed $val
+     * @return string
+     */
     function hw_ui_motion_sanitize($val) {
         $val = sanitize_key((string) $val);
         return $val === 'reduced' ? 'reduced' : 'on';
@@ -498,6 +507,10 @@ if (!function_exists('hw_ui_motion_sanitize')) {
 }
 
 if (!function_exists('hw_ui_motion_get')) {
+    /**
+     * @param int $user_id
+     * @return string
+     */
     function hw_ui_motion_get($user_id = 0) {
         $user_id = absint($user_id);
         if (!$user_id) {
@@ -509,6 +522,11 @@ if (!function_exists('hw_ui_motion_get')) {
 }
 
 if (!function_exists('hw_ui_motion_set')) {
+    /**
+     * @param int   $user_id
+     * @param mixed $val
+     * @return string
+     */
     function hw_ui_motion_set($user_id, $val) {
         $user_id = absint($user_id);
         $val = hw_ui_motion_sanitize($val);
@@ -520,12 +538,17 @@ if (!function_exists('hw_ui_motion_set')) {
 }
 
 if (!function_exists('hw_ui_motion_current')) {
+    /** @return string */
     function hw_ui_motion_current() {
         return is_user_logged_in() ? hw_ui_motion_get(get_current_user_id()) : 'on';
     }
 }
 
 if (!function_exists('hw_cursor_fx_scope_sanitize')) {
+    /**
+     * @param mixed $val
+     * @return string
+     */
     function hw_cursor_fx_scope_sanitize($val) {
         $val = sanitize_key((string) $val);
         return in_array($val, ['off', 'activities', 'studio', 'everywhere'], true) ? $val : 'activities';
@@ -533,6 +556,10 @@ if (!function_exists('hw_cursor_fx_scope_sanitize')) {
 }
 
 if (!function_exists('hw_cursor_fx_scope_get')) {
+    /**
+     * @param int $user_id
+     * @return string
+     */
     function hw_cursor_fx_scope_get($user_id = 0) {
         $user_id = absint($user_id);
         if (!$user_id) {
@@ -547,6 +574,11 @@ if (!function_exists('hw_cursor_fx_scope_get')) {
 }
 
 if (!function_exists('hw_cursor_fx_scope_set')) {
+    /**
+     * @param int   $user_id
+     * @param mixed $val
+     * @return string
+     */
     function hw_cursor_fx_scope_set($user_id, $val) {
         $user_id = absint($user_id);
         $val = hw_cursor_fx_scope_sanitize($val);
@@ -558,6 +590,7 @@ if (!function_exists('hw_cursor_fx_scope_set')) {
 }
 
 if (!function_exists('hw_cursor_fx_scope_current')) {
+    /** @return string */
     function hw_cursor_fx_scope_current() {
         return is_user_logged_in() ? hw_cursor_fx_scope_get(get_current_user_id()) : 'activities';
     }

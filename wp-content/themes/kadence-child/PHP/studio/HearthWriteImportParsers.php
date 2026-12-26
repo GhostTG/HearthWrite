@@ -51,6 +51,8 @@ if (!defined('HW_IMPORT_CERTIFIED_MAX_WEAK_RATIO')) {
 if (!function_exists('hw_import_strip_footnotes')) {
     /**
      * Strip footnotes, endnotes, and inline footnote reference markers from imported HTML/text.
+     * @param string $html
+     * @return string
      */
     function hw_import_strip_footnotes($html) {
         $html = (string) $html;
