@@ -196,7 +196,7 @@ if (!function_exists('hw_global_nav_write_url')) {
             ? hw_author_dashboard_create_story_url()
             : add_query_arg(['hw_dashboard' => 'create-story'], $urls['studio']);
         if (!is_user_logged_in()) {
-            return wp_login_url($create_story_url);
+            return $urls['founding_authors'];
         }
         if (hw_user_is_creator()) {
             $stories = get_posts([

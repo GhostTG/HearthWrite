@@ -17,7 +17,8 @@
 /* Sitewide strip (fixed under global nav). Recessed well, same as .md-well. */
 .hw-feature-promo-strip {
   position: fixed;
-  top: var(--hw-global-nav-h, 68px);
+  top: var(--hw-global-nav-h, 60px);
+  transition: top 0.22s ease;
   left: 0;
   right: 0;
   z-index: 11990;
@@ -281,4 +282,8 @@ body.admin-bar.hw-feature-promo-active .hw-feature-promo-strip {
 
 .hw-lib-continue__row .hw-feature-promo-context {
   grid-column: 1 / -1;
+}
+
+body.hw-nav-tucked .hw-feature-promo-strip {
+  top: 0;
 }

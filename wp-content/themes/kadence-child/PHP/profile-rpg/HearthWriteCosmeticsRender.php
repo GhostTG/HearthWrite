@@ -210,24 +210,11 @@ add_filter('body_class', static function ($classes) {
 
 if (!function_exists('hw_cosmetics_shortcode')) {
     function hw_cosmetics_shortcode() {
-        if (!is_user_logged_in()) {
-            $login = wp_login_url(home_url('/cosmetics/'));
-            ob_start();
-            ?>
-            <main class="lib md md-cos hw-cosmetics" data-hw-cosmetics>
-                <div class="lib-top"><h1 class="lib-h1"><?php esc_html_e('Cosmetics', 'default'); ?></h1></div>
-                <section class="lib-slab nt-gate">
-                    <p><?php esc_html_e('Sign in to browse flair for your profile, comments, and reviews.', 'default'); ?></p>
-                    <a class="cbtn pri" href="<?php echo esc_url($login); ?>"><?php esc_html_e('Sign in', 'default'); ?></a>
-                </section>
-            </main>
-            <?php
-            return ob_get_clean();
-        }
-
-        $uid = get_current_user_id();
-        $embers = function_exists('hw_embers_balance') ? (int) hw_embers_balance($uid) : 0;
-        $wisps = function_exists('hw_wisps_balance') ? (int) hw_wisps_balance($uid) : 0;
+        $logged_in = is_user_logged_in();
+        $uid = $logged_in ? get_current_user_id() : 0;
+        $login_url = wp_login_url(home_url('/cosmetics/'));
+        $embers = ($logged_in && function_exists('hw_embers_balance')) ? (int) hw_embers_balance($uid) : 0;
+        $wisps = ($logged_in && function_exists('hw_wisps_balance')) ? (int) hw_wisps_balance($uid) : 0;
         $categories = hw_cosmetics_categories();
         $rarities = hw_cosmetics_rarities();
         $shop = function_exists('hw_cosmetics_shop_list_for_hub')
@@ -300,7 +287,7 @@ if (!function_exists('hw_cosmetics_shortcode')) {
         $name = wp_get_current_user()->display_name;
         ob_start();
         ?>
-        <main class="lib md md-cos hw-cosmetics" id="cosmetics" data-hw-cosmetics
+        <main class="lib md md-cos hw-cosmetics" id="cosmetics" data-hw-cosmetics<?php echo $logged_in ? '' : ' data-hw-guest="1" data-hw-login-url="' . esc_url($login_url) . '"'; ?>
              data-embers="<?php echo esc_attr((string) $embers); ?>"
              data-wisps="<?php echo esc_attr((string) $wisps); ?>">
             <div class="lib-top">
