@@ -116,13 +116,13 @@ if (!function_exists('hw_premium_perk_labels')) {
         if ($plan_slug === 'author_premium') {
             $out = [__('Includes all Reader Premium perks', 'default')];
             $author_map = [
-                'atlas_all_packs' => __('All 5 Atlas Map Expansion Packs + 4K print-ready exports', 'default'),
-                'monthly_embers_stipend' => sprintf(__('%d Embers / month Studio Credit', 'default'), (int) ($perks['monthly_embers_stipend_amount'] ?? 300)),
-                'story_manager_pro_exports' => __('Story Manager Pro Exports (typeset EPUB / PDF / DOCX)', 'default'),
-                'author_analytics' => __('Deep audience drop-off & retention analytics', 'default'),
-                'listing_fee_discount' => __('Lower Jobs Board platform fee (10% vs 15%)', 'default'),
-                'sponsor_pool_discount_capped' => __('10% off Studio Ad Marketplace bids', 'default'),
-                'author_story_cosmetic_slot' => __('1 Author-Tied Story Cosmetic Slot (70/30 split)', 'default'),
+                'atlas_all_packs' => __('All 5 Atlas Map Expansion Packs and 4K print-ready exports', 'default'),
+                'monthly_embers_stipend' => sprintf(__('%d Embers every month in Studio credit', 'default'), (int) ($perks['monthly_embers_stipend_amount'] ?? 300)),
+                'story_manager_pro_exports' => __('Pro manuscript exports (EPUB, PDF, and DOCX)', 'default'),
+                'author_analytics' => __('Chapter-by-chapter reader retention analytics', 'default'),
+                'listing_fee_discount' => __('Lower Jobs Board fee (10% instead of 15%)', 'default'),
+                'sponsor_pool_discount_capped' => __('10% off Studio promotion campaigns', 'default'),
+                'author_story_cosmetic_slot' => __('Custom Story Cosmetic slot — keep 70% of every sale', 'default'),
             ];
             foreach ($author_map as $key => $label) {
                 if (!empty($perks[$key])) {
@@ -133,13 +133,13 @@ if (!function_exists('hw_premium_perk_labels')) {
         }
 
         $reader_map = [
-            'ad_free' => __('Zero external / third-party ads sitewide', 'default'),
-            'monthly_embers_stipend' => sprintf(__('%d Embers / month stipend for tips & cosmetics', 'default'), (int) ($perks['monthly_embers_stipend_amount'] ?? 200)),
-            'cosmetics_discount_pct' => sprintf(__('%d%% off Cosmetics Shop (Ember prices)', 'default'), (int) ($perks['cosmetics_discount_pct'] ?? 10)),
-            'offline_download' => __('Offline & EPUB chapter reading', 'default'),
-            'monthly_streak_freeze' => __('1 free Streak Freeze / month (respects 2-bank cap)', 'default'),
-            'seasonal_cosmetics' => __('1 exclusive seasonal subscriber cosmetic / quarter', 'default'),
-            'extended_reading_stats' => __('Extended reading stats & unlimited custom shelves', 'default'),
+            'ad_free' => __('Ad-free reading across the entire site', 'default'),
+            'monthly_embers_stipend' => sprintf(__('%d Embers every month for tips and cosmetics', 'default'), (int) ($perks['monthly_embers_stipend_amount'] ?? 200)),
+            'cosmetics_discount_pct' => sprintf(__('%d%% off in the Cosmetics Shop', 'default'), (int) ($perks['cosmetics_discount_pct'] ?? 10)),
+            'offline_download' => __('Offline and EPUB chapter downloads', 'default'),
+            'monthly_streak_freeze' => __('1 free Streak Freeze every month', 'default'),
+            'seasonal_cosmetics' => __('Exclusive seasonal subscriber cosmetic every quarter', 'default'),
+            'extended_reading_stats' => __('Extended reading stats and unlimited custom shelves', 'default'),
         ];
         $out = [];
         foreach ($reader_map as $key => $label) {
@@ -205,9 +205,9 @@ if (!function_exists('hw_premium_shortcode')) {
         $author_perks = (array) ($plans['author_premium']['perks'] ?? []);
         $compare = [
             [__('Core reading, writing & Atlas', 'default'), __('Included', 'default'), __('Included', 'default'), __('Included', 'default')],
-            [__('External / third-party ads', 'default'), __('Standard', 'default'), __('None', 'default'), __('None', 'default')],
+            [__('Sitewide ads', 'default'), __('Standard', 'default'), __('None', 'default'), __('None', 'default')],
             [__('Monthly Ember stipend', 'default'), '—', __('200 / mo', 'default'), __('300 / mo', 'default')],
-            [__('Cosmetics Shop (Ember prices)', 'default'), __('Standard', 'default'), __('10% off', 'default'), __('10% off', 'default')],
+            [__('Cosmetics Shop', 'default'), __('Standard', 'default'), __('10% off', 'default'), __('10% off', 'default')],
             [__('Offline / EPUB chapter reading', 'default'), '—', '✓', '✓'],
             [__('Free Streak Freeze / month', 'default'), '—', __('1 / mo', 'default'), __('1 / mo', 'default')],
             [__('Seasonal subscriber cosmetic', 'default'), '—', __('Quarterly', 'default'), __('Quarterly', 'default')],
@@ -217,7 +217,7 @@ if (!function_exists('hw_premium_shortcode')) {
             [__('Deep retention & drop-off analytics', 'default'), '—', '—', '✓'],
             [__('Jobs Board platform fee', 'default'), '15%', '15%', '10%'],
             [__('Studio Ad Marketplace bids', 'default'), __('Standard', 'default'), __('Standard', 'default'), __('10% off', 'default')],
-            [__('Author-Tied Story Cosmetic Slot', 'default'), '—', '—', __('1 slot (70/30)', 'default')],
+            [__('Custom Story Cosmetic slot', 'default'), '—', '—', __('1 slot (70% to author)', 'default')],
             [__('Organic ranking boost', 'default'), __('Never', 'default'), __('Never', 'default'), __('Never', 'default')],
         ];
         $active_perks = $has_author ? $author_perks : ($has_reader ? $reader_perks : []);
