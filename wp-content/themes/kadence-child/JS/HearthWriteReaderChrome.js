@@ -467,65 +467,322 @@
   applyDisplay();
   syncOpenState();
   adoptAccountTheme();
-  // Phase F: Built-in Web Speech TTS Companion & PWA Offline Chapter Cache.
-  var ttsRates = [1.0, 1.25, 1.5, 0.85];
+  // Wave 4A: Sentence-chunked Web Speech TTS Companion + Styled PWA Offline Cache.
+  var ttsRates = [1.0, 1.25, 1.5, 1.75, 0.85];
   var ttsRateIdx = 0;
   var ttsBtn = document.querySelector('[data-hw-tts-toggle]');
+  var ttsPauseBtn = document.querySelector('[data-hw-tts-pause]');
+  var ttsStopBtn = document.querySelector('[data-hw-tts-stop]');
   var ttsRateBtn = document.querySelector('[data-hw-tts-rate]');
+  var ttsVoiceSel = document.querySelector('[data-hw-tts-voice]');
+
   if (ttsBtn && typeof window.speechSynthesis !== 'undefined') {
-    var stopTts = function () {
-      try { window.speechSynthesis.cancel(); } catch (e) {}
-      ttsBtn.setAttribute('aria-pressed', 'false');
-      ttsBtn.textContent = 'Play';
+    var ttsQueue = [];
+    var ttsPos = 0;
+    var ttsSpeaking = false;
+    var ttsPaused = false;
+    var ttsKeepAlive = null;
+    var ttsActiveEl = null;
+
+    var clearHighlight = function () {
+      if (ttsActiveEl) {
+        ttsActiveEl.classList.remove('hw-tts-active');
+        ttsActiveEl = null;
+      }
     };
-    ttsBtn.addEventListener('click', function () {
-      if (ttsBtn.getAttribute('aria-pressed') === 'true') {
+
+    var stopKeepAlive = function () {
+      if (ttsKeepAlive) {
+        window.clearInterval(ttsKeepAlive);
+        ttsKeepAlive = null;
+      }
+    };
+
+    var startKeepAlive = function () {
+      stopKeepAlive();
+      // Chrome pauses long utterances after ~15s; periodic pause/resume keeps synthesis alive.
+      ttsKeepAlive = window.setInterval(function () {
+        if (!ttsSpeaking || ttsPaused) return;
+        try {
+          if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+            window.speechSynthesis.pause();
+            window.speechSynthesis.resume();
+          }
+        } catch (e) {}
+      }, 10000);
+    };
+
+    var populateVoices = function () {
+      if (!ttsVoiceSel) return;
+      var voices = [];
+      try { voices = window.speechSynthesis.getVoices() || []; } catch (e) {}
+      if (!voices.length) return;
+      var prev = ttsVoiceSel.value;
+      ttsVoiceSel.innerHTML = '<option value="">Default voice</option>';
+      voices.slice(0, 60).forEach(function (v) {
+        var opt = document.createElement('option');
+        opt.value = v.name;
+        opt.textContent = v.name + (v.lang ? ' (' + v.lang + ')' : '');
+        ttsVoiceSel.appendChild(opt);
+      });
+      if (prev) ttsVoiceSel.value = prev;
+    };
+    populateVoices();
+    if ('onvoiceschanged' in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    var syncTtsUi = function () {
+      ttsBtn.setAttribute('aria-pressed', ttsSpeaking ? 'true' : 'false');
+      ttsBtn.textContent = ttsSpeaking ? 'Playing' : 'Play';
+      ttsBtn.disabled = ttsSpeaking;
+      if (ttsPauseBtn) {
+        ttsPauseBtn.hidden = !ttsSpeaking;
+        ttsPauseBtn.textContent = ttsPaused ? 'Resume' : 'Pause';
+      }
+      if (ttsStopBtn) {
+        ttsStopBtn.hidden = !ttsSpeaking;
+      }
+    };
+
+    var stopTts = function () {
+      ttsSpeaking = false;
+      ttsPaused = false;
+      ttsQueue = [];
+      ttsPos = 0;
+      stopKeepAlive();
+      clearHighlight();
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      syncTtsUi();
+    };
+
+    var buildQueue = function () {
+      var bodyEl = document.querySelector('.hw-chapter-body');
+      if (!bodyEl) return [];
+      var nodes = bodyEl.querySelectorAll('p, h2, h3, blockquote');
+      var items = [];
+      if (!nodes.length) {
+        var raw = String(bodyEl.innerText || bodyEl.textContent || '').trim();
+        if (raw) items.push({ el: bodyEl, text: raw.slice(0, 1200) });
+        return items;
+      }
+      nodes.forEach(function (el) {
+        var txt = String(el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!txt) return;
+        var sentences = txt.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [txt];
+        sentences.forEach(function (s) {
+          var clean = s.trim();
+          if (clean) items.push({ el: el, text: clean });
+        });
+      });
+      return items;
+    };
+
+    var speakCurrent = function () {
+      if (!ttsSpeaking || ttsPos >= ttsQueue.length) {
         stopTts();
         return;
       }
-      var bodyEl = document.querySelector('.hw-chapter-body');
-      var txt = bodyEl ? String(bodyEl.innerText || bodyEl.textContent || '').trim() : '';
-      if (!txt) return;
-      stopTts();
-      var utt = new SpeechSynthesisUtterance(txt.slice(0, 32000));
+      var item = ttsQueue[ttsPos];
+      if (ttsActiveEl !== item.el) {
+        clearHighlight();
+        ttsActiveEl = item.el;
+        ttsActiveEl.classList.add('hw-tts-active');
+        try { ttsActiveEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      }
+      var utt = new SpeechSynthesisUtterance(item.text);
       utt.rate = ttsRates[ttsRateIdx] || 1.0;
-      utt.onend = stopTts;
-      utt.onerror = stopTts;
-      ttsBtn.setAttribute('aria-pressed', 'true');
-      ttsBtn.textContent = 'Stop';
+      if (ttsVoiceSel && ttsVoiceSel.value) {
+        var voices = window.speechSynthesis.getVoices() || [];
+        for (var i = 0; i < voices.length; i++) {
+          if (voices[i].name === ttsVoiceSel.value) {
+            utt.voice = voices[i];
+            break;
+          }
+        }
+      }
+      utt.onend = function () {
+        if (!ttsSpeaking || ttsPaused) return;
+        ttsPos += 1;
+        speakCurrent();
+      };
+      utt.onerror = function (ev) {
+        if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
+        stopTts();
+      };
       window.speechSynthesis.speak(utt);
+    };
+
+    ttsBtn.addEventListener('click', function () {
+      if (ttsSpeaking) return;
+      var q = buildQueue();
+      if (!q.length) return;
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      ttsQueue = q;
+      ttsPos = 0;
+      ttsSpeaking = true;
+      ttsPaused = false;
+      syncTtsUi();
+      startKeepAlive();
+      speakCurrent();
     });
+
+    if (ttsPauseBtn) {
+      ttsPauseBtn.addEventListener('click', function () {
+        if (!ttsSpeaking) return;
+        if (!ttsPaused) {
+          ttsPaused = true;
+          try { window.speechSynthesis.pause(); } catch (e) {}
+        } else {
+          ttsPaused = false;
+          try { window.speechSynthesis.resume(); } catch (e) {}
+        }
+        syncTtsUi();
+      });
+    }
+
+    if (ttsStopBtn) {
+      ttsStopBtn.addEventListener('click', stopTts);
+    }
+
     if (ttsRateBtn) {
       ttsRateBtn.addEventListener('click', function () {
         ttsRateIdx = (ttsRateIdx + 1) % ttsRates.length;
-        ttsRateBtn.textContent = String(ttsRates[ttsRateIdx].toFixed(ttsRates[ttsRateIdx] % 1 === 0 ? 1 : 2)) + '×';
+        var r = ttsRates[ttsRateIdx];
+        ttsRateBtn.textContent = String(r.toFixed(r % 1 === 0 ? 1 : 2)) + '×';
+        if (ttsSpeaking && !ttsPaused) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+          speakCurrent();
+        }
       });
     }
+
     window.addEventListener('beforeunload', stopTts);
   }
+
+  // Offline reading (single chapter + Save next 10 + asset pre-cache + count indicator)
+  var offlineBadge = document.querySelector('[data-hw-offline-count]');
+  var updateOfflineCount = function (explicitCount) {
+    if (!offlineBadge) return;
+    if (typeof explicitCount === 'number') {
+      offlineBadge.textContent = explicitCount > 0 ? '(' + explicitCount + ' saved)' : '';
+      return;
+    }
+    if (!('caches' in window)) return;
+    caches.open('hw-offline-chapters-v2').then(function (c) { return c.keys(); }).then(function (keys) {
+      offlineBadge.textContent = keys.length > 0 ? '(' + keys.length + ' saved)' : '';
+    }).catch(function () {});
+  };
+  updateOfflineCount();
+
+  var collectPageAssets = function () {
+    var out = [];
+    var seen = {};
+    var add = function (u) {
+      if (!u || seen[u]) return;
+      seen[u] = true;
+      out.push(u);
+    };
+    document.querySelectorAll('link[rel="stylesheet"][href]').forEach(function (el) {
+      add(el.href);
+    });
+    var walkSheet = function (sheet) {
+      if (!sheet) return;
+      if (sheet.href) add(sheet.href);
+      try {
+        var rules = sheet.cssRules || [];
+        for (var i = 0; i < rules.length; i++) {
+          if (rules[i] && rules[i].styleSheet) walkSheet(rules[i].styleSheet);
+        }
+      } catch (e) {}
+    };
+    try {
+      for (var s = 0; s < document.styleSheets.length; s++) {
+        walkSheet(document.styleSheets[s]);
+      }
+    } catch (e) {}
+    document.querySelectorAll('script[src]').forEach(function (el) {
+      try {
+        if (new URL(el.src, window.location.href).origin === window.location.origin) {
+          add(el.src);
+        }
+      } catch (e) {}
+    });
+    return out;
+  };
+
+  var cacheOfflineUrls = function (btn, swUrl, urls, doneLabel) {
+    if (!swUrl || !('serviceWorker' in navigator)) return;
+    btn.disabled = true;
+    var orig = btn.textContent;
+    btn.textContent = 'Saving…';
+    navigator.serviceWorker.register(swUrl, { scope: '/' })
+      .then(function () { return navigator.serviceWorker.ready; })
+      .then(function (reg) {
+        var sw = reg.active || reg.waiting || reg.installing;
+        if (!sw) throw new Error('no sw');
+        return new Promise(function (resolve) {
+          var timer = window.setTimeout(function () { resolve(null); }, 4000);
+          var onMsg = function (ev) {
+            if (ev.data && ev.data.type === 'HW_CACHE_DONE') {
+              window.clearTimeout(timer);
+              navigator.serviceWorker.removeEventListener('message', onMsg);
+              resolve(ev.data.count);
+            }
+          };
+          navigator.serviceWorker.addEventListener('message', onMsg);
+          sw.postMessage({ type: 'HW_CACHE_URLS', urls: urls, assets: collectPageAssets() });
+        });
+      })
+      .then(function (count) {
+        btn.textContent = doneLabel;
+        updateOfflineCount(typeof count === 'number' ? count : undefined);
+      })
+      .catch(function () {
+        btn.textContent = orig || 'Unavailable';
+      })
+      .finally(function () {
+        btn.disabled = false;
+      });
+  };
 
   var offlineBtn = document.querySelector('[data-hw-offline-save]');
   if (offlineBtn && 'serviceWorker' in navigator) {
     offlineBtn.addEventListener('click', function () {
       var swUrl = String(offlineBtn.getAttribute('data-sw-url') || '');
-      if (!swUrl) return;
-      offlineBtn.disabled = true;
-      offlineBtn.textContent = 'Saving…';
       var urls = [window.location.href];
-      var nextLink = document.querySelector('[data-hw-rd-next]');
-      if (nextLink && nextLink.getAttribute('href')) {
-        urls.push(String(nextLink.getAttribute('href')));
-      }
-      navigator.serviceWorker.register(swUrl, { scope: '/' }).then(function (reg) {
-        var sw = reg.active || reg.waiting || reg.installing;
-        if (sw) {
-          sw.postMessage({ type: 'HW_CACHE_URLS', urls: urls });
-        }
-        offlineBtn.textContent = 'Saved offline';
-      }).catch(function () {
-        offlineBtn.textContent = 'Unavailable';
-      }).finally(function () {
-        offlineBtn.disabled = false;
+      cacheOfflineUrls(offlineBtn, swUrl, urls, 'Saved offline');
+    });
+  }
+
+  var offlineBatchBtn = document.querySelector('[data-hw-offline-save-batch]');
+  if (offlineBatchBtn && 'serviceWorker' in navigator) {
+    offlineBatchBtn.addEventListener('click', function () {
+      var swUrl = String(offlineBatchBtn.getAttribute('data-sw-url') || '');
+      var urls = [window.location.href];
+      try {
+        var parsed = JSON.parse(String(offlineBatchBtn.getAttribute('data-hw-offline-urls') || '[]'));
+        if (Array.isArray(parsed) && parsed.length) urls = parsed;
+      } catch (e) {}
+      cacheOfflineUrls(offlineBatchBtn, swUrl, urls, 'Saved (' + urls.length + ')');
+    });
+  }
+
+  // PWA Install prompt
+  var installBtn = document.querySelector('[data-hw-pwa-install]');
+  var deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', function (ev) {
+    ev.preventDefault();
+    deferredInstall = ev;
+    if (installBtn) installBtn.hidden = false;
+  });
+  if (installBtn) {
+    installBtn.addEventListener('click', function () {
+      if (!deferredInstall) return;
+      deferredInstall.prompt();
+      deferredInstall.userChoice.finally(function () {
+        deferredInstall = null;
+        installBtn.hidden = true;
       });
     });
   }

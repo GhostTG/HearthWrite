@@ -1,13 +1,112 @@
 <?php
 /**
- * Phase F — Mobile Offline Reading (PWA Manifest + Service Worker Chapter Cache).
+ * Wave 4A — Mobile Offline Reading (PWA Manifest + Styled Service Worker Cache).
  *
  * Serves:
  * - GET /wp-json/hearthwrite/v1/manifest.webmanifest
- * - GET /wp-json/hearthwrite/v1/sw.js (chapter offline cache via CacheStorage)
+ * - GET /wp-json/hearthwrite/v1/sw.js (chapter HTML + reader CSS/JS/font cache)
  */
 if (!defined('ABSPATH')) {
     exit;
+}
+
+if (!function_exists('hw_offline_pwa_reader_assets')) {
+    /**
+     * Core theme CSS/JS assets pre-cached by the service worker for styled offline reading.
+     *
+     * @return list<string>
+     */
+    function hw_offline_pwa_reader_assets(): array {
+        $dir = get_stylesheet_directory();
+        $uri = get_stylesheet_directory_uri();
+        $rel = [
+            '/CSS/HearthWriteClayTokens.min.css',
+            '/CSS/HearthWriteClayTokens.css',
+            '/CSS/HearthWriteReaderClayBase.css',
+            '/CSS/HearthWriteReaderClay.css',
+            '/CSS/HearthWriteReaderPalettes.css',
+            '/CSS/HearthWriteGlobalNav.css',
+            '/CSS/HearthWriteGlobalNav.min.css',
+            '/CSS/HearthWriteReaderClayBase.min.css',
+            '/CSS/HearthWriteReaderClay.min.css',
+            '/CSS/HearthWriteReaderPalettes.min.css',
+            '/CSS/HearthWriteCreatorLastMile.min.css',
+            '/JS/HearthWriteReaderChrome.min.js',
+        ];
+        $out = [];
+        foreach ($rel as $path) {
+            if (is_file($dir . $path)) {
+                $out[] = $uri . $path;
+            } else {
+                $fallback = str_replace('.min.', '.', $path);
+                if (is_file($dir . $fallback)) {
+                    $out[] = $uri . $fallback;
+                }
+            }
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_offline_pwa_next_chapter_urls')) {
+    /**
+     * Return current chapter URL plus up to $limit subsequent published chapter URLs.
+     *
+     * @return list<string>
+     */
+    function hw_offline_pwa_next_chapter_urls(int $chapter_id = 0, int $limit = 10): array {
+        $chapter_id = $chapter_id > 0 ? $chapter_id : (int) get_queried_object_id();
+        if ($chapter_id <= 0) {
+            return [];
+        }
+        $urls = [];
+        $cur = get_permalink($chapter_id);
+        if (is_string($cur) && $cur !== '') {
+            $urls[] = $cur;
+        }
+        $story_id = (int) get_post_meta($chapter_id, 'story', true);
+        if ($story_id <= 0) {
+            $story_id = (int) get_post_meta($chapter_id, '_hw_story_id', true);
+        }
+        if ($story_id <= 0) {
+            return $urls;
+        }
+        $chapters = get_posts([
+            'post_type' => 'chapter',
+            'post_status' => 'publish',
+            'posts_per_page' => 200,
+            'orderby' => 'date',
+            'order' => 'ASC',
+            'meta_key' => 'story',
+            'meta_value' => (string) $story_id,
+            'fields' => 'ids',
+            'no_found_rows' => true,
+        ]);
+        if (!is_array($chapters) || $chapters === []) {
+            return $urls;
+        }
+        $seen = false;
+        $added = 0;
+        foreach ($chapters as $cid) {
+            $cid = (int) $cid;
+            if ($cid === $chapter_id) {
+                $seen = true;
+                continue;
+            }
+            if (!$seen) {
+                continue;
+            }
+            $link = get_permalink($cid);
+            if (is_string($link) && $link !== '') {
+                $urls[] = $link;
+                $added++;
+                if ($added >= max(1, min(10, $limit))) {
+                    break;
+                }
+            }
+        }
+        return array_values(array_unique($urls));
+    }
 }
 
 add_action('wp_head', static function () {
@@ -15,9 +114,12 @@ add_action('wp_head', static function () {
         return;
     }
     $manifest_url = rest_url('hearthwrite/v1/manifest.webmanifest');
-    echo '<link rel="manifest" href="' . esc_url($manifest_url) . '" />' . "\n";
-    echo '<meta name="mobile-web-app-capable" content="yes" />' . "\n";
-    echo '<meta name="apple-mobile-web-app-capable" content="yes" />' . "\n";
+    echo '<link rel="manifest" href="' . esc_url($manifest_url) . '" />' . "
+";
+    echo '<meta name="mobile-web-app-capable" content="yes" />' . "
+";
+    echo '<meta name="apple-mobile-web-app-capable" content="yes" />' . "
+";
 }, 4);
 
 add_action('rest_api_init', static function () {
@@ -48,8 +150,8 @@ add_action('rest_api_init', static function () {
                 'short_name' => 'HearthWrite',
                 'start_url' => home_url('/'),
                 'display' => 'standalone',
-                'background_color' => '#201c1a',
-                'theme_color' => '#b85c3a',
+                'background_color' => '#140d0a',
+                'theme_color' => '#d96b38',
                 'icons' => $icons,
             ];
             while (ob_get_level() > 0) {
@@ -67,24 +169,100 @@ add_action('rest_api_init', static function () {
         'methods' => 'GET',
         'permission_callback' => '__return_true',
         'callback' => static function () {
-            $js = <<<'JS'
-const HW_CACHE = 'hw-offline-chapters-v1';
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (ev) => ev.waitUntil(self.clients.claim()));
+            $precache_json = wp_json_encode(hw_offline_pwa_reader_assets(), JSON_UNESCAPED_SLASHES);
+            if (!is_string($precache_json)) {
+                $precache_json = '[]';
+            }
+            $js = "const HW_CHAPTER_CACHE = 'hw-offline-chapters-v2';
+"
+                . "const HW_ASSET_CACHE = 'hw-offline-assets-v2';
+"
+                . "const HW_PRECACHE = " . $precache_json . ";
+"
+                . <<<'JS'
+self.addEventListener('install', (ev) => {
+  ev.waitUntil(
+    caches.open(HW_ASSET_CACHE)
+      .then((cache) => Promise.allSettled(HW_PRECACHE.map((u) => cache.add(u))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (ev) => {
+  ev.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((k) => k.startsWith('hw-offline-') && k !== HW_CHAPTER_CACHE && k !== HW_ASSET_CACHE)
+          .map((k) => caches.delete(k))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
 self.addEventListener('message', (ev) => {
   const d = ev.data || {};
-  if (d.type === 'HW_CACHE_URLS' && Array.isArray(d.urls)) {
+  if (d.type === 'HW_CACHE_URLS') {
+    const urls = Array.isArray(d.urls) ? d.urls.slice(0, 12) : [];
+    const assets = Array.isArray(d.assets) ? d.assets.slice(0, 48) : [];
     ev.waitUntil(
-      caches.open(HW_CACHE).then((cache) =>
-        Promise.allSettled(d.urls.slice(0, 10).map((u) => cache.add(u)))
-      )
+      Promise.all([
+        caches.open(HW_CHAPTER_CACHE).then((cache) =>
+          Promise.allSettled(urls.map((u) => cache.add(new Request(u, { credentials: 'same-origin' }))))
+        ),
+        caches.open(HW_ASSET_CACHE).then((cache) =>
+          Promise.allSettled(assets.map((u) => cache.add(u)))
+        ),
+      ]).then(() => caches.open(HW_CHAPTER_CACHE).then((c) => c.keys())).then((keys) => {
+        if (ev.source && typeof ev.source.postMessage === 'function') {
+          ev.source.postMessage({ type: 'HW_CACHE_DONE', count: keys.length });
+        }
+      })
     );
   }
 });
+
 self.addEventListener('fetch', (ev) => {
-  if (ev.request.method !== 'GET' || ev.request.mode !== 'navigate') return;
+  const req = ev.request;
+  if (req.method !== 'GET') return;
+
+  if (req.mode === 'navigate') {
+    ev.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(HW_CHAPTER_CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() =>
+          caches.match(req).then((hit) => hit || caches.match(req, { ignoreSearch: true }))
+        )
+    );
+    return;
+  }
+
+  const dest = req.destination || '';
+  const url = new URL(req.url);
+  const isAsset = dest === 'style' || dest === 'script' || dest === 'font' || dest === 'image'
+    || url.pathname.indexOf('/wp-content/themes/') !== -1
+    || url.pathname.indexOf('/wp-includes/css/') !== -1
+    || url.pathname.indexOf('/wp-includes/js/') !== -1;
+
+  if (!isAsset) return;
+
   ev.respondWith(
-    fetch(ev.request).catch(() => caches.match(ev.request))
+    caches.match(req).then((hit) => hit || caches.match(req, { ignoreSearch: true })).then((cached) => {
+      const net = fetch(req).then((res) => {
+        if (res && (res.ok || res.type === 'opaque')) {
+          const copy = res.clone();
+          caches.open(HW_ASSET_CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => cached);
+      return cached || net;
+    })
   );
 });
 JS;
