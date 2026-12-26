@@ -974,6 +974,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
 
                         <?php
                         if (function_exists('hw_profile_render_author_bento_and_rail')) {
+                            $ini = ''; $is_sel = false; $label = ''; $ps = $ps ?? null; $space = $space ?? null;
                             hw_profile_render_author_bento_and_rail(compact('author_badges', 'author_streak', 'box_layout', 'cap_html', 'chapters', 'chev', 'cover_url', 'craft_studies_url', 'default_spans', 'feat_excerpt', 'feat_genre', 'featured_story', 'fid', 'ini', 'is_sel', 'is_self', 'joined_spaces', 'label', 'member_map', 'note', 'profile_posts', 'prompts', 'ps', 'pub_stories', 'reader_hidden', 'reader_lists', 'render_seals_tile', 'selected_user_stats', 'space', 'stats', 'status_detail', 'status_label', 'user_stats_catalog', 'user_stats_map'));
                         }
                         ?>

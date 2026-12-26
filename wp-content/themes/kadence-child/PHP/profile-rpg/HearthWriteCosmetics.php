@@ -114,7 +114,7 @@ if (!function_exists('hw_cosmetics_part_prefs_get')) {
      *
      * @return array{parts:array<string,array<string,bool>>,tiles:array<string,int>}
      */
-    function hw_cosmetics_part_prefs_get($user_id) {
+    function hw_cosmetics_part_prefs_get(int $user_id) {
         $user_id = absint($user_id);
         $out = ['parts' => [], 'tiles' => []];
         if ($user_id <= 0) {
@@ -163,7 +163,7 @@ if (!function_exists('hw_cosmetics_toggle_part')) {
      *
      * @return array{ok:bool,message?:string,prefs?:array<string,mixed>}
      */
-    function hw_cosmetics_toggle_part($user_id, $category, $part, $enabled) {
+    function hw_cosmetics_toggle_part(int $user_id, string $category, string $part, bool $enabled) {
         $user_id = absint($user_id);
         $category = sanitize_key((string) $category);
         $part = sanitize_key((string) $part);
@@ -187,7 +187,7 @@ if (!function_exists('hw_cosmetics_set_tile_style')) {
      *
      * @return array{ok:bool,message?:string,prefs?:array<string,mixed>}
      */
-    function hw_cosmetics_set_tile_style($user_id, $box_key, $item_id) {
+    function hw_cosmetics_set_tile_style(int $user_id, string $box_key, int $item_id) {
         $user_id = absint($user_id);
         $box_key = sanitize_key((string) $box_key);
         $item_id = absint($item_id);
@@ -384,7 +384,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
      * Catalog seeder (v2). Legacy starter items were purged on 2026-12-15;
      * new modular v2 items are seeded idempotently as collections are approved.
      */
-    function hw_cosmetics_seed_catalog($force = false) {
+    function hw_cosmetics_seed_catalog(bool $force = false) {
         if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 15) {
             return;
         }
@@ -889,7 +889,6 @@ if (!function_exists('hw_cosmetics_purchase')) {
             return [
                 'ok' => true,
                 'item' => $item,
-                'balance' => null,
             ];
         }
         $ref = function_exists('hw_ledger_key')

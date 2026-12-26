@@ -293,10 +293,9 @@ function hw_render_global_nav() {
                             class="<?php echo esc_attr($nav_av_classes); ?>"
                             data-hw-nav-account-toggle
                             data-hw-nav-account-menu="hw-global-nav-account-menu"
-                            <?php echo $logged_in ? '' : ' data-hw-phone-login="' . esc_url($urls['login']) . '"'; ?>
                             aria-expanded="false"
                             aria-controls="hw-global-nav-account-menu"
-                            aria-label="<?php echo esc_attr($logged_in ? __('Open account menu', 'default') : __('Sign in', 'default')); ?>"
+                            aria-label="<?php echo esc_attr(__('Open account menu', 'default')); ?>"
                         >
                             <?php if ($nav_avatar_url !== '') : ?>
                                 <span class="wnav-av__in"><img src="<?php echo esc_url($nav_avatar_url); ?>" alt="" width="36" height="36" loading="eager" decoding="async" /></span>
@@ -320,31 +319,21 @@ function hw_render_global_nav() {
                                     <div>
                                         <span class="wnav-acc-name"><?php echo esc_html($display_name); ?></span>
                                         <span class="wnav-acc-role"><?php echo esc_html($role_label); ?></span>
-                                        <?php if ($logged_in) : ?>
-                                            <a class="wnav-acc-profile" href="<?php echo esc_url($profile_url); ?>"><?php esc_html_e('view full profile', 'default'); ?></a>
-                                        <?php endif; ?>
+                                        <a class="wnav-acc-profile" href="<?php echo esc_url($profile_url); ?>"><?php esc_html_e('view full profile', 'default'); ?></a>
                                     </div>
                                 </div>
-                                <?php if ($logged_in) : ?>
-                                    <div class="wnav-mode" data-hw-nav-mode-switch data-mode="<?php echo esc_attr($nav_display_mode); ?>" role="group" aria-label="<?php esc_attr_e('Profile display', 'default'); ?>">
+                                <div class="wnav-mode" data-hw-nav-mode-switch data-mode="<?php echo esc_attr($nav_display_mode); ?>" role="group" aria-label="<?php esc_attr_e('Profile display', 'default'); ?>">
                                         <button type="button" class="<?php echo $nav_display_mode === 'reader' ? 'is-on' : ''; ?>" data-hw-nav-mode="reader" aria-pressed="<?php echo $nav_display_mode === 'reader' ? 'true' : 'false'; ?>"><?php esc_html_e('Reader', 'default'); ?></button>
                                         <button type="button" class="<?php echo $nav_display_mode === 'author' ? 'is-on' : ''; ?>" data-hw-nav-mode="author" aria-pressed="<?php echo $nav_display_mode === 'author' ? 'true' : 'false'; ?>"><?php esc_html_e('Author', 'default'); ?></button>
                                     </div>
-                                <?php endif; ?>
                                 <a class="wnav-acc-link" href="<?php echo esc_url(isset($urls['wallet']) ? $urls['wallet'] : home_url('/wallet/')); ?>" role="menuitem"><span><strong><?php esc_html_e('Wallet', 'default'); ?></strong><small><?php esc_html_e('Embers, Wisps & payouts', 'default'); ?></small></span></a>
                                 <a class="wnav-acc-link" href="<?php echo esc_url($urls['settings']); ?>" role="menuitem"><span><strong><?php esc_html_e('Settings', 'default'); ?></strong><small><?php esc_html_e('Account, privacy & preferences', 'default'); ?></small></span></a>
                                 <a class="wnav-acc-link" href="<?php echo esc_url($urls['library']); ?>" role="menuitem"><span><strong><?php esc_html_e('Library', 'default'); ?></strong><small><?php esc_html_e('Your stories, collections & history', 'default'); ?></small></span></a>
                                 <div class="wnav-flyout-rule" role="separator"></div>
                                 <a class="wnav-acc-link" href="<?php echo esc_url($urls['appearance']); ?>" role="menuitem"><span><strong><?php esc_html_e('Appearance', 'default'); ?></strong><small><?php esc_html_e('Theme while you are logged in', 'default'); ?></small></span></a>
-                                <?php if ($logged_in) : ?>
-                                    <a class="wnav-acc-link" href="<?php echo esc_url($studio_nav_url); ?>" role="menuitem"><span><strong><?php esc_html_e('Writing Studio', 'default'); ?></strong><small><?php esc_html_e('Create, manage & grow your stories', 'default'); ?></small></span></a>
-                                <?php endif; ?>
+                                <a class="wnav-acc-link" href="<?php echo esc_url($studio_nav_url); ?>" role="menuitem"><span><strong><?php esc_html_e('Writing Studio', 'default'); ?></strong><small><?php esc_html_e('Create, manage & grow your stories', 'default'); ?></small></span></a>
                                 <div class="wnav-flyout-rule" role="separator"></div>
-                                <?php if ($logged_in) : ?>
-                                    <a class="wnav-acc-foot" href="<?php echo esc_url(wp_logout_url(home_url('/'))); ?>" role="menuitem"><?php esc_html_e('Log out', 'default'); ?></a>
-                                <?php else : ?>
-                                    <a class="wnav-acc-foot" href="<?php echo esc_url($urls['login']); ?>" role="menuitem"><?php esc_html_e('Sign in', 'default'); ?></a>
-                                <?php endif; ?>
+                                <a class="wnav-acc-foot" href="<?php echo esc_url(wp_logout_url(home_url('/'))); ?>" role="menuitem"><?php esc_html_e('Log out', 'default'); ?></a>
                             </div>
                         </div>
                     </div>

@@ -419,7 +419,7 @@ if (!function_exists('hw_stripe_create_premium_checkout_session')) {
     /**
      * @return array{ok:bool,url:string,id:string,error:string,coming_soon?:bool}
      */
-    function hw_stripe_create_premium_checkout_session($user_id, $plan_slug, $interval = 'month') {
+    function hw_stripe_create_premium_checkout_session($user_id, $plan_slug, string $interval = 'month') {
         $user_id = absint($user_id);
         $plan_slug = sanitize_key((string) $plan_slug);
         if ($plan_slug === 'premium') {
@@ -750,7 +750,7 @@ if (!function_exists('hw_stripe_compute_withdrawable_from_rows')) {
      *
      * @param array<int,array<string,mixed>> $rows
      */
-    function hw_stripe_compute_withdrawable_from_rows(array $rows) {
+    function hw_stripe_compute_withdrawable_from_rows(array $rows): int {
         $credit_types = hw_stripe_withdrawable_entry_types();
         $total = 0;
         foreach ($rows as $row) {
@@ -824,6 +824,7 @@ if (!function_exists('hw_stripe_request_payout')) {
     /**
      * Debit Embers and create a Stripe Transfer to the connected account.
      *
+     * @param array<string,mixed> $opts
      * @return array{ok:bool,error:string,transfer_id:string,balance:int}
      */
     function hw_stripe_request_payout($user_id, $amount_embers, array $opts = []) {
@@ -924,8 +925,8 @@ if (!function_exists('hw_stripe_run_monthly_creator_payouts')) {
      *
      * @return array{ok:bool,skipped?:string,processed:int,succeeded:int,failed:int,period:string}
      */
-    function hw_stripe_run_monthly_creator_payouts($period_ym = '') {
-        $ym = is_string($period_ym) && preg_match('/^\d{4}-\d{2}$/', $period_ym)
+    function hw_stripe_run_monthly_creator_payouts(string $period_ym = '') {
+        $ym = preg_match('/^\d{4}-\d{2}$/', $period_ym)
             ? $period_ym
             : gmdate('Y-m');
         if (!get_option('hw_auto_payouts_enabled', false)) {
@@ -987,7 +988,7 @@ if (!function_exists('hw_stripe_run_monthly_creator_payouts')) {
         return ['ok' => $failed === 0, 'processed' => $processed, 'succeeded' => $succeeded, 'failed' => $failed, 'period' => $ym];
     }
 }
-add_action('hw_monthly_creator_payout_cron', 'hw_stripe_run_monthly_creator_payouts');
+add_action('hw_monthly_creator_payout_cron', static function (): void { hw_stripe_run_monthly_creator_payouts(); });
 
 add_action('init', static function () {
     if (!wp_next_scheduled('hw_monthly_creator_payout_cron')) {

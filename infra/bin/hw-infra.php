@@ -20,9 +20,9 @@ if (PHP_SAPI !== 'cli') {
     exit(2);
 }
 
-$hw_infra_completed = false;
-register_shutdown_function(static function () use (&$hw_infra_completed): void {
-    if (!$hw_infra_completed) {
+$GLOBALS['hw_infra_completed'] = false;
+register_shutdown_function(static function (): void {
+    if (empty($GLOBALS['hw_infra_completed'])) {
         fwrite(STDERR, "hw-infra aborted before completion (e.g. wp_die or fatal DB error)\n");
         exit(1);
     }
@@ -135,7 +135,7 @@ if ($as_json) {
     echo $banner;
 }
 
-$hw_infra_completed = true;
+$GLOBALS['hw_infra_completed'] = true;
 exit(HwInfra_Status::exitCode($overall === HwInfra_Status::FAIL ? HwInfra_Status::FAIL : HwInfra_Status::PASS));
 
 /**
