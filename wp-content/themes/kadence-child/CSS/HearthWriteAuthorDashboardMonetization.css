@@ -181,13 +181,13 @@
   margin-top: 12px;
 }
 .hw-mono-field,
-.hw-mono-form label {
+.hw-mono-form label:not(.hw-mono-check) {
   display: grid;
   gap: 6px;
   color: var(--muted);
   font: 700 12px/1 var(--ui);
 }
-.hw-mono input,
+.hw-mono input:not([type="checkbox"]),
 .hw-mono select {
   width: 100%;
   box-sizing: border-box;

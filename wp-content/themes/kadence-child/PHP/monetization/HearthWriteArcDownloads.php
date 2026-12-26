@@ -686,31 +686,35 @@ if (!function_exists('hw_studio_arc_pricing_html')) {
         else :
             ?>
             <form class="hw-mono-form" data-hw-arc-pricing-form>
-                <label class="hw-mono-field">
-                    <span><?php esc_html_e('Story', 'default'); ?></span>
-                    <select name="story_id" required>
-                        <?php foreach ($stories as $st) : ?>
-                            <?php if (!is_array($st)) { continue; } ?>
-                            <option value="<?php echo esc_attr((string) ($st['id'] ?? 0)); ?>"><?php echo esc_html((string) ($st['title'] ?? '')); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </label>
-                <label class="hw-mono-field">
-                    <span><?php esc_html_e('Volume / Arc number', 'default'); ?></span>
-                    <input type="number" name="volume_id" min="1" max="99" value="1" required>
-                </label>
+                <div class="hw-mono-fields-2">
+                    <label class="hw-mono-field">
+                        <span><?php esc_html_e('Story', 'default'); ?></span>
+                        <select name="story_id" required>
+                            <?php foreach ($stories as $st) : ?>
+                                <?php if (!is_array($st)) { continue; } ?>
+                                <option value="<?php echo esc_attr((string) ($st['id'] ?? 0)); ?>"><?php echo esc_html((string) ($st['title'] ?? '')); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label class="hw-mono-field">
+                        <span><?php esc_html_e('Volume / Arc number', 'default'); ?></span>
+                        <input type="number" name="volume_id" min="1" max="99" value="1" required>
+                    </label>
+                </div>
                 <label class="hw-mono-field">
                     <span><?php esc_html_e('Arc title', 'default'); ?></span>
                     <input type="text" name="title" maxlength="160" required>
                 </label>
-                <label class="hw-mono-field">
-                    <span><?php esc_html_e('Card price (cents)', 'default'); ?></span>
-                    <input type="number" name="price_cents" min="100" max="50000" step="50" value="499" required>
-                </label>
-                <label class="hw-mono-field">
-                    <span><?php esc_html_e('Embers price', 'default'); ?></span>
-                    <input type="number" name="price_embers" min="100" max="50000" step="50" value="500" required>
-                </label>
+                <div class="hw-mono-fields-2">
+                    <label class="hw-mono-field">
+                        <span><?php esc_html_e('Card price (USD)', 'default'); ?></span>
+                        <input type="number" name="price_usd" min="1.00" max="500.00" step="0.01" value="4.99" required>
+                    </label>
+                    <label class="hw-mono-field">
+                        <span><?php esc_html_e('Embers price', 'default'); ?></span>
+                        <input type="number" name="price_embers" min="100" max="50000" step="50" value="500" required>
+                    </label>
+                </div>
                 <label class="hw-mono-check">
                     <input type="checkbox" name="absorb_fee" value="1">
                     <span><?php esc_html_e('Absorb card processing fee', 'default'); ?></span>
