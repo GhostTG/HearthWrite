@@ -277,6 +277,11 @@ if (!function_exists('hw_ledger_balance_sql')) {
             WHEN 'tip_credit' THEN amount_cents
             WHEN 'advance_chapter_credit' THEN amount_cents
             WHEN 'membership_credit' THEN amount_cents
+            WHEN 'calling_payout' THEN amount_cents
+            WHEN 'ad_revshare_credit' THEN amount_cents
+            WHEN 'arc_download_credit' THEN amount_cents
+            WHEN 'author_cosmetic_credit' THEN amount_cents
+            WHEN 'payout_reverse' THEN amount_cents
             WHEN 'peer_receive' THEN amount_cents
             WHEN 'escrow_refund' THEN amount_cents
             WHEN 'escrow_release' THEN amount_cents

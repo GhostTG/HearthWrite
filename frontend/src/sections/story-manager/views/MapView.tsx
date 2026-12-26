@@ -39,7 +39,6 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
 
   function applyEntitlements(next: AtlasEntitlements) {
     setEntitlements(next);
-    desk.boot.atlasEntitlements = next;
   }
 
   async function create(preset: Preset, file?: File) {

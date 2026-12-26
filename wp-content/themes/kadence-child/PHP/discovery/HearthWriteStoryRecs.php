@@ -292,19 +292,25 @@ if (!function_exists('hw_story_recs_save')) {
                     'updated_at' => $now,
                 ], ['%d', '%d', '%d', '%d', '%s', '%d', '%s', '%d', '%d', '%s', '%s']);
                 if (function_exists('hw_notifications_insert')) {
-                    hw_notifications_insert([
-                        'user_id' => $to_author_id,
-                        'type' => 'story_rec_swap',
-                        'title' => sprintf(
-                            /* translators: 1: author name, 2: story title */
-                            __('%1$s recommended your story and invited a Hearth Recommendation swap (%2$s).', 'default'),
-                            (string) get_the_author_meta('display_name', $actor_id),
-                            (string) get_the_title($from_story_id)
-                        ),
-                        'url' => function_exists('hw_author_dashboard_tab_url')
-                            ? hw_author_dashboard_tab_url('analytics', ['hw_story' => $to_story_id])
-                            : home_url('/studio/'),
-                    ]);
+                    hw_notifications_insert(
+                        'user_' . (int) $to_author_id,
+                        'story_rec_swap',
+                        (int) $to_story_id,
+                        0,
+                        [
+                            'title' => sprintf(
+                                /* translators: 1: author name, 2: story title */
+                                __('%1$s recommended your story and invited a Hearth Recommendation swap (%2$s).', 'default'),
+                                (string) get_the_author_meta('display_name', $actor_id),
+                                (string) get_the_title($from_story_id)
+                            ),
+                            'url' => function_exists('hw_author_dashboard_tab_url')
+                                ? hw_author_dashboard_tab_url('analytics', ['hw_story' => $to_story_id])
+                                : home_url('/studio/'),
+                            'from_story_id' => (int) $from_story_id,
+                            'actor_id' => (int) $actor_id,
+                        ]
+                    );
                 }
             }
         }
