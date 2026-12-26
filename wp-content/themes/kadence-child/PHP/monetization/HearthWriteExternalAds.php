@@ -196,6 +196,9 @@ if (!function_exists('hw_chapter_render_ad_slot')) {
         if ($client === '' || $slot_id === '') {
             return '';
         }
+        if ($chapter_id > 0 && function_exists('hw_chapter_ad_record_qualified_view')) {
+            hw_chapter_ad_record_qualified_view($slot_key, (int) $chapter_id);
+        }
         $pos = $slot_key === 'chapter_top' ? 'top' : 'bottom';
         $chapter_attr = absint($chapter_id);
 
