@@ -235,7 +235,7 @@ if (!function_exists('hw_global_nav_invalidate_badge_cache')) {
      * @param int    $user_id
      * @param string $scope   'all'|'notifications'|'dm'
      */
-    function hw_global_nav_invalidate_badge_cache($user_id, $scope = 'all') {
+    function hw_global_nav_invalidate_badge_cache($user_id, $scope = 'all'): void {
         $user_id = absint($user_id);
         if ($user_id <= 0) {
             return;
@@ -254,7 +254,7 @@ if (!function_exists('hw_global_nav_invalidate_dm_cache')) {
      *
      * @param int $user_id
      */
-    function hw_global_nav_invalidate_dm_cache($user_id) {
+    function hw_global_nav_invalidate_dm_cache($user_id): void {
         hw_global_nav_invalidate_badge_cache($user_id, 'dm');
     }
 }
@@ -848,7 +848,7 @@ if (!function_exists('hw_communities_visible')) {
      * Hide Communities nav & public hub until the community is large enough.
      * Re-enable by defining HW_COMMUNITIES_VISIBLE as true or filtering 'hw_communities_visible'.
      */
-    function hw_communities_visible() {
+    function hw_communities_visible(): bool {
         $default = defined('HW_COMMUNITIES_VISIBLE') ? (bool) HW_COMMUNITIES_VISIBLE : false;
         return (bool) apply_filters('hw_communities_visible', $default);
     }

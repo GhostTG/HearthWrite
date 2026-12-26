@@ -868,7 +868,7 @@ function hw_story_hero_shortcode_html($atts = []) {
 
         <?php
         if (function_exists('hw_story_hero_render_secondary_tabs_and_script')) {
-            hw_story_hero_render_secondary_tabs_and_script((int) $story_id, is_array($clay_m) ? $clay_m : [], (bool) $hw_has_lore_map, (int) $chapter_count);
+            hw_story_hero_render_secondary_tabs_and_script((int) $story_id, $clay_m, (bool) $hw_has_lore_map, (int) $chapter_count);
         }
         ?>
 

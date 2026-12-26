@@ -23,7 +23,7 @@ if (!defined('ABSPATH')) {
 
 if (!function_exists('hw_checkout_stripe_mode')) {
     /** 'live' or 'test', from the secret key prefix. Used to keep cached Price IDs per mode. */
-    function hw_checkout_stripe_mode() {
+    function hw_checkout_stripe_mode(): string {
         $sk = function_exists('hw_stripe_secret_key') ? (string) hw_stripe_secret_key() : '';
         return strpos($sk, 'sk_live_') === 0 || strpos($sk, 'rk_live_') === 0 ? 'live' : 'test';
     }
@@ -37,7 +37,7 @@ if (!function_exists('hw_checkout_ember_quote')) {
     /**
      * @return array{pack_id:string,title:string,embers:int,listed_cents:int,fee_cents:int,total_cents:int}|null
      */
-    function hw_checkout_ember_quote($pack_id) {
+    function hw_checkout_ember_quote(string $pack_id) {
         $pack_id = sanitize_key((string) $pack_id);
         $pack = function_exists('hw_ember_pack') ? hw_ember_pack($pack_id) : null;
         if (!$pack) {
@@ -64,7 +64,7 @@ if (!function_exists('hw_checkout_plan_quote')) {
     /**
      * @return array{plan_slug:string,title:string,price_cents:int,interval:string}|null
      */
-    function hw_checkout_plan_quote($plan_slug, $interval = 'month') {
+    function hw_checkout_plan_quote(string $plan_slug, string $interval = 'month') {
         $plan_slug = sanitize_key((string) $plan_slug);
         if ($plan_slug === 'premium') {
             $plan_slug = 'reader_premium';
@@ -129,7 +129,7 @@ if (!function_exists('hw_checkout_client_items')) {
 
 if (!function_exists('hw_checkout_customer')) {
     /** Customer for this user; drops a stale cached ID (e.g. after a key/account switch). */
-    function hw_checkout_customer($user_id, $force_new = false) {
+    function hw_checkout_customer(int $user_id, bool $force_new = false): string {
         $user_id = absint($user_id);
         if ($force_new) {
             delete_user_meta($user_id, 'hw_stripe_customer_id');
@@ -145,7 +145,7 @@ if (!function_exists('hw_checkout_request_with_customer')) {
      * @param array<string,mixed> $body
      * @return array{ok:bool,status:int,data:array<string,mixed>,error:string}
      */
-    function hw_checkout_request_with_customer($user_id, $path, array $body, $idem_prefix) {
+    function hw_checkout_request_with_customer(int $user_id, string $path, array $body, string $idem_prefix) {
         $customer = hw_checkout_customer($user_id);
         if ($customer === '') {
             return ['ok' => false, 'status' => 0, 'data' => [], 'error' => 'no_customer'];
@@ -169,7 +169,7 @@ if (!function_exists('hw_checkout_plan_price_id')) {
      * Recurring Price for a plan. Uses an admin-set Price ID when present; otherwise finds
      * or creates one by lookup key and caches it per Stripe mode.
      */
-    function hw_checkout_plan_price_id($plan_slug, $interval = 'month') {
+    function hw_checkout_plan_price_id(string $plan_slug, string $interval = 'month'): string {
         $interval = sanitize_key((string) $interval) === 'year' ? 'year' : 'month';
         $quote = hw_checkout_plan_quote($plan_slug, $interval);
         if (!$quote) {
@@ -239,7 +239,7 @@ if (!function_exists('hw_checkout_plan_price_id')) {
 
 if (!function_exists('hw_checkout_subscription_row_active')) {
     /** True only when this user has a real active subscription row (admins are not treated as subscribers here). */
-    function hw_checkout_subscription_row_active($user_id, $plan_slug) {
+    function hw_checkout_subscription_row_active(int $user_id, string $plan_slug): bool {
         global $wpdb;
         $t = function_exists('hw_monetization_table') ? hw_monetization_table('hw_subscriptions') : '';
         if ($t === '' || $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) {
@@ -270,7 +270,7 @@ if (!function_exists('hw_checkout_create_ember_intent')) {
     /**
      * @return array{ok:bool,error:string,client_secret?:string,ref?:string}
      */
-    function hw_checkout_create_ember_intent($user_id, $pack_id, $terms_ack) {
+    function hw_checkout_create_ember_intent(int $user_id, string $pack_id, bool $terms_ack) {
         $quote = hw_checkout_ember_quote($pack_id);
         if (!$quote) {
             return ['ok' => false, 'error' => 'unknown_pack'];
@@ -312,7 +312,7 @@ if (!function_exists('hw_checkout_create_subscription')) {
     /**
      * @return array{ok:bool,error:string,client_secret?:string,ref?:string}
      */
-    function hw_checkout_create_subscription($user_id, $plan_slug, $terms_ack, $interval = 'month') {
+    function hw_checkout_create_subscription(int $user_id, string $plan_slug, bool $terms_ack, string $interval = 'month') {
         $interval = sanitize_key((string) $interval) === 'year' ? 'year' : 'month';
         $quote = hw_checkout_plan_quote($plan_slug, $interval);
         if (!$quote) {
@@ -437,7 +437,7 @@ if (!function_exists('hw_checkout_fulfill_ember_intent')) {
 
 if (!function_exists('hw_checkout_credit_reader_stipend')) {
     /** Monthly Premium Embers stipend (200 EMB Reader / 300 EMB Author), once per paid invoice. */
-    function hw_checkout_credit_reader_stipend($user_id, $invoice_id, $subscription_id = '', $plan_slug = 'reader_premium') {
+    function hw_checkout_credit_reader_stipend(int $user_id, string $invoice_id, string $subscription_id = '', string $plan_slug = 'reader_premium'): bool {
         $user_id = absint($user_id);
         $invoice_id = sanitize_text_field((string) $invoice_id);
         $plan_slug = sanitize_key((string) $plan_slug);
@@ -465,8 +465,11 @@ if (!function_exists('hw_checkout_credit_reader_stipend')) {
 }
 
 if (!function_exists('hw_checkout_subscription_period_end')) {
-    /** current_period_end moved from the subscription to its items in newer API versions. */
-    function hw_checkout_subscription_period_end(array $sub) {
+    /**
+     * current_period_end moved from the subscription to its items in newer API versions.
+     * @param array<string,mixed> $sub
+     */
+    function hw_checkout_subscription_period_end(array $sub): int {
         $end = (int) ($sub['current_period_end'] ?? 0);
         if ($end <= 0 && isset($sub['items']['data'][0]['current_period_end'])) {
             $end = (int) $sub['items']['data'][0]['current_period_end'];
@@ -482,7 +485,7 @@ if (!function_exists('hw_checkout_fulfill_subscription')) {
      * @param array<string,mixed> $sub
      * @return array{ok:bool,error:string,pending?:bool}
      */
-    function hw_checkout_fulfill_subscription(array $sub, $expected_user_id = 0) {
+    function hw_checkout_fulfill_subscription(array $sub, int $expected_user_id = 0) {
         $meta = isset($sub['metadata']) && is_array($sub['metadata']) ? $sub['metadata'] : [];
         $user_id = absint($meta['user_id'] ?? 0);
         $plan_slug = sanitize_key((string) ($meta['plan_slug'] ?? ''));
@@ -548,7 +551,7 @@ add_filter('hw_payment_webhook_event_stripe', static function ($handled, $payloa
  * ---------------------------------------------------------------------- */
 
 if (!function_exists('hw_checkout_error_message')) {
-    function hw_checkout_error_message($code) {
+    function hw_checkout_error_message(string $code): string {
         $map = [
             'terms_required' => __('Please accept the terms to continue.', 'default'),
             'already_active' => __('You already have this plan.', 'default'),

@@ -135,7 +135,7 @@ if (!function_exists('hw_stubbed_volume_banner_html')) {
      *
      * @param array<string,mixed> $stub
      */
-    function hw_stubbed_volume_banner_html(array $stub) {
+    function hw_stubbed_volume_banner_html(array $stub): string {
         ob_start();
         ?>
         <section class="hw-stub-banner lib-slab" aria-label="<?php esc_attr_e('Published volume notice', 'default'); ?>">

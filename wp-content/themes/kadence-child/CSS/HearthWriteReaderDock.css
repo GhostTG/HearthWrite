@@ -595,10 +595,8 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   box-shadow: var(--rd-sm);
   transition: transform 0.15s, background 0.15s;
 }
-
 .hw-rd-switch[aria-checked="true"] .hw-rd-switch__rail { background: var(--cbtn); }
 .hw-rd-switch[aria-checked="true"] .hw-rd-switch__thumb { transform: translateX(22px); background: var(--pri-ink); }
-
 .hw-rd-reset {
   flex: none;
   margin: 8px -32px 0;
@@ -606,7 +604,6 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   border-top: 1px solid var(--cline);
   background: var(--well);
 }
-
 .hw-rd-reset__btn,
 .hw-rd-reset__go,
 .hw-rd-reset__cancel {
@@ -623,7 +620,6 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   color: var(--text);
   cursor: pointer;
 }
-
 .hw-rd-reset__btn:hover,
 .hw-rd-reset__go:hover,
 .hw-rd-reset__cancel:hover,
@@ -634,19 +630,15 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   background: var(--surface);
   border-color: var(--cbtn);
 }
-
 .hw-rd-reset__go { color: var(--text); }
 .hw-rd-reset__cancel { border-color: transparent; }
-
 .hw-rd-reset__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .hw-rd-reset__confirm[hidden] { display: none; }
 .hw-rd-reset__confirm > span { flex: 1 0 100%; font: 500 14px/1.4 var(--ui); color: var(--muted); }
 .hw-rd-reset__done { margin: 0; font: 500 14px/1.4 var(--ui); color: var(--muted); }
 .hw-rd-reset__done[hidden] { display: none; }
-
 .hw-rd-reset.is-confirm .hw-rd-reset__btn,
 .hw-rd-reset.is-done .hw-rd-reset__btn { display: none; }
-
 .hw-rd-pill__btn:focus-visible,
 .hw-rd-seg__btn:focus-visible,
 .hw-rd-font:focus-visible,
@@ -663,7 +655,6 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   outline: 2px solid var(--cbtn);
   outline-offset: 2px;
 }
-
 @media (max-width: 767px), (max-height: 500px) and (max-width: 960px) {
   .hw-rd-dock {
     z-index: 12020;
@@ -672,7 +663,6 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
     box-sizing: border-box;
     background: var(--room);
   }
-
   /* Progress flush to the phone edge; site tabbar must not cover dock controls. */
   body.single-chapter .hw-rd-top { top: 0; }
   /* Live admin-bar height (0 when the bar is absolute and scrolled away). */
@@ -692,11 +682,9 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
     min-width: 44px;
     min-height: 44px;
   }
-
   body.hw-distraction-free .hw-rd-dock {
     background: transparent;
   }
-
   .hw-rd-df-exit,
   .hw-rd-pill__btn,
   .hw-rd-seg__btn,
@@ -706,27 +694,21 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   .hw-rd-switch {
     min-height: 44px;
   }
-
   .hw-rd-sheet__close {
     width: 44px;
     height: 44px;
   }
-
   .hw-rd-sheet__story {
     min-height: 44px;
   }
-
   .hw-rd-range {
     height: 44px;
   }
-
   .hw-rd.hw-rd--sheet-open .hw-rd-pill { visibility: hidden; }
-
   .hw-rd-pill { gap: 4px; padding: 4px 6px; }
   .hw-rd-pill__btn { min-width: 44px; padding: 0 clamp(4px, 2vw, 10px); gap: 4px; }
   .hw-rd-pill__l--full { display: none; }
   .hw-rd-pill__l--short { display: inline; }
-
   .hw-rd-sheet {
     left: 8px;
     right: 8px;
@@ -736,7 +718,6 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
     transform: none;
     border-radius: 24px;
   }
-
   .hw-rd-sheet__head { padding: 18px 20px 4px; }
   .hw-rd-sheet__t { font-size: 24px; }
   .hw-rd-sheet__body { padding: 0 20px; }
@@ -748,7 +729,6 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   .hw-rd-tile { height: 72px; }
   .hw-rd-fonts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
 /* Phone portrait: dock in-flow at bottom; prose scrolls above it. */
 @media (max-width: 767px) and (min-height: 501px) {
   .hw-chapter-reader.hw-rd {
@@ -779,7 +759,6 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   }
   .hw-rd-pill { margin-bottom: 0; background: color-mix(in srgb, var(--surface) 98%, var(--room)); }
 }
-
 /* Short landscape: dock under progress — never covers title/prose. */
 @media (max-height: 500px) {
   .hw-chapter-reader.hw-rd {
@@ -798,7 +777,6 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
     overflow: visible; padding-top: 4px; padding-bottom: 24px;
   }
 }
-
 @media (max-height: 500px) and (max-width: 960px) {
   .hw-chapter-reader.hw-rd { --rd-pill-h: 50px; }
   .hw-rd-main.hw-chapter-main { padding: 12px 16px calc(var(--rd-pill-h) + 32px + env(safe-area-inset-bottom, 0px)); }
@@ -809,7 +787,6 @@ body.hw-distraction-free .hw-rd-df-exit:focus-visible {
   .hw-rd-pill { padding-block: 2px; }
   .hw-rd-df-exit { margin-bottom: 0; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .hw-rd-acc__head .hw-rd-icon,
   .hw-rd-switch__rail,

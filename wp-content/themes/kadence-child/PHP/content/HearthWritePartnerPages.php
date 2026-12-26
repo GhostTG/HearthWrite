@@ -47,7 +47,7 @@ if (!function_exists('hw_partner_ensure_pages')) {
     /**
      * Auto-provision /founding-authors/ and /affiliates/ pages cleanly.
      */
-    function hw_partner_ensure_pages() {
+    function hw_partner_ensure_pages(): void {
         if (is_admin() && !wp_doing_ajax()) {
             return;
         }
@@ -104,7 +104,7 @@ if (!function_exists('hw_partner_ensure_pages')) {
 add_action('init', 'hw_partner_ensure_pages', 14);
 
 if (!function_exists('hw_partner_body_class')) {
-    function hw_partner_body_class($classes) {
+    function hw_partner_body_class(array $classes): array {
         if (hw_partner_is_page('any')) {
             $classes[] = 'hw-partner-page';
         }
@@ -135,7 +135,7 @@ if (!function_exists('hw_partner_affiliates_state')) {
         if ($cached_uid !== $uid) {
             $cached_uid = $uid;
             $raw = hw_affiliate_get_dashboard_state($uid);
-            $cached_state = is_array($raw) ? $raw : null;
+            $cached_state = $raw;
         }
         return $cached_state;
     }
@@ -145,14 +145,14 @@ if (!function_exists('hw_partner_format_usd_cents')) {
     /**
      * Format integer cents into a USD string (e.g. $50.00).
      */
-    function hw_partner_format_usd_cents($cents) {
+    function hw_partner_format_usd_cents(int $cents): string {
         $amt = max(0, (int) $cents) / 100;
         return '$' . number_format($amt, 2);
     }
 }
 
 if (!function_exists('hw_partner_enqueue_assets')) {
-    function hw_partner_enqueue_assets() {
+    function hw_partner_enqueue_assets(): void {
         if (is_admin() || !hw_partner_is_page('any')) {
             return;
         }
@@ -231,7 +231,7 @@ if (!function_exists('hw_partner_enqueue_assets')) {
 add_action('wp_enqueue_scripts', 'hw_partner_enqueue_assets', 42);
 
 if (!function_exists('hw_partner_format_bytes')) {
-    function hw_partner_format_bytes($bytes) {
+    function hw_partner_format_bytes(int|float $bytes): string {
         $b = (float) $bytes;
         if ($b <= 0) {
             return '';
@@ -244,7 +244,7 @@ if (!function_exists('hw_partner_format_bytes')) {
 }
 
 if (!function_exists('hw_partner_studio_cta_url')) {
-    function hw_partner_studio_cta_url() {
+    function hw_partner_studio_cta_url(): string {
         $studio = function_exists('hw_get_page_url_by_path')
             ? hw_get_page_url_by_path('studio', '/studio/')
             : home_url('/studio/');
@@ -263,7 +263,7 @@ if (!function_exists('hw_founding_authors_shortcode')) {
     /**
      * [hearthwrite_founding_authors] — Founding Authors benefits & guidelines page.
      */
-    function hw_founding_authors_shortcode() {
+    function hw_founding_authors_shortcode(): string {
         $uri = trailingslashit(get_stylesheet_directory_uri());
         $cosm = $uri . 'assets/cosmetics/';
         $cta_url = hw_partner_studio_cta_url();
