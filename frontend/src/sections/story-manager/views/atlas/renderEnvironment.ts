@@ -1,38 +1,9 @@
-import { H, W, type Point, type Scene } from "./engine";
-import { drawMapVignette } from "./atlas2dCraft";
-import { drawLevel4Atmosphere } from "./atlasLevel4Compositor";
-import { applyLightingPass2D, type PointLight2D } from "./atlasLighting2d";
-import {
-  applyWebGL2LightingPass,
-  type ShadowSegment2D,
-  type WebGL2PointLight,
-} from "./atlasWebGL2Lighting";
-import {
-  environmentStyleOf,
-  simulateEnvironment,
-  type EnvProp,
-  type EnvironmentSimulation,
-  type EnvironmentStyle,
-} from "./environmentSim";
-import { lightingMoodOf, worldSettingOf } from "./mapModel";
+import { AP } from "../../../../tokens/palettes/atlasPixelColors";
+import { H, W, type Point } from "./engine";
+import { type EnvProp, type EnvironmentSimulation, type EnvironmentStyle } from "./environmentSim";
 import { drawTier3Asset } from "./tier3Assets";
-import {
-  createPixelAtlasPattern,
-  createPixelGroundPattern,
-  drawPixelBridge,
-  drawPixelRoadPolyline,
-  settingToPixelGenre,
-  type PixelAtlasGenre,
-} from "./atlasPixelAtlasLoader";
-import { renderPixelEnvironmentMap } from "./pixelTileMapGenerator";
-import { renderBuilderOps2D } from "./atlasBuilderOps";
-import {
-  l4ContactShadow,
-  l4GlowBloom,
-  l4StoneBridge34,
-  l4TimberBridge34,
-} from "./tier3Assets/level4Primitives";
-import { createTier3Rng, drawAtlasDegreeFrame } from "./tier3Cartography";
+import { type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import { l4GlowBloom } from "./tier3Assets/level4Primitives";
 
 /* ============================================================================
    HearthWrite Atlas — Phase 1 Unified Level 4 Environment & Cavern Renderer
@@ -43,28 +14,33 @@ import { createTier3Rng, drawAtlasDegreeFrame } from "./tier3Cartography";
    - Bank-anchored bridges + strictly upright Y-sorted 3/4 props
 ============================================================================ */
 
-function clamp(v: number, lo: number, hi: number): number {
+export function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
+
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
+
 function smoothstep(t: number): number {
   return t * t * (3 - 2 * t);
 }
+
 
 function sstep(e0: number, e1: number, x: number): number {
   const t = clamp((x - e0) / (e1 - e0), 0, 1);
   return t * t * (3 - 2 * t);
 }
 
+
 function hash2(ix: number, iy: number, seed = 1337): number {
   let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+
 
 function noise2(x: number, y: number, seed = 1337): number {
   const ix = Math.floor(x);
@@ -78,6 +54,7 @@ function noise2(x: number, y: number, seed = 1337): number {
   );
 }
 
+
 function fbm(x: number, y: number, seed = 1337): number {
   return (
     0.55 * noise2(x, y, seed) +
@@ -86,7 +63,8 @@ function fbm(x: number, y: number, seed = 1337): number {
   );
 }
 
-function bilinearSample(grid: Float32Array, cols: number, rows: number, fx: number, fy: number): number {
+
+export function bilinearSample(grid: Float32Array, cols: number, rows: number, fx: number, fy: number): number {
   const gx = clamp(fx * cols, 0, cols - 1.001);
   const gy = clamp(fy * rows, 0, rows - 1.001);
   const x0 = Math.floor(gx);
@@ -102,6 +80,7 @@ function bilinearSample(grid: Float32Array, cols: number, rows: number, fx: numb
   return lerp(lerp(a, b, tx), lerp(c, d, tx), ty);
 }
 
+
 function distSeg(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
   const dx = bx - ax;
   const dy = by - ay;
@@ -110,11 +89,13 @@ function distSeg(px: number, py: number, ax: number, ay: number, bx: number, by:
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
+
 function pickFrom<T>(arr: readonly T[], hash: number): T {
   return arr[Math.abs(hash) % arr.length];
 }
 
-function makeOffscreen(w: number, h: number): HTMLCanvasElement | null {
+
+export function makeOffscreen(w: number, h: number): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
   const c = document.createElement("canvas");
   c.width = w;
@@ -122,11 +103,12 @@ function makeOffscreen(w: number, h: number): HTMLCanvasElement | null {
   return c;
 }
 
+
 /**
  * Single unified pixel-level terrain synthesis pass producing BOTH Albedo and
  * tangent-space Normal Map for WebGL2 normal-mapped lighting.
  */
-function renderUnifiedTerrainPass(
+export function renderUnifiedTerrainPass(
   aCtx: CanvasRenderingContext2D,
   nCtx: CanvasRenderingContext2D | null,
   sim: EnvironmentSimulation,
@@ -448,12 +430,13 @@ function renderUnifiedTerrainPass(
   if (nCtx && imgN) nCtx.putImageData(imgN, 0, 0);
 }
 
+
 /**
  * Hand-crafted micro ground-cover pass (painted grass tufts, fern rosettes,
  * wildflowers, river pebbles, and cavern rubble stones) so the terrain feels
  * rich, tactile, and grounded rather than bare flat noise.
  */
-function drawGroundMicroDetails(
+export function drawGroundMicroDetails(
   ctx: CanvasRenderingContext2D,
   sim: EnvironmentSimulation,
   rng: () => number,
@@ -523,7 +506,7 @@ function drawGroundMicroDetails(
         ctx.beginPath();
         ctx.ellipse(px + 0.8, py + 1.0, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = rng() < 0.5 ? "#8b8372" : "#6f685a";
+        ctx.fillStyle = rng() < 0.5 ? AP.c358 : AP.c359;
         ctx.beginPath();
         ctx.ellipse(px, py, rx, ry, rng() * Math.PI, 0, Math.PI * 2);
         ctx.fill();
@@ -570,7 +553,7 @@ function drawGroundMicroDetails(
     } else if (isLush && roll < 0.88) {
       // Sunlit wildflower cluster (tiny buttercup, cream & soft lavender dots)
       const blossoms = 3 + Math.floor(rng() * 4);
-      const col = rng() < 0.45 ? "#e6d89a" : rng() < 0.78 ? "#f0ece0" : "#c8b2df";
+      const col = rng() < 0.45 ? AP.c360 : rng() < 0.78 ? AP.c361 : AP.c362;
       for (let f = 0; f < blossoms; f++) {
         const fx = x + (rng() - 0.5) * 14;
         const fy = y + (rng() - 0.5) * 10;
@@ -591,7 +574,7 @@ function drawGroundMicroDetails(
       ctx.beginPath();
       ctx.ellipse(x + 1, y + 1.4, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#7a7768";
+      ctx.fillStyle = AP.c363;
       ctx.beginPath();
       ctx.ellipse(x, y, rx, ry, rng() * Math.PI, 0, Math.PI * 2);
       ctx.fill();
@@ -600,7 +583,8 @@ function drawGroundMicroDetails(
   ctx.restore();
 }
 
-function drawMinecartRail(ctx: CanvasRenderingContext2D, pts: Point[]): void {
+
+export function drawMinecartRail(ctx: CanvasRenderingContext2D, pts: Point[]): void {
   if (pts.length < 2) return;
   ctx.save();
   ctx.lineCap = "round";
@@ -646,7 +630,8 @@ function drawMinecartRail(ctx: CanvasRenderingContext2D, pts: Point[]): void {
   ctx.restore();
 }
 
-function drawEnvPropUpright(
+
+export function drawEnvPropUpright(
   ctx: CanvasRenderingContext2D,
   eCtx: CanvasRenderingContext2D | null,
   prop: EnvProp,
@@ -735,232 +720,4 @@ function drawEnvPropUpright(
   }
 }
 
-export function renderEnvironment(scene: Scene): void {
-  const { ctx, seed, preview } = scene;
-  const style = environmentStyleOf(scene.style);
-  const setting = worldSettingOf(scene.setting);
-  const sim = simulateEnvironment(seed, style, setting, preview);
-  const mood = lightingMoodOf(scene.lighting || (sim.isSubterranean ? "night" : "golden"));
-  const rng = createTier3Rng(`env-l4:${seed}:${style}`);
-  const seedNum = Math.floor(rng() * 10000);
-  const pixelGenre = settingToPixelGenre(setting);
-
-  // Use the grid-native v2 pixel-art natural generator for outdoor environments!
-  if (!sim.isSubterranean && renderPixelEnvironmentMap(ctx, pixelGenre, style, seed)) {
-    if (scene.sculptOps?.length) {
-      renderBuilderOps2D(ctx, "dungeon", scene.sculptOps, null, {
-        sceneCtx: { setting: scene.setting, lighting: scene.lighting, seed: scene.seed },
-      });
-    }
-    if (!preview) {
-      if (mood === "dusk" || mood === "night") {
-        ctx.save();
-        ctx.fillStyle = mood === "night" ? "rgba(12, 18, 36, 0.34)" : "rgba(42, 24, 38, 0.18)";
-        ctx.fillRect(0, 0, W, H);
-        ctx.restore();
-      }
-      drawAtlasDegreeFrame(ctx, W, H);
-    }
-    return;
-  }
-
-  // Offscreen Normal Map + Emissive Bloom buffers for WebGL2 normal-mapped lighting
-  const rw = preview ? W >> 1 : W;
-  const rh = preview ? H >> 1 : H;
-  const terrainC = makeOffscreen(rw, rh);
-  const normalC = !preview ? makeOffscreen(W, H) : null;
-  const emissiveC = !preview ? makeOffscreen(W, H) : null;
-  const tCtx = terrainC?.getContext("2d") ?? null;
-  const nCtx = normalC?.getContext("2d") ?? null;
-  const eCtx = emissiveC?.getContext("2d") ?? null;
-
-  // 1. Crisp V2 Pixel-Art Outdoor Ground + Water + Trails (or Subterranean Cavern Pass)
-  const groundPat = !sim.isSubterranean ? createPixelGroundPattern(ctx, pixelGenre, 64) : null;
-  const waterPat = !sim.isSubterranean ? createPixelAtlasPattern(ctx, pixelGenre, "11-water-deep", 40) : null;
-
-  if (!sim.isSubterranean && groundPat && waterPat && tCtx && terrainC) {
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = groundPat;
-    ctx.fillRect(0, 0, W, H);
-
-    // Crisp 2px-quantized river bank + v2 pixel water composite
-    const { waterDist, cols, rows, riverWidth } = sim;
-    const riverHalfW = riverWidth * 0.5;
-    const maskImg = tCtx.createImageData(rw, rh);
-    const md = maskImg.data;
-    const bankImg = tCtx.createImageData(rw, rh);
-    const bd = bankImg.data;
-    for (let py = 0; py < rh; py++) {
-      const wy = (Math.floor(((py / rh) * H) / 2) * 2) + 1;
-      const fy = wy / H;
-      for (let px = 0; px < rw; px++) {
-        const wx = (Math.floor(((px / rw) * W) / 2) * 2) + 1;
-        const fx = wx / W;
-        const rDist = bilinearSample(waterDist, cols, rows, fx, fy) - riverHalfW;
-        const idx = (py * rw + px) * 4;
-        if (rDist < 0) {
-          md[idx] = 255; md[idx + 1] = 255; md[idx + 2] = 255; md[idx + 3] = 255;
-        } else if (rDist < 8) {
-          const rim = rDist < 2.2 ? -22 : 0;
-          bd[idx] = clamp(118 + rim, 30, 200);
-          bd[idx + 1] = clamp(94 + rim, 26, 180);
-          bd[idx + 2] = clamp(66 + rim, 20, 150);
-          bd[idx + 3] = 255;
-        }
-      }
-    }
-    tCtx.putImageData(bankImg, 0, 0);
-    ctx.drawImage(terrainC, 0, 0, W, H);
-
-    tCtx.clearRect(0, 0, rw, rh);
-    tCtx.putImageData(maskImg, 0, 0);
-    tCtx.globalCompositeOperation = "source-in";
-    tCtx.imageSmoothingEnabled = false;
-    tCtx.scale(rw / W, rh / H);
-    tCtx.fillStyle = waterPat;
-    tCtx.fillRect(0, 0, W, H);
-    tCtx.setTransform(1, 0, 0, 1, 0, 0);
-    tCtx.globalCompositeOperation = "source-over";
-    ctx.drawImage(terrainC, 0, 0, W, H);
-
-    // Draw v2 pixel-art trails/roads along sim.paths
-    for (const p of sim.paths) {
-      if (p.kind === "trail" && p.points.length >= 2) {
-        drawPixelRoadPolyline(ctx, pixelGenre, p.points, Math.max(18, p.width * 0.95));
-      }
-    }
-    ctx.restore();
-  } else if (tCtx && terrainC) {
-    renderUnifiedTerrainPass(tCtx, preview ? null : nCtx, sim, rw, rh, seedNum);
-    ctx.drawImage(terrainC, 0, 0, W, H);
-    // 1b. Ground-Cover Micro-Detail Layer (subterranean / fallback only)
-    if (!preview) {
-      drawGroundMicroDetails(ctx, sim, rng);
-    }
-  } else {
-    // Non-DOM fallback (unit tests)
-    ctx.fillStyle = sim.isSubterranean ? "#14131a" : "#445a34";
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  // 2. Minecart Rails (mine_network)
-  if (style === "mine_network") {
-    for (const p of sim.paths) {
-      if (p.kind === "rail") drawMinecartRail(ctx, p.points);
-    }
-  }
-
-  // 3. Coherent Bank-Anchored V2 Pixel-Art Bridges spanning strictly across river crossings
-  for (const p of sim.paths) {
-    if (p.kind !== "bridge" || p.points.length < 2) continue;
-    const a = p.points[0];
-    const b = p.points[p.points.length - 1];
-    const cx = (a[0] + b[0]) * 0.5;
-    const cy = (a[1] + b[1]) * 0.5;
-    const span = Math.max(58, Math.hypot(b[0] - a[0], b[1] - a[1]));
-    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    const deckH = Math.max(26, p.width * 0.92);
-
-    if (!drawPixelBridge(ctx, pixelGenre, cx, cy, span, deckH, ang)) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(ang);
-      if (style === "crystal_grotto" || style === "mountain_pass") {
-        l4TimberBridge34(ctx, span, deckH, rng);
-      } else {
-        l4StoneBridge34(ctx, span, deckH, !preview, rng);
-      }
-      ctx.restore();
-    }
-  }
-
-  // 4. Strictly Upright, Y-Sorted 3/4 Environmental Props
-  const sortedProps = [...sim.props].sort((a, b) => a.y - b.y);
-  for (const prop of sortedProps) {
-    drawEnvPropUpright(ctx, eCtx, prop, style, seed, pixelGenre);
-  }
-
-  // 5. Glowing Iron Braziers in Subterranean Sanctums (adds focal warm firelight!)
-  if (sim.isSubterranean && !preview) {
-    for (const ch of sim.chambers) {
-      if (ch.role !== "ruin_hall" && ch.role !== "shrine") continue;
-      for (const side of [-1, 1]) {
-        const bx = ch.x + side * ch.rx * 0.34;
-        const by = ch.y + ch.ry * 0.12;
-        l4ContactShadow(ctx, bx, by + 6, 12, 6, 0.5);
-        ctx.fillStyle = "#262830";
-        ctx.strokeStyle = "#0e0f12";
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.ellipse(bx, by + 2, 10, 6.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = "#ffaa38";
-        ctx.beginPath();
-        ctx.ellipse(bx, by, 7, 4.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        if (eCtx) {
-          l4GlowBloom(eCtx, bx, by, 34, "rgba(255, 224, 132, 1)", "rgba(255, 128, 32, 0.65)");
-        }
-      }
-    }
-  }
-
-  // 6. WebGL2 Per-Pixel Normal-Mapped Lighting + Soft 2D Raycast Shadows + Bloom
-  if (!preview) {
-    const glLights: WebGL2PointLight[] = [];
-    const fallbackLights: PointLight2D[] = [];
-    for (const lt of sim.lights) {
-      const col01: readonly [number, number, number] =
-        lt.color === "cyan"
-          ? [0.22, 0.88, 1.0]
-          : lt.color === "magenta"
-            ? [0.72, 0.42, 1.0]
-            : lt.color === "emerald"
-              ? [0.30, 0.92, 0.58]
-              : [1.0, 0.56, 0.20];
-      glLights.push({
-        x: lt.x,
-        y: lt.y,
-        z: 54,
-        radius: lt.radius * 2.6,
-        color: col01,
-        intensity: sim.isSubterranean ? lt.intensity * 2.15 : lt.intensity * 1.15,
-      });
-      fallbackLights.push({
-        x: lt.x,
-        y: lt.y,
-        radius: lt.radius * 1.4,
-        color: [col01[0] * 255, col01[1] * 255, col01[2] * 255],
-        intensity: lt.intensity,
-      });
-    }
-
-    // Bake author-placed environment/cavern ops BEFORE WebGL2 lighting, atmosphere & vignette
-    // so placed tunnels, pools & props receive the exact same lighting and color grade!
-    if (scene.sculptOps?.length) {
-      renderBuilderOps2D(ctx, "dungeon", scene.sculptOps, null, {
-        sceneCtx: { setting: scene.setting, lighting: scene.lighting, seed: scene.seed },
-      });
-    }
-
-    // Build light shadow segments only for solid cavern promontories separating chambers
-    const shadowSegments: ShadowSegment2D[] = [];
-    const usedWebGL = applyWebGL2LightingPass(ctx, W, H, {
-      mood,
-      lights: glLights,
-      shadowSegments,
-      normalCanvas: normalC,
-      emissiveCanvas: emissiveC,
-      shadowFloor: 0.16,
-    });
-    if (!usedWebGL) {
-      applyLightingPass2D(ctx, W, H, mood, fallbackLights);
-    }
-
-    drawLevel4Atmosphere(ctx, W, H, mood, fallbackLights, seed, sim.isSubterranean ? "spore" : "warm");
-    drawAtlasDegreeFrame(ctx, W, H);
-    drawMapVignette(ctx, W, H, sim.isSubterranean ? 0.34 : 0.20);
-  }
-}
+export { renderEnvironment } from "./renderEnvironmentExtra";
