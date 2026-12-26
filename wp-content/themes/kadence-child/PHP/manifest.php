@@ -88,6 +88,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteCoreads.php' => 'discovery/HearthWriteCoreads.php',
             'HearthWriteChapterDigest.php' => 'social/HearthWriteChapterDigest.php',
             'HearthWriteAdvanceChapters.php' => 'monetization/HearthWriteAdvanceChapters.php',
+    'HearthWriteArcDownloads.php' => 'monetization/HearthWriteArcDownloads.php',
     'HearthWriteMembershipWidget.php' => 'monetization/HearthWriteMembershipWidget.php',
             'HearthWriteStubbedVolumes.php' => 'story-reader/HearthWriteStubbedVolumes.php',
             'HearthWriteCoverBuilder.php' => 'studio/HearthWriteCoverBuilder.php',

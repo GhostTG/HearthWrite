@@ -517,6 +517,10 @@ if (!function_exists('hw_stripe_creator_webhook_event')) {
                 $r = hw_checkout_fulfill_tip_intent($obj);
                 return !empty($r['ok']);
             }
+            if (($meta['kind'] ?? '') === 'arc_download' && function_exists('hw_checkout_fulfill_arc_intent')) {
+                $r = hw_checkout_fulfill_arc_intent($obj);
+                return !empty($r['ok']);
+            }
             return $handled;
         }
 

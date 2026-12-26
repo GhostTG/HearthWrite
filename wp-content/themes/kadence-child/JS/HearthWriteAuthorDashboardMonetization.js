@@ -342,4 +342,35 @@
         });
     });
   }
+  /* Wave 2C: Studio Completed Arc volume pricing */
+  var arcForm = root.querySelector("[data-hw-arc-pricing-form]");
+  if (arcForm) {
+    arcForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var btn = arcForm.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      showMsg("[data-hw-arc-pricing-msg]", "", false);
+      post("hw_arc_save_product", {
+        story_id: (arcForm.querySelector('[name="story_id"]') || {}).value || "",
+        volume_id: (arcForm.querySelector('[name="volume_id"]') || {}).value || "1",
+        title: (arcForm.querySelector('[name="title"]') || {}).value || "",
+        price_cents: (arcForm.querySelector('[name="price_cents"]') || {}).value || "499",
+        price_embers: (arcForm.querySelector('[name="price_embers"]') || {}).value || "500",
+        absorb_fee: (arcForm.querySelector('[name="absorb_fee"]') || {}).checked ? "1" : "",
+      })
+        .then(function (res) {
+          if (res && res.success) {
+            showMsg("[data-hw-arc-pricing-msg]", "Completed arc pricing saved.", true);
+          } else {
+            showMsg("[data-hw-arc-pricing-msg]", (res && res.data && res.data.message) || "Could not save arc pricing.", false);
+          }
+        })
+        .catch(function () {
+          showMsg("[data-hw-arc-pricing-msg]", "Could not save arc pricing.", false);
+        })
+        .finally(function () {
+          if (btn) btn.disabled = false;
+        });
+    });
+  }
 })();

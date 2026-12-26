@@ -140,4 +140,54 @@
       });
     }
   });
+  document.addEventListener("click", function (ev) {
+    var arcBtn = ev.target.closest("[data-hw-buy-arc]");
+    if (!arcBtn || arcBtn.disabled) return;
+    ev.preventDefault();
+    var productId = arcBtn.getAttribute("data-hw-buy-arc");
+    var billing = arcBtn.getAttribute("data-billing") || "embers";
+    if (!productId) return;
+
+    if (billing === "stripe") {
+      if (!window.HWCheckout || !window.HWCheckout.available()) {
+        showStatus(arcBtn, "Card checkout is not available right now.", false);
+        return;
+      }
+      var priceCents = Number(arcBtn.getAttribute("data-price-cents") || 499);
+      var totalCents = Number(arcBtn.getAttribute("data-total-cents") || priceCents);
+      window.HWCheckout.open("arc_download", "arc_" + productId, arcBtn, {
+        item: {
+          kind: "arc_download",
+          mode: "payment",
+          title: arcBtn.getAttribute("data-arc-title") || "Completed Arc (DRM-Free EPUB)",
+          listed_cents: priceCents,
+          fee_cents: Math.max(0, totalCents - priceCents),
+          total_cents: totalCents,
+        },
+        extra: { product_id: productId },
+      });
+      return;
+    }
+
+    arcBtn.disabled = true;
+    showStatus(arcBtn, "", false);
+    post("hw_arc_purchase_embers", { product_id: productId })
+      .then(function (json) {
+        if (json && json.success) {
+          showStatus(arcBtn, "Arc purchased! Preparing download...", true);
+          if (json.data && json.data.download_url) {
+            window.location.href = json.data.download_url;
+          } else {
+            window.location.reload();
+          }
+          return;
+        }
+        showStatus(arcBtn, (json && json.data && json.data.message) || "Purchase failed.", false);
+        arcBtn.disabled = false;
+      })
+      .catch(function () {
+        showStatus(arcBtn, "Purchase failed.", false);
+        arcBtn.disabled = false;
+      });
+  });
 })();
