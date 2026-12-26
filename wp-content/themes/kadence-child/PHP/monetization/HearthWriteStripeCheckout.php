@@ -676,9 +676,11 @@ if (!function_exists('hw_stripe_connect_status_summary')) {
 
 if (!function_exists('hw_stripe_connect_onboard_link')) {
     /**
+     * @param int    $user_id
+     * @param string $return_base Optional return URL override (defaults to Studio payouts tab).
      * @return array{ok:bool,url:string,error:string}
      */
-    function hw_stripe_connect_onboard_link($user_id) {
+    function hw_stripe_connect_onboard_link($user_id, $return_base = '') {
         $user_id = absint($user_id);
         if (!hw_stripe_connect_configured()) {
             return ['ok' => false, 'url' => '', 'error' => 'connect_disabled'];
@@ -702,9 +704,12 @@ if (!function_exists('hw_stripe_connect_onboard_link')) {
             $account_id = (string) $create['data']['id'];
             update_user_meta($user_id, 'hw_stripe_connect_account_id', $account_id);
         }
-        $payout_return_base = function_exists('hw_author_dashboard_panel_url')
-            ? add_query_arg('mono_tab', 'payouts', hw_author_dashboard_panel_url('monetization'))
-            : home_url('/wallet/#payouts');
+        $custom_return = is_string($return_base) && $return_base !== '' ? esc_url_raw($return_base) : '';
+        $payout_return_base = $custom_return !== ''
+            ? $custom_return
+            : (function_exists('hw_author_dashboard_panel_url')
+                ? add_query_arg('mono_tab', 'payouts', hw_author_dashboard_panel_url('monetization'))
+                : home_url('/wallet/#payouts'));
         $link = hw_stripe_api_request('POST', 'account_links', [
             'account' => $account_id,
             'refresh_url' => add_query_arg('payout', 'refresh', $payout_return_base),
@@ -865,7 +870,29 @@ if (!function_exists('hw_stripe_handle_checkout_session_completed')) {
                 'pack_id' => $pack_id,
                 'session_id' => sanitize_text_field((string) ($session['id'] ?? '')),
             ]);
-            return !empty($result['ok']) || !empty($result['duplicate']);
+            $fulfilled = !empty($result['ok']) || !empty($result['duplicate']);
+            if ($fulfilled) {
+                $gross_cents = absint($meta['listed_cents'] ?? 0);
+                if ($gross_cents <= 0) {
+                    $gross_cents = absint($session['amount_total'] ?? 0);
+                }
+                if ($gross_cents <= 0 && $pack_id !== '' && function_exists('hw_ember_pack')) {
+                    $pack = hw_ember_pack($pack_id);
+                    $gross_cents = absint($pack['amount_cents'] ?? 0);
+                }
+                do_action('hw_stripe_ember_pack_fulfilled', [
+                    'user_id' => $user_id,
+                    'pack_id' => $pack_id,
+                    'embers' => $amount,
+                    'gross_cents' => $gross_cents,
+                    'provider_event_id' => $ref,
+                    'payment_intent_id' => $pi_id,
+                    'session_id' => sanitize_text_field((string) ($session['id'] ?? '')),
+                    'event_id' => sanitize_text_field((string) $event_id),
+                    'channel' => 'checkout',
+                ]);
+            }
+            return $fulfilled;
         }
         if ($kind === 'premium_subscription' || $mode === 'subscription') {
             if (!in_array($payment_status, ['paid', 'no_payment_required'], true)) {
@@ -880,10 +907,28 @@ if (!function_exists('hw_stripe_handle_checkout_session_completed')) {
             if ($customer !== '') {
                 update_user_meta($user_id, 'hw_stripe_customer_id', $customer);
             }
-            return hw_subscription_upsert($user_id, $plan_slug, 'active', [
+            $upserted = hw_subscription_upsert($user_id, $plan_slug, 'active', [
                 'stripe_customer_id' => $customer,
                 'stripe_subscription_id' => $sub_id,
             ]);
+            if ($upserted && $payment_status === 'paid' && in_array($plan_slug, ['reader_premium', 'author_premium'], true)) {
+                $invoice_id = sanitize_text_field((string) ($session['invoice'] ?? ''));
+                $amount_total = absint($session['amount_total'] ?? 0);
+                if ($invoice_id !== '' && $amount_total > 0) {
+                    do_action('hw_stripe_subscription_paid', [
+                        'user_id' => $user_id,
+                        'plan_slug' => $plan_slug,
+                        'gross_cents' => $amount_total,
+                        'provider_event_id' => 'stripe:inv:' . $invoice_id,
+                        'invoice_id' => $invoice_id,
+                        'subscription_id' => $sub_id,
+                        'payment_intent_id' => sanitize_text_field((string) ($session['payment_intent'] ?? '')),
+                        'event_id' => sanitize_text_field((string) $event_id),
+                        'channel' => 'checkout',
+                    ]);
+                }
+            }
+            return $upserted;
         }
         return false;
     }
@@ -1018,6 +1063,24 @@ if (!function_exists('hw_stripe_payment_webhook_event')) {
             // Monthly Premium Ember stipend (200 EMB Reader / 300 EMB Author), once per paid invoice.
             if ($ok && in_array($plan_slug, ['reader_premium', 'author_premium'], true) && $user_id > 0 && function_exists('hw_checkout_credit_reader_stipend')) {
                 hw_checkout_credit_reader_stipend($user_id, (string) ($object['id'] ?? $event_id), $sub_id, $plan_slug);
+            }
+            if ($ok && in_array($plan_slug, ['reader_premium', 'author_premium'], true) && $user_id > 0) {
+                $invoice_id = sanitize_text_field((string) ($object['id'] ?? ''));
+                $amount_paid = absint($object['amount_paid'] ?? ($object['total'] ?? 0));
+                if ($amount_paid > 0) {
+                    do_action('hw_stripe_subscription_paid', [
+                        'user_id' => $user_id,
+                        'plan_slug' => $plan_slug,
+                        'gross_cents' => $amount_paid,
+                        'provider_event_id' => $invoice_id !== '' ? ('stripe:inv:' . $invoice_id) : ('stripe:evt:' . $event_id),
+                        'invoice_id' => $invoice_id,
+                        'subscription_id' => $sub_id,
+                        'payment_intent_id' => sanitize_text_field((string) ($object['payment_intent'] ?? '')),
+                        'charge_id' => sanitize_text_field((string) ($object['charge'] ?? '')),
+                        'event_id' => $event_id,
+                        'channel' => 'invoice_paid',
+                    ]);
+                }
             }
             return $ok;
         }

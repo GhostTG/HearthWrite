@@ -394,12 +394,17 @@ if (!function_exists('hw_payment_webhook_verify') && kchw_hw_should_load_fronten
     kchw_hw_require_child_php('HearthWritePaymentWebhooks.php');
 }
 // Stripe Checkout / Connect / webhook fulfillment (route-scoped on front-end GET; always on AJAX/REST/admin).
-if (!function_exists('hw_stripe_api_request') && kchw_hw_should_load_frontend_module(['wallet', 'premium', 'studio'])) {
+if (!function_exists('hw_stripe_api_request') && kchw_hw_should_load_frontend_module(['wallet', 'premium', 'studio', 'partner-pages'])) {
     kchw_hw_require_child_php('HearthWriteStripeCheckout.php');
 }
 // On-site Payment Element checkout (needs the Stripe helpers above).
 if (function_exists('hw_stripe_api_request') && !function_exists('hw_checkout_ember_quote')) {
     kchw_hw_require_child_php('HearthWriteStripeElements.php');
+}
+// Self-serve Affiliates (?ref= attribution, signup attribution, Stripe commissions, AJAX & WP Admin).
+// Always loaded so ?ref= works on any landing route and user_register / webhooks / admin always fire.
+if (!function_exists('hw_affiliates_install')) {
+    kchw_hw_require_child_php('HearthWriteAffiliates.php');
 }
 if (!function_exists('hw_external_ad_units')) {
     kchw_hw_require_child_php('HearthWriteExternalAds.php');
@@ -1087,7 +1092,6 @@ if (
     is_admin()
     || kchw_hw_request_path_has_segment('founding-authors')
     || kchw_hw_request_path_has_segment('affiliates')
-    || (defined('DOING_AJAX') && DOING_AJAX && isset($_REQUEST['action']) && $_REQUEST['action'] === 'hw_affiliate_apply')
     || get_option('hw_partner_pages_v') !== 'hw-partner-pages-v1'
 ) {
     kchw_hw_load_partner_pages();

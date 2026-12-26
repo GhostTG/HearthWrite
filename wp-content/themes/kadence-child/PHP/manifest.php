@@ -260,6 +260,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             // 7. monetization
             // ================================================================
             'HearthWriteAdCampaigns.php' => 'monetization/HearthWriteAdCampaigns.php',
+            'HearthWriteAffiliates.php' => 'monetization/HearthWriteAffiliates.php',
             'HearthWriteEmbers.php' => 'monetization/HearthWriteEmbers.php',
             'HearthWriteEscrowHeld.php' => 'monetization/HearthWriteEscrowHeld.php',
             'HearthWriteExternalAds.php' => 'monetization/HearthWriteExternalAds.php',

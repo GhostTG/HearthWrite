@@ -388,8 +388,22 @@ if (!function_exists('hw_checkout_fulfill_ember_intent')) {
             'buyer_fee_cents' => absint($meta['buyer_fee_cents'] ?? 0),
             'hard' => true,
         ]);
+        $fulfilled = !empty($result['ok']) || !empty($result['duplicate']);
+        if ($fulfilled) {
+            $listed_cents = absint($meta['listed_cents'] ?? 0);
+            do_action('hw_stripe_ember_pack_fulfilled', [
+                'user_id' => $user_id,
+                'pack_id' => sanitize_key((string) ($meta['pack_id'] ?? '')),
+                'embers' => $embers,
+                'gross_cents' => $listed_cents > 0 ? $listed_cents : $received,
+                'provider_event_id' => 'stripe:pi:' . $pi_id,
+                'payment_intent_id' => $pi_id,
+                'charge_id' => sanitize_text_field((string) ($pi['latest_charge'] ?? '')),
+                'channel' => 'elements',
+            ]);
+        }
         return [
-            'ok' => !empty($result['ok']) || !empty($result['duplicate']),
+            'ok' => $fulfilled,
             'error' => (string) ($result['error'] ?? ''),
             'duplicate' => !empty($result['duplicate']),
             'user_id' => $user_id,
@@ -464,6 +478,24 @@ if (!function_exists('hw_checkout_fulfill_subscription')) {
         $inv = $sub['latest_invoice'] ?? null;
         if ($ok && in_array($plan_slug, ['reader_premium', 'author_premium'], true) && is_array($inv) && ($inv['status'] ?? '') === 'paid') {
             hw_checkout_credit_reader_stipend($user_id, (string) ($inv['id'] ?? ''), (string) ($sub['id'] ?? ''), $plan_slug);
+            $inv_id = sanitize_text_field((string) ($inv['id'] ?? ''));
+            $inv_paid = absint($inv['amount_paid'] ?? ($inv['total'] ?? 0));
+            if ($inv_id !== '' && $inv_paid > 0) {
+                $inv_pi = is_array($inv['payment_intent'] ?? null)
+                    ? (string) ($inv['payment_intent']['id'] ?? '')
+                    : (string) ($inv['payment_intent'] ?? '');
+                do_action('hw_stripe_subscription_paid', [
+                    'user_id' => $user_id,
+                    'plan_slug' => $plan_slug,
+                    'gross_cents' => $inv_paid,
+                    'provider_event_id' => 'stripe:inv:' . $inv_id,
+                    'invoice_id' => $inv_id,
+                    'subscription_id' => sanitize_text_field((string) ($sub['id'] ?? '')),
+                    'payment_intent_id' => sanitize_text_field($inv_pi),
+                    'charge_id' => sanitize_text_field((string) ($inv['charge'] ?? '')),
+                    'channel' => 'elements',
+                ]);
+            }
         }
         return ['ok' => (bool) $ok, 'error' => $ok ? '' : 'upsert_failed'];
     }

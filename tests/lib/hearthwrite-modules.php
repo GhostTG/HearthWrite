@@ -73,6 +73,8 @@ if (!function_exists('hw_tests_module_list')) {
             'HearthWriteCosmeticsAjax.php',
             'HearthWriteAdCampaigns.php',
             'HearthWriteStripeCheckout.php',
+            'HearthWriteStripeElements.php',
+            'HearthWriteAffiliates.php',
             'HearthWriteExternalAds.php',
             'HearthWriteModeration.php',
 

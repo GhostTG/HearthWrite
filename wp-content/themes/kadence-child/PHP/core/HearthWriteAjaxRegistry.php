@@ -362,8 +362,11 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_profile_save_layout' => ['limit' => 30],
             'hw_profile_save_selected_stats' => ['nonce' => 'hw_story_nonce', 'limit' => 30],
 
-            /* Partner pages & studio/calling helpers */
-            'hw_affiliate_apply' => ['auth' => 'guest', 'nonce' => 'hw_affiliate_apply_nonce', 'limit' => 5, 'window' => 300],
+            /* Partner pages, self-serve affiliates & studio/calling helpers */
+            'hw_affiliate_create_link' => ['auth' => 'login', 'nonce' => 'hw_affiliate_self_nonce', 'limit' => 10, 'window' => 300],
+            'hw_affiliate_update_profile' => ['auth' => 'login', 'nonce' => 'hw_affiliate_self_nonce', 'limit' => 20, 'window' => 300],
+            'hw_affiliate_connect_stripe' => ['auth' => 'login', 'nonce' => 'hw_affiliate_self_nonce', 'limit' => 10, 'window' => 300],
+            'hw_affiliate_request_payout' => ['auth' => 'login', 'nonce' => 'hw_affiliate_self_nonce', 'limit' => 5, 'window' => 300],
             'hw_calling_story_sample' => ['mutating' => false, 'nonce' => 'hw_quest_board', 'limit' => 60],
             'hw_studio_story_excerpt' => ['mutating' => false, 'limit' => 60],
 
