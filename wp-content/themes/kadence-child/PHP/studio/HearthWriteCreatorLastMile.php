@@ -63,7 +63,7 @@ if (!function_exists('hw_story_toc_stub_badge_html')) {
             }
             $url = (string) ($map[$volume_id]['retail_url'] ?? '');
         }
-        $label = function_exists('__') ? __('Stubbed (KU / Retail)', 'default') : 'Stubbed (KU / Retail)';
+        $label = function_exists('__') ? __('Stubbed', 'default') : 'Stubbed (KU / Retail)';
         if ($url !== '' && function_exists('esc_url') && function_exists('esc_html')) {
             return '<a class="hw-membership-widget__badge" href="' . esc_url($url) . '" target="_blank" rel="noopener noreferrer">' . esc_html($label) . '</a>';
         }
