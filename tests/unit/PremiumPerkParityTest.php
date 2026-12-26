@@ -49,7 +49,9 @@ final class PremiumPerkParityTest extends TestCase {
 
     public function testPremiumPageCopyRemovesOrganicReserveJargon(): void {
         $src = (string) file_get_contents(__DIR__ . '/../../wp-content/themes/kadence-child/PHP/monetization/HearthWritePremium.php');
-        $this->assertStringNotContainsString('30% organic reserve kept', $src);
-        $this->assertStringContainsString('10% off Studio Ad Marketplace bids', $src);
+        $this->assertStringNotContainsString('30% organic reserve', $src);
+        $this->assertStringNotContainsString('2-bank cap', $src);
+        $this->assertStringNotContainsString('70/30 split', $src);
+        $this->assertStringContainsString('10% off Studio promotion campaigns', $src);
     }
 }
