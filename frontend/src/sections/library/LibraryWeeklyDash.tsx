@@ -1,3 +1,4 @@
+import { LIBRARY_DASH_COLORS } from "../../tokens/palettes/libraryScenes";
 import { useId } from "react";
 import { BadgeSeal } from "../../shared/h3/BadgeSeal";
 import type { BadgeTier } from "../../shared/h3/badgeSymbols";
@@ -108,39 +109,39 @@ function StreakFlameSvg({ tier, uid }: { tier: StreakTierId; uid: string }) {
         <radialGradient id={bedId} cx="50%" cy="50%" r="50%">
           <stop
             offset="0%"
-            stopColor={tier === "dormant" ? "#3b2a22" : tier === "wildfire" ? "#ffbe6b" : "#f0813c"}
+            stopColor={tier === "dormant" ? LIBRARY_DASH_COLORS.c32 : tier === "wildfire" ? LIBRARY_DASH_COLORS.c24 : LIBRARY_DASH_COLORS.c33}
             stopOpacity={tier === "dormant" ? 0.45 : 0.95}
           />
           <stop
             offset="55%"
-            stopColor={tier === "dormant" ? "#221611" : "#b8431b"}
+            stopColor={tier === "dormant" ? LIBRARY_DASH_COLORS.c34 : LIBRARY_DASH_COLORS.c35}
             stopOpacity={tier === "dormant" ? 0.3 : 0.6}
           />
-          <stop offset="100%" stopColor="#140d0a" stopOpacity={0} />
+          <stop offset="100%" stopColor={LIBRARY_DASH_COLORS.c01} stopOpacity={0} />
         </radialGradient>
         <linearGradient id={outerId} x1="60" y1="12" x2="60" y2="104" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ffd580" />
-          <stop offset="28%" stopColor="#f58238" />
-          <stop offset="68%" stopColor="#c9441c" />
-          <stop offset="100%" stopColor="#6b1a09" />
+          <stop offset="0%" stopColor={LIBRARY_DASH_COLORS.c02} />
+          <stop offset="28%" stopColor={LIBRARY_DASH_COLORS.c03} />
+          <stop offset="68%" stopColor={LIBRARY_DASH_COLORS.c04} />
+          <stop offset="100%" stopColor={LIBRARY_DASH_COLORS.c05} />
         </linearGradient>
         <linearGradient id={midId} x1="60" y1="26" x2="60" y2="100" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#fff6db" />
-          <stop offset="42%" stopColor="#ffba5c" />
-          <stop offset="85%" stopColor="#df5824" />
-          <stop offset="100%" stopColor="#962a0f" />
+          <stop offset="0%" stopColor={LIBRARY_DASH_COLORS.c06} />
+          <stop offset="42%" stopColor={LIBRARY_DASH_COLORS.c07} />
+          <stop offset="85%" stopColor={LIBRARY_DASH_COLORS.c08} />
+          <stop offset="100%" stopColor={LIBRARY_DASH_COLORS.c09} />
         </linearGradient>
         <linearGradient id={coreId} x1="60" y1="48" x2="60" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="55%" stopColor="#ffeab8" />
-          <stop offset="100%" stopColor="#f79b4d" />
+          <stop offset="0%" stopColor={LIBRARY_DASH_COLORS.c10} />
+          <stop offset="55%" stopColor={LIBRARY_DASH_COLORS.c11} />
+          <stop offset="100%" stopColor={LIBRARY_DASH_COLORS.c12} />
         </linearGradient>
         <linearGradient id={wildId} x1="60" y1="4" x2="60" y2="104" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#fff8e0" />
-          <stop offset="22%" stopColor="#ffbe55" />
-          <stop offset="55%" stopColor="#e85c24" />
-          <stop offset="88%" stopColor="#9e240c" />
-          <stop offset="100%" stopColor="#521006" />
+          <stop offset="0%" stopColor={LIBRARY_DASH_COLORS.c13} />
+          <stop offset="22%" stopColor={LIBRARY_DASH_COLORS.c14} />
+          <stop offset="55%" stopColor={LIBRARY_DASH_COLORS.c15} />
+          <stop offset="88%" stopColor={LIBRARY_DASH_COLORS.c16} />
+          <stop offset="100%" stopColor={LIBRARY_DASH_COLORS.c17} />
         </linearGradient>
         <filter id={glowId} x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur stdDeviation={blurStd} result="b" />
@@ -163,22 +164,22 @@ function StreakFlameSvg({ tier, uid }: { tier: StreakTierId; uid: string }) {
       <ellipse cx="60" cy="103" rx={bedRx} ry="9" fill={`url(#${bedId})`} />
       <path
         d="M38 103 Q49 97 60 99 Q71 97 82 103 Q70 108 60 107 Q50 108 38 103 Z"
-        fill="#1e120d"
-        stroke={tier === "dormant" ? "#3b2920" : "#6e3b24"}
+        fill={LIBRARY_DASH_COLORS.c18}
+        stroke={tier === "dormant" ? LIBRARY_DASH_COLORS.c36 : LIBRARY_DASH_COLORS.c37}
         strokeWidth="0.9"
       />
       {tier === "dormant" ? (
         <>
-          <path d="M51 102 L58 100 L64 103 L69 101" stroke="#7a3e24" strokeWidth="1.2" strokeLinecap="round" opacity="0.65" />
-          <circle cx="58" cy="100" r="1.4" fill="#c95a2e" opacity="0.5" />
+          <path d="M51 102 L58 100 L64 103 L69 101" stroke={LIBRARY_DASH_COLORS.c19} strokeWidth="1.2" strokeLinecap="round" opacity="0.65" />
+          <circle cx="58" cy="100" r="1.4" fill={LIBRARY_DASH_COLORS.c20} opacity="0.5" />
           {/* Faint curling ash wisp */}
-          <path d="M59 95 C56 86 64 81 60 72 C58 67 61 63 63 59" fill="none" stroke="#6c564a" strokeWidth="1.6" strokeLinecap="round" opacity="0.42" />
-          <path d="M64 96 C67 89 62 84 65 78" fill="none" stroke="#5a473d" strokeWidth="1.2" strokeLinecap="round" opacity="0.32" />
+          <path d="M59 95 C56 86 64 81 60 72 C58 67 61 63 63 59" fill="none" stroke={LIBRARY_DASH_COLORS.c21} strokeWidth="1.6" strokeLinecap="round" opacity="0.42" />
+          <path d="M64 96 C67 89 62 84 65 78" fill="none" stroke={LIBRARY_DASH_COLORS.c22} strokeWidth="1.2" strokeLinecap="round" opacity="0.32" />
         </>
       ) : (
         <>
-          <path d="M46 102 Q53 98 60 101 Q67 98 74 102" stroke="#f28c4b" strokeWidth="1.6" strokeLinecap="round" opacity="0.75" />
-          <ellipse cx="60" cy="101" rx={tier === "wildfire" ? 18 : 13} ry="3.2" fill="#ffbe6b" opacity={tier === "kindling" ? 0.45 : 0.75} />
+          <path d="M46 102 Q53 98 60 101 Q67 98 74 102" stroke={LIBRARY_DASH_COLORS.c23} strokeWidth="1.6" strokeLinecap="round" opacity="0.75" />
+          <ellipse cx="60" cy="101" rx={tier === "wildfire" ? 18 : 13} ry="3.2" fill={LIBRARY_DASH_COLORS.c24} opacity={tier === "kindling" ? 0.45 : 0.75} />
         </>
       )}
 
@@ -210,7 +211,7 @@ function StreakFlameSvg({ tier, uid }: { tier: StreakTierId; uid: string }) {
             fill={`url(#${midId})`}
           />
           <polygon points="60,64 66.5,80 60,93 53.5,80" fill={`url(#${coreId})`} />
-          <polygon points="60,64 66.5,80 60,80" fill="#ffffff" opacity="0.5" />
+          <polygon points="60,64 66.5,80 60,80" fill={LIBRARY_DASH_COLORS.c10} opacity="0.5" />
         </g>
       ) : null}
 
@@ -229,7 +230,7 @@ function StreakFlameSvg({ tier, uid }: { tier: StreakTierId; uid: string }) {
             fill={`url(#${midId})`}
           />
           <polygon points="60,55 68.5,76 60,92 51.5,76" fill={`url(#${coreId})`} />
-          <polygon points="60,55 68.5,76 60,76" fill="#ffffff" opacity="0.55" />
+          <polygon points="60,55 68.5,76 60,76" fill={LIBRARY_DASH_COLORS.c10} opacity="0.55" />
         </g>
       ) : null}
 
@@ -248,48 +249,48 @@ function StreakFlameSvg({ tier, uid }: { tier: StreakTierId; uid: string }) {
             d="M60 22 C68 41 81 53 81.5 73 C82 88 72 98 60 98 C48 98 38 88 38.5 73 C39 55 51 42 60 22 Z"
             fill={`url(#${midId})`}
           />
-          <path d="M44 48 C48 59 51 67 50 78 C44 70 42 60 44 48 Z" fill="#fff0c2" opacity="0.65" />
-          <path d="M76 46 C72 58 69 66 70 78 C76 69 78 59 76 46 Z" fill="#fff0c2" opacity="0.65" />
+          <path d="M44 48 C48 59 51 67 50 78 C44 70 42 60 44 48 Z" fill={LIBRARY_DASH_COLORS.c25} opacity="0.65" />
+          <path d="M76 46 C72 58 69 66 70 78 C76 69 78 59 76 46 Z" fill={LIBRARY_DASH_COLORS.c25} opacity="0.65" />
           <polygon points="60,44 71,72 60,92 49,72" fill={`url(#${coreId})`} />
-          <polygon points="60,44 71,72 60,72" fill="#ffffff" opacity="0.72" />
+          <polygon points="60,44 71,72 60,72" fill={LIBRARY_DASH_COLORS.c10} opacity="0.72" />
         </g>
       ) : null}
 
       {/* Static accent sparks scaled by tier (animated CSS cinders float on top) */}
       {tier === "kindling" ? (
         <>
-          <circle cx="50" cy="52" r="1.7" fill="#ffd28a" opacity="0.85" />
-          <circle cx="71" cy="46" r="1.4" fill="#f58a42" opacity="0.7" />
+          <circle cx="50" cy="52" r="1.7" fill={LIBRARY_DASH_COLORS.c26} opacity="0.85" />
+          <circle cx="71" cy="46" r="1.4" fill={LIBRARY_DASH_COLORS.c27} opacity="0.7" />
         </>
       ) : null}
       {tier === "flame" ? (
         <>
-          <circle cx="43" cy="46" r="2" fill="#ffd28a" opacity="0.9" />
-          <circle cx="78" cy="39" r="1.8" fill="#ff9d57" opacity="0.8" />
-          <circle cx="54" cy="24" r="1.5" fill="#fff2cf" opacity="0.85" />
-          <polygon points="73,54 75,56.5 73,59 71,56.5" fill="#ffd28a" opacity="0.75" />
+          <circle cx="43" cy="46" r="2" fill={LIBRARY_DASH_COLORS.c26} opacity="0.9" />
+          <circle cx="78" cy="39" r="1.8" fill={LIBRARY_DASH_COLORS.c28} opacity="0.8" />
+          <circle cx="54" cy="24" r="1.5" fill={LIBRARY_DASH_COLORS.c29} opacity="0.85" />
+          <polygon points="73,54 75,56.5 73,59 71,56.5" fill={LIBRARY_DASH_COLORS.c26} opacity="0.75" />
         </>
       ) : null}
       {tier === "blaze" ? (
         <>
-          <polygon points="36,36 38.5,39.5 36,43 33.5,39.5" fill="#ffd28a" opacity="0.95" />
-          <polygon points="84,32 86.5,35 84,38 81.5,35" fill="#ff9e52" opacity="0.9" />
-          <circle cx="48" cy="18" r="2.1" fill="#fff4d6" opacity="0.9" />
-          <circle cx="75" cy="16" r="1.7" fill="#ffd28a" opacity="0.8" />
-          <circle cx="28" cy="64" r="1.6" fill="#f58238" opacity="0.75" />
-          <circle cx="92" cy="60" r="1.8" fill="#ffd28a" opacity="0.8" />
+          <polygon points="36,36 38.5,39.5 36,43 33.5,39.5" fill={LIBRARY_DASH_COLORS.c26} opacity="0.95" />
+          <polygon points="84,32 86.5,35 84,38 81.5,35" fill={LIBRARY_DASH_COLORS.c30} opacity="0.9" />
+          <circle cx="48" cy="18" r="2.1" fill={LIBRARY_DASH_COLORS.c31} opacity="0.9" />
+          <circle cx="75" cy="16" r="1.7" fill={LIBRARY_DASH_COLORS.c26} opacity="0.8" />
+          <circle cx="28" cy="64" r="1.6" fill={LIBRARY_DASH_COLORS.c03} opacity="0.75" />
+          <circle cx="92" cy="60" r="1.8" fill={LIBRARY_DASH_COLORS.c26} opacity="0.8" />
         </>
       ) : null}
       {tier === "wildfire" ? (
         <>
-          <polygon points="24,26 27,30 24,34 21,30" fill="#fff2cf" />
-          <polygon points="96,22 99,26 96,30 93,26" fill="#ffd28a" />
-          <polygon points="44,10 46.5,13.5 44,17 41.5,13.5" fill="#ffffff" opacity="0.95" />
-          <polygon points="78,10 80.5,13 78,16 75.5,13" fill="#ffbe55" />
-          <circle cx="16" cy="58" r="2.2" fill="#ff9d57" opacity="0.9" />
-          <circle cx="104" cy="54" r="2.2" fill="#ffd28a" opacity="0.9" />
-          <circle cx="32" cy="14" r="1.8" fill="#f58238" opacity="0.85" />
-          <circle cx="88" cy="14" r="1.6" fill="#fff4d6" opacity="0.9" />
+          <polygon points="24,26 27,30 24,34 21,30" fill={LIBRARY_DASH_COLORS.c29} />
+          <polygon points="96,22 99,26 96,30 93,26" fill={LIBRARY_DASH_COLORS.c26} />
+          <polygon points="44,10 46.5,13.5 44,17 41.5,13.5" fill={LIBRARY_DASH_COLORS.c10} opacity="0.95" />
+          <polygon points="78,10 80.5,13 78,16 75.5,13" fill={LIBRARY_DASH_COLORS.c14} />
+          <circle cx="16" cy="58" r="2.2" fill={LIBRARY_DASH_COLORS.c28} opacity="0.9" />
+          <circle cx="104" cy="54" r="2.2" fill={LIBRARY_DASH_COLORS.c26} opacity="0.9" />
+          <circle cx="32" cy="14" r="1.8" fill={LIBRARY_DASH_COLORS.c03} opacity="0.85" />
+          <circle cx="88" cy="14" r="1.6" fill={LIBRARY_DASH_COLORS.c31} opacity="0.9" />
         </>
       ) : null}
     </svg>

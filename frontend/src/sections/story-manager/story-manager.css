@@ -1,6 +1,7 @@
 @import "../../tokens/palettes/storyManager.css";
 @import "./styles/sm-tokens.css";
 @import "./styles/sm-layout.css";
+@import "./styles/sm-layout-extras.css";
 @import "./styles/sm-focus.css";
 @import "./styles/sm-chrome.css";
 @import "./styles/sm-body.css";
