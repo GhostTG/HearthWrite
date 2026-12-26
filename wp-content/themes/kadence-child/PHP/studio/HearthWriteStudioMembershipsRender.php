@@ -96,6 +96,8 @@ if (!function_exists('hw_studio_memberships_panel_html')) {
             <?php echo hw_mono_close(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         </div>
         <?php
-        return (string) ob_get_clean() . (function_exists('hw_studio_author_cosmetic_slot_html') ? hw_studio_author_cosmetic_slot_html($ctx) : '');
+        return (string) ob_get_clean()
+            . (function_exists('hw_studio_ad_revshare_card_html') ? hw_studio_ad_revshare_card_html($uid) : '')
+            . (function_exists('hw_studio_author_cosmetic_slot_html') ? hw_studio_author_cosmetic_slot_html($ctx) : '');
     }
 }

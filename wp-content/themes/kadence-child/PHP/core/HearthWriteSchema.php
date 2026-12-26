@@ -37,7 +37,7 @@ if (!defined('HW_SCHEMA_VERSION')) {
      * table or index changes. The `schema_manifest` drift rule fails the build
      * if a module's own version constant moves without that happening.
      */
-    define('HW_SCHEMA_VERSION', 16);
+    define('HW_SCHEMA_VERSION', 17);
 }
 
 if (!defined('HW_SCHEMA_LOCK_NAME')) {
@@ -123,6 +123,7 @@ if (!function_exists('hw_schema_installers')) {
             'hw_story_recs_install' => ['tables' => 1, 'lazy' => false, 'note' => 'hearth recommendations and mutual author swaps'],
             'hw_author_memberships_install' => ['tables' => 1, 'lazy' => false, 'note' => 'author memberships (90/10 creator split)'],
             'hw_affiliates_install' => ['tables' => 2, 'lazy' => false, 'note' => 'self-serve affiliate links and commission ledger'],
+            'hw_chapter_ad_revshare_install' => ['tables' => 2, 'lazy' => false, 'note' => '70% chapter ad impressions and monthly settlement periods'],
         ];
     }
 }
