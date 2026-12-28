@@ -24,6 +24,63 @@
     el.hidden = false;
   }
 
+  // 0. Searchable Story Picker (Hearth Recs)
+  var picker = document.querySelector('[data-hw-clm-picker]');
+  if (picker) {
+    var searchIn = picker.querySelector('[data-hw-clm-story-search]');
+    var hiddenId = picker.querySelector('[data-hw-clm-story-id]');
+    var menu = picker.querySelector('[data-hw-clm-story-results]');
+    var srcSelect = document.querySelector('[data-hw-clm-source-story]');
+    var timer = null;
+    var runSearch = function (q) {
+      var excludeId = srcSelect ? srcSelect.value : '0';
+      post('hw_story_rec_search', { q: q, exclude_id: excludeId }, 'recsNonce').then(function (r) {
+        var items = (r && r.success && r.data && Array.isArray(r.data.items)) ? r.data.items : [];
+        menu.innerHTML = '';
+        if (!items.length) {
+          var empty = document.createElement('div');
+          empty.className = 'hw-clm-picker-item';
+          empty.textContent = 'No matching stories';
+          menu.appendChild(empty);
+          menu.hidden = false;
+          return;
+        }
+        items.forEach(function (it) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'hw-clm-picker-item';
+          btn.setAttribute('role', 'option');
+          btn.innerHTML = '<span></span><em></em>';
+          btn.querySelector('span').textContent = it.title || '';
+          btn.querySelector('em').textContent = 'by ' + (it.author || 'Author');
+          btn.addEventListener('click', function () {
+            hiddenId.value = String(it.id);
+            searchIn.value = (it.title || '') + ' — ' + (it.author || '');
+            menu.hidden = true;
+          });
+          menu.appendChild(btn);
+        });
+        menu.hidden = false;
+      });
+    };
+    if (searchIn && menu && hiddenId) {
+      searchIn.addEventListener('input', function () {
+        hiddenId.value = '0';
+        window.clearTimeout(timer);
+        timer = window.setTimeout(function () {
+          runSearch(searchIn.value.trim());
+        }, 180);
+      });
+      searchIn.addEventListener('focus', function () {
+        if (menu.children.length === 0) runSearch(searchIn.value.trim());
+        else menu.hidden = false;
+      });
+      document.addEventListener('click', function (ev) {
+        if (!picker.contains(ev.target)) menu.hidden = true;
+      });
+    }
+  }
+
   // 1. Hearth Recs / Author Swaps (Studio -> Promotions)
   document.addEventListener('submit', function (e) {
     var form = e.target.closest('[data-hw-clm-rec-form]');
@@ -147,7 +204,7 @@
       stubbed: form.stubbed && form.stubbed.checked ? 1 : 0,
       retail_url: form.retail_url ? form.retail_url.value : ''
     }, 'nonce').then(function (res) {
-      showMsg(form, res && res.success ? 'Volume stub settings saved.' : ((res && res.data && res.data.message) || 'Could not update volume stub.'));
+      showMsg(form, res && res.success ? 'Saved.' : ((res && res.data && res.data.message) || 'Could not save.'));
     });
   });
 
@@ -161,7 +218,29 @@
       map_id: form.map_id ? form.map_id.value : 0,
       spoiler_safe: form.spoiler_safe && form.spoiler_safe.checked ? 1 : 0
     }, 'nonce').then(function (res) {
-      showMsg(form, res && res.success ? 'Chapter Atlas map embed saved.' : ((res && res.data && res.data.message) || 'Could not save Atlas map embed.'));
+      showMsg(form, res && res.success ? 'Map saved.' : ((res && res.data && res.data.message) || 'Could not save map.'));
     });
+  });
+})();
+
+// Keep the "Sold in stores only" switch in sync with the chosen volume.
+(function () {
+  var stubForm = document.querySelector('[data-hw-clm-stub-form]');
+  if (!stubForm || !stubForm.volume_id || !stubForm.stubbed || stubForm.volume_id.tagName !== 'SELECT') return;
+  var storeOnly = {};
+  Array.prototype.forEach.call(stubForm.volume_id.options, function (o) {
+    storeOnly[o.value] = /\u2014\s*In stores\s*$/.test(o.textContent || '');
+  });
+  stubForm.volume_id.addEventListener('change', function () {
+    stubForm.stubbed.checked = !!storeOnly[stubForm.volume_id.value];
+  });
+  stubForm.addEventListener('submit', function () {
+    window.setTimeout(function () {
+      var opt = stubForm.volume_id.options[stubForm.volume_id.selectedIndex];
+      if (!opt) return;
+      var base = (opt.textContent || '').replace(/\s*\u2014\s*In stores\s*$/, '');
+      opt.textContent = stubForm.stubbed.checked ? base + ' \u2014 In stores' : base;
+      storeOnly[opt.value] = !!stubForm.stubbed.checked;
+    }, 600);
   });
 })();

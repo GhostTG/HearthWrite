@@ -63,7 +63,7 @@ if (!function_exists('hw_story_toc_stub_badge_html')) {
             }
             $url = (string) ($map[$volume_id]['retail_url'] ?? '');
         }
-        $label = function_exists('__') ? __('Stubbed (KU / Retail)', 'default') : 'Stubbed (KU / Retail)';
+        $label = function_exists('__') ? __('In stores', 'default') : 'In stores';
         if ($url !== '' && function_exists('esc_url') && function_exists('esc_html')) {
             return '<a class="hw-membership-widget__badge" href="' . esc_url($url) . '" target="_blank" rel="noopener noreferrer">' . esc_html($label) . '</a>';
         }
@@ -240,6 +240,12 @@ if (function_exists('add_action')) {
         update_post_meta($chapter_id, 'hw_chapter_atlas_map_id', $map_id);
         update_post_meta($chapter_id, 'hw_chapter_atlas_map_pos', $pos);
         update_post_meta($chapter_id, 'hw_chapter_atlas_map_caption', $caption);
+        $spoiler_safe = !empty($_POST['spoiler_safe']);
+        update_post_meta($chapter_id, 'hw_chapter_atlas_map', [
+            'map_id' => $map_id,
+            'spoiler_safe' => $spoiler_safe,
+            'updated_at' => current_time('mysql'),
+        ]);
         wp_send_json_success(['chapter_id' => $chapter_id, 'map_id' => $map_id, 'position' => $pos]);
     });
 }

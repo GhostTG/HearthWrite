@@ -353,26 +353,9 @@ function hw_home_render_latest_update_row($story) {
     <?php
 }
 
-function hw_homepage_load_php_render() {
-    static $loaded = false;
-    if ($loaded || function_exists('hw_homepage_shortcode_php')) {
-        $loaded = true;
-        return;
-    }
-    $path = __DIR__ . '/HearthWriteHomepageRender.php';
-    if (is_readable($path)) {
-        require_once $path;
-    }
-    $loaded = true;
-}
-
 function hw_homepage_shortcode($atts = []) {
-    if (function_exists('hw_homepage_react_enabled') && hw_homepage_react_enabled() && function_exists('hw_homepage_render_react_island')) {
+    if (function_exists('hw_homepage_render_react_island')) {
         return hw_homepage_render_react_island();
-    }
-    hw_homepage_load_php_render();
-    if (function_exists('hw_homepage_shortcode_php')) {
-        return hw_homepage_shortcode_php($atts);
     }
     return '';
 }

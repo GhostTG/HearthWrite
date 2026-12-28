@@ -389,6 +389,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_checkout_confirm' => ['limit' => 15],
 
             /* Discovery recs, stubbed volumes & chapter digest */
+            'hw_story_rec_search' => ['limit' => 60],
             'hw_story_rec_save' => ['limit' => 30],
             'hw_story_rec_remove' => ['limit' => 30],
             'hw_story_rec_respond_swap' => ['limit' => 30],

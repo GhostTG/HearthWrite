@@ -9,6 +9,31 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!function_exists('hw_marketing_cdn_base_url')) {
+    /**
+     * Resolve optional CDN base URL (DigitalOcean Spaces / Cloudflare R2) for marketing binaries.
+     * Falls back to local theme assets/marketing/ when unset.
+     */
+    function hw_marketing_cdn_base_url(): string {
+        $raw = '';
+        if (defined('HW_MARKETING_CDN_BASE_URL') && is_string(HW_MARKETING_CDN_BASE_URL)) {
+            $raw = trim(HW_MARKETING_CDN_BASE_URL);
+        }
+        if ($raw === '') {
+            $opt = get_option('hw_marketing_cdn_base_url', '');
+            if (is_string($opt)) {
+                $raw = trim($opt);
+            }
+        }
+        $filtered = apply_filters('hw_marketing_cdn_base_url', $raw);
+        $base = is_string($filtered) ? trim($filtered) : '';
+        if ($base === '' || !preg_match('#^https?://#i', $base)) {
+            return '';
+        }
+        return trailingslashit(esc_url_raw($base));
+    }
+}
+
 if (!function_exists('hw_affiliates_shortcode')) {
     /**
      * [hearthwrite_affiliates] — Affiliates talking points, 1080p B-roll marketing kit & application page.
@@ -18,21 +43,25 @@ if (!function_exists('hw_affiliates_shortcode')) {
         $dir = trailingslashit(get_stylesheet_directory());
         $uri = trailingslashit(get_stylesheet_directory_uri());
         $mkt_dir = $dir . 'assets/marketing/';
-        $mkt_uri = $uri . 'assets/marketing/';
+        $cdn_uri = hw_marketing_cdn_base_url();
+        $mkt_uri = $cdn_uri !== '' ? $cdn_uri : ($uri . 'assets/marketing/');
 
         $master_rel = 'hearthwrite-broll-master-1080p.mp4';
         $zip_rel = 'hearthwrite-affiliate-kit.zip';
         $poster_rel = 'hearthwrite-broll-poster.webp';
 
-        $master_exists = is_readable($mkt_dir . $master_rel);
-        $zip_exists = is_readable($mkt_dir . $zip_rel);
-        $poster_exists = is_readable($mkt_dir . $poster_rel);
+        $master_local = is_readable($mkt_dir . $master_rel);
+        $zip_local = is_readable($mkt_dir . $zip_rel);
+        $poster_local = is_readable($mkt_dir . $poster_rel);
+        $master_exists = $cdn_uri !== '' || $master_local;
+        $zip_exists = $cdn_uri !== '' || $zip_local;
+        $poster_exists = $cdn_uri !== '' || $poster_local;
 
-        $master_size = $master_exists ? hw_partner_format_bytes(filesize($mkt_dir . $master_rel)) : '';
-        $zip_size = $zip_exists ? hw_partner_format_bytes(filesize($mkt_dir . $zip_rel)) : '';
-        $master_url = $mkt_uri . $master_rel . ($master_exists ? '?v=' . filemtime($mkt_dir . $master_rel) : '');
-        $zip_url = $mkt_uri . $zip_rel . ($zip_exists ? '?v=' . filemtime($mkt_dir . $zip_rel) : '');
-        $poster_url = $poster_exists ? ($mkt_uri . $poster_rel . '?v=' . filemtime($mkt_dir . $poster_rel)) : '';
+        $master_size = $master_local ? hw_partner_format_bytes(filesize($mkt_dir . $master_rel)) : '';
+        $zip_size = $zip_local ? hw_partner_format_bytes(filesize($mkt_dir . $zip_rel)) : '';
+        $master_url = $mkt_uri . $master_rel . ($master_local ? '?v=' . filemtime($mkt_dir . $master_rel) : '');
+        $zip_url = $mkt_uri . $zip_rel . ($zip_local ? '?v=' . filemtime($mkt_dir . $zip_rel) : '');
+        $poster_url = $poster_exists ? ($mkt_uri . $poster_rel . ($poster_local ? '?v=' . filemtime($mkt_dir . $poster_rel) : '')) : '';
 
         $clips = [
             ['file' => '01-homepage-clay-shelves.mp4', 'time' => '0:00 – 0:08', 'start' => 0, 'end' => 7.5, 'title' => __('Homepage & Clay Bookshelves', 'default'), 'shows' => __('Dark Clay walnut homepage, 2.5D hero alcove & bookshelf spotlight, brass-plank rails, genre shelves, Trending, and Weekly Prompt card.', 'default')],

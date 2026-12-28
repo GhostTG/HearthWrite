@@ -607,7 +607,7 @@ function hw_hero_update_frequency_label($story_id, $days) {
                 case 'hiatus':
                     return 'On Hiatus';
                 case 'stubbed':
-                    return 'Stubbed';
+                    return 'In stores';
                 case 'dropped':
                     return 'Dropped';
             }
