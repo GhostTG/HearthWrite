@@ -19,9 +19,14 @@ html.hw-h3-home .hw-h3 .cplank .lip::after {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='48'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.018 0.24' numOctaves='3' seed='7'/%3E%3C/filter%3E%3Crect width='240' height='48' filter='url(%23w)' opacity='0.65'/%3E%3C/svg%3E");
-  opacity: 0.14;
-  mix-blend-mode: multiply;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 18px,
+    rgba(0, 0, 0, 0.08) 18px 20px,
+    transparent 20px 46px,
+    rgba(255, 235, 210, 0.04) 46px 48px
+  );
+  opacity: 0.45;
   pointer-events: none;
 }
 /* Story shelf container & full-bleed flush plank fit */
