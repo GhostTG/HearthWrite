@@ -55,8 +55,7 @@
     if (!ctx) return;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
-    // Cap particle canvas to 1x DPR so laptop integrated GPUs don't clear/paint 4x pixels per frame.
-    const dpr = 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.max(1, Math.ceil(width * dpr));
     canvas.height = Math.max(1, Math.ceil(height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -68,11 +67,11 @@
       return true;
     }
     canvas = document.createElement('canvas');
-    ctx = canvas.getContext('2d', { alpha: true, desynchronized: true });
+    ctx = canvas.getContext('2d');
     if (!ctx) return false;
     canvas.className = 'hw-cursor-fx-canvas';
     canvas.setAttribute('aria-hidden', 'true');
-    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99990;display:block';
+    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99990;transform:translateZ(0);will-change:transform;contain:strict;display:block';
     document.body.appendChild(canvas);
     resize();
     return true;
@@ -87,31 +86,52 @@
   }
 
   function tick(now) {
-    const interval = 1000 / 45;
+    const interval = 1000 / 60;
     if (lastFrame !== undefined && now - lastFrame < interval - 0.5) {
       frame = window.requestAnimationFrame(tick);
       return;
     }
-    lastFrame = now;
+    lastFrame = lastFrame === undefined ? now : Math.max(lastFrame + interval, now - interval);
     ctx.clearRect(0, 0, width, height);
     let alive = 0;
     for (let idx = 0; idx < particles.length; idx++) {
       const p = particles[idx];
       if (++p.life >= p.maxLife) continue;
       p.vx *= 0.89;
-      p.vy = p.vy * 0.89 + 0.24;
+      p.vy = p.vy * 0.89 + 0.28;
       p.x += p.vx;
       p.y += p.vy;
+      p.trail.push([p.x, p.y]);
+      if (p.trail.length > 5) p.trail.shift();
 
       const t = 1 - p.life / p.maxLife;
       const alpha = p.alpha * t * t;
-      const size = Math.max(1.2, p.r * (0.5 + 0.6 * t) * 2);
+      ctx.save();
+      ctx.strokeStyle = p.color;
+      ctx.globalAlpha = alpha * 0.65;
+      ctx.lineWidth = Math.max(0.7, p.r * 0.8 * t);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p.trail[0][0], p.trail[0][1]);
+      for (let i = 1; i < p.trail.length; i++) ctx.lineTo(p.trail[i][0], p.trail[i][1]);
+      ctx.stroke();
+      ctx.restore();
+
+      const rad = Math.max(0.6, p.r * (0.45 + 0.55 * t));
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(Math.atan2(p.vy, p.vx));
       ctx.globalAlpha = alpha;
       ctx.fillStyle = p.color;
-      ctx.fillRect(p.x - size * 0.5, p.y - size * 0.5, size, size);
+      ctx.beginPath();
+      ctx.moveTo(rad * 1.6, 0);
+      ctx.quadraticCurveTo(0, -rad * 0.9, -rad * 1.3, 0);
+      ctx.quadraticCurveTo(0, rad * 0.9, rad * 1.6, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
       particles[alive++] = p;
     }
-    ctx.globalAlpha = 1;
     particles.length = alive;
     if (alive > 0) {
       frame = window.requestAnimationFrame(tick);
@@ -127,26 +147,27 @@
     const move = kind === 'move';
     const key = kind === 'key';
     const sentence = kind === 'sentence';
-    const count = move ? 1 : key ? 2 : sentence ? 14 : 6;
+    const count = move ? (velocity > 0.65 ? 2 : 1) : key ? 3 : sentence ? 26 : 8;
     const spread = kind === 'click' ? 2 : sentence ? 1.25 : key ? 0.7 : 0.85;
-    const speedScale = move ? Math.min(0.6, 0.2 + velocity * 0.28) : key ? 0.55 : sentence ? 1.05 : 0.72;
+    const speedScale = move ? Math.min(0.65, 0.2 + velocity * 0.3) : key ? 0.55 : sentence ? 1.1 : 0.72;
     const palette = activeColors();
     for (let i = 0; i < count; i++) {
       const startY = y + Math.random() * (lineHeight * 0.75);
       const angle = heading + (Math.random() - 0.5) * Math.PI * spread - 0.2;
-      const speed = (2.2 + Math.pow(Math.random(), 0.7) * 6.8) * speedScale;
+      const speed = (2.4 + Math.pow(Math.random(), 0.7) * 7.8) * speedScale;
       particles.push({
         x, y: startY,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 1.1,
-        r: (move ? 0.9 : key ? 1.0 : sentence ? 1.5 : 1.2) + Math.random() * (sentence ? 2.2 : 1.1),
+        vy: Math.sin(angle) * speed - 1.3,
+        r: (move ? 0.7 : key ? 0.9 : sentence ? 1.5 : 1.1) + Math.pow(Math.random(), 1.7) * (sentence ? 3.4 : move ? 1 : key ? 1.4 : 2.1),
         color: palette[Math.floor(Math.random() * palette.length)],
-        alpha: (0.75 + Math.random() * 0.25) * (move ? 0.55 : key ? 0.82 : 1),
+        alpha: (0.75 + Math.random() * 0.25) * (move ? 0.50 : key ? 0.82 : 1),
         life: 0,
-        maxLife: Math.floor((sentence ? 24 : key ? 12 : 15) + Math.random() * 10),
+        maxLife: Math.floor((sentence ? 30 : key ? 14 : 18) + Math.random() * 14),
+        trail: [[x, startY]],
       });
     }
-    if (particles.length > 48) particles.splice(0, particles.length - 48);
+    if (particles.length > 160) particles.splice(0, particles.length - 160);
     if (frame === undefined) frame = window.requestAnimationFrame(tick);
   }
 
@@ -159,10 +180,9 @@
     const { clientX: x, clientY: y, timeStamp: time } = e;
     const previous = pointer;
     if (previous) {
-      if (time - previous.time < 36) return;
       const dx = x - previous.x, dy = y - previous.y;
       const distance = Math.hypot(dx, dy);
-      if (distance < 28) return;
+      if (distance < 14) return;
       emit(x, y, 'move', Math.atan2(-dy, -dx), distance / Math.max(1, time - previous.time));
     }
     pointer = { x, y, time };
