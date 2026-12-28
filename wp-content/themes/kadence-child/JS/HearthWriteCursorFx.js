@@ -12,7 +12,9 @@
     botanical: ['#edf6ee', '#cfa666', '#7ed195', '#a8d9b5'],
     neon:      ['#f0f9ff', '#00f0ff', '#ff4ecd', '#9d4edd'],
     gothic:    ['#f3ece8', '#e8bc72', '#c23b50', '#9a8ca8'],
+    phoenix:   ['#fff2c6', '#f2a447', '#e86a33', '#c84b26'],
   };
+
   let cosUrl = (window.hwCursorCosmetic && window.hwCursorCosmetic.url) || '';
   let cosStyle = (window.hwCursorCosmetic && window.hwCursorCosmetic.style) || '';
   let cosStyleEl = null;
@@ -39,8 +41,15 @@
   const studio = activities + ', body.hw-author-dashboard-page, body.hw-story-manager-page, [data-hw-island="story-manager"], .hw-author-dashboard, .hw-sm-desk';
   const ownFx = '[data-hw-sprint-own-fx="1"]';
   const interactive = 'a[href], button, input, textarea, select, label, summary, [role="button"], [role="link"], [tabindex], [contenteditable]:not([contenteditable="false"]), .ProseMirror';
-  const particles = [];
-  let canvas, ctx, width, height, frame, lastFrame, pointer, prevBounds;
+
+  // Pre-allocated pool of tiny GPU-composited teardrop spark nodes (zero full-viewport <canvas> texture uploads).
+  const POOL_SIZE = 36;
+  const pool = [];
+  const active = [];
+  let container = null;
+  let frame = undefined;
+  let lastFrame = undefined;
+  let pointer = undefined;
 
   function pageMatches() {
     switch (root.getAttribute('data-hw-cursor-fx') || 'activities') {
@@ -51,143 +60,124 @@
     }
   }
 
-  function resize() {
-    if (!ctx) return;
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    canvas.width = Math.max(1, Math.ceil(width));
-    canvas.height = Math.max(1, Math.ceil(height));
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    prevBounds = undefined;
-  }
-
-  function mount() {
-    if (ctx) {
-      if (canvas.style.display === 'none') canvas.style.display = 'block';
-      return true;
+  function ensurePool() {
+    if (container) return true;
+    if (!document.body) return false;
+    container = document.createElement('div');
+    container.className = 'hw-cursor-fx-layer';
+    container.setAttribute('aria-hidden', 'true');
+    container.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:99990;contain:layout style';
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < POOL_SIZE; i++) {
+      const el = document.createElement('span');
+      el.style.cssText = 'position:fixed;top:0;left:0;width:10px;height:5px;border-radius:80% 20% 80% 20% / 50% 50% 50% 50%;pointer-events:none;opacity:0;will-change:transform,opacity;transform:translate3d(-9999px,-9999px,0)';
+      frag.appendChild(el);
+      pool.push({ el: el, inUse: false, x: 0, y: 0, vx: 0, vy: 0, r: 1, alpha: 1, life: 0, maxLife: 18 });
     }
-    canvas = document.createElement('canvas');
-    ctx = canvas.getContext('2d');
-    if (!ctx) return false;
-    canvas.className = 'hw-cursor-fx-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99990;transform:translateZ(0);will-change:transform;contain:strict;display:block';
-    document.body.appendChild(canvas);
-    resize();
+    container.appendChild(frag);
+    document.body.appendChild(container);
     return true;
   }
 
   function reset() {
     if (frame !== undefined) window.cancelAnimationFrame(frame);
-    frame = lastFrame = pointer = prevBounds = undefined;
-    particles.length = 0;
-    if (canvas) canvas.remove();
-    canvas = ctx = undefined;
+    frame = lastFrame = pointer = undefined;
+    for (let i = 0; i < active.length; i++) {
+      const p = active[i];
+      p.inUse = false;
+      p.el.style.opacity = '0';
+      p.el.style.transform = 'translate3d(-9999px,-9999px,0)';
+    }
+    active.length = 0;
+  }
+
+  function acquire() {
+    for (let i = 0; i < pool.length; i++) {
+      if (!pool[i].inUse) {
+        pool[i].inUse = true;
+        return pool[i];
+      }
+    }
+    // Recycle oldest active particle smoothly.
+    if (active.length > 0) {
+      const oldest = active.shift();
+      oldest.inUse = true;
+      return oldest;
+    }
+    return null;
   }
 
   function tick(now) {
-    const interval = 1000 / 60;
-    if (lastFrame !== undefined && now - lastFrame < interval - 0.5) {
-      frame = window.requestAnimationFrame(tick);
-      return;
-    }
-    lastFrame = lastFrame === undefined ? now : Math.max(lastFrame + interval, now - interval);
-    if (prevBounds) {
-      ctx.clearRect(prevBounds.x, prevBounds.y, prevBounds.w, prevBounds.h);
-    } else {
-      ctx.clearRect(0, 0, width, height);
-    }
+    const dt = lastFrame === undefined ? 1 : Math.min(2.2, (now - lastFrame) / 16.667);
+    lastFrame = now;
     let alive = 0;
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (let idx = 0; idx < particles.length; idx++) {
-      const p = particles[idx];
-      if (++p.life >= p.maxLife) continue;
-      p.vx *= 0.89;
-      p.vy = p.vy * 0.89 + 0.28;
-      p.x += p.vx;
-      p.y += p.vy;
-      p.trail.push([p.x, p.y]);
-      if (p.trail.length > 5) p.trail.shift();
+    for (let i = 0; i < active.length; i++) {
+      const p = active[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        p.inUse = false;
+        p.el.style.opacity = '0';
+        p.el.style.transform = 'translate3d(-9999px,-9999px,0)';
+        continue;
+      }
+      const drag = Math.pow(0.89, dt);
+      p.vx *= drag;
+      p.vy = p.vy * drag + 0.26 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
 
       const t = 1 - p.life / p.maxLife;
       const alpha = p.alpha * t * t;
-      const rad = Math.max(0.6, p.r * (0.45 + 0.55 * t));
-      const pad = rad * 2.5 + 4;
-      for (let i = 0; i < p.trail.length; i++) {
-        const tx = p.trail[i][0], ty = p.trail[i][1];
-        if (tx - pad < minX) minX = tx - pad;
-        if (ty - pad < minY) minY = ty - pad;
-        if (tx + pad > maxX) maxX = tx + pad;
-        if (ty + pad > maxY) maxY = ty + pad;
-      }
+      const scale = p.r * (0.45 + 0.65 * t);
+      const angle = Math.atan2(p.vy, p.vx);
 
-      ctx.strokeStyle = p.color;
-      ctx.globalAlpha = alpha * 0.65;
-      ctx.lineWidth = Math.max(0.7, p.r * 0.8 * t);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(p.trail[0][0], p.trail[0][1]);
-      for (let i = 1; i < p.trail.length; i++) ctx.lineTo(p.trail[i][0], p.trail[i][1]);
-      ctx.stroke();
-
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(Math.atan2(p.vy, p.vx));
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.moveTo(rad * 1.6, 0);
-      ctx.quadraticCurveTo(0, -rad * 0.9, -rad * 1.3, 0);
-      ctx.quadraticCurveTo(0, rad * 0.9, rad * 1.6, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-      particles[alive++] = p;
+      p.el.style.opacity = alpha.toFixed(3);
+      p.el.style.transform = 'translate3d(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px,0) rotate(' + angle.toFixed(2) + 'rad) scale(' + scale.toFixed(2) + ')';
+      active[alive++] = p;
     }
-    ctx.globalAlpha = 1;
-    particles.length = alive;
-    if (alive > 0 && minX < maxX && minY < maxY) {
-      const bx = Math.max(0, Math.floor(minX));
-      const by = Math.max(0, Math.floor(minY));
-      const bw = Math.min(width - bx, Math.ceil(maxX - bx));
-      const bh = Math.min(height - by, Math.ceil(maxY - by));
-      prevBounds = { x: bx, y: by, w: bw, h: bh };
+    active.length = alive;
+    if (alive > 0) {
       frame = window.requestAnimationFrame(tick);
     } else {
       frame = undefined;
       lastFrame = undefined;
-      prevBounds = undefined;
-      if (canvas) canvas.style.display = 'none';
     }
   }
 
-  function emit(x, y, kind, heading = 0, velocity = 0, lineHeight = 0) {
-    if (!mount()) return;
+  function emit(x, y, kind, heading, velocity, lineHeight) {
+    if (!ensurePool()) return;
+    heading = heading || 0;
+    velocity = velocity || 0;
+    lineHeight = lineHeight || 0;
     const move = kind === 'move';
     const key = kind === 'key';
     const sentence = kind === 'sentence';
-    const count = move ? (velocity > 0.65 ? 2 : 1) : key ? 3 : sentence ? 26 : 8;
+    const count = move ? (velocity > 0.7 ? 2 : 1) : key ? 3 : sentence ? 16 : 7;
     const spread = kind === 'click' ? 2 : sentence ? 1.25 : key ? 0.7 : 0.85;
-    const speedScale = move ? Math.min(0.65, 0.2 + velocity * 0.3) : key ? 0.55 : sentence ? 1.1 : 0.72;
+    const speedScale = move ? Math.min(0.65, 0.22 + velocity * 0.3) : key ? 0.55 : sentence ? 1.1 : 0.75;
     const palette = activeColors();
     for (let i = 0; i < count; i++) {
+      const p = acquire();
+      if (!p) break;
       const startY = y + Math.random() * (lineHeight * 0.75);
       const angle = heading + (Math.random() - 0.5) * Math.PI * spread - 0.2;
-      const speed = (2.4 + Math.pow(Math.random(), 0.7) * 7.8) * speedScale;
-      particles.push({
-        x, y: startY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 1.3,
-        r: (move ? 0.7 : key ? 0.9 : sentence ? 1.5 : 1.1) + Math.pow(Math.random(), 1.7) * (sentence ? 3.4 : move ? 1 : key ? 1.4 : 2.1),
-        color: palette[Math.floor(Math.random() * palette.length)],
-        alpha: (0.75 + Math.random() * 0.25) * (move ? 0.50 : key ? 0.82 : 1),
-        life: 0,
-        maxLife: Math.floor((sentence ? 30 : key ? 14 : 18) + Math.random() * 14),
-        trail: [[x, startY]],
-      });
+      const speed = (2.4 + Math.pow(Math.random(), 0.7) * 7.2) * speedScale;
+      const color = palette[Math.floor(Math.random() * palette.length)];
+      p.x = x;
+      p.y = startY;
+      p.vx = Math.cos(angle) * speed;
+      p.vy = Math.sin(angle) * speed - 1.2;
+      p.r = (move ? 0.55 : key ? 0.65 : sentence ? 1.05 : 0.8) + Math.random() * (sentence ? 0.8 : 0.55);
+      p.alpha = (0.78 + Math.random() * 0.22) * (move ? 0.65 : key ? 0.85 : 1);
+      p.life = 0;
+      p.maxLife = (sentence ? 28 : key ? 14 : 18) + Math.random() * 10;
+      p.el.style.background = color;
+      active.push(p);
     }
-    if (particles.length > 160) particles.splice(0, particles.length - 160);
-    if (frame === undefined) frame = window.requestAnimationFrame(tick);
+    if (frame === undefined && active.length > 0) {
+      lastFrame = undefined;
+      frame = window.requestAnimationFrame(tick);
+    }
   }
 
   function pointerMove(e) {
@@ -196,20 +186,21 @@
       pointer = undefined;
       return;
     }
-    const { clientX: x, clientY: y, timeStamp: time } = e;
+    const x = e.clientX, y = e.clientY, time = e.timeStamp;
     const previous = pointer;
     if (previous) {
+      if (time - previous.time < 24) return;
       const dx = x - previous.x, dy = y - previous.y;
       const distance = Math.hypot(dx, dy);
-      if (distance < 14) return;
-      emit(x, y, 'move', Math.atan2(-dy, -dx), distance / Math.max(1, time - previous.time));
+      if (distance < 18) return;
+      emit(x, y, 'move', Math.atan2(-dy, -dx), distance / Math.max(1, time - previous.time), 0);
     }
-    pointer = { x, y, time };
+    pointer = { x: x, y: y, time: time };
   }
 
   function pointerDown(e) {
     if (e.button !== 0 || !(e.target instanceof Element) || e.target.closest(ownFx)) return;
-    emit(e.clientX, e.clientY, 'click');
+    emit(e.clientX, e.clientY, 'click', 0, 0, 0);
   }
 
   function sync() {
@@ -218,7 +209,6 @@
     const method = on ? 'addEventListener' : 'removeEventListener';
     window[method]('pointermove', pointerMove, { passive: true });
     window[method]('pointerdown', pointerDown, { passive: true });
-    window[method]('resize', resize, { passive: true });
     if (!on) reset();
   }
 
