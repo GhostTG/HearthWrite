@@ -40,7 +40,7 @@
   const ownFx = '[data-hw-sprint-own-fx="1"]';
   const interactive = 'a[href], button, input, textarea, select, label, summary, [role="button"], [role="link"], [tabindex], [contenteditable]:not([contenteditable="false"]), .ProseMirror';
   const particles = [];
-  let canvas, ctx, width, height, frame, lastFrame, pointer;
+  let canvas, ctx, width, height, frame, lastFrame, pointer, prevBounds;
 
   function pageMatches() {
     switch (root.getAttribute('data-hw-cursor-fx') || 'activities') {
@@ -55,10 +55,10 @@
     if (!ctx) return;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    canvas.width = Math.max(1, Math.ceil(width * dpr));
-    canvas.height = Math.max(1, Math.ceil(height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = Math.max(1, Math.ceil(width));
+    canvas.height = Math.max(1, Math.ceil(height));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    prevBounds = undefined;
   }
 
   function mount() {
@@ -79,7 +79,7 @@
 
   function reset() {
     if (frame !== undefined) window.cancelAnimationFrame(frame);
-    frame = lastFrame = pointer = undefined;
+    frame = lastFrame = pointer = prevBounds = undefined;
     particles.length = 0;
     if (canvas) canvas.remove();
     canvas = ctx = undefined;
@@ -92,8 +92,13 @@
       return;
     }
     lastFrame = lastFrame === undefined ? now : Math.max(lastFrame + interval, now - interval);
-    ctx.clearRect(0, 0, width, height);
+    if (prevBounds) {
+      ctx.clearRect(prevBounds.x, prevBounds.y, prevBounds.w, prevBounds.h);
+    } else {
+      ctx.clearRect(0, 0, width, height);
+    }
     let alive = 0;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (let idx = 0; idx < particles.length; idx++) {
       const p = particles[idx];
       if (++p.life >= p.maxLife) continue;
@@ -106,7 +111,16 @@
 
       const t = 1 - p.life / p.maxLife;
       const alpha = p.alpha * t * t;
-      ctx.save();
+      const rad = Math.max(0.6, p.r * (0.45 + 0.55 * t));
+      const pad = rad * 2.5 + 4;
+      for (let i = 0; i < p.trail.length; i++) {
+        const tx = p.trail[i][0], ty = p.trail[i][1];
+        if (tx - pad < minX) minX = tx - pad;
+        if (ty - pad < minY) minY = ty - pad;
+        if (tx + pad > maxX) maxX = tx + pad;
+        if (ty + pad > maxY) maxY = ty + pad;
+      }
+
       ctx.strokeStyle = p.color;
       ctx.globalAlpha = alpha * 0.65;
       ctx.lineWidth = Math.max(0.7, p.r * 0.8 * t);
@@ -115,9 +129,7 @@
       ctx.moveTo(p.trail[0][0], p.trail[0][1]);
       for (let i = 1; i < p.trail.length; i++) ctx.lineTo(p.trail[i][0], p.trail[i][1]);
       ctx.stroke();
-      ctx.restore();
 
-      const rad = Math.max(0.6, p.r * (0.45 + 0.55 * t));
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(Math.atan2(p.vy, p.vx));
@@ -132,12 +144,19 @@
       ctx.restore();
       particles[alive++] = p;
     }
+    ctx.globalAlpha = 1;
     particles.length = alive;
-    if (alive > 0) {
+    if (alive > 0 && minX < maxX && minY < maxY) {
+      const bx = Math.max(0, Math.floor(minX));
+      const by = Math.max(0, Math.floor(minY));
+      const bw = Math.min(width - bx, Math.ceil(maxX - bx));
+      const bh = Math.min(height - by, Math.ceil(maxY - by));
+      prevBounds = { x: bx, y: by, w: bw, h: bh };
       frame = window.requestAnimationFrame(tick);
     } else {
       frame = undefined;
       lastFrame = undefined;
+      prevBounds = undefined;
       if (canvas) canvas.style.display = 'none';
     }
   }
