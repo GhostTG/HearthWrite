@@ -1,4 +1,5 @@
 ﻿/* Hearthwrite Author Dashboard — clay studio shell */
+@import url("tokens/hw-studio-shell.css?v=39");
 
 body.hw-author-dashboard-page {
   /* Kadence sets body to --global-body-font-family (-apple-system). The hidden
@@ -3022,7 +3023,7 @@ body.hw-author-dashboard-page main.site-main > header {
 
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   body.hw-author-dashboard-page .content-container.site-container,
   body.hw-author-dashboard-page .entry-content-wrap,
   body.hw-author-dashboard-page .entry-content.single-content {
@@ -3598,7 +3599,7 @@ body.hw-author-dashboard-page main.site-main > header {
   border-bottom: 0;
 }
 
-@media (max-width: 1250px) {
+@media (max-width: 1060px) {
   .hw-studio-hero,
   .hw-studio-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -3627,7 +3628,7 @@ body.hw-author-dashboard-page main.site-main > header {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   /* Cormorant at line-height 1 clips ascenders ("Writing Studio" sliced at top). */
   .hw-author-dash .lib-h1 {
     line-height: 1.12;
@@ -3665,7 +3666,7 @@ body.hw-author-dashboard-page main.site-main > header {
   }
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-author-dash__cols { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .hw-author-dash,
   .hw-author-dashboard-shell {

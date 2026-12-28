@@ -11,42 +11,30 @@ import type {
 import "./notifications-app.css";
 
 function clearNavUnreadBadge() {
-  document.querySelectorAll(".hw-global-nav__notif .hw-global-nav__badge").forEach((el) => {
-    el.remove();
-  });
-  document.querySelectorAll("[data-hw-nav-notif-unread]").forEach((el) => {
-    el.remove();
-  });
+  document
+    .querySelectorAll(".hw-global-nav__notif .hw-global-nav__badge,[data-hw-nav-notif-unread]")
+    .forEach((el) => el.remove());
   document.querySelectorAll("[data-hw-nav-notif-mark-all]").forEach((el) => {
     if (el instanceof HTMLButtonElement) {
       el.disabled = true;
       el.removeAttribute("aria-busy");
-      if (el.textContent && /marking/i.test(el.textContent)) {
-        el.textContent = "Mark all read";
-      }
+      if (/marking/i.test(el.textContent || "")) el.textContent = "Mark all read";
     }
   });
-  document.querySelectorAll(".hw-global-nav__notif-item.is-unread").forEach((el) => {
-    el.classList.remove("is-unread");
-  });
+  document
+    .querySelectorAll(".hw-global-nav__notif-item.is-unread")
+    .forEach((el) => el.classList.remove("is-unread"));
 }
 
-function isUnread(item: NotificationItem): boolean {
-  return item.read_at == null || item.read_at === "";
-}
+const isUnread = (i: NotificationItem) => !i.read_at;
 
 function markPayloadRead(data: NotificationsPayload, readAt: string): NotificationsPayload {
-  const markItem = (item: NotificationItem): NotificationItem =>
-    isUnread(item) ? { ...item, read_at: readAt } : item;
+  const m = (i: NotificationItem): NotificationItem => (isUnread(i) ? { ...i, read_at: readAt } : i);
   const categories = { ...(data.categories || {}) } as NotificationsPayload["categories"];
-  (Object.keys(categories) as NotificationCategoryKey[]).forEach((key) => {
-    const rows = categories[key];
-    categories[key] = Array.isArray(rows) ? rows.map(markItem) : [];
+  (Object.keys(categories) as NotificationCategoryKey[]).forEach((k) => {
+    categories[k] = (categories[k] || []).map(m);
   });
-  return {
-    categories,
-    items: Array.isArray(data.items) ? data.items.map(markItem) : [],
-  };
+  return { categories, items: (data.items || []).map(m) };
 }
 
 function firstCategoryWithItems(
@@ -63,63 +51,46 @@ type NotificationsAppProps = {
   boot: WpNotificationsBootstrap;
 };
 
-const CATEGORIES: { key: NotificationCategoryKey; label: string }[] = [
-  { key: "activity", label: "Activity" },
-  { key: "reading", label: "Reading" },
-  { key: "conversations", label: "Conversations" },
-  { key: "system", label: "System" },
-];
+const CATEGORIES: { key: NotificationCategoryKey; label: string }[] = (["activity","reading","conversations","system"] as const).map((k) => ({ key: k, label: k[0].toUpperCase() + k.slice(1) }));
+
+const parseIso = (iso: string) => new Date(iso.includes("T") ? iso : iso.replace(" ", "T"));
 
 function formatWhen(iso: string): string {
   if (!iso) return "";
-  const d = new Date(iso.includes("T") ? iso : iso.replace(" ", "T"));
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  const d = parseIso(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 function dateGroup(iso: string): string {
-  const date = new Date(iso.includes("T") ? iso : iso.replace(" ", "T"));
-  if (Number.isNaN(date.getTime())) return "Earlier";
-  const now = new Date();
-  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const itemDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  const days = Math.floor((startOfDay - itemDay) / 86_400_000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return "This week";
-  return "Earlier";
+  const d = parseIso(iso);
+  if (Number.isNaN(d.getTime())) return "Earlier";
+  const n = new Date();
+  const days = Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
+  return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? "This week" : "Earlier";
 }
 
-function notificationTitle(item: NotificationItem): string {
-  const type = item.type || "notice";
-  const map: Record<string, string> = {
-    community_reply: "New community reply",
-    friend_request: "Friend request",
-    friend_accepted: "Friend request accepted",
-    community_invite: "Community invite",
-    chapter_publish: "New chapter",
-    dm_message: "New message",
-    arena_prompt_live: "Weekly Prompt is live",
-    arena_placement: "Weekly Prompt placement",
-    arena_badge: "Weekly Prompt badge",
-    progression_badge: "New badge",
-    calling_complete: "Calling complete",
-    calling_payout: "Calling payout",
-    community_report: "Community report update",
-  };
-  return map[type] || type.replace(/_/g, " ");
-}
+const TITLES: Record<string, string> = {
+  community_reply: "New community reply",
+  friend_request: "Friend request",
+  friend_accepted: "Friend request accepted",
+  community_invite: "Community invite",
+  chapter_publish: "New chapter",
+  dm_message: "New message",
+  arena_prompt_live: "Weekly Prompt is live",
+  arena_placement: "Weekly Prompt placement",
+  arena_badge: "Weekly Prompt badge",
+  progression_badge: "New badge",
+  calling_complete: "Calling complete",
+  calling_payout: "Calling payout",
+  community_report: "Community report update",
+};
+const notificationTitle = (i: NotificationItem) => TITLES[i.type || "notice"] || (i.type || "notice").replace(/_/g, " ");
 
 function payloadString(item: NotificationItem, keys: string[]): string {
-  const payload = item.payload || {};
-  for (const key of keys) {
-    const value = payload[key];
-    if (typeof value === "string" && value.trim()) return value.trim();
+  const p = item.payload || {};
+  for (const k of keys) {
+    const v = p[k];
+    if (typeof v === "string" && v.trim()) return v.trim();
   }
   return "";
 }
@@ -180,7 +151,7 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
   useEffect(() => {
     if (!loggedIn) return;
     let cancelled = false;
-    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const controller = new AbortController();
     void fetchNotifications(boot.restNotifications, boot.restNonce, controller?.signal)
       .then((data) => {
         if (cancelled) return;
@@ -191,13 +162,8 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
       })
       .catch((err) => {
         if (cancelled || (err && (err as { name?: string }).name === "AbortError")) return;
-        console.error(err);
-        const status = typeof err === "object" && err && "status" in err ? Number((err as { status?: number }).status) : 0;
-        setError(
-          status === 429
-            ? "Too many requests. Wait a moment, then retry."
-            : "Could not load notifications.",
-        );
+        const st = Number((err as { status?: number })?.status || 0);
+        setError(st === 429 ? "Too many requests. Wait a moment, then retry." : "Could not load notifications");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

@@ -85,6 +85,18 @@ if (!function_exists('hw_ui_theme_catalog')) {
                 'free' => true,
                 'attributes' => ['Pine-moss palette', 'Botanical trellis wall', 'Cedar & brass shelves', 'Conservatory window', 'Terracotta fern'],
             ],
+            'crimson' => [
+                'label' => __('Crimson Archive', 'default'),
+                'blurb' => __('Deep velvet crimson room, damask wall, gloss cinnabar lacquer shelves, crimson twilight rain window, and cut-ruby inkwell & quill.', 'default'),
+                'swatch' => [
+                    'bg' => '#1f060b',
+                    'accent' => '#cc2b3e',
+                    'text' => '#fbf0ef',
+                ],
+                'window_url' => $win . 'crimson-dusk.svg',
+                'free' => true,
+                'attributes' => ['Velvet crimson palette', 'Crimson damask wall', 'Cinnabar lacquer shelves', 'Crimson twilight window', 'Cut-ruby inkwell & quill'],
+            ],
         ];
     }
 }
@@ -236,6 +248,7 @@ if (!function_exists('hw_ui_theme_color_hex')) {
             'obsidian'  => ['dark' => '#060608', 'light' => '#060608'],
             'alabaster' => ['dark' => '#ffffff', 'light' => '#ffffff'],
             'midnight'  => ['dark' => '#0e131b', 'light' => '#e4eaf2'],
+            'crimson'   => ['dark' => '#1f060b', 'light' => '#f8dfe2'],
         ];
         if (isset($map[$theme][$scheme])) {
             return $map[$theme][$scheme];
@@ -294,7 +307,7 @@ if (!function_exists('hw_ui_theme_guest_get')) {
         if ($key === 'cinder') {
             return 'ember';
         }
-        return in_array($key, ['ember', 'obsidian', 'alabaster', 'midnight', 'botanical'], true) ? $key : '';
+        return in_array($key, ['ember', 'obsidian', 'alabaster', 'midnight', 'botanical', 'crimson'], true) ? $key : '';
     }
 }
 
@@ -388,6 +401,13 @@ if (!function_exists('hw_ui_theme_part_items')) {
                 'window' => __('Moonlit Conservatory Window', 'default'),
                 'prop' => __('Terracotta Fern', 'default'),
             ],
+            'crimson' => [
+                'palette' => __('Velvet Crimson Palette', 'default'),
+                'pattern' => __('Crimson Damask Wall', 'default'),
+                'shelf' => __('Cinnabar Lacquer Shelves', 'default'),
+                'window' => __('Crimson Twilight Window', 'default'),
+                'prop' => __('Cut-Ruby Inkwell & Quill', 'default'),
+            ],
         ];
     }
 }
@@ -395,7 +415,7 @@ if (!function_exists('hw_ui_theme_part_items')) {
 if (!function_exists('hw_ui_theme_parts_get')) {
     /**
      * Per-part state: true/'1' (follow site theme), false/'0' (default ember),
-     * or an explicit theme key ('ember'|'obsidian'|'midnight'|'botanical').
+     * or an explicit theme key ('ember'|'obsidian'|'alabaster'|'midnight'|'botanical'|'crimson').
      *
      * @param mixed $user_id
      * @return array<string,mixed>
@@ -434,6 +454,11 @@ if (!function_exists('hw_ui_theme_parts_resolved')) {
      * Resolve each of the 5 parts to its effective theme key.
      *
      * @return array<string,string>
+     */
+    /**
+     * @param int    $user_id
+     * @param string $theme
+     * @return array<string, mixed>
      */
     function hw_ui_theme_parts_resolved($user_id = 0, $theme = '') {
         $theme = $theme !== '' ? hw_ui_theme_sanitize($theme) : ($user_id > 0 ? hw_ui_theme_get($user_id) : hw_ui_theme_default());
@@ -491,6 +516,10 @@ if (!function_exists('hw_ui_theme_parts_set')) {
 }
 
 if (!function_exists('hw_ui_motion_sanitize')) {
+    /**
+     * @param mixed $val
+     * @return string
+     */
     function hw_ui_motion_sanitize($val) {
         $val = sanitize_key((string) $val);
         return $val === 'reduced' ? 'reduced' : 'on';
@@ -498,6 +527,10 @@ if (!function_exists('hw_ui_motion_sanitize')) {
 }
 
 if (!function_exists('hw_ui_motion_get')) {
+    /**
+     * @param int $user_id
+     * @return string
+     */
     function hw_ui_motion_get($user_id = 0) {
         $user_id = absint($user_id);
         if (!$user_id) {
@@ -509,6 +542,11 @@ if (!function_exists('hw_ui_motion_get')) {
 }
 
 if (!function_exists('hw_ui_motion_set')) {
+    /**
+     * @param int   $user_id
+     * @param mixed $val
+     * @return string
+     */
     function hw_ui_motion_set($user_id, $val) {
         $user_id = absint($user_id);
         $val = hw_ui_motion_sanitize($val);
@@ -520,12 +558,17 @@ if (!function_exists('hw_ui_motion_set')) {
 }
 
 if (!function_exists('hw_ui_motion_current')) {
+    /** @return string */
     function hw_ui_motion_current() {
         return is_user_logged_in() ? hw_ui_motion_get(get_current_user_id()) : 'on';
     }
 }
 
 if (!function_exists('hw_cursor_fx_scope_sanitize')) {
+    /**
+     * @param mixed $val
+     * @return string
+     */
     function hw_cursor_fx_scope_sanitize($val) {
         $val = sanitize_key((string) $val);
         return in_array($val, ['off', 'activities', 'studio', 'everywhere'], true) ? $val : 'activities';
@@ -533,6 +576,10 @@ if (!function_exists('hw_cursor_fx_scope_sanitize')) {
 }
 
 if (!function_exists('hw_cursor_fx_scope_get')) {
+    /**
+     * @param int $user_id
+     * @return string
+     */
     function hw_cursor_fx_scope_get($user_id = 0) {
         $user_id = absint($user_id);
         if (!$user_id) {
@@ -547,6 +594,11 @@ if (!function_exists('hw_cursor_fx_scope_get')) {
 }
 
 if (!function_exists('hw_cursor_fx_scope_set')) {
+    /**
+     * @param int   $user_id
+     * @param mixed $val
+     * @return string
+     */
     function hw_cursor_fx_scope_set($user_id, $val) {
         $user_id = absint($user_id);
         $val = hw_cursor_fx_scope_sanitize($val);
@@ -558,6 +610,7 @@ if (!function_exists('hw_cursor_fx_scope_set')) {
 }
 
 if (!function_exists('hw_cursor_fx_scope_current')) {
+    /** @return string */
     function hw_cursor_fx_scope_current() {
         return is_user_logged_in() ? hw_cursor_fx_scope_get(get_current_user_id()) : 'activities';
     }
@@ -659,6 +712,41 @@ add_action('wp_head', static function () {
 }, 1);
 
 add_action('wp_head', static function () {
+    if (is_admin() || is_user_logged_in()) {
+        return;
+    }
+    // Saved guest preference cookie always wins over OS prefers-color-scheme.
+    if (isset($_COOKIE['hw_ui_scheme_guest']) || isset($_COOKIE['hw_ui_theme_guest'])) {
+        return;
+    }
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only QA override check.
+    if (isset($_GET['hw_theme'])) {
+        return;
+    }
+    ?>
+    <script>
+    (function(){
+      try {
+        var c = document.cookie || "";
+        if (/(?:^|;\s*)(?:hw_ui_scheme_guest|hw_ui_theme_guest)=/.test(c)) return;
+        var isLight = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+        var scheme = isLight ? "light" : "dark";
+        document.documentElement.setAttribute("data-hw-scheme", scheme);
+        document.addEventListener("DOMContentLoaded", function () {
+          var sw = document.querySelector("[data-hw-wnav-switch]");
+          if (!sw) return;
+          var isDark = scheme !== "light";
+          sw.classList.toggle("is-night", isDark);
+          sw.classList.toggle("is-day", !isDark);
+          sw.setAttribute("aria-checked", isDark ? "true" : "false");
+        });
+      } catch (e) {}
+    })();
+    </script>
+    <?php
+}, 0);
+
+add_action('wp_head', static function () {
     if (is_admin() || hw_cursor_fx_get(0, null) !== null) {
         return;
     }
@@ -711,102 +799,4 @@ add_action('wp_head', static function () {
     echo "<style id=\"hw-ivory-hub-canvas\">html,body{background-color:#f7f3ed}</style>\n";
 }, 0);
 
-if (!function_exists('hw_ui_theme_save_apply')) {
-    /**
-     * Persist one theme-save body. The AJAX callback has already checked the nonce and login.
-     *
-     * Cinder folds to ember + dark.
-     *
-     * @param int                  $user_id
-     * @param array<string, mixed> $body    Sanitized theme and scheme fields.
-     * @return array{theme:string,scheme:string}
-     */
-    function hw_ui_theme_save_apply($user_id, array $body = []) {
-        $user_id = absint($user_id);
-        $raw = sanitize_key((string) ($body['theme'] ?? ''));
-
-        if (!empty($body['has_motion'])) {
-            $motion = hw_ui_motion_set($user_id, sanitize_key((string) ($body['motion'] ?? '')));
-        } else {
-            $motion = hw_ui_motion_get($user_id);
-        }
-
-        if ($raw === 'cinder') {
-            return [
-                'theme' => (string) hw_ui_theme_set($user_id, 'ember'),
-                'scheme' => (string) hw_ui_scheme_set($user_id, 'dark'),
-                'motion' => (string) $motion,
-            ];
-        }
-
-        $saved = $raw !== '' ? hw_ui_theme_set($user_id, $raw) : hw_ui_theme_get($user_id);
-        if ($raw !== '' && empty($body['keep_parts'])) {
-            $reset = [];
-            foreach (array_keys(hw_ui_theme_part_keys()) as $pk) {
-                $reset[$pk] = true;
-            }
-            hw_ui_theme_parts_set($user_id, $reset);
-        }
-        if (!empty($body['has_scheme'])) {
-            $scheme = hw_ui_scheme_set($user_id, sanitize_key((string) ($body['scheme'] ?? '')));
-        } else {
-            $scheme = hw_ui_scheme_get($user_id, $saved);
-        }
-
-        return [
-            'theme' => (string) $saved,
-            'scheme' => (string) $scheme,
-            'motion' => (string) $motion,
-        ];
-    }
-}
-
-add_action('wp_ajax_hw_ui_theme_save', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => __('Login required', 'default')], 401);
-    }
-    $body = [
-        'theme' => isset($_POST['theme']) ? sanitize_key((string) wp_unslash($_POST['theme'])) : '',
-        'has_scheme' => isset($_POST['scheme']),
-        'scheme' => isset($_POST['scheme']) ? sanitize_key((string) wp_unslash($_POST['scheme'])) : '',
-        'has_motion' => isset($_POST['motion']),
-        'motion' => isset($_POST['motion']) ? sanitize_key((string) wp_unslash($_POST['motion'])) : '',
-    ];
-    wp_send_json_success(hw_ui_theme_save_apply(get_current_user_id(), $body));
-});
-
-add_action('wp_ajax_hw_ui_theme_parts_save', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => __('Login required', 'default')], 401);
-    }
-    $parts = [];
-    foreach (array_keys(hw_ui_theme_part_keys()) as $k) {
-        if (isset($_POST[$k])) {
-            $parts[$k] = sanitize_text_field((string) wp_unslash($_POST[$k]));
-        }
-    }
-    $uid = get_current_user_id();
-    $saved = hw_ui_theme_parts_set($uid, $parts);
-    wp_send_json_success([
-        'parts' => $saved,
-        'resolved' => hw_ui_theme_parts_resolved($uid),
-    ]);
-});
-
-add_action('wp_ajax_hw_cursor_fx_save', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => __('Login required', 'default')], 401);
-    }
-    $scope = hw_cursor_fx_sanitize(isset($_POST['scope']) ? sanitize_key(wp_unslash((string) $_POST['scope'])) : '', null);
-    if ($scope === null) {
-        wp_send_json_error(['message' => __('Invalid cursor effect scope.', 'default')], 400);
-    }
-    $user_id = get_current_user_id();
-    if (hw_cursor_fx_get($user_id, null) !== $scope && !update_user_meta($user_id, 'hw_cursor_fx_scope', $scope)) {
-        wp_send_json_error(['message' => __('Could not save.', 'default')], 500);
-    }
-    wp_send_json_success(['scope' => $scope]);
-});
+require_once __DIR__ . '/HearthWriteUiThemeHelpers.php';

@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import fs from "node:fs";
 import path from "node:path";
+import { transform as esbuildTransform } from "esbuild";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 
@@ -56,6 +57,14 @@ export default defineConfig({
           const stub = path.resolve(dirname, "src/islands/studio-shelf/storyModalStub.ts");
           return `${stub}?${mark}`;
         }
+        if (source.endsWith("/packNames") || source === "./packNames") {
+          const stub = path.resolve(dirname, "src/islands/studio-shelf/packNamesStub.ts");
+          return `${stub}?${mark}`;
+        }
+        if (source.includes("wantToReadKit")) {
+          const stub = path.resolve(dirname, "src/islands/studio-shelf/wantToReadStub.ts");
+          return `${stub}?${mark}`;
+        }
         if (source === "./packAssets" || source.endsWith("/hw-icons/packAssets")) {
           const studioPack = path.resolve(dirname, "src/shared/hw-icons/packAssetsStudio.ts");
           return `${studioPack}?${mark}`;
@@ -78,6 +87,33 @@ export default defineConfig({
         const filePath = id.split("?")[0];
         const raw = fs.readFileSync(filePath, "utf8");
         return `export default ${JSON.stringify(minifyPackSvg(raw))};`;
+      },
+    },
+    {
+      name: "hw-copy-three-vendor",
+      apply: "build",
+      async writeBundle() {
+        const threeBuildDir = path.resolve(dirname, "node_modules/three/build");
+        const destDir = path.join(themeAppDir, "assets/vendor");
+        fs.mkdirSync(destDir, { recursive: true });
+        for (const file of ["three.module.js", "three.core.js"]) {
+          const minFile = file.replace(/\.js$/, ".min.js");
+          const minPath = path.join(threeBuildDir, minFile);
+          const destPath = path.join(destDir, file);
+          if (fs.existsSync(minPath)) {
+            fs.copyFileSync(minPath, destPath);
+          } else {
+            const raw = fs.readFileSync(path.join(threeBuildDir, file), "utf8");
+            const { code } = await esbuildTransform(raw, {
+              loader: "js",
+              format: "esm",
+              minify: true,
+              target: "es2020",
+              legalComments: "none",
+            });
+            fs.writeFileSync(destPath, code, "utf8");
+          }
+        }
       },
     },
     react(),
@@ -121,6 +157,7 @@ export default defineConfig({
     emptyOutDir: true,
     manifest: true,
     rollupOptions: {
+      external: ["three"],
       input: {
         home: path.resolve(dirname, "src/islands/home/main.tsx"),
         collections: path.resolve(dirname, "src/islands/collections/main.tsx"),
@@ -138,6 +175,7 @@ export default defineConfig({
         "weekly-prompt": path.resolve(dirname, "src/islands/weekly-prompt/main.ts"),
       },
       output: {
+        paths: { three: "./vendor/three.module.js" },
         // Rolldown's helper chunk; a short name keeps every island's import line small.
         chunkFileNames: (chunk) => (chunk.name === "rolldown-runtime" ? "assets/rt-[hash].js" : "assets/[name]-[hash].js"),
         // Stable, cacheable vendor chunks. React/react-dom are shared across all

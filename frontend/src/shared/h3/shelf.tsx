@@ -4,7 +4,7 @@ import { SHELF_COVER_W, SHELF_VARS } from "./shelfVars";
 import { decode, isRealCover } from "../../sections/home/h3/h3data";
 import { H3_CLOTH_FALLBACK, H3_CLOTH_BLEND } from "../../tokens/readerThemeSwatches";
 import { HwPackIcon } from "../hw-icons/HwPackIcon";
-import { type HwPackIconName } from "../hw-icons/packNames";
+import { genrePackIcon, scorePackMeta, statusPackMeta, type HwPackIconName } from "../hw-icons/packNames";
 import { openStoryPreview, useStoryModal } from "../story-modal";
 import { Arrow } from "./icons";
 import { fitShelfGap } from "./shelfFit";
@@ -56,7 +56,6 @@ function ClothFace({ s, w }: { s: Coverable; w: number }) {
       }}
     >
       <b>{decode(s.title)}</b>
-      {s.author ? <em>{decode(s.author)}</em> : null}
     </div>
   );
 }
@@ -77,6 +76,8 @@ export function CoverFace({
     <img
       src={s.cover}
       alt=""
+      width={Math.round(w)}
+      height={Math.round(w * 1.5)}
       loading={priority ? "eager" : "lazy"}
       decoding="async"
       fetchPriority={priority ? "high" : undefined}
@@ -97,8 +98,26 @@ export function formatCompact(n: number): string {
  * Votes (only when real votes > 0; vote glyph, never rating),
  * Rating (only when real data > 0), then always Views + Chapters (incl. 0).
  */
-export function CapStats({ card }: { card: CardDTO }) {
-  const bits: { name: HwPackIconName; label: string; value: string }[] = [];
+export function CapStats({ card, statKind }: { card: CardDTO; statKind?: string }) {
+  const bits: { name: HwPackIconName; label: string; value: string; score?: boolean }[] = [];
+  const kind = card.stat_kind || statKind || "";
+  const scoreMeta = scorePackMeta(kind);
+  if (scoreMeta) {
+    const rawScore = Number(
+      card.stat ??
+        (kind === "fandom_score" ? card.fandom_score : kind === "follow_count" ? card.follow_count : 0) ??
+        0,
+    );
+    if (rawScore > 0) {
+      const formatted =
+        scoreMeta.kind === "compact"
+          ? formatCompact(rawScore)
+          : scoreMeta.kind === "decimal"
+            ? rawScore.toFixed(1)
+            : String(Math.round(rawScore));
+      bits.push({ name: scoreMeta.icon, label: scoreMeta.label, value: formatted, score: true });
+    }
+  }
   const votes = Math.max(0, Math.round(Number(card.votes) || 0));
   if (votes > 0) bits.push({ name: "stat-votes", label: "Votes", value: formatCompact(votes) });
   const rating = Number(card.rating) || 0;
@@ -110,7 +129,11 @@ export function CapStats({ card }: { card: CardDTO }) {
   return (
     <div className="cap-stats" aria-label="Story stats">
       {bits.map((b) => (
-        <span className="cap-stat" key={b.name} title={b.label}>
+        <span
+          className={`cap-stat${b.score ? " cap-stat--score" : ""}`}
+          key={b.name}
+          title={b.score ? `${b.label}: ${b.value}` : b.label}
+        >
           <HwPackIcon name={b.name} size={16} className="cap-stat__icon" />
           <span className="cap-stat__val">{b.value}</span>
         </span>
@@ -164,6 +187,11 @@ export function Book({
     boosted || card.boosted || card.stat_kind === "boost" || (card.supporters ?? 0) > 0,
   );
   const fxClasses = `${isPodium ? " hw-fx-embers" : ""}${dramaticEmbers ? " hw-fx-embers--dramatic" : ""}${isBoosted ? " hw-fx-sparkles" : ""}`;
+  const showCoverBadges = w >= 96;
+  const statusMeta = showCoverBadges ? statusPackMeta(card.status) : null;
+  const primaryGenreLabel = decode(card.genre || card.genres?.[0] || "");
+  const genreIcon = showCoverBadges ? genrePackIcon(primaryGenreLabel) : null;
+  const showUpdated = Boolean(showCoverBadges && card.updated_7d);
   return (
     <div className={`bk${lead ? " lead" : ""}${rank ? " trk" : ""}${fxClasses} ${cls}`.trim()}>
       {isPodium ? <EmberLayer dramatic={dramaticEmbers} /> : null}
@@ -188,6 +216,29 @@ export function Book({
           <CoverFace s={card} w={w} priority={priority} />
         </a>
         {rank && rank > 0 ? <span className={`rk${rank <= 3 ? " top" : ""}`}>{rank}</span> : null}
+        {showUpdated ? (
+          <span
+            className={`hw-cov-upd${rank && rank > 0 ? " hw-cov-upd--ranked" : ""}`}
+            title={card.updated_title || "Updated in the last 7 days"}
+          >
+            <HwPackIcon name="status-updated-7d" size={13} className="hw-cov-upd__ico" />
+            <span>Updated 7d</span>
+          </span>
+        ) : null}
+        {statusMeta || genreIcon ? (
+          <span className="hw-cov-tiles">
+            {statusMeta ? (
+              <span className="hw-cov-tile" title={statusMeta.label}>
+                <HwPackIcon name={statusMeta.icon} size={15} />
+              </span>
+            ) : null}
+            {genreIcon ? (
+              <span className="hw-cov-tile" title={primaryGenreLabel || "Genre"}>
+                <HwPackIcon name={genreIcon} size={15} />
+              </span>
+            ) : null}
+          </span>
+        ) : null}
         {wtrPin ? <WantToReadPin card={card} /> : null}
       </div>
     </div>
@@ -201,6 +252,7 @@ export function Book({
 export function Cap({
   card,
   stats = true,
+  statKind,
   className = "cap",
   link = true,
   titlePlain,
@@ -208,6 +260,7 @@ export function Cap({
 }: {
   card: CardDTO;
   stats?: boolean;
+  statKind?: string;
   className?: string;
   link?: boolean;
   titlePlain?: string;
@@ -233,7 +286,7 @@ export function Cap({
           title
         )}
       </div>
-      {stats ? <CapStats card={card} /> : null}
+      {stats ? <CapStats card={card} statKind={statKind} /> : null}
       {children}
     </div>
   );
@@ -276,27 +329,32 @@ export function ShelfRail({
       });
     };
 
-    const syncButtons = () => {
-      // Visible plank width = scrollport content box (exclude pad so sticky plank
-      // lines up with .W / face-out rails when a rail still has horizontal pad).
-      const rsPad = getComputedStyle(rail);
-      const padX =
-        (parseFloat(rsPad.paddingLeft) || 0) + (parseFloat(rsPad.paddingRight) || 0);
-      rail.style.setProperty(
-        "--h3-rail-visible",
-        `${Math.max(0, Math.round(rail.clientWidth - padX))}px`,
-      );
+    const updateArrows = () => {
+      const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+      prev.disabled = rail.scrollLeft <= 2;
+      next.disabled = rail.scrollLeft >= max - 2;
+      prev.hidden = next.hidden = max <= 2;
+    };
 
-      // Whole covers only: distribute leftover width into --sg so page 0 ends on a cover edge.
+    const measureGap = () => {
+      // Read phase: gather all layout & computed style values before any writes.
+      const rs = getComputedStyle(rail);
+      const railClientW = rail.clientWidth;
+      const padL_rail = parseFloat(rs.paddingLeft) || 0;
+      const padR_rail = parseFloat(rs.paddingRight) || 0;
+      const visiblePx = `${Math.max(0, Math.round(railClientW - padL_rail - padR_rail))}px`;
+
       const host = rail.querySelector<HTMLElement>(":scope .books, :scope .ggrow, :scope .ssrow, :scope .arow");
       const list = cards();
+      let gapPx: string | null = null;
+      let caps: HTMLElement | null = null;
+
       if (host && list.length) {
         const hs = getComputedStyle(host);
-        const rs = getComputedStyle(rail);
         const pinRaw = parseFloat(rs.getPropertyValue("--pin"));
         const pinVar = Number.isFinite(pinRaw) ? pinRaw : 48;
-        const padL = parseFloat(hs.paddingLeft) || parseFloat(rs.paddingLeft) || pinVar;
-        const padR = parseFloat(hs.paddingRight) || parseFloat(rs.paddingRight) || pinVar;
+        const padL = parseFloat(hs.paddingLeft) || padL_rail || pinVar;
+        const padR = parseFloat(hs.paddingRight) || padR_rail || pinVar;
         const coverW =
           parseFloat(getComputedStyle(list[0]).width) ||
           list[0].offsetWidth ||
@@ -306,27 +364,28 @@ export function ShelfRail({
         const minGap = Math.max(
           parseFloat(rs.getPropertyValue("--sg-min")) || 24,
           padR,
-          padL
+          padL,
         );
         const { gap } = fitShelfGap({
-          trackWidth: rail.clientWidth,
+          trackWidth: railClientW,
           coverW,
           padL,
           padR,
           minGap,
         });
-        const gapPx = `${Math.round(gap * 100) / 100}px`;
+        gapPx = `${Math.round(gap * 100) / 100}px`;
+        caps = rail.querySelector<HTMLElement>(":scope .caps");
+      }
+
+      // Write phase: apply CSS custom properties once without interleaving reads.
+      rail.style.setProperty("--h3-rail-visible", visiblePx);
+      if (host && gapPx !== null) {
         rail.style.setProperty("--sg", gapPx);
         host.style.setProperty("--sg", gapPx);
-        // Caps sit beside books in the track — keep the same gap.
-        const caps = rail.querySelector<HTMLElement>(":scope .caps");
         if (caps) caps.style.setProperty("--sg", gapPx);
       }
 
-      const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
-      prev.disabled = rail.scrollLeft <= 2;
-      next.disabled = rail.scrollLeft >= max - 2;
-      prev.hidden = next.hidden = max <= 2;
+      updateArrows();
     };
 
     const maxScroll = () => Math.max(0, rail.scrollWidth - rail.clientWidth);
@@ -352,7 +411,7 @@ export function ShelfRail({
       rail.scrollTo({ left: Math.max(0, Math.min(maxScroll(), left)), behavior: "smooth" });
       window.setTimeout(() => {
         lock.current = false;
-        syncButtons();
+        updateArrows();
       }, 420);
     };
 
@@ -446,16 +505,32 @@ export function ShelfRail({
         step(-1);
       }
     };
-    const onScroll = () => syncButtons();
+    let scrollRaf = 0;
+    const onScroll = () => {
+      if (scrollRaf) return;
+      scrollRaf = window.requestAnimationFrame(() => {
+        scrollRaf = 0;
+        updateArrows();
+      });
+    };
     const onPrev = () => step(-1);
     const onNext = () => step(1);
 
-    syncButtons();
-    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(syncButtons) : null;
+    measureGap();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(measureGap) : null;
     ro?.observe(rail);
     if (rail.firstElementChild) ro?.observe(rail.firstElementChild);
     // Books mount async; rail size may not change — re-fit when children appear.
-    const mo = typeof MutationObserver === "function" ? new MutationObserver(syncButtons) : null;
+    let lastChildCount = cards().length;
+    const mo = typeof MutationObserver === "function"
+      ? new MutationObserver(() => {
+          const count = cards().length;
+          if (count !== lastChildCount) {
+            lastChildCount = count;
+            measureGap();
+          }
+        })
+      : null;
     mo?.observe(rail, { childList: true, subtree: true });
     prev.addEventListener("click", onPrev);
     next.addEventListener("click", onNext);
@@ -465,6 +540,7 @@ export function ShelfRail({
     rail.addEventListener("keydown", onKey);
     rail.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      if (scrollRaf) window.cancelAnimationFrame(scrollRaf);
       ro?.disconnect();
       mo?.disconnect();
       prev.removeEventListener("click", onPrev);

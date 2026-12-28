@@ -127,6 +127,20 @@ html[data-hw-scheme="dark"] {
   --hw-fh-hero-wash: radial-gradient(ellipse 52% 88% at 15% 46%, rgba(184, 92, 58, 0.22), transparent 72%), radial-gradient(ellipse 40% 62% at 88% 18%, rgba(232, 188, 114, 0.11), transparent 70%);
   --hw-fh-spine-border: rgba(232, 188, 114, 0.48);
   --hw-fh-spine-shadow: inset 0 6px 0 -4px rgba(243, 203, 129, 0.55), inset 0 -6px 0 -4px rgba(243, 203, 129, 0.55), 0 8px 18px rgba(8, 4, 2, 0.36);
+
+  /* Cover frosted micro-badges & cover-sampled hero glow (Dark) */
+  --hw-cov-badge-r: 7px;
+  --hw-cov-badge-bg: rgba(20, 13, 10, 0.76);
+  --hw-cov-badge-border: rgba(255, 244, 230, 0.18);
+  --hw-cov-badge-ink: #fff4e6;
+  --hw-cov-badge-shadow: 0 4px 10px -2px rgba(8, 4, 2, 0.52);
+  --hw-cov-glow-pct: 24%;
+  --hw-cov-glow-soft-pct: 10%;
+  --hw-cov-glow-halo-pct: 46%;
+  --hw-status-updated-ink: #9ef0b8;
+  --hw-status-ongoing-ink: #96e6b0;
+  --hw-status-completed-ink: #9ce4f5;
+  --hw-status-hiatus-ink: #fae094;
 }
 
 html[data-theme="light"],
@@ -206,6 +220,19 @@ html[data-hw-scheme="light"] {
   --hw-fh-hero-wash: radial-gradient(ellipse 52% 88% at 15% 46%, rgba(184, 92, 58, 0.12), transparent 72%), radial-gradient(ellipse 40% 62% at 88% 18%, rgba(216, 162, 94, 0.14), transparent 70%);
   --hw-fh-spine-border: rgba(184, 92, 58, 0.45);
   --hw-fh-spine-shadow: inset 0 6px 0 -4px rgba(184, 92, 58, 0.45), inset 0 -6px 0 -4px rgba(184, 92, 58, 0.45), 0 6px 14px rgba(68, 36, 18, 0.16);
+
+  /* Cover frosted micro-badges & cover-sampled hero glow (Light) */
+  --hw-cov-badge-bg: rgba(28, 18, 14, 0.78);
+  --hw-cov-badge-border: rgba(255, 244, 230, 0.24);
+  --hw-cov-badge-ink: #fff4e6;
+  --hw-cov-badge-shadow: 0 4px 10px -2px rgba(53, 32, 24, 0.34);
+  --hw-cov-glow-pct: 16%;
+  --hw-cov-glow-soft-pct: 6%;
+  --hw-cov-glow-halo-pct: 28%;
+  --hw-status-updated-ink: #2c6e44;
+  --hw-status-ongoing-ink: #2c6e44;
+  --hw-status-completed-ink: #235d73;
+  --hw-status-hiatus-ink: #8a5c14;
 }
 
 /* Walnut palette on every page. Reader dark and sepia keep the R5e locks in hw-reader-clay.css. */
@@ -357,6 +384,55 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-palette])[data-hw-palette="li
   --clink: #9a4a2c;
   --hw-stat-star: #a8641e;
   --cline: #2e4a382e;
+}
+
+html[data-hw-theme-palette="crimson"]:not([data-theme="light"]):not([data-hw-palette="light"]),
+html[data-hw-theme="crimson"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
+  --room: #1f060b;
+  --nav-bg: #26080e;
+  --surface: #2d0a11;
+  --well: #150407;
+  --control: #3a0e17;
+  --ledge: #4a0e19;
+  --ledge-edge: #f0bfb4;
+  --ledge-shade: #2b070e;
+  --ledge-drop: #0e0204;
+  --text: #fbf0ef;
+  --muted: #d6aeb4;
+  --faint: #a87b83;
+  --clink: #ed7b86;
+  --cline: #ffaab529;
+  --lit-clay: #ffaeb820;
+  --shade-clay: #0a0103e8;
+  --cbtn: #b82032;
+  --pri-top: #cc2b3e;
+  --pri-bot: #941524;
+}
+
+html[data-hw-theme-palette="crimson"][data-theme="light"],
+html[data-hw-theme-palette="crimson"][data-hw-palette="light"],
+html[data-hw-theme="crimson"]:not([data-hw-theme-palette])[data-theme="light"],
+html[data-hw-theme="crimson"]:not([data-hw-theme-palette])[data-hw-palette="light"] {
+  --room: #f8dfe2;
+  --nav-bg: #f3d2d6;
+  --surface: #fdf0f1;
+  --well: #ecccd1;
+  --control: #fff6f7;
+  --ledge: #b8293a;
+  --ledge-edge: #ffcfd4;
+  --ledge-shade: #8c1a28;
+  --ledge-drop: #5e0f19;
+  --text: #2e0a10;
+  --muted: #6e2d38;
+  --faint: #8c4854;
+  --clink: #b81a2c;
+  --hw-stat-star: #a8641e;
+  --cline: #781a282e;
+  --lit-clay: #fff7f7e0;
+  --shade-clay: #781a282e;
+  --cbtn: #c91e30;
+  --pri-top: #e02e40;
+  --pri-bot: #9e1423;
 }
 
 /* Unified Editorial Nib & Wash inline icon rules */

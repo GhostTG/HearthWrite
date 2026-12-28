@@ -150,7 +150,7 @@ if (!function_exists('hw_coreads_rebuild_all')) {
     }
 }
 
-add_action('hw_coreads_rebuild_event', 'hw_coreads_rebuild_all');
+add_action('hw_coreads_rebuild_event', static function (): void { hw_coreads_rebuild_all(); });
 add_action('init', static function () {
     if (!wp_next_scheduled('hw_coreads_rebuild_event')) {
         wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'hw_coreads_rebuild_event');
@@ -286,4 +286,4 @@ if (!function_exists('hw_coreads_refresh_shelved_counts')) {
     }
 }
 
-add_action('hw_coreads_rebuild_event', 'hw_coreads_refresh_shelved_counts', 20);
+add_action('hw_coreads_rebuild_event', static function (): void { hw_coreads_refresh_shelved_counts(); }, 20);

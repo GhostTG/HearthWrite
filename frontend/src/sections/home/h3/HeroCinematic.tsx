@@ -199,7 +199,7 @@ export function HeroCinematic({ stories, meta }: Props) {
       <div className="reading" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="fcv chcv" key={`cov-${story.id}`} aria-hidden={false}>
           <div className="cov">
-            <CoverFace s={story} w={214} />
+            <CoverFace s={story} w={214} priority />
             {opened ? <span className="drib" /> : null}
           </div>
         </div>
@@ -209,7 +209,6 @@ export function HeroCinematic({ stories, meta }: Props) {
             <h1 className="chtl" style={titleStyle(title)}>
               {title}
             </h1>
-            {story.author ? <div className="chau">{decode(story.author)}</div> : null}
 
             {genre || chapters > 0 || published || ratingLabel ? (
               <div className="hpills">

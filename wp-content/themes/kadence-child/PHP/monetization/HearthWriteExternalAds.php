@@ -89,16 +89,63 @@ if (!function_exists('hw_external_ads_suppressed_for_user')) {
     }
 }
 
+if (!function_exists('hw_adsense_is_local_host')) {
+    /**
+     * True on localhost / local dev domains so AdSense does not burn bandwidth or
+     * main-thread time in local testing (override via define('HW_FORCE_ADSENSE_LOCAL', true)).
+     *
+     * @return bool
+     */
+    function hw_adsense_is_local_host(): bool {
+        if (defined('HW_FORCE_ADSENSE_LOCAL') && HW_FORCE_ADSENSE_LOCAL) {
+            return false;
+        }
+        $http_host = !empty($_SERVER['HTTP_HOST']) ? (string) $_SERVER['HTTP_HOST'] : '';
+        $home_host = '';
+        if (function_exists('home_url')) {
+            $parsed = function_exists('wp_parse_url')
+                ? wp_parse_url(home_url('/'), PHP_URL_HOST)
+                : parse_url(home_url('/'), PHP_URL_HOST);
+            if (is_string($parsed)) {
+                $home_host = $parsed;
+            }
+        }
+        foreach ([[$http_host, true], [$home_host, false]] as $entry) {
+            $raw = $entry[0];
+            $from_http = $entry[1];
+            if ($raw === '') {
+                continue;
+            }
+            $host = strtolower(trim($raw));
+            $host = preg_replace('/:\d+$/', '', $host) ?? $host;
+            $host = trim($host, '[]');
+            if (
+                $host === 'localhost'
+                || $host === '127.0.0.1'
+                || $host === '::1'
+                || str_ends_with($host, '.local')
+                || ($from_http && str_ends_with($host, '.test'))
+            ) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
 if (!function_exists('hw_adsense_should_load_script')) {
     /**
      * Whether the AdSense loader script should be printed in wp_head.
-     * Public frontend only: never in wp-admin, AJAX, REST, cron, login, or for
-     * Reader Premium viewers.
+     * Public frontend only: never in wp-admin, AJAX, REST, cron, login, localhost,
+     * or for Reader Premium viewers.
      *
      * @param int $user_id
      * @return bool
      */
     function hw_adsense_should_load_script(int $user_id = 0): bool {
+        if (hw_adsense_is_local_host()) {
+            return false;
+        }
         if (function_exists('is_admin') && is_admin()) {
             return false;
         }
@@ -195,6 +242,9 @@ if (!function_exists('hw_chapter_render_ad_slot')) {
         $slot_id = hw_adsense_slot_id($slot_key);
         if ($client === '' || $slot_id === '') {
             return '';
+        }
+        if ($chapter_id > 0 && function_exists('hw_chapter_ad_record_qualified_view')) {
+            hw_chapter_ad_record_qualified_view($slot_key, (int) $chapter_id);
         }
         $pos = $slot_key === 'chapter_top' ? 'top' : 'bottom';
         $chapter_attr = absint($chapter_id);

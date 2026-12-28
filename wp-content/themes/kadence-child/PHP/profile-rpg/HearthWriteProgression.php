@@ -221,8 +221,8 @@ if (!function_exists('hw_progression_install')) {
             ref_key VARCHAR(128) NOT NULL DEFAULT '',
             created_at DATETIME NOT NULL,
             PRIMARY KEY (id),
+            UNIQUE KEY uniq_user_reason_ref (user_id, reason, ref_key),
             KEY user_created (user_id, created_at),
-            KEY user_reason_ref (user_id, reason, ref_key),
             KEY user_track_day_reason (user_id, track, day_key, reason)
         ) {$charset};");
 

@@ -21,6 +21,10 @@ body.hw-premium-page :is(.entry-content-wrap, .entry-content) {
   padding-bottom: 0 !important;
 }
 
+body.hw-premium-page .content-area {
+  margin-top: 0 !important;
+}
+
 .hw-premium.md {
   --lib-ember: var(--cbtn);
   --lib-shine: var(--pri-shine);
@@ -28,7 +32,7 @@ body.hw-premium-page :is(.entry-content-wrap, .entry-content) {
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: calc(var(--hw-global-nav-h, 64px) + 8px) var(--gx, 48px) 34px;
+  padding: 24px var(--gx, 48px) 34px;
   color: var(--text);
   font: 500 14px/1.45 var(--ui);
   font-variant-numeric: tabular-nums;
@@ -45,7 +49,7 @@ body.hw-premium-page :is(.entry-content-wrap, .entry-content) {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 22px 0 14px;
+  margin: 4px 0 14px;
 }
 .hw-premium .lib-top-r { display: flex; align-items: center; gap: 10px; }
 .hw-premium .lib-h1 {
@@ -327,7 +331,7 @@ body.hw-premium-page :is(.entry-content-wrap, .entry-content) {
   .hw-premium .m2g-table { min-width: 460px; }
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-premium.md { padding: 14px var(--hw-phone-pad) 1rem; }
   .hw-premium .lib-top { flex-wrap: wrap; margin: 0 0 12px; }
   .hw-premium .lib-h1 { font-size: 32px; overflow-wrap: normal; }

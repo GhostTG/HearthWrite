@@ -1,48 +1,38 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   isStudioSoundEnabled,
   playStudioCue,
   setStudioSoundEnabled,
 } from "../../shared/h3/studioCueEngine";
-import { CraftStudiesApp, type CraftStudiesBootstrap } from "./CraftStudiesApp";
-import { StatsLeaderboardTab } from "./StatsLeaderboardTab";
-import { SoloStudioApp, type SoloStudioBootstrap } from "../solo-studio/SoloStudioApp";
 
-type WorkspaceTab = "craft" | "studio" | "stats";
+export type WorkspaceTab = "craft" | "studio" | "stats";
 
-interface CraftStudioWorkspaceProps {
-  initialTab: WorkspaceTab;
-  craftBoot?: CraftStudiesBootstrap;
-  studioBoot?: SoloStudioBootstrap;
+interface CraftStudioShellProps {
+  activeTab: WorkspaceTab;
+  showCraftTab: boolean;
+  showStudioTab: boolean;
+  inActiveSession: boolean;
+  onSelectTab: (tab: WorkspaceTab) => void;
+  extraControls?: ReactNode;
+  children: ReactNode;
 }
 
-export function CraftStudioWorkspace({
-  initialTab,
-  craftBoot,
-  studioBoot,
-}: CraftStudioWorkspaceProps) {
-  const [tab, setTab] = useState<WorkspaceTab>(initialTab);
+export function CraftStudioShell({
+  activeTab,
+  showCraftTab,
+  showStudioTab,
+  inActiveSession,
+  onSelectTab,
+  extraControls,
+  children,
+}: CraftStudioShellProps) {
   const [soundOn, setSoundOn] = useState<boolean>(() => isStudioSoundEnabled());
-  const [inActiveSession, setInActiveSession] = useState<boolean>(false);
-  const [verifiedTotal, setVerifiedTotal] = useState<number>(craftBoot?.verifiedTotal ?? 0);
-  const [selectedStoryId, setSelectedStoryId] = useState<number>(
-    studioBoot?.stories[0]?.id ?? 0,
-  );
 
   function toggleSound() {
     const next = !soundOn;
     setSoundOn(next);
     setStudioSoundEnabled(next);
-    if (next) {
-      playStudioCue("ok");
-    }
-  }
-
-  function switchTab(next: WorkspaceTab) {
-    if (next === tab) return;
-    playStudioCue("tick");
-    setTab(next);
-    setInActiveSession(false);
+    if (next) playStudioCue("ok");
   }
 
   return (
@@ -50,56 +40,35 @@ export function CraftStudioWorkspace({
       {!inActiveSession && (
         <header className="hw-csw__topbar">
           <nav className="hw-csw__tabs" aria-label="Craft and Studio sections">
-            {craftBoot && (
+            {showCraftTab && (
               <button
                 type="button"
-                className={`hw-csw__tab ${tab === "craft" ? "is-active" : ""}`}
-                onClick={() => switchTab("craft")}
+                className={`hw-csw__tab ${activeTab === "craft" ? "is-active" : ""}`}
+                onClick={() => onSelectTab("craft")}
               >
                 Craft Studies
               </button>
             )}
-            {studioBoot && (
+            {showStudioTab && (
               <button
                 type="button"
-                className={`hw-csw__tab ${tab === "studio" ? "is-active" : ""}`}
-                onClick={() => switchTab("studio")}
+                className={`hw-csw__tab ${activeTab === "studio" ? "is-active" : ""}`}
+                onClick={() => onSelectTab("studio")}
               >
                 Solo Studio
               </button>
             )}
             <button
               type="button"
-              className={`hw-csw__tab ${tab === "stats" ? "is-active" : ""}`}
-              onClick={() => switchTab("stats")}
+              className={`hw-csw__tab ${activeTab === "stats" ? "is-active" : ""}`}
+              onClick={() => onSelectTab("stats")}
             >
               Stats &amp; Leaderboard
             </button>
           </nav>
 
           <div className="hw-csw__controls">
-            {tab === "craft" && craftBoot && (
-              <span className="hw-csw__pill">
-                Verified Proofs <b>{verifiedTotal} / {craftBoot.verifiedMax}</b>
-              </span>
-            )}
-            {tab === "studio" && studioBoot && studioBoot.stories.length > 0 && (
-              <select
-                className="hw-csw__select"
-                value={selectedStoryId}
-                onChange={(e) => {
-                  playStudioCue("tick");
-                  setSelectedStoryId(Number(e.target.value));
-                }}
-                aria-label="Target story"
-              >
-                {studioBoot.stories.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title}
-                  </option>
-                ))}
-              </select>
-            )}
+            {extraControls}
             <button
               type="button"
               className={`hw-csw__sound ${soundOn ? "is-on" : ""}`}
@@ -126,32 +95,7 @@ export function CraftStudioWorkspace({
           </div>
         </header>
       )}
-
-      {tab === "craft" && craftBoot && (
-        <CraftStudiesApp
-          boot={craftBoot}
-          onSessionActiveChange={setInActiveSession}
-          onVerifiedTotalChange={setVerifiedTotal}
-        />
-      )}
-
-      {tab === "studio" && studioBoot && (
-        <SoloStudioApp
-          boot={studioBoot}
-          selectedStoryId={selectedStoryId}
-          onSelectStoryId={setSelectedStoryId}
-          onSessionActiveChange={setInActiveSession}
-        />
-      )}
-
-      {tab === "stats" && (
-        <StatsLeaderboardTab
-          craftStats={craftBoot?.stats}
-          craftLeaderboard={craftBoot?.leaderboard}
-          studioRecords={studioBoot?.records}
-          studioLeaderboards={studioBoot?.leaderboards}
-        />
-      )}
+      {children}
     </div>
   );
 }

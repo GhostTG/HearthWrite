@@ -9,6 +9,39 @@ import { fillExploreCardSlots } from "../../lib/fillExploreCardSlots";
 /** Session memo for `count_only` responses (keyed by serialized params). */
 const exploreCountMemo = new Map<string, ExploreCountPayload>();
 
+const EXPLORE_STORIES_FRESH_MS = 30_000;
+const EXPLORE_STORIES_STALE_MS = 60_000;
+const EXPLORE_STORIES_CACHE_MAX = 32;
+const exploreStoriesCache = new Map<string, { data: ExploreStoriesPayload; ts: number }>();
+
+const EXPLORE_FILTERS_TTL_MS = 5 * 60_000;
+const exploreFiltersCache = new Map<string, { data: ExploreFiltersSchema; ts: number }>();
+
+function exploreStoriesCacheKey(
+  endpoint: string,
+  query: ExploreQueryState,
+  options?: { pad?: boolean },
+): string {
+  const padFlag = options?.pad === false ? "0" : "1";
+  return `${endpoint}?${buildExploreStoriesParams(query).toString()}&__pad=${padFlag}`;
+}
+
+export function peekExploreStoriesCache(
+  endpoint: string,
+  query: ExploreQueryState,
+  options?: { pad?: boolean },
+): { data: ExploreStoriesPayload; stale: boolean } | null {
+  const key = exploreStoriesCacheKey(endpoint, query, options);
+  const hit = exploreStoriesCache.get(key);
+  if (!hit) return null;
+  const age = Date.now() - hit.ts;
+  if (age >= EXPLORE_STORIES_STALE_MS) {
+    exploreStoriesCache.delete(key);
+    return null;
+  }
+  return { data: hit.data, stale: age >= EXPLORE_STORIES_FRESH_MS };
+}
+
 function authHeaders(restNonce?: string): HeadersInit {
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -60,31 +93,87 @@ export function buildExploreStoriesParams(query: ExploreQueryState): URLSearchPa
   return params;
 }
 
+type PrefetchEntry<T> = {
+  url: string;
+  promise: Promise<{ ok: true; data: T } | { ok: false; err: unknown }>;
+};
+
+type ExplorePrefetchWindow = Window & {
+  __hwExploreFiltersPrefetch?: PrefetchEntry<ExploreFiltersSchema>;
+  __hwExploreStoriesPrefetch?: PrefetchEntry<ExploreStoriesPayload>;
+};
+
+function takePrefetch<T>(
+  slot: "__hwExploreFiltersPrefetch" | "__hwExploreStoriesPrefetch",
+  expectedUrl: string,
+): PrefetchEntry<T>["promise"] | null {
+  if (typeof window === "undefined") return null;
+  const w = window as ExplorePrefetchWindow;
+  const entry = w[slot] as PrefetchEntry<T> | undefined;
+  if (!entry || entry.url !== expectedUrl) return null;
+  delete w[slot];
+  return entry.promise;
+}
+
 export async function fetchExploreFilters(
   endpoint: string,
   restNonce?: string,
+  signal?: AbortSignal,
 ): Promise<ExploreFiltersSchema> {
+  const hit = exploreFiltersCache.get(endpoint);
+  if (hit && Date.now() - hit.ts < EXPLORE_FILTERS_TTL_MS) {
+    return hit.data;
+  }
+  const pref = takePrefetch<ExploreFiltersSchema>("__hwExploreFiltersPrefetch", endpoint);
+  if (pref) {
+    const settled = await pref;
+    if (settled.ok && settled.data) {
+      exploreFiltersCache.set(endpoint, { data: settled.data, ts: Date.now() });
+      return settled.data;
+    }
+  }
   const res = await fetch(endpoint, {
     credentials: "include",
     headers: authHeaders(restNonce),
+    signal,
   });
   if (!res.ok) throw new Error(`Explore filters failed: ${res.status}`);
-  return (await res.json()) as ExploreFiltersSchema;
+  const data = (await res.json()) as ExploreFiltersSchema;
+  exploreFiltersCache.set(endpoint, { data, ts: Date.now() });
+  return data;
 }
 
 export async function fetchExploreStories(
   endpoint: string,
   query: ExploreQueryState,
   restNonce?: string,
-  options?: { pad?: boolean },
+  options?: { pad?: boolean; signal?: AbortSignal; forceRefresh?: boolean },
 ): Promise<ExploreStoriesPayload> {
+  const cacheKey = exploreStoriesCacheKey(endpoint, query, options);
+  if (!options?.forceRefresh) {
+    const hit = exploreStoriesCache.get(cacheKey);
+    if (hit && Date.now() - hit.ts < EXPLORE_STORIES_FRESH_MS) {
+      return hit.data;
+    }
+  }
   const url = `${endpoint}?${buildExploreStoriesParams(query).toString()}`;
-  const res = await fetch(url, {
-    credentials: "include",
-    headers: authHeaders(restNonce),
-  });
-  if (!res.ok) throw new Error(`Explore stories failed: ${res.status}`);
-  const data = (await res.json()) as ExploreStoriesPayload;
+  let data: ExploreStoriesPayload | null = null;
+  if (!options?.forceRefresh) {
+    const pref = takePrefetch<ExploreStoriesPayload>("__hwExploreStoriesPrefetch", url);
+    if (pref) {
+      const settled = await pref;
+      if (settled.ok && settled.data) data = settled.data;
+    }
+  }
+  if (!data) {
+    const res = await fetch(url, {
+      credentials: "include",
+      headers: authHeaders(restNonce),
+      signal: options?.signal,
+    });
+    if (!res.ok) throw new Error(`Explore stories failed: ${res.status}`);
+    data = (await res.json()) as ExploreStoriesPayload;
+  }
   data.promos = (data.promos || []).map((promo) => ({
     ...promo,
     ctaLabel:
@@ -109,8 +198,13 @@ export async function fetchExploreStories(
       (promo as { networkUnit?: string; network_unit?: string }).networkUnit ??
       (promo as { network_unit?: string }).network_unit,
   }));
-  if (options?.pad === false) return data;
-  return fillExploreCardSlots(data, Math.max(24, query.perPage));
+  const result = options?.pad === false ? data : fillExploreCardSlots(data, Math.max(24, query.perPage));
+  if (exploreStoriesCache.size >= EXPLORE_STORIES_CACHE_MAX) {
+    const oldest = exploreStoriesCache.keys().next().value;
+    if (oldest !== undefined) exploreStoriesCache.delete(oldest);
+  }
+  exploreStoriesCache.set(cacheKey, { data: result, ts: Date.now() });
+  return result;
 }
 
 /** Live match count + ≤12 cover previews for the filter panel (`count_only=1`). */

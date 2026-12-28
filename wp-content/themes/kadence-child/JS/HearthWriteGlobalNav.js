@@ -5,82 +5,83 @@
     var root = document.querySelector("[data-hw-global-nav]");
     if (!root || root.hasAttribute("data-hw-global-nav-initialized")) return;
     root.setAttribute("data-hw-global-nav-initialized", "");
-    /* Batch D: soft scroll-tracking header vignette (all resolutions) */
-    (function setupHeaderVignette() {
-      var header = root.closest(".hw-site-header") || root;
-      if (!header || !header.style) return;
-      var raf = 0;
-      function paint() {
-        raf = 0;
-        var y = window.scrollY || window.pageYOffset || 0;
-        var t = Math.max(0, Math.min(1, y / 96));
-        /* Rest (scrollY=0): fully clear. Soften only as content scrolls under header. */
-        header.style.setProperty("--hw-header-vignette-opacity", String(t * 0.72));
-        header.style.setProperty("--hw-header-vignette-extra", (t * 28).toFixed(1) + "px");
-      }
-      function onScroll() {
-        if (raf) return;
-        raf = window.requestAnimationFrame(paint);
-      }
-      paint();
-      window.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("resize", onScroll, { passive: true });
-    })();
-
-    /* WP admin bar: publish its live fixed height as --hw-admin-bar-live on <html>.
-       It is fixed at 32px (46px at <=782px) but core makes it position:absolute
-       below 600px, where it scrolls away; then the value drops to 0 as it leaves.
-       Fixed reader bars use this so they never sit underneath it. */
-    (function syncAdminBar() {
-      var bar = document.getElementById("wpadminbar");
-      if (!bar || !document.body.classList.contains("admin-bar")) return;
-      var docEl = document.documentElement;
-      var raf = 0;
-      var last = "";
-      function paint() {
-        raf = 0;
-        var cs = window.getComputedStyle(bar);
-        var h = 0;
-        if (cs.display !== "none") {
-          var r = bar.getBoundingClientRect();
-          h = cs.position === "fixed" ? r.bottom : Math.max(0, r.bottom);
-        }
-        var v = Math.max(0, Math.round(h)) + "px";
-        if (v !== last) { last = v; docEl.style.setProperty("--hw-admin-bar-live", v); }
-      }
-      function onScroll() { if (!raf) raf = window.requestAnimationFrame(paint); }
-      paint();
-      window.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("resize", onScroll, { passive: true });
-    })();
-
-    /* Hide the bar while scrolling down; bring it back on any scroll up.
-       Classes drive a transform tuck in glue CSS (respects prefers-reduced-motion). */
-    (function setupNavAutoHide() {
+    /* Consolidated rAF-throttled scroll/resize controller:
+       header vignette, WP admin bar live height, and auto-hide nav tuck.
+       Caches header.offsetHeight on resize only to avoid per-scroll reflows. */
+    (function setupNavScrollController() {
       var header = root.closest(".hw-site-header") || root;
       var body = document.body;
-      if (!header || !body) return;
+      var docEl = document.documentElement;
+      var adminBar = body && body.classList.contains("admin-bar") ? document.getElementById("wpadminbar") : null;
       var OPEN = /\bhw-nav-(menu|search|account|notif)-open\b/;
       var STEP = 6;
       var lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+      var cachedHeaderH = 64;
+      var adminBarLast = "";
+      var adminBarFixed = true;
       var raf = 0;
+
+      function measureHeader() {
+        if (header) {
+          cachedHeaderH = header.offsetHeight || 64;
+          if (header.style) {
+            header.style.setProperty("--hw-nav-tuck", cachedHeaderH + 12 + "px");
+          }
+        }
+        if (adminBar) {
+          var cs = window.getComputedStyle(adminBar);
+          adminBarFixed = cs.display === "none" || cs.position === "fixed";
+          var h = cs.display === "none" ? 0 : Math.max(0, Math.round(adminBar.getBoundingClientRect().bottom));
+          var v = h + "px";
+          if (v !== adminBarLast) {
+            adminBarLast = v;
+            docEl.style.setProperty("--hw-admin-bar-live", v);
+          }
+        }
+      }
+
       function busy() {
+        if (!body || !header) return false;
         var active = document.activeElement;
         return OPEN.test(body.className) || (active && active !== body && header.contains(active) && active.matches(":focus-visible"));
       }
+
       /* The phone reader keeps its own fixed chrome (#121); the desktop reader hides this bar with its own. */
       function phoneReader() {
-        return body.classList.contains("single-chapter") && !!window.matchMedia && (
-          window.matchMedia("(max-width: 720px)").matches ||
+        return !!(body && body.classList.contains("single-chapter") && window.matchMedia && (
+          window.matchMedia("(max-width: 767px)").matches ||
           window.matchMedia("(max-height: 500px) and (max-width: 960px) and (hover: none)").matches
-        );
+        ));
       }
-      function update() {
+
+      function syncBody() {
+        if (body && header) {
+          body.classList.toggle("hw-nav-tucked", header.classList.contains("is-nav-tucked"));
+        }
+      }
+
+      function paint() {
         raf = 0;
         var y = Math.max(0, window.scrollY || window.pageYOffset || 0);
+
+        if (header && header.style) {
+          var t = Math.max(0, Math.min(1, y / 96));
+          header.style.setProperty("--hw-header-vignette-opacity", String(t * 0.72));
+          header.style.setProperty("--hw-header-vignette-extra", (t * 28).toFixed(1) + "px");
+        }
+
+        if (adminBar && !adminBarFixed) {
+          var r = adminBar.getBoundingClientRect();
+          var v = Math.max(0, Math.round(r.bottom)) + "px";
+          if (v !== adminBarLast) {
+            adminBarLast = v;
+            docEl.style.setProperty("--hw-admin-bar-live", v);
+          }
+        }
+
+        if (!header || !body) return;
         var delta = y - lastY;
-        var h = header.offsetHeight || 64;
-        header.style.setProperty("--hw-nav-tuck", h + 12 + "px");
+        var h = cachedHeaderH;
         if (phoneReader()) {
           header.classList.remove("is-nav-floating", "is-nav-tucked", "is-nav-armed");
           lastY = y;
@@ -106,20 +107,27 @@
         if (Math.abs(delta) >= STEP) lastY = y;
         syncBody();
       }
-      /* Lets sticky bars that sit under the nav close the gap while it is tucked. */
-      function syncBody() {
-        body.classList.toggle("hw-nav-tucked", header.classList.contains("is-nav-tucked"));
-      }
-      function onScroll() {
+
+      function schedule() {
         if (raf) return;
-        raf = window.requestAnimationFrame(update);
+        raf = window.requestAnimationFrame(paint);
       }
-      update();
-      window.addEventListener("scroll", onScroll, { passive: true });
-      header.addEventListener("focusin", function () {
-        header.classList.remove("is-nav-tucked");
-        syncBody();
-      });
+
+      function onResize() {
+        measureHeader();
+        schedule();
+      }
+
+      measureHeader();
+      paint();
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("resize", onResize, { passive: true });
+      if (header) {
+        header.addEventListener("focusin", function () {
+          header.classList.remove("is-nav-tucked");
+          syncBody();
+        });
+      }
     })();
 
     var cfg = window.HearthwriteGlobalNav || {};
@@ -238,7 +246,7 @@
 
     function isPhone() {
       return (
-        window.matchMedia("(max-width: 720px)").matches ||
+        window.matchMedia("(max-width: 767px)").matches ||
         window.matchMedia("(max-height: 500px) and (max-width: 960px) and (hover: none)").matches
       );
     }
@@ -903,9 +911,14 @@
 
       if (!trigger || !panel) return;
 
+      var hoverOpenedAt = 0;
+
       item.addEventListener("mouseenter", function () {
         if (isMobile()) return;
         clearNavMenuCloseTimer();
+        if (!item.classList.contains("is-open")) {
+          hoverOpenedAt = Date.now();
+        }
         openNavMenu(item);
       });
 
@@ -920,6 +933,11 @@
         if (mode === "toggle") {
           e.preventDefault();
           e.stopPropagation();
+          if (item.classList.contains("is-open") && Date.now() - hoverOpenedAt < 400) {
+            hoverOpenedAt = 0;
+            return;
+          }
+          hoverOpenedAt = 0;
           toggleNavMenu(item);
           return;
         }

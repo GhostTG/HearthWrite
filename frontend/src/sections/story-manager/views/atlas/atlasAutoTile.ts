@@ -1,3 +1,4 @@
+import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 /* ============================================================================
    HearthWrite Atlas — RimWorld-Style 4-Neighbor Bitmask Auto-Tiling Engine
    Renders seamless connected 3/4 walls, mountain cliffs, doors, fences, and
@@ -97,8 +98,8 @@ export function renderAutoTileGrid(
 
         if (sOpen) {
           const fg = ctx.createLinearGradient(0, y + capH, 0, y + T);
-          fg.addColorStop(0, "#6c645c");
-          fg.addColorStop(1, "#3c3732");
+          fg.addColorStop(0, AP.c001);
+          fg.addColorStop(1, AP.c002);
           ctx.fillStyle = fg;
           ctx.fillRect(x, y + capH, T, elevH);
           ctx.strokeStyle = "rgba(20, 16, 14, 0.48)";
@@ -114,11 +115,11 @@ export function renderAutoTileGrid(
 
         // Occasional copper/iron mineral vein flecks
         if (hash2(c, r, seed + 77) > 0.94) {
-          ctx.fillStyle = "#c88446";
+          ctx.fillStyle = AP.c003;
           ctx.fillRect(x + T * 0.22, y + T * 0.18, T * 0.25, T * 0.14);
         }
 
-        ctx.strokeStyle = "#181412";
+        ctx.strokeStyle = AP.c004;
         ctx.lineWidth = 1.8;
         ctx.beginPath();
         if (nOpen) { ctx.moveTo(x, y); ctx.lineTo(x + T, y); }
@@ -137,8 +138,8 @@ export function renderAutoTileGrid(
 
         if (sOpen) {
           const wg = ctx.createLinearGradient(0, y + capH, 0, y + T);
-          wg.addColorStop(0, isSciFi ? "#4c5c72" : "#8e8476");
-          wg.addColorStop(1, isSciFi ? "#252e3c" : "#5d554b");
+          wg.addColorStop(0, isSciFi ? AP.c005 : AP.c006);
+          wg.addColorStop(1, isSciFi ? AP.c007 : AP.c008);
           ctx.fillStyle = wg;
           ctx.fillRect(x, y + capH, T, elevH);
           if (isSciFi) {
@@ -156,12 +157,12 @@ export function renderAutoTileGrid(
           }
         }
 
-        ctx.fillStyle = isSciFi ? "#384456" : "#b4aa9a";
+        ctx.fillStyle = isSciFi ? AP.c009 : AP.c010;
         ctx.fillRect(x, y, T, capH);
-        ctx.fillStyle = isSciFi ? "#48586e" : "#c4baaa";
+        ctx.fillStyle = isSciFi ? AP.c011 : AP.c012;
         ctx.fillRect(x + 2, y + 2, T - 4, Math.max(2, capH - 4));
 
-        ctx.strokeStyle = isSciFi ? "#0c1018" : "#18120e";
+        ctx.strokeStyle = isSciFi ? AP.c013 : AP.c014;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         if (nOpen) { ctx.moveTo(x, y + 0.5); ctx.lineTo(x + T, y + 0.5); }
@@ -172,18 +173,18 @@ export function renderAutoTileGrid(
       } else if (v === 3) {
         // Heavy Timber & Iron Doorway
         const horiz = isStructural(c - 1, r) || isStructural(c + 1, r);
-        ctx.fillStyle = "#6c4224";
-        ctx.strokeStyle = "#180e08";
+        ctx.fillStyle = AP.c015;
+        ctx.strokeStyle = AP.c016;
         ctx.lineWidth = 1.5;
         if (horiz) {
           ctx.fillRect(x, y + T * 0.28, T, T * 0.38);
           ctx.strokeRect(x, y + T * 0.28, T, T * 0.38);
-          ctx.fillStyle = "#3c4048";
+          ctx.fillStyle = AP.c017;
           ctx.fillRect(x + 4, y + T * 0.44, T - 8, 2.8);
         } else {
           ctx.fillRect(x + T * 0.31, y, T * 0.38, T);
           ctx.strokeRect(x + T * 0.31, y, T * 0.38, T);
-          ctx.fillStyle = "#3c4048";
+          ctx.fillStyle = AP.c017;
           ctx.fillRect(x + T * 0.46, y + 4, 2.8, T - 8);
         }
       } else if (v === 4) {
@@ -191,10 +192,10 @@ export function renderAutoTileGrid(
         ctx.fillStyle = "rgba(10, 7, 5, 0.42)";
         ctx.fillRect(x + 3, y + 7, T - 4, T - 8);
         const bg = ctx.createLinearGradient(x, y, x, y + T);
-        bg.addColorStop(0, "#c8b288");
-        bg.addColorStop(1, "#826d48");
+        bg.addColorStop(0, AP.c018);
+        bg.addColorStop(1, AP.c019);
         ctx.fillStyle = bg;
-        ctx.strokeStyle = "#241a0e";
+        ctx.strokeStyle = AP.c020;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.roundRect(x + 2, y + 4, T - 4, T - 9, 7);
@@ -202,8 +203,8 @@ export function renderAutoTileGrid(
         ctx.stroke();
       } else if (v === 5) {
         // Split-Rail Wooden Fence
-        ctx.fillStyle = "#6c472b";
-        ctx.strokeStyle = "#1c110a";
+        ctx.fillStyle = AP.c021;
+        ctx.strokeStyle = AP.c022;
         ctx.lineWidth = 1.1;
         if (getAutoTile(grid, c + 1, r) === 5) {
           ctx.fillRect(x + T * 0.5, y + T * 0.44, T, 4.5);
@@ -213,7 +214,7 @@ export function renderAutoTileGrid(
           ctx.fillRect(x + T * 0.44, y + T * 0.5, 4.5, T);
           ctx.strokeRect(x + T * 0.44, y + T * 0.5, 4.5, T);
         }
-        ctx.fillStyle = "#8a5d3a";
+        ctx.fillStyle = AP.c023;
         ctx.fillRect(x + T * 0.5 - 3.5, y + T * 0.5 - 4.5, 7, 9);
         ctx.strokeRect(x + T * 0.5 - 3.5, y + T * 0.5 - 4.5, 7, 9);
       }

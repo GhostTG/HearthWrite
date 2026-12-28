@@ -1,4 +1,4 @@
-/* ---- Shared (Home + Explore + Collections via .hw-shelf-host) 4-theme shelf architectural overlays & upright under-ledge brackets (token-only) ---- */
+/* ---- Shared (Home + Explore + Collections via .hw-shelf-host) sculpted under-ledge shelf brackets & theme inlays (token-only) ---- */
 
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .rail-frame,
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .tr1-well,
@@ -6,9 +6,6 @@
   position: relative;
 }
 
-/* Move the recessed well paint onto .shelf-band and keep .rail transparent at z-index: 3
-   so under-ledge brackets (z-index: 1) render visibly on the well BEHIND all book titles & covers!
-   Also mirror .rail's container-query --cw on .shelf-band so Home & Collections brackets align identically. */
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .shelf.clay-rail:not(.ssh) .shelf-band {
   container-type: inline-size;
   --cw: calc((100cqw - 28px - 6 * 16px) / 7);
@@ -28,88 +25,28 @@
   :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .shelf.clay-rail:not(.ssh) .shelf-band {
     --cw: 128px;
   }
-  /* Mobile modern Clay rails: retire ornate corner brackets and ledge decor that clip titles at 390px. */
-  :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-corners,
   :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-ledge-decor,
   :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-bracket {
     display: none !important;
   }
 }
 
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .shelf.clay-rail:not(.ssh) .rail {
+:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .shelf.clay-rail:not(.ssh) .rail,
+:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .shelf.ssh.clay-rail .rail {
   position: relative;
   z-index: 3;
   background: transparent !important;
   box-shadow: none !important;
 }
 
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-corners {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 6;
-  overflow: hidden;
-  border-radius: var(--h44-radius, var(--r-well));
+:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .shelf.ssh.clay-rail .rail-frame {
+  border-radius: var(--h44-radius, var(--r-shelf, 10px)) var(--h44-radius, var(--r-shelf, 10px)) var(--r-plank, 2px) var(--r-plank, 2px);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 26%, var(--well)) 0%, var(--well) 42%, var(--well) 100%);
+  box-shadow: var(--h44-well-shadow, var(--recess));
 }
 
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .tr1-well > .hw-shelf-corners {
-  border-radius: var(--r-well);
-}
-
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-corner-svg {
-  position: absolute;
-  top: 0;
-  display: block;
-  pointer-events: none;
-}
-
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-corner-svg--left { left: 0; }
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-corner-svg--right { right: 0; }
-
-/* Gentle corner scaling on face-out shelves so full 3D detail stays crisp without covering book titles */
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-corners.is-compact .hw-shelf-corner-svg {
-  transform: scale(0.76);
-  transform-origin: top left;
-}
-
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-corners.is-compact .hw-shelf-corner-svg--right {
-  transform-origin: top right;
-}
-
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-ambient {
-  position: absolute;
-  pointer-events: none;
-  mix-blend-mode: screen;
-}
-
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-ambient--botanical {
-  left: -56px;
-  top: -56px;
-  width: 64%;
-  height: 76%;
-  background: radial-gradient(
-    ellipse at 24% 20%,
-    color-mix(in srgb, var(--accent) 22%, transparent) 0%,
-    color-mix(in srgb, var(--accent) 8%, transparent) 40%,
-    transparent 66%
-  );
-}
-
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-ambient--midnight {
-  left: 50%;
-  top: -40px;
-  transform: translateX(-50%);
-  width: 64%;
-  height: 56%;
-  background: radial-gradient(
-    ellipse at 50% 15%,
-    color-mix(in srgb, var(--accent) 18%, transparent) 0%,
-    color-mix(in srgb, var(--accent) 6%, transparent) 48%,
-    transparent 74%
-  );
-}
-
-/* Ledge-anchored upright brackets & inlays (StoryShelf, TrendingShowcase, Explore) */
+/* Ledge-anchored upright sculpted brackets & inlays (StoryShelf, TrendingShowcase, Explore) */
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .cplank {
   overflow: visible;
 }
@@ -118,11 +55,11 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
 }
 
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-bracket {
   position: absolute;
+  z-index: 1;
   top: calc(100% - 2px);
   display: block;
   pointer-events: none;
@@ -134,11 +71,11 @@
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-bracket--right { right: 0; transform-origin: top right; }
 
 /* Non-scrolling ledge decor on Home NewThisWeek + Collections rails:
-   brackets sit at z-index: 1 (BEHIND titles in .rail z-index: 3!) directly underneath .cplank */
+   no z-index on wrapper so brackets/glow stay at z-index: 1 (BEHIND titles in .rail z-index: 3)
+   while centered inlays (.hw-shelf-crimson-inlay, .hw-shelf-lunar-bezel) sit at z-index: 4 ON TOP of the visible .cplank lip */
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .shelf.clay-rail:not(.ssh) .shelf-band > .hw-shelf-ledge-decor {
   position: absolute;
   inset: 0;
-  z-index: 1;
   overflow: hidden;
   border-radius: var(--h44-radius, var(--r-well));
 }
@@ -164,36 +101,37 @@
 }
 
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .shelf.clay-rail:not(.ssh) .shelf-band > .hw-shelf-ledge-decor .hw-shelf-lunar-bezel {
-  top: calc(13px + (var(--cw, 156px) * 3 / 2) + var(--ledge-height, 16px) * 0.5);
+  top: calc(13px + (var(--cw, 156px) * 3 / 2) + (var(--ledge-height, 16px) + var(--ledge-top, 3px)) * 0.5);
 }
 
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .shelf.clay-rail:not(.ssh) .shelf-band > .hw-shelf-ledge-decor .hw-shelf-obsidian-hearth {
+:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .shelf.clay-rail:not(.ssh) .shelf-band > .hw-shelf-ledge-decor :is(.hw-shelf-obsidian-hearth, .hw-shelf-crimson-glow) {
   top: calc(13px + (var(--cw, 156px) * 3 / 2) + var(--ledge-height, 16px));
-  height: 54px;
+  height: 44px;
 }
 
-/* Obsidian: smooth velvety volcanic hearth glow strictly underneath .cplank */
+/* Obsidian: velvety volcanic hearth glow underneath .cplank */
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-obsidian-hearth {
   position: absolute;
+  z-index: 1;
   left: 0;
   right: 0;
   top: 100%;
-  height: 52px;
-  border-top: 1px solid color-mix(in srgb, var(--accent) 46%, transparent);
+  height: 44px;
+  border-top: 1px solid color-mix(in srgb, var(--accent, var(--cbtn)) 42%, transparent);
   background: radial-gradient(
     54% 92% at 50% 0%,
-    color-mix(in srgb, var(--accent) 26%, transparent) 0%,
-    color-mix(in srgb, var(--accent) 9%, transparent) 46%,
+    color-mix(in srgb, var(--accent, var(--cbtn)) 24%, transparent) 0%,
+    color-mix(in srgb, var(--accent, var(--cbtn)) 8%, transparent) 46%,
     transparent 72%
   );
   mix-blend-mode: screen;
   pointer-events: none;
 }
 
-/* Midnight Slate: full-width lunar vernier bezel centered flush on the ledge front lip */
+/* Midnight Slate: centered horizontal inlay flush on the visible shelf lip */
 :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-lunar-bezel {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
@@ -203,81 +141,55 @@
   pointer-events: none;
 }
 
+/* Crimson Archive: soft velvety ruby underglow directly beneath .cplank (no border line) */
+:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-crimson-glow {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 42px;
+  background: radial-gradient(
+    52% 90% at 50% 0%,
+    color-mix(in srgb, var(--cbtn) 22%, transparent) 0%,
+    color-mix(in srgb, var(--cbtn) 7%, transparent) 48%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
 /* Light scheme restraint */
-html[data-hw-scheme="light"] :is(.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-ambient,
-html[data-hw-scheme="light"] :is(.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-obsidian-hearth {
-  opacity: 0.35;
+html:is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]).hw-h3-home .hw-h3 :is(.hw-shelf-obsidian-hearth, .hw-shelf-crimson-glow),
+html:is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) .hw-h3.hw-shelf-host :is(.hw-shelf-obsidian-hearth, .hw-shelf-crimson-glow) {
+  opacity: 0.28;
+  mix-blend-mode: normal;
 }
 
-/* Explore: theme corners on the results well + brackets inside .hw-e7-plank (behind .hw-e7-plate stats z-index: 4) */
-.hw-h3.hw-shelf-host .hw-e7-grid {
-  position: relative;
-}
+/* Explore & TrendingShowcase bracket sizing */
+.hw-h3.hw-shelf-host .hw-e7-grid { position: relative; }
+.hw-h3.hw-shelf-host .hw-e7-plank .hw-shelf-bracket { transform: scale(0.40); transform-origin: top left; }
+.hw-h3.hw-shelf-host .hw-e7-plank .hw-shelf-bracket--right { transform-origin: top right; }
+.hw-h3.hw-shelf-host .hw-e7-caps { padding-top: 23px; }
+.hw-h3.hw-shelf-host .hw-e7-plank .hw-shelf-obsidian-hearth { height: 40px; }
 
-.hw-h3.hw-shelf-host .hw-e7-plank .hw-shelf-bracket {
-  transform: scale(0.40);
-  transform-origin: top left;
-}
-
-.hw-h3.hw-shelf-host .hw-e7-plank .hw-shelf-bracket--right {
-  transform-origin: top right;
-}
-
-.hw-h3.hw-shelf-host .hw-e7-caps {
-  padding-top: 23px;
-}
-
-.hw-h3.hw-shelf-host .hw-e7-plank .hw-shelf-obsidian-hearth {
-  height: 44px;
-}
-
-/* TrendingShowcase: keep captions cleanly below under-ledge brackets */
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .tr1-plank .hw-shelf-bracket {
-  transform: scale(0.44);
-  transform-origin: top left;
-}
-
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .tr1-plank .hw-shelf-bracket--right {
-  transform-origin: top right;
-}
-
-:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .tr1-under {
-  position: relative;
-  z-index: 4;
-  padding-top: 23px;
-}
+:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .tr1-plank .hw-shelf-bracket { transform: scale(0.44); transform-origin: top left; }
+:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .tr1-plank .hw-shelf-bracket--right { transform-origin: top right; }
+:is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .tr1-under { position: relative; z-index: 4; padding-top: 23px; }
 
 @media (max-width: 760px) {
-  :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-corner-svg {
-    transform: scale(0.62);
-    transform-origin: top left;
-  }
-  :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-corner-svg--right {
-    transform-origin: top right;
-  }
-  :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-bracket {
-    transform: scale(0.64);
-    transform-origin: top left;
-  }
-  :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-bracket--right {
-    transform-origin: top right;
-  }
+  :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-bracket { transform: scale(0.64); transform-origin: top left; }
+  :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-bracket--right { transform-origin: top right; }
 }
 
-html[data-hw-motion="reduced"] :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-anim-vine-l,
-html[data-hw-motion="reduced"] :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-anim-vine-r,
-html[data-hw-motion="reduced"] :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-anim-dew,
-html[data-hw-motion="reduced"] :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-anim-lunar,
-html[data-hw-motion="reduced"] :is(html.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-obsidian-hearth {
+html[data-hw-motion="reduced"].hw-h3-home .hw-h3 :is(.hw-anim-lunar, .hw-shelf-obsidian-hearth),
+html[data-hw-motion="reduced"] .hw-h3.hw-shelf-host :is(.hw-anim-lunar, .hw-shelf-obsidian-hearth) {
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-hw-motion="on"]) :is(.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-anim-vine-l,
-  html:not([data-hw-motion="on"]) :is(.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-anim-vine-r,
-  html:not([data-hw-motion="on"]) :is(.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-anim-dew,
-  html:not([data-hw-motion="on"]) :is(.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-anim-lunar,
-  html:not([data-hw-motion="on"]) :is(.hw-h3-home .hw-h3, .hw-h3.hw-shelf-host) .hw-shelf-obsidian-hearth {
+  html:not([data-hw-motion="on"]).hw-h3-home .hw-h3 :is(.hw-anim-lunar, .hw-shelf-obsidian-hearth),
+  html:not([data-hw-motion="on"]) .hw-h3.hw-shelf-host :is(.hw-anim-lunar, .hw-shelf-obsidian-hearth) {
     animation: none !important;
   }
 }

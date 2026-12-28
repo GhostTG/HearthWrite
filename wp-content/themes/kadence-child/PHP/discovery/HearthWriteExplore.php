@@ -389,27 +389,9 @@ function hw_explore_enqueue_assets() {
     ]);
 }
 
-function hw_explore_load_php_render() {
-    static $loaded = false;
-    if ($loaded || function_exists('hw_explore_shortcode_php')) {
-        $loaded = true;
-        return;
-    }
-    $path = __DIR__ . '/HearthWriteExploreRender.php';
-    if (is_readable($path)) {
-        require_once $path;
-    }
-    $loaded = true;
-}
-
 function hw_explore_shortcode($atts = []) {
-    if (function_exists('hw_explore_react_enabled') && hw_explore_react_enabled()
-        && function_exists('hw_explore_render_react_island')) {
+    if (function_exists('hw_explore_render_react_island')) {
         return hw_explore_render_react_island();
-    }
-    hw_explore_load_php_render();
-    if (function_exists('hw_explore_shortcode_php')) {
-        return hw_explore_shortcode_php($atts);
     }
     return '';
 }

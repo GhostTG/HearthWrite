@@ -4,6 +4,7 @@ import type { FloorplanLayout, FloorRoom } from "../floorplanSim";
 import type { SculptOp } from "../worldSculpt";
 import type { PbrTextureSet } from "./atlasPbrTextures";
 import type { ThreeSceneResult } from "./buildThreeCity";
+import { InstanceBatcher } from "./instanceBatcher";
 
 function toWorldXZ(px: number, py: number): [number, number] {
   return [(px / W - 0.5) * 2.0, (py / H - 0.5) * 1.25];
@@ -72,20 +73,14 @@ export function buildThreeFloorplan(
   const candleFlameMat = new THREE.MeshStandardMaterial({ color: 0xfff0b4, emissive: new THREE.Color(0xffc456), emissiveIntensity: 2.4 });
   disposables.push(stoneMat, stoneCapMat, woodMat, darkWoodMat, clothMat, rugMat, linenMat, pewterMat, goldMat, ironMat, emberMat, candleFlameMat);
 
+  const batcher = new InstanceBatcher();
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 10);
   const unitSphere = new THREE.SphereGeometry(1, 8, 8);
   disposables.push(unitBox, unitCyl, unitSphere);
 
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0, cast = true) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.scale.set(sx, sy, sz);
-    m.rotation.y = ry;
-    m.castShadow = cast;
-    m.receiveShadow = true;
-    group.add(m);
-    return m;
+    batcher.add(geo, mat, x, y, z, sx, sy, sz, ry, cast, true);
   };
 
   // Structural obstacle registry so ZERO furniture clips pillars, stairs, hearths, or doorway swings
@@ -376,12 +371,9 @@ export function buildThreeFloorplan(
 
     const hearthLight = new THREE.PointLight(0xff9438, 1.85, 1.35, 1.6);
     hearthLight.position.set(hx, 0.055, hz + 0.03);
-    if (idx === 0) {
-      hearthLight.castShadow = true;
-      hearthLight.shadow.mapSize.set(512, 512);
-      hearthLight.shadow.bias = -0.002;
-    }
+    hearthLight.castShadow = false;
     group.add(hearthLight);
+    disposables.push(hearthLight);
     flickerLights.push({ light: hearthLight, base: 1.85, phase: idx * 2.1 });
   });
 
@@ -395,6 +387,8 @@ export function buildThreeFloorplan(
       add(unitBox, woodMat, sx, stepH * 0.5, sz, Math.max(0.012, scaleW(st.w) / steps), stepH, Math.max(0.028, scaleH(st.h)));
     }
   }
+
+  batcher.build(group, disposables);
 
   return {
     group,

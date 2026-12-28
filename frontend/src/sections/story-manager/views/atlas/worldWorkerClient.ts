@@ -12,7 +12,10 @@ const MAX_CACHE = 6;
 let workerInstance: Worker | null = null;
 let workerFailed = false;
 let nextReqId = 1;
-const pending = new Map<number, (sim: WorldSimulation) => void>();
+let latestReqId = 0;
+let latestKey = "";
+const pending = new Map<number, { key: string; resolve: (sim: WorldSimulation | null) => void }>();
+const inFlightByKey = new Map<string, Promise<WorldSimulation | null>>();
 
 function getWorker(): Worker | null {
   if (workerFailed || typeof Worker === "undefined") return null;
@@ -20,17 +23,33 @@ function getWorker(): Worker | null {
     try {
       workerInstance = new Worker(new URL("./worldWorker.ts", import.meta.url), { type: "module" });
       workerInstance.onmessage = (event: MessageEvent<{ id: number; sim: WorldSimulation }>) => {
-        const resolve = pending.get(event.data.id);
-        if (resolve) {
-          pending.delete(event.data.id);
-          resolve(event.data.sim);
+        const entry = pending.get(event.data.id);
+        if (!entry) return;
+        pending.delete(event.data.id);
+        inFlightByKey.delete(entry.key);
+
+        // Drop stale responses when a newer request for a different key has been issued
+        if (entry.key !== latestKey && event.data.id < latestReqId) {
+          entry.resolve(null);
+          return;
         }
+
+        if (WORKER_CACHE.size >= MAX_CACHE) {
+          const first = WORKER_CACHE.keys().next().value;
+          if (first) WORKER_CACHE.delete(first);
+        }
+        WORKER_CACHE.set(entry.key, event.data.sim);
+        entry.resolve(event.data.sim);
       };
       workerInstance.onerror = () => {
         workerFailed = true;
         workerInstance?.terminate();
         workerInstance = null;
+        for (const entry of pending.values()) {
+          entry.resolve(null);
+        }
         pending.clear();
+        inFlightByKey.clear();
       };
     } catch {
       workerFailed = true;
@@ -65,22 +84,21 @@ export function requestHiResWorld(
   seaLevel: WorldSeaLevel,
 ): Promise<WorldSimulation | null> {
   const key = hiResCacheKey(seed, style, climate, seaLevel);
+  latestKey = key;
+
   const cached = WORKER_CACHE.get(key);
   if (cached) return Promise.resolve(cached);
+
+  const existing = inFlightByKey.get(key);
+  if (existing) return existing;
 
   const worker = getWorker();
   if (!worker) return Promise.resolve(null);
 
-  return new Promise((resolve) => {
+  const promise = new Promise<WorldSimulation | null>((resolve) => {
     const id = nextReqId++;
-    pending.set(id, (sim) => {
-      if (WORKER_CACHE.size >= MAX_CACHE) {
-        const first = WORKER_CACHE.keys().next().value;
-        if (first) WORKER_CACHE.delete(first);
-      }
-      WORKER_CACHE.set(key, sim);
-      resolve(sim);
-    });
+    latestReqId = id;
+    pending.set(id, { key, resolve });
     worker.postMessage({
       id,
       seed,
@@ -94,4 +112,7 @@ export function requestHiResWorld(
       droplets: HI_RES_DROPLETS,
     });
   });
+
+  inFlightByKey.set(key, promise);
+  return promise;
 }

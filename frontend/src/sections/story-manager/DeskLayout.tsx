@@ -14,7 +14,6 @@ import { DESK_MODES } from "./types";
 import { roundAxis } from "./views/storyMapMarkers";
 import { DeskInspectorNode } from "./deskInspectorNode";
 import { saveLabel, type DeskScope } from "./deskScope";
-import { TabGuideModal } from "./TabGuideModal";
 import { hasSeenStoryGuide, markStoryGuideSeen } from "./tabGuideStorage";
 import {
   OutlineSurface,
@@ -25,6 +24,7 @@ import {
 } from "./deskSurfaces";
 
 const SmCoach = lazy(() => import("./SmCoach").then((m) => ({ default: m.SmCoach })));
+const TabGuideModal = lazy(() => import("./TabGuideModal").then((m) => ({ default: m.TabGuideModal })));
 const NewComponentModal = lazy(() => import("./views/NewComponentModal"));
 const SnapshotPanel = lazy(() => import("./writing/SnapshotPanel").then((m) => ({ default: m.SnapshotPanel })));
 
@@ -535,7 +535,7 @@ export function DeskLayout() {
         desk.goMode("pieces", { railTab: "codex" });
         desk.openRecord(kind, id);
       }} /></Suspense>}
-      {guideOpenMode !== null ? <TabGuideModal mode={guideOpenMode} onClose={closeGuide} /> : null}
+      {guideOpenMode !== null ? <Suspense fallback={null}><TabGuideModal mode={guideOpenMode} onClose={closeGuide} /></Suspense> : null}
     </div>
   );
 }

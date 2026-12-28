@@ -245,7 +245,7 @@ if (!function_exists('hw_calling_platform_catalog')) {
                 'series' => __('First Steps', 'default'),
                 'requirements' => __('None — open to all Wanderers.', 'default'),
                 'steps' => [
-                    ['title' => __('Open Communities', 'default'), 'body' => __('Visit any community room on Hearthwrite.', 'default')],
+                    ['title' => __('Open Communities', 'default'), 'body' => __('Visit any community room on HearthWrite.', 'default')],
                     ['title' => __('React once', 'default'), 'body' => __('Leave a single reaction on a post or reply.', 'default')],
                     ['title' => __('Settle', 'default'), 'body' => __('Wisps land when the reaction is recorded.', 'default')],
                 ],
@@ -865,7 +865,10 @@ add_action('transition_post_status', static function ($new_status, $old_status, 
 
 if (!function_exists('hw_quest_board_ensure_page')) {
     function hw_quest_board_ensure_page() {
-        $page_id = (int) get_option('hw_quest_board_page_id', 0);
+        $page_id = (int) (function_exists('hw_boot_flag_get') ? hw_boot_flag_get('quest_board_page_id', 'hw_quest_board_page_id', 0) : get_option('hw_quest_board_page_id', 0));
+        if (!is_admin() && $page_id > 0) {
+            return $page_id;
+        }
         $job = get_page_by_path('job-board');
         $legacy = get_page_by_path('quest-board');
 
@@ -912,19 +915,12 @@ if (!function_exists('hw_quest_board_ensure_page')) {
                     wp_update_post($needs);
                 }
             }
-            update_option('hw_quest_board_page_id', $page_id, false);
+            if (function_exists('hw_boot_flag_set')) { hw_boot_flag_set('quest_board_page_id', $page_id, 'hw_quest_board_page_id'); } else { update_option('hw_quest_board_page_id', $page_id, true); }
             return $page_id;
         }
-
-        $id = wp_insert_post([
-            'post_title' => 'Job Board',
-            'post_name' => 'job-board',
-            'post_status' => 'publish',
-            'post_type' => 'page',
-            'post_content' => '[hearthwrite_job_board]',
-        ], true);
+        $id = wp_insert_post(['post_title' => 'Job Board', 'post_name' => 'job-board', 'post_status' => 'publish', 'post_type' => 'page', 'post_content' => '[hearthwrite_job_board]'], true);
         if (!is_wp_error($id) && $id > 0) {
-            update_option('hw_quest_board_page_id', (int) $id, false);
+            if (function_exists('hw_boot_flag_set')) { hw_boot_flag_set('quest_board_page_id', (int) $id, 'hw_quest_board_page_id'); } else { update_option('hw_quest_board_page_id', (int) $id, true); }
             return (int) $id;
         }
         return 0;

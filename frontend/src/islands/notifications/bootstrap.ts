@@ -12,29 +12,24 @@ declare global {
   }
 }
 
+const opt = (v: unknown) => (v ? String(v) : undefined);
+
 export function getWpNotificationsBootstrap(): WpNotificationsBootstrap {
-  const boot = window.HearthwriteNotifications || {};
-  const core = window.HearthwriteCore || {};
-  const restUrl = String(boot.restUrl || "/wp-json/");
-  const base = restUrl.replace(/\/?$/, "/");
+  const b = window.HearthwriteNotifications || {};
+  const c = window.HearthwriteCore || {};
+  const restUrl = String(b.restUrl || "/wp-json/");
   return {
-    restNotifications: String(
-      boot.restNotifications || `${base}hw/v1/social/notifications`,
-    ),
+    restNotifications: String(b.restNotifications || `${restUrl.replace(/\/?$/, "/")}hw/v1/social/notifications`),
     restUrl,
-    ajaxUrl: String(boot.ajaxUrl || core.ajaxUrl || "/wp-admin/admin-ajax.php"),
-    nonce: String(boot.nonce || core.nonce || ""),
-    restNonce: boot.restNonce ? String(boot.restNonce) : undefined,
-    assetBase: boot.assetBase ? String(boot.assetBase) : undefined,
-    loggedIn: boot.loggedIn ? Number(boot.loggedIn) : 0,
-    loginUrl: boot.loginUrl ? String(boot.loginUrl) : undefined,
-    homeUrl: boot.homeUrl ? String(boot.homeUrl) : undefined,
-    notificationsUrl: boot.notificationsUrl
-      ? String(boot.notificationsUrl)
-      : undefined,
-    unreadCount: Number.isFinite(Number(boot.unreadCount))
-      ? Math.max(0, Number(boot.unreadCount))
-      : 0,
-    prefs: boot.prefs && typeof boot.prefs === "object" ? boot.prefs : {},
+    ajaxUrl: String(b.ajaxUrl || c.ajaxUrl || "/wp-admin/admin-ajax.php"),
+    nonce: String(b.nonce || c.nonce || ""),
+    restNonce: opt(b.restNonce),
+    assetBase: opt(b.assetBase),
+    loggedIn: b.loggedIn ? Number(b.loggedIn) : 0,
+    loginUrl: opt(b.loginUrl),
+    homeUrl: opt(b.homeUrl),
+    notificationsUrl: opt(b.notificationsUrl),
+    unreadCount: Number.isFinite(Number(b.unreadCount)) ? Math.max(0, Number(b.unreadCount)) : 0,
+    prefs: b.prefs && typeof b.prefs === "object" ? b.prefs : {},
   };
 }

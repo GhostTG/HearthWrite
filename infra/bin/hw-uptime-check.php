@@ -15,7 +15,7 @@ if (PHP_SAPI !== 'cli') {
 
 $infra = dirname(__DIR__);
 $repo = dirname($infra);
-$as_json = in_array('--json', array_slice($argv, 1), true);
+$as_json = in_array('--json', array_slice($argv ?? [], 1), true);
 
 $local = $infra . '/config/urls.local.json';
 $example = $infra . '/config/urls.local.json.example';

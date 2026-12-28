@@ -124,6 +124,9 @@ function hw_ad_ajax_chapter_list() {
 
 function hw_ad_ajax_chapter_save() {
     hw_ad_chapter_require_author();
+    if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned(get_current_user_id())) {
+        wp_send_json_error(['message' => __('Your account is restricted from saving or publishing chapters.', 'default')], 403);
+    }
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('ad_chapter_save', 30, 60);
     }

@@ -397,6 +397,12 @@ body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
 .hw-feed-app .m2f-post {
   display: grid;
   gap: 12px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+.hw-feed-app .m2f-post:is(:focus-within, :has([aria-expanded="true"])) {
+  position: relative;
+  z-index: 5;
 }
 .hw-feed-app .m2f-post .hw-social-post__main { display: block; min-width: 0; }
 .hw-feed-app .m2f-reason {
@@ -682,7 +688,7 @@ body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
   .hw-feed-app .m2f-cols { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .hw-feed-app .m2f-right { grid-column: 1; grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-feed-app.lib.md {
     padding: 8px var(--hw-space-sm) 34px;
   }
@@ -757,14 +763,14 @@ body.hw-social-react-feed.hw-feature-promo-active .hw-feed-app.lib.md {
     -webkit-overflow-scrolling: touch;
   }
   .hw-feed-app .lib-tabs::-webkit-scrollbar { display: none; }
-  .hw-feed-app :is(.lib-tab, .m2f-comp .md-chip) { flex: 0 0 auto; white-space: nowrap; min-height: 44px; }
-  .hw-feed-app .lib-tab { padding-inline: 10px; }
-  .hw-feed-app .lib-tab .lt { font-size: 19px; }
-  .hw-feed-app button.md-chip { min-width: 44px; min-height: 44px; }
+  .hw-feed-app :is(.lib-tab, .m2f-comp .md-chip) { flex: 0 0 auto; white-space: nowrap; }
+  .hw-feed-app .lib-tab { min-height: 36px; padding-inline: 10px; }
+  .hw-feed-app .lib-tab .lt { font: 600 13px/1 var(--ui); }
+  .hw-feed-app button.md-chip { min-height: var(--mob-chip-h, 30px); }
   .hw-feed-app :is(.m2f-s .cfol, a.section-link, .m2f-h .cbtn, .m2f-h .lib-text, .m2f-h .hw-social-post__menu-btn),
   .hw-feed-app .m2f-post :is(.hw-social-comment .hw-social-vote__btn, .hw-social-vote__btn, .hw-social-post__menu-btn, .hw-social-post__footer .hw-btn) {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: 32px;
+    min-height: 32px;
   }
 }
 @media (max-width: 640px) {

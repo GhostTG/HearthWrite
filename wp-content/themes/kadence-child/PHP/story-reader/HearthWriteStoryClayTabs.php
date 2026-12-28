@@ -53,40 +53,45 @@ if (!function_exists('hw_story_clay_build_toc')) {
         $story_id = (int) $story_id;
         $last_read_chapter_id = (int) $last_read_chapter_id;
         $chapter_rows = [];
-        $chapters = function_exists('hw_hero_get_chapters')
-            ? hw_hero_get_chapters($story_id)
-            : null;
-        if ($chapters instanceof WP_Query) {
-            $chapter_number = 1;
-            while ($chapters->have_posts()) {
-                $chapters->the_post();
-                $chapter_id = (int) get_the_ID();
-                $chapter_title = (string) get_the_title();
-                $chapter_likes = (int) get_post_meta($chapter_id, 'hw_chapter_like_count', true);
-                $chapter_words = function_exists('hw_chapter_word_count')
-                    ? hw_chapter_word_count($chapter_id)
-                    : str_word_count(wp_strip_all_tags((string) get_post_field('post_content', $chapter_id)));
-                $chapter_minutes = max(1, (int) ceil($chapter_words / 225));
-                $chapter_rows[] = [
-                    'id' => $chapter_id,
-                    'number' => $chapter_number,
-                    'title' => $chapter_title,
-                    'title_search' => strtolower($chapter_title),
-                    'date_u' => (int) get_the_date('U'),
-                    'date_human' => get_the_date(),
-                    'likes' => $chapter_likes,
-                    'url' => get_permalink(),
-                    'is_new' => (time() - (int) get_the_time('U', $chapter_id)) <= WEEK_IN_SECONDS,
-                    'is_last_read' => $last_read_chapter_id > 0 && $last_read_chapter_id === $chapter_id,
-                    'minutes' => $chapter_minutes,
-                    'volume_id' => function_exists('hw_story_chapter_volume_id')
-                        ? hw_story_chapter_volume_id($chapter_id)
-                        : (function_exists('hw_hero_get_chapter_volume_id') ? hw_hero_get_chapter_volume_id($chapter_id) : 0),
-                    'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id($chapter_id) : 0,
-                ];
-                $chapter_number++;
+        $meta_rows = function_exists('hw_story_get_chapter_meta_rows')
+            ? hw_story_get_chapter_meta_rows($story_id)
+            : [];
+        $date_format = (string) get_option('date_format');
+        $now_ts = time();
+        $chapter_number = 1;
+        foreach ($meta_rows as $mr) {
+            $chapter_id = (int) ($mr['ID'] ?? 0);
+            if ($chapter_id <= 0) {
+                continue;
             }
-            wp_reset_postdata();
+            $chapter_title = (string) apply_filters('the_title', (string) ($mr['post_title'] ?? ''), $chapter_id);
+            $chapter_likes = (int) get_post_meta($chapter_id, 'hw_chapter_like_count', true);
+            $chapter_words = function_exists('hw_chapter_word_count')
+                ? hw_chapter_word_count($chapter_id)
+                : 0;
+            $chapter_minutes = max(1, (int) ceil($chapter_words / 225));
+            $date_u = !empty($mr['post_date_gmt']) && $mr['post_date_gmt'] !== '0000-00-00 00:00:00'
+                ? (int) strtotime($mr['post_date_gmt'] . ' UTC')
+                : (int) strtotime((string) ($mr['post_date'] ?? ''));
+            $post_ref = isset($mr['post_obj']) && $mr['post_obj'] instanceof WP_Post ? $mr['post_obj'] : $chapter_id;
+            $chapter_rows[] = [
+                'id' => $chapter_id,
+                'number' => $chapter_number,
+                'title' => $chapter_title,
+                'title_search' => strtolower($chapter_title),
+                'date_u' => $date_u,
+                'date_human' => $date_u > 0 ? wp_date($date_format, $date_u) : '',
+                'likes' => $chapter_likes,
+                'url' => (string) get_permalink($post_ref),
+                'is_new' => $date_u > 0 && ($now_ts - $date_u) <= WEEK_IN_SECONDS,
+                'is_last_read' => $last_read_chapter_id > 0 && $last_read_chapter_id === $chapter_id,
+                'minutes' => $chapter_minutes,
+                'volume_id' => function_exists('hw_story_chapter_volume_id')
+                    ? hw_story_chapter_volume_id($chapter_id)
+                    : (function_exists('hw_hero_get_chapter_volume_id') ? hw_hero_get_chapter_volume_id($chapter_id) : 0),
+                'arc_id' => function_exists('hw_story_chapter_arc_id') ? hw_story_chapter_arc_id($chapter_id) : 0,
+            ];
+            $chapter_number++;
         }
 
         $structure = function_exists('hw_story_structure_for_story')
@@ -457,18 +462,23 @@ if (!function_exists('hw_story_clay_vote_html')) {
 if (!function_exists('hw_story_clay_review_card')) {
     /**
      * @param int                  $story_id
-     * @param array<string, mixed> $card hw_review_cards() row.
+     * @param array<string, mixed> $card    hw_review_cards() row.
+     * @param array<string, mixed> $context Optional batch-fetched lookups (reader_vote, chapters_read).
      * @return string
      */
-    function hw_story_clay_review_card($story_id, array $card) {
+    function hw_story_clay_review_card($story_id, array $card, array $context = []) {
         $review_id = (int) $card['review_id'];
         $overall = (float) $card['overall'];
         $text = (string) $card['text'];
         $user_id = (int) $card['user_id'];
         $name = $user_id ? get_the_author_meta('display_name', $user_id) : __('Hearthwrite Reader', 'default');
         $avatar_url = $user_id ? get_avatar_url($user_id, ['size' => 84]) : '';
-        $reader_vote = function_exists('hw_find_review_vote') ? (int) hw_find_review_vote($review_id) : 0;
-        $read = $user_id ? (int) hw_hero_user_chapters_read_for_story($story_id, $user_id) : 0;
+        $reader_vote = array_key_exists('reader_vote', $context)
+            ? (int) $context['reader_vote']
+            : (function_exists('hw_find_review_vote') ? (int) hw_find_review_vote($review_id) : 0);
+        $read = array_key_exists('chapters_read', $context)
+            ? (int) $context['chapters_read']
+            : ($user_id ? (int) hw_hero_user_chapters_read_for_story($story_id, $user_id) : 0);
         $effect = ($user_id && function_exists('hw_cosmetics_username_effect')) ? hw_cosmetics_username_effect($user_id) : '';
 
         ob_start();
@@ -669,8 +679,52 @@ if (!function_exists('hw_story_clay_reviews_panel')) {
             </div>
             <div class="hw-review-list">
                 <?php
+                $votes_by_review = [];
+                $chapters_read_by_user = [];
+                if (!empty($cards)) {
+                    global $wpdb;
+                    $review_ids = array_values(array_unique(array_filter(array_map('absint', array_column($cards, 'review_id')))));
+                    $reviewer_uids = array_values(array_unique(array_filter(array_map('absint', array_column($cards, 'user_id')))));
+                    if (!empty($reviewer_uids) && function_exists('cache_users')) {
+                        cache_users($reviewer_uids);
+                    }
+                    // Batch-fetch current reader's review votes in one IN (...) query (skip cookieless guests).
+                    $reader_key = is_user_logged_in()
+                        ? ('user_' . get_current_user_id())
+                        : (!empty($_COOKIE['hw_guest_key']) ? sanitize_text_field(wp_unslash((string) $_COOKIE['hw_guest_key'])) : '');
+                    if ($reader_key !== '' && !empty($review_ids)) {
+                        $votes_tbl = function_exists('hw_table_name') ? hw_table_name('hw_review_votes') : ($wpdb->prefix . 'hw_review_votes');
+                        $ph = implode(',', array_fill(0, count($review_ids), '%d'));
+                        $params = array_merge([$votes_tbl, $reader_key], $review_ids);
+                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders bound via $params.
+                        $vrows = $wpdb->get_results($wpdb->prepare("SELECT review_id, vote_value FROM %i WHERE reader_key = %s AND review_id IN ({$ph})", $params), ARRAY_A);
+                        foreach ($vrows ?: [] as $vr) {
+                            $votes_by_review[(int) $vr['review_id']] = (int) $vr['vote_value'];
+                        }
+                    }
+                    // Batch-fetch reviewer chapters-read counts from hw_tracking_state in one GROUP BY query.
+                    if (!empty($reviewer_uids)) {
+                        $state_tbl = function_exists('hw_tracking_table') ? hw_tracking_table('hw_tracking_state') : ($wpdb->prefix . 'hw_tracking_state');
+                        $reader_keys = array_map(static function ($u) { return 'user_' . (int) $u; }, $reviewer_uids);
+                        $ph = implode(',', array_fill(0, count($reader_keys), '%s'));
+                        $params = array_merge([$state_tbl, (int) $story_id], $reader_keys);
+                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders bound via $params.
+                        $rrows = $wpdb->get_results($wpdb->prepare("SELECT reader_key, COUNT(DISTINCT chapter_id) AS cnt FROM %i WHERE story_id = %d AND chapter_id > 0 AND (opened_at IS NOT NULL OR completed = 1) AND reader_key IN ({$ph}) GROUP BY reader_key", $params), ARRAY_A);
+                        foreach ($rrows ?: [] as $rr) {
+                            $rk = (string) ($rr['reader_key'] ?? '');
+                            if (strpos($rk, 'user_') === 0) {
+                                $chapters_read_by_user[(int) substr($rk, 5)] = (int) ($rr['cnt'] ?? 0);
+                            }
+                        }
+                    }
+                }
                 foreach ($cards as $card) {
-                    echo hw_story_clay_review_card($story_id, $card); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    $rid = (int) ($card['review_id'] ?? 0);
+                    $ruid = (int) ($card['user_id'] ?? 0);
+                    echo hw_story_clay_review_card($story_id, $card, [
+                        'reader_vote' => $votes_by_review[$rid] ?? 0,
+                        'chapters_read' => $ruid > 0 ? ($chapters_read_by_user[$ruid] ?? 0) : 0,
+                    ]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                 }
                 if (empty($cards)) :
                     ?>

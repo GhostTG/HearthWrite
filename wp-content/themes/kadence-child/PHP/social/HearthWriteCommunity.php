@@ -183,7 +183,6 @@ if (!function_exists('hw_community_install')) {
             updated_at DATETIME NOT NULL,
             PRIMARY KEY (id),
             UNIQUE KEY uniq_vote (target_type, target_id, user_id),
-            KEY idx_target (target_type, target_id),
             KEY idx_user (user_id)
         ) {$charset};");
         dbDelta("CREATE TABLE {$reactions} (
@@ -195,7 +194,6 @@ if (!function_exists('hw_community_install')) {
             created_at DATETIME NOT NULL,
             PRIMARY KEY (id),
             UNIQUE KEY uniq_reaction (target_type, target_id, user_id, emoji),
-            KEY idx_target (target_type, target_id),
             KEY idx_user (user_id)
         ) {$charset};");
         dbDelta("CREATE TABLE {$reputation} (
@@ -235,7 +233,6 @@ if (!function_exists('hw_community_install')) {
             joined_at DATETIME NOT NULL,
             PRIMARY KEY (id),
             UNIQUE KEY uniq_member (scope_type, scope_id, user_id),
-            KEY idx_scope (scope_type, scope_id),
             KEY idx_user (user_id)
         ) {$charset};");
         update_option('hw_community_db_v', HW_COMMUNITY_DB_VERSION, false);
@@ -246,14 +243,14 @@ if (!function_exists('hw_community_install')) {
 if (!function_exists('hw_community_members_backfill')) {
     /** Seed membership from prior posters once after members table lands. */
     function hw_community_members_backfill() {
-        if (get_option('hw_community_members_backfill_1_5')) {
+        if (function_exists('hw_boot_flag_get') ? hw_boot_flag_get('community_members_backfill_1_5', 'hw_community_members_backfill_1_5', 0) : get_option('hw_community_members_backfill_1_5')) {
             return;
         }
         global $wpdb;
         $members = hw_community_table('hw_community_members');
         $topics = hw_community_table('hw_community_topics');
         $replies = hw_community_table('hw_community_replies');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $members)) !== $members) {
+        if (!(function_exists('hw_table_exists') ? hw_table_exists($members) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $members)) === $members))) {
             return;
         }
         $now = current_time('mysql');
@@ -297,14 +294,14 @@ if (!function_exists('hw_community_members_backfill')) {
                 $now
             ));
         }
-        update_option('hw_community_members_backfill_1_5', 1, false);
+        if (function_exists('hw_boot_flag_set')) { hw_boot_flag_set('community_members_backfill_1_5', 1, 'hw_community_members_backfill_1_5'); } else { update_option('hw_community_members_backfill_1_5', 1, true); }
     }
 }
 add_action('init', 'hw_community_members_backfill', 26);
 
 if (!function_exists('hw_community_backfill_reputation_rows')) {
     function hw_community_backfill_reputation_rows() {
-        if (get_option('hw_community_rep_backfill_1_3')) {
+        if (function_exists('hw_boot_flag_get') ? hw_boot_flag_get('community_rep_backfill_1_3', 'hw_community_rep_backfill_1_3', 0) : get_option('hw_community_rep_backfill_1_3')) {
             return;
         }
         if (!function_exists('hw_community_recalc_user_reputation')) {
@@ -313,7 +310,7 @@ if (!function_exists('hw_community_backfill_reputation_rows')) {
         global $wpdb;
         $topics_t = hw_community_table('hw_community_topics');
         $replies_t = hw_community_table('hw_community_replies');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topics_t)) !== $topics_t) {
+        if (!(function_exists('hw_table_exists') ? hw_table_exists($topics_t) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topics_t)) === $topics_t))) {
             return;
         }
         $uids = $wpdb->get_col(
@@ -330,7 +327,7 @@ if (!function_exists('hw_community_backfill_reputation_rows')) {
         foreach ($uids as $uid) {
             hw_community_recalc_user_reputation((int) $uid);
         }
-        update_option('hw_community_rep_backfill_1_3', 1, false);
+        if (function_exists('hw_boot_flag_set')) { hw_boot_flag_set('community_rep_backfill_1_3', 1, 'hw_community_rep_backfill_1_3'); } else { update_option('hw_community_rep_backfill_1_3', 1, true); }
     }
 }
 add_action('init', 'hw_community_backfill_reputation_rows', 25);
@@ -1316,36 +1313,8 @@ if (!function_exists('hw_communities_is_page')) {
 
 if (!function_exists('hw_communities_ensure_page')) {
     function hw_communities_ensure_page() {
-        if (is_admin() && !wp_doing_ajax()) {
-            return;
-        }
-        $stored_id = (int) get_option('hw_communities_page_id', 0);
-        if ($stored_id > 0) {
-            $stored = get_post($stored_id);
-            if ($stored instanceof WP_Post && $stored->post_status === 'publish') {
-                return;
-            }
-        }
-        $existing = get_page_by_path('communities', OBJECT, 'page');
-        if ($existing instanceof WP_Post) {
-            if ($existing->post_status !== 'publish') {
-                wp_update_post(['ID' => $existing->ID, 'post_status' => 'publish']);
-            }
-            if (!has_shortcode((string) $existing->post_content, 'hearthwrite_communities')) {
-                wp_update_post(['ID' => $existing->ID, 'post_content' => '[hearthwrite_communities]']);
-            }
-            update_option('hw_communities_page_id', $existing->ID);
-            return;
-        }
-        $page_id = wp_insert_post([
-            'post_title' => 'Communities',
-            'post_name' => 'communities',
-            'post_status' => 'publish',
-            'post_type' => 'page',
-            'post_content' => '[hearthwrite_communities]',
-        ], true);
-        if (!is_wp_error($page_id) && $page_id) {
-            update_option('hw_communities_page_id', (int) $page_id);
+        if (function_exists('hw_ensure_shortcode_page')) {
+            hw_ensure_shortcode_page('communities_page_id', 'hw_communities_page_id', 'communities', 'Communities', 'hearthwrite_communities');
         }
     }
 }
@@ -1385,7 +1354,7 @@ if (!function_exists('hw_community_run_weekly_digest')) {
         global $wpdb;
         $topics_t = hw_community_table('hw_community_topics');
         $replies_t = hw_community_table('hw_community_replies');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topics_t)) !== $topics_t) {
+        if (!(function_exists('hw_table_exists') ? hw_table_exists($topics_t) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topics_t)) === $topics_t))) {
             return;
         }
         $since = gmdate('Y-m-d H:i:s', time() - WEEK_IN_SECONDS);
@@ -1469,36 +1438,8 @@ add_action(HW_COMMUNITY_DIGEST_CRON, 'hw_community_run_weekly_digest');
 
 if (!function_exists('hw_profile_ensure_page')) {
     function hw_profile_ensure_page() {
-        if (is_admin() && !wp_doing_ajax()) {
-            return;
-        }
-        $stored_id = (int) get_option("hw_profile_page_id", 0);
-        if ($stored_id > 0) {
-            $stored = get_post($stored_id);
-            if ($stored instanceof WP_Post && $stored->post_status === "publish") {
-                return;
-            }
-        }
-        $existing = get_page_by_path("profile", OBJECT, "page");
-        if ($existing instanceof WP_Post) {
-            if ($existing->post_status !== "publish") {
-                wp_update_post(["ID" => $existing->ID, "post_status" => "publish"]);
-            }
-            if (!has_shortcode((string) $existing->post_content, "hearthwrite_profile")) {
-                wp_update_post(["ID" => $existing->ID, "post_content" => "[hearthwrite_profile]"]);
-            }
-            update_option("hw_profile_page_id", $existing->ID);
-            return;
-        }
-        $page_id = wp_insert_post([
-            "post_title" => "Profile",
-            "post_name" => "profile",
-            "post_status" => "publish",
-            "post_type" => "page",
-            "post_content" => "[hearthwrite_profile]",
-        ], true);
-        if (!is_wp_error($page_id) && $page_id) {
-            update_option("hw_profile_page_id", (int) $page_id);
+        if (function_exists('hw_ensure_shortcode_page')) {
+            hw_ensure_shortcode_page('profile_page_id', 'hw_profile_page_id', 'profile', 'Profile', 'hearthwrite_profile');
         }
     }
 }

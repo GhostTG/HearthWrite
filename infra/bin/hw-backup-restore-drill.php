@@ -15,7 +15,7 @@ if (PHP_SAPI !== 'cli') {
 
 $repo = dirname(__DIR__, 2);
 $backup_dir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'backups';
-$keep = in_array('--keep', array_slice($argv, 1), true);
+$keep = in_array('--keep', array_slice($argv ?? [], 1), true);
 
 require_once __DIR__ . '/hw-backup-lib.php';
 

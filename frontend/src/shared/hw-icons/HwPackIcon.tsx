@@ -3,7 +3,7 @@
  * Genre and stat marks render as inline <svg> so currentColor inherits Clay tokens
  * across Dark, Light, and active pill states.
  */
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import { hwPackBadgeMinPx, hwPackBadgeWidthForHeight, type HwPackIconName } from "./packNames";
 import { hwPackIconSvg, hwPackIconUrl } from "./packAssets";
 
@@ -22,13 +22,15 @@ export function HwPackIcon({
   className?: string;
   title?: string;
 }) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const px = size ?? hwPackBadgeMinPx(name);
   const natural = width === "auto";
   const boxW = natural ? hwPackBadgeWidthForHeight(name, px) : px;
 
   if (!name.startsWith("badge-")) {
-    const svg = hwPackIconSvg(name);
-    if (!svg) return null;
+    const rawSvg = hwPackIconSvg(name);
+    if (!rawSvg) return null;
+    const svg = rawSvg.includes("hw-p-") ? rawSvg.replaceAll("hw-p-", `hw-p-${uid}-`) : rawSvg;
     const style: CSSProperties = {
       width: boxW,
       height: px,

@@ -18,7 +18,7 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/lib/PhpFunctions.php';
 
-$gates_only = in_array('--gates-only', $argv, true);
+$gates_only = in_array('--gates-only', $argv ?? [], true);
 $dir = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP';
 
 $verifiers = [];

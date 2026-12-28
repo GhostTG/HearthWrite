@@ -55,7 +55,6 @@ export function TrendingShowcase({
                   <span>{decode(lead.title)}</span>
                 </a>
               </h3>
-              {lead.author ? <div className="tr1-lead-au">{decode(lead.author)}</div> : null}
               {leadExcerpt ? <p className="tr1-lead-blurb">{leadExcerpt}</p> : null}
               <div className="tr1-lead-st">
                 {leadRating > 0 ? <><i className="star" aria-hidden="true">★</i> {leadRating.toFixed(1)}{leadBits.length ? " · " : ""}</> : null}

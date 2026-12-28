@@ -83,10 +83,12 @@ body.hw-collections-react-shell .hw-collections-page-hero {
 }
 
 body.hw-collections-react-shell #hw-collections-root,
+body.hw-collections-react-shell .hw-collections-react-root,
 body.hw-collections-react-shell .hw-collections-app {
   width: 100%;
   max-width: none;
   margin-inline: auto;
+  min-height: 75vh;
 }
 
 /* Stage keeps its own usable max-width from collections-app.css — do not force full bleed */

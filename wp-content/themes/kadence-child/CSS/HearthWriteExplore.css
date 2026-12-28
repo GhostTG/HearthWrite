@@ -86,10 +86,10 @@ body.hw-explore-page .site-main-header-wrap{
 }
 
 body.hw-explore-page .hw-explore-outer{
-  width: 100vw;
-  max-width: none;
-  margin-left: calc(50% - 50vw);
-  margin-right: calc(50% - 50vw);
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
   position: relative;
   z-index: 1;
 }
@@ -1565,7 +1565,7 @@ html.hw-explore-overlay-open{
     width: 100%;
   }
 }
-@media (max-width: 720px){
+@media (max-width: 767px){
   /* Fluid auto-fill; list mode still forces 1fr via --list. */
 }
 

@@ -90,9 +90,6 @@ export function LibraryProgressCard({
           <span className="hw-library-progress-card__head">
             <span className="hw-library-progress-card__titles">
               <span className="hw-library-progress-card__title">{story.title}</span>
-              {story.author ? (
-                <span className="hw-library-progress-card__author">{story.author}</span>
-              ) : null}
             </span>
           </span>
           {chips.length ? (

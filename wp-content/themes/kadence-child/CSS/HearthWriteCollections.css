@@ -877,7 +877,7 @@ body.hw-collections-page .hw-collections-page-hero__glow{
   scroll-snap-align:none;
 }
 
-@media (max-width: 720px){
+@media (max-width: 767px){
   body.hw-collections-page{
     --hw-coll-card-w: clamp(188px, 42vw, 220px);
     --hw-coll-card-w-genre: clamp(196px, 44vw, 232px);

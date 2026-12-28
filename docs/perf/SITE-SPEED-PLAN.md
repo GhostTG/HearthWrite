@@ -1,10 +1,69 @@
 # Site speed plan
 
-Plain-language plan to make hearthwrite.com much faster. This is a follow-up to the Room gate, not a code change in this PR.
+Plain-language plan and progress log for making hearthwrite.com faster.
 
 Live shape (Tre, 2026-10-12): WordPress and Kadence on a DigitalOcean droplet, PHP 8.3.6 with OPcache already on, MariaDB 10.11.14, Cloudflare in front of the domain. `SCRIPT_DEBUG` is off, so the child theme serves `.min.css` / `.min.js` siblings (`kchw_hw_serve_minified_asset` in `functions.php`).
 
-Sizes below are uncompressed bytes on disk in this repo, measured 2026-10-12. Gzip or Brotli on the wire is smaller. Kadence’s parent `style.css` and the React production bundles are not in this checkout, so those two numbers have to be measured on the droplet.
+## Completed in the responsiveness & hygiene pass
+
+The repo-side and local-parity performance pass has been implemented and verified locally (`160/160` PHPUnit, `18/18` `hw-infra.php perf` checks, `0` live HTTP `debug.log` errors, ~3×–10× faster local TTFBs):
+
+- **Guest & CDN cache restoration (`PHP/core/*`, `PHP/discovery/*`):**
+  - Added read-only `hw_peek_user_or_guest_key()` and updated rate-limiting and homepage continue-reading checks so passive public `GET` REST calls never mint `Set-Cookie: hw_guest_key`.
+  - Added `Cache-Control: public, max-age=60, stale-while-revalidate=300` (300s/600s on `/explore/filters`, 30s/60s on public social `GET`s) and `X-HW-Cache: HIT` on anonymous `/hw/v1/home`, `/hw/v1/explore/stories`, and `/hw/v1/collections` (`private, no-store` for logged-in/personalized responses).
+  - Skipped `wp_options` transient rate-limit writes on public cacheable discovery `GET`/`HEAD` routes when no external object cache is active.
+  - Consolidated legacy non-autoloaded `init` flags into autoloaded `hw_boot_flags`, guarded `*_ensure_page()` checks to admin/missing-ID paths, and memoized `hw_table_exists()` — cutting `wp-load.php` boot queries from `108` down to `~60` (theme portion `54 -> 15`).
+- **Home, Library, Tracking, Explore, Collections & Social SQL fixes:**
+  - **Home:** Batch-primed stories, postmeta, terms, thumbnails, and authors (`hw_discovery_prime_story_caches()`) across H3, O3, Rising Writers, and Most Boosted; warm `GET /hw/v1/home` dropped from `338q` to `0–2q` (`4–9ms`).
+  - **Chapter Tracking & Reader:** Decoupled synchronous bounce/discovery recalculations from chapter open/scroll/complete/time pings into a dirty-story queue processed on a 15-min cron; raised reader heartbeat `15s -> 45s` with `navigator.sendBeacon` + `fetch(keepalive)` and `document.prerendering` guards; shared `hw_story_get_chapter_meta_rows()` (without `post_content`) across Story Hero, Clay TOC, and Chapter Reader.
+  - **Library:** Replaced chapter `post_content` word-count N+1 loops with `SUM(CAST(pm.meta_value AS UNSIGNED))` over `hw_chapter_word_count`, added 5-min per-reader weekly-stats caching, and batch-primed cards/activity history.
+  - **Explore & Collections:** Replaced correlated `wp_postmeta` sort subqueries with `LEFT JOIN` + `GROUP BY`, added 90s guest transient caching on `/hw/v1/explore/stories` and 120s public catalog caching + H3 batch priming on `/hw/v1/collections`, and added lightweight REST/AJAX module skipping in `functions.php`.
+  - **Social, GlobalNav & Cosmetics:** Added `IN (...)` batch preloading (`HearthWriteSocialPostsBatch.php`), added `/hw/v1/social/feed-sidebar` to collapse the 6-request Feed sidebar waterfall (with `AbortController` + SWR caches across Feed, Explore, and Messages), and added 60s/5-min caching for GlobalNav bell/creator counts and equipped cosmetics.
+- **CSS `@import` bundling, assets & paint/compositing:**
+  - Switched `frontend/scripts/minify-theme.mjs` to `esbuild` CSS bundling so all `90/90` top-level `CSS/*.min.css` files ship with `0` runtime `@import` waterfall chains.
+  - Removed the `IBMPlexSans` `"DM Sans"` font hijack, dequeued `kadence-google-fonts`, removed `via.placeholder.com` fallbacks, added `priority` + explicit `width`/`height` on above-the-fold covers, added `content-visibility: auto` on long shelves/lists, and toned down fixed mobile `backdrop-filter` blur.
+- **Lazy `reader-atlas`, `modulepreload`, INP & responsive unification (`720px -> 767px`):**
+  - Switched `reader-atlas` on Story/Chapter pages to on-demand lazy loading and split `AtlasCanvas` into dynamic per-preset `import()` chunks (cutting eager `reader-atlas` JS by `77.4%`, `336 KB -> 76 KB`).
+  - Added `<link rel="modulepreload" crossorigin>` emission for Vite island entries and transitive static chunks in `HearthWriteFrontendAssets.php`.
+  - Deferred and route-scoped Badge JS, eliminated Story Manager keystroke full-editor re-renders (`useEditorState` + debounced word count), removed permanent `200ms` idle polling in `HearthWriteChapterReader.js`, and consolidated scroll listeners.
+  - Unified phone breakpoints from `720px` to `767px` across theme CSS, React islands, and JS, and added `>=44px` mobile touch hit aprons.
+- **Database Migration `0019`:**
+  - Added idempotent `infra/migrations/0019-drop-redundant-indexes.php` (and synced installer DDL) to drop confirmed duplicate and redundant leftmost-prefix indexes across `wp_hw_*` tables without altering core WordPress tables.
+- **HTTP compression, static caching & local XAMPP/DB hygiene:**
+  - Updated `.htaccess` with `<IfModule mod_deflate.c>` + `<IfModule mod_filter.c>` compression (HTML, CSS, JS, JSON, SVG, XML, fonts) and `<IfModule mod_expires.c>` + `<IfModule mod_headers.c>` `Cache-Control: public, max-age=31536000, immutable, no-transform` for versioned static assets (preserving `# BEGIN WordPress`).
+  - Added guarded `WP_MEMORY_LIMIT` (`'256M'`) and `WP_POST_REVISIONS` (`5`) in `wp-config.php`.
+  - Enabled `deflate_module`, `expires_module`, and `filter_module` in local XAMPP `httpd.conf` (takes effect on next Apache restart) and raised `max_allowed_packet` `1M -> 32M` in `my.ini` (leaving `innodb_log_file_size` untouched while MariaDB is running).
+  - Deactivated unused WPCode Lite (`insert-headers-and-footers`, verified `0` published `wpcode` posts), dropped `27` confirmed orphan plugin tables (`wp_wf*`, `wp_wfls*`, `wp_e_events`, `wp_post_views`, freeing `8.50 MB`), deleted `8` orphan `wp_options`, and purged `237` expired transients locally after taking a verified `mysqldump` backup.
+
+## Production Droplet / Cloudflare Ops Checklist (Remaining)
+
+> **Automation:** Steps 2–5 below are scripted in [`infra/scripts/prod-speed-ops.sh`](../../infra/scripts/prod-speed-ops.sh) (supports `--dry-run` and `--apply` with automatic `mysqldump` backup first).
+
+These server-side items require Tre’s DigitalOcean droplet or Cloudflare dashboard access and were intentionally **not** touched from the local workspace:
+
+1. **Cloudflare static asset caching & image optimization:**
+   - Add Cloudflare cache rules for versioned static files under `/wp-content/themes/`, `/wp-content/uploads/`, and `/wp-includes/` (do **not** cache HTML or `admin-ajax.php` in this step).
+   - Confirm origin serves `.htaccess` `Cache-Control: public, max-age=31536000, immutable, no-transform` and `gzip`/`Brotli` compression (`mod_deflate`, `mod_expires`, `mod_headers`, `mod_filter` enabled on Apache, or equivalent nginx config).
+   - Enable Cloudflare Polish / Image Resizing for WebP/AVIF delivery on uploaded covers (Imagick is not installed on the droplet).
+2. **Enable Redis persistent object cache (`WP_CACHE=true`):**
+   - Install/verify Redis + drop-in `object-cache.php` on the droplet and set `WP_CACHE=true` in production `wp-config.php` so transients (`hw_home_snapshot_v1`, discovery/social guest caches, platform stats) and autoloaded options stay in RAM.
+   - Verify snapshot build locks still behave atomically under Redis (`docs/wordpress-architecture.md`).
+3. **Disable visitor-triggered WP-Cron (`DISABLE_WP_CRON=true`):**
+   - Set `define( 'DISABLE_WP_CRON', true );` in production `wp-config.php` and configure a system crontab every 1–5 minutes running `wp cron event run --due-now` (or `curl -s https://hearthwrite.com/wp-cron.php?doing_wp_cron >/dev/null 2>&1`) so dirty-story tracking rollups and snapshot jobs never delay reader requests.
+4. **Deactivate WPCode Lite & prune orphan DB bloat on production:**
+   - Take a verified `mysqldump` backup on the droplet first.
+   - Verify `0` published `wpcode` posts in production `wp_posts`, then deactivate `insert-headers-and-footers/ihaf.php`.
+   - Drop confirmed orphan tables (`wp_wf*`, `wp_wfls*`, `wp_e_events`, `wp_post_views`), remove confirmed orphan `wp_options` (`elementor_remote_info_library`, `simpletags`, `taxopress_*`, `fs_accounts`, `ogma_blog_google_font`), and purge expired transients.
+5. **Apply Migration `0019` & production runtime config:**
+   - Run HearthWrite’s migration runner on production to apply `infra/migrations/0019-drop-redundant-indexes.php` (re-run once to confirm clean no-op).
+   - Confirm production `wp-config.php` sets `WP_MEMORY_LIMIT` (`256M`) and `WP_POST_REVISIONS` (`5`), and schedule `innodb_log_file_size` tuning (e.g. `64M`) only during a clean MariaDB cold restart window (never edit redo log size on a hot server without clean shutdown).
+6. **Live measurement & Room perf gate (`ROOM_PERF_MODE=enforced`):**
+   - Run Lighthouse (logged out, mobile + desktop) on `/`, `/explore/`, a story page, and a chapter page, plus the Room Playwright harness against production/staging with `ROOM_PERF_MODE=enforced` to close the perf half of G-P0.
+   - Use those live traces to decide whether follow-up font-weight splitting or nonce-audited logged-out HTML edge caching is still warranted.
+
+## Historical baseline & architecture reference (2026-10-12)
+
+Sizes below are uncompressed bytes on disk in this repo, measured 2026-10-12 before the pass above. Gzip or Brotli on the wire is smaller. Kadence’s parent `style.css` and the React production bundles were measured separately on build/droplet.
 
 ## What the XAMPP run is, and is not
 

@@ -137,11 +137,32 @@ function withPayload(state: DeskState, payload: StoryManagerPayload): DeskState 
 export function deskReducer(state: DeskState, action: DeskAction): DeskState {
   switch (action.type) {
     case "patch": {
-      const next = { ...state, ...action.patch };
-      if (action.patch.entityId != null) {
-        const row = state.payload.entities.find(({ id }) => id === action.patch.entityId);
-        if (row?.entity_type === "map") next.atlasMapId = row.id;
-        if (row?.entity_type === "map_marker") next.atlasMapId = row.parent_id;
+      const patch = action.patch;
+      let derivedAtlasMapId: number | null | undefined;
+      let hasDerivedAtlas = false;
+      if (patch.entityId != null) {
+        const row = state.payload.entities.find(({ id }) => id === patch.entityId);
+        if (row?.entity_type === "map") {
+          derivedAtlasMapId = row.id;
+          hasDerivedAtlas = true;
+        } else if (row?.entity_type === "map_marker") {
+          derivedAtlasMapId = row.parent_id;
+          hasDerivedAtlas = true;
+        }
+      }
+      let changed = false;
+      for (const key of Object.keys(patch) as Array<keyof DeskFlags>) {
+        if (!Object.is(state[key], patch[key])) {
+          changed = true;
+          break;
+        }
+      }
+      if (!changed && (!hasDerivedAtlas || Object.is(state.atlasMapId, derivedAtlasMapId))) {
+        return state;
+      }
+      const next = { ...state, ...patch };
+      if (hasDerivedAtlas) {
+        next.atlasMapId = derivedAtlasMapId ?? null;
       }
       return next;
     }

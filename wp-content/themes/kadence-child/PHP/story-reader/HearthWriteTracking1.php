@@ -48,7 +48,8 @@ function hw_tracking_install_tables(){
     UNIQUE KEY uniq_mark (mark_type,story_id,chapter_id,reader_key),
     KEY idx_story_mark (story_id,mark_type,created_at),
     KEY idx_chapter_mark (chapter_id,mark_type,created_at),
-    KEY idx_story_reader (story_id,reader_key)
+    KEY idx_story_reader (story_id,reader_key),
+    KEY idx_reader_key (reader_key)
   ) $c;");
   dbDelta("CREATE TABLE ".hw_tracking_table('hw_tracking_state')." (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -98,9 +99,10 @@ function hw_tracking_install_tables(){
     session_id VARCHAR(128) DEFAULT NULL,
     created_at DATETIME NOT NULL,
     PRIMARY KEY (id),
-    KEY idx_story_event_time (story_id,event_type,created_at),
     KEY idx_chapter_event_time (chapter_id,event_type,created_at),
-    KEY idx_story_reader_time (story_id,reader_key,created_at)
+    KEY idx_story_reader_time (story_id,reader_key,created_at),
+    KEY idx_reader_key (reader_key),
+    KEY idx_story_event_time_reader (story_id,event_type,created_at,reader_key)
   ) $c;");
   dbDelta("CREATE TABLE ".hw_tracking_table('hw_tracking_reader_origins')." (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -130,7 +132,6 @@ function hw_tracking_install_tables(){
     signal_count INT UNSIGNED NOT NULL DEFAULT 1,
     PRIMARY KEY (id),
     UNIQUE KEY uniq_story_geo_reader (story_id, reader_key, user_id, country_code),
-    KEY idx_story (story_id),
     KEY idx_country (country_code),
     KEY idx_user (user_id),
     KEY idx_reader (reader_key),
@@ -149,7 +150,6 @@ function hw_tracking_install_tables(){
     signal_count INT UNSIGNED NOT NULL DEFAULT 1,
     PRIMARY KEY (id),
     UNIQUE KEY uniq_story_device_reader (story_id, reader_key, user_id, device_type),
-    KEY idx_story (story_id),
     KEY idx_device_type (device_type),
     KEY idx_user (user_id),
     KEY idx_reader (reader_key),
@@ -171,7 +171,6 @@ function hw_tracking_install_tables(){
     signal_count INT UNSIGNED NOT NULL DEFAULT 1,
     PRIMARY KEY (id),
     UNIQUE KEY uniq_story_source_reader (story_id, reader_key, user_id, source_category),
-    KEY idx_story (story_id),
     KEY idx_source_category (source_category),
     KEY idx_user (user_id),
     KEY idx_reader (reader_key),
@@ -310,34 +309,21 @@ if (!function_exists('hw_tracking_capture_reader_origin')) {
         if ($story_id <= 0 || $reader_key === '') {
             return;
         }
-
         $table = hw_tracking_table('hw_tracking_reader_origins');
-        $exists = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM %i WHERE story_id = %d AND reader_key = %s LIMIT 1",
+        $category = hw_tracking_classify_source($context);
+        $wpdb->query($wpdb->prepare(
+            "INSERT IGNORE INTO %i (story_id, reader_key, source_category, referrer_host, utm_source, utm_medium, internal_source, landing_page, first_seen_at) VALUES (%d, %s, %s, %s, %s, %s, %s, %s, %s)",
             $table,
             $story_id,
-            $reader_key
+            $reader_key,
+            sanitize_key($category),
+            isset($context['referrer_host']) ? sanitize_text_field((string) $context['referrer_host']) : null,
+            isset($context['utm_source']) ? sanitize_text_field((string) $context['utm_source']) : null,
+            isset($context['utm_medium']) ? sanitize_text_field((string) $context['utm_medium']) : null,
+            isset($context['internal_source']) ? sanitize_text_field((string) $context['internal_source']) : null,
+            isset($context['landing_page']) ? esc_url_raw((string) $context['landing_page']) : null,
+            hw_tracking_t2m(hw_tracking_now())
         ));
-        if ($exists > 0) {
-            return;
-        }
-
-        $category = hw_tracking_classify_source($context);
-        $wpdb->insert(
-            $table,
-            [
-                'story_id' => $story_id,
-                'reader_key' => $reader_key,
-                'source_category' => sanitize_key($category),
-                'referrer_host' => isset($context['referrer_host']) ? sanitize_text_field((string) $context['referrer_host']) : null,
-                'utm_source' => isset($context['utm_source']) ? sanitize_text_field((string) $context['utm_source']) : null,
-                'utm_medium' => isset($context['utm_medium']) ? sanitize_text_field((string) $context['utm_medium']) : null,
-                'internal_source' => isset($context['internal_source']) ? sanitize_text_field((string) $context['internal_source']) : null,
-                'landing_page' => isset($context['landing_page']) ? esc_url_raw((string) $context['landing_page']) : null,
-                'first_seen_at' => hw_tracking_t2m(hw_tracking_now()),
-            ],
-            ['%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s']
-        );
     }
 }
 
@@ -466,26 +452,32 @@ if (!function_exists('hw_tracking_capture_reader_signals')) {
 
 function hw_chapter_get_story_id($chapter_id){ if(!$chapter_id||get_post_type($chapter_id)!=='chapter') return 0; $story=get_post_meta($chapter_id,'story',true); if(is_array($story)) $story=reset($story); return absint($story); }
 function hw_get_reader_progress_interaction($story_id){ if(!function_exists('hw_get_or_create_interaction')) return 0; return hw_get_or_create_interaction($story_id,'chapter_progress'); }
-function hw_get_last_read_chapter_id($story_id){
-    if(!function_exists('hw_find_interaction')) return 0;
-    $rk=function_exists('hw_current_user_or_guest_key')?hw_current_user_or_guest_key():'';
-    $id=hw_find_interaction($story_id,'chapter_progress',$rk);
-    if($id){
-        $last=absint(get_post_meta($id,'last_read_chapter_id',true));
-        if($last>0) return $last;
+function hw_prime_continue_reading_cache(array $story_ids, $reader_key = '') {
+    $ids = array_values(array_unique(array_filter(array_map('absint', $story_ids))));
+    $rk = $reader_key !== '' ? sanitize_text_field((string) $reader_key) : (function_exists('hw_current_user_or_guest_key') ? sanitize_text_field((string) hw_current_user_or_guest_key()) : '');
+    if ($ids === [] || $rk === '') return;
+    global $wpdb;
+    if (!isset($GLOBALS['hw_last_read_ch_cache'][$rk]) || !is_array($GLOBALS['hw_last_read_ch_cache'][$rk])) $GLOBALS['hw_last_read_ch_cache'][$rk] = [];
+    $cache = &$GLOBALS['hw_last_read_ch_cache'][$rk];
+    $need = array_values(array_filter($ids, static function ($id) use ($cache) { return !array_key_exists($id, $cache); }));
+    if ($need === []) return;
+    foreach ($need as $sid) $cache[$sid] = 0;
+    if (function_exists('hw_table_name') && ($itbl = hw_table_name('hw_reader_interactions')) && (function_exists('hw_table_exists') ? hw_table_exists($itbl) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $itbl)) === $itbl))) {
+        $irows = $wpdb->get_results($wpdb->prepare("SELECT story_id, interaction_post_id FROM %i WHERE reader_key=%s AND interaction_type='chapter_progress' AND story_id IN (" . implode(',', array_fill(0, count($need), '%d')) . ")", array_merge([$itbl, $rk], $need)), ARRAY_A);
+        $ipids = array_values(array_filter(array_map('absint', array_column($irows ?: [], 'interaction_post_id'))));
+        if ($ipids !== [] && function_exists('update_meta_cache')) update_meta_cache('post', $ipids);
+        foreach ($irows ?: [] as $ir) { $ip = absint($ir['interaction_post_id'] ?? 0); if ($ip > 0 && ($l = absint(get_post_meta($ip, 'last_read_chapter_id', true))) > 0) $cache[(int) $ir['story_id']] = $l; }
     }
-    if(function_exists('hw_get_reader_opened_chapter_ids')&&function_exists('hw_tracking_chapter_order')){
-        $opened=hw_get_reader_opened_chapter_ids($story_id,$rk);
-        if(!empty($opened)){
-            usort($opened,function($a,$b) use ($story_id){
-                return hw_tracking_chapter_order($b,$story_id)<=>hw_tracking_chapter_order($a,$story_id);
-            });
-            return (int)$opened[0];
-        }
+    $still = array_values(array_filter($need, static function ($id) use ($cache) { return empty($cache[$id]); }));
+    if ($still !== [] && function_exists('hw_tracking_table') && ($stbl = hw_tracking_table('hw_tracking_state')) && (function_exists('hw_table_exists') ? hw_table_exists($stbl) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $stbl)) === $stbl))) {
+        $srows = $wpdb->get_results($wpdb->prepare("SELECT story_id, chapter_id FROM %i WHERE reader_key=%s AND story_id IN (" . implode(',', array_fill(0, count($still), '%d')) . ") AND chapter_id > 0 ORDER BY last_opened_at DESC, id DESC", array_merge([$stbl, $rk], $still)), ARRAY_A);
+        foreach ($srows ?: [] as $sr) { $sid = (int) ($sr['story_id'] ?? 0); if ($sid > 0 && empty($cache[$sid])) $cache[$sid] = (int) ($sr['chapter_id'] ?? 0); }
     }
-    return 0;
+    $cids = []; foreach ($need as $sid) { if (!empty($cache[$sid])) $cids[] = (int) $cache[$sid]; foreach (['hw_first_chapter_id', 'hw_latest_chapter_id'] as $mk) if (($mc = absint(get_post_meta($sid, $mk, true))) > 0) $cids[] = $mc; }
+    if ($cids && function_exists('_prime_post_caches')) _prime_post_caches(array_values(array_unique($cids)), false, true);
 }
-function hw_get_continue_reading_url($story_id){ $cid=hw_get_last_read_chapter_id($story_id); if($cid&&get_post_status($cid)==='publish') return get_permalink($cid); $q=new WP_Query(['post_type'=>'chapter','post_status'=>'publish','posts_per_page'=>1,'orderby'=>'date','order'=>'ASC','meta_query'=>[['key'=>'story','value'=>$story_id,'compare'=>'=']]]); if(!empty($q->posts)) return get_permalink($q->posts[0]); return get_permalink($story_id); }
+function hw_get_last_read_chapter_id($story_id){ $story_id=absint($story_id); if($story_id<=0||!function_exists('hw_find_interaction')) return 0; $rk=function_exists('hw_current_user_or_guest_key')?sanitize_text_field((string)hw_current_user_or_guest_key()):''; if($rk!==''&&isset($GLOBALS['hw_last_read_ch_cache'][$rk])&&array_key_exists($story_id,$GLOBALS['hw_last_read_ch_cache'][$rk])) return (int)$GLOBALS['hw_last_read_ch_cache'][$rk][$story_id]; $found=0; $id=hw_find_interaction($story_id,'chapter_progress',$rk); if($id){ $last=absint(get_post_meta($id,'last_read_chapter_id',true)); if($last>0) $found=$last; } if($found<=0&&function_exists('hw_get_reader_opened_chapter_ids')&&function_exists('hw_tracking_chapter_order')){ $opened=hw_get_reader_opened_chapter_ids($story_id,$rk); if(!empty($opened)){ usort($opened,function($a,$b) use ($story_id){ return hw_tracking_chapter_order($b,$story_id)<=>hw_tracking_chapter_order($a,$story_id); }); $found=(int)$opened[0]; } } if($rk!=='') $GLOBALS['hw_last_read_ch_cache'][$rk][$story_id]=$found; return $found; }
+function hw_get_continue_reading_url($story_id){ $story_id=absint($story_id); if($story_id<=0) return ''; static $url_cache=[]; $rk=function_exists('hw_current_user_or_guest_key')?(string)hw_current_user_or_guest_key():''; $ck=$rk.':'.$story_id; if(isset($url_cache[$ck])) return $url_cache[$ck]; $cid=hw_get_last_read_chapter_id($story_id); if($cid&&get_post_status($cid)==='publish') return $url_cache[$ck]=(string)get_permalink($cid); $fm=absint(get_post_meta($story_id,'hw_first_chapter_id',true)); if($fm>0&&get_post_status($fm)==='publish') return $url_cache[$ck]=(string)get_permalink($fm); if(function_exists('hw_hero_get_first_chapter')){ $first=hw_hero_get_first_chapter($story_id); if($first) return $url_cache[$ck]=(string)get_permalink($first); } $q=new WP_Query(['post_type'=>'chapter','post_status'=>'publish','posts_per_page'=>1,'orderby'=>'date','order'=>'ASC','no_found_rows'=>true,'update_post_meta_cache'=>false,'update_post_term_cache'=>false,'meta_query'=>[['key'=>'story','value'=>$story_id,'compare'=>'=']]]); if(!empty($q->posts)) return $url_cache[$ck]=(string)get_permalink($q->posts[0]); return $url_cache[$ck]=(string)get_permalink($story_id); }
 
 if(!function_exists('hw_tracking_reader_key')){ function hw_tracking_reader_key(){ if(function_exists('hw_current_user_or_guest_key')) return sanitize_text_field((string)hw_current_user_or_guest_key()); if(is_user_logged_in()) return 'user_'.get_current_user_id(); if(empty($_COOKIE['hw_guest_key'])){ $k='guest_'.wp_generate_uuid4(); setcookie('hw_guest_key',$k,time()+YEAR_IN_SECONDS,COOKIEPATH,COOKIE_DOMAIN); $_COOKIE['hw_guest_key']=$k; } return sanitize_text_field(wp_unslash((string)$_COOKIE['hw_guest_key'])); } }
 
@@ -518,7 +510,7 @@ function hw_tracking_mark($id,$map_key,$key,$ts=0){
 }
 }
 
-if(!function_exists('hw_tracking_chapter_order')){ function hw_tracking_chapter_order($chapter_id,$story_id=0){ $chapter_id=absint($chapter_id); if(!$chapter_id) return 0; $story_id=absint($story_id?:hw_chapter_get_story_id($chapter_id)); if(!$story_id) return 0; static $cache=[]; if(!isset($cache[$story_id])){ $cache[$story_id]=[]; $q=new WP_Query(['post_type'=>'chapter','post_status'=>'publish','posts_per_page'=>-1,'fields'=>'ids','orderby'=>'date','order'=>'ASC','meta_query'=>[['key'=>'story','value'=>$story_id,'compare'=>'=']]]); foreach(($q->posts?:[]) as $i=>$id) $cache[$story_id][(int)$id]=$i+1; } return isset($cache[$story_id][$chapter_id])?(int)$cache[$story_id][$chapter_id]:0; } }
+if(!function_exists('hw_tracking_chapter_order')){ function hw_tracking_chapter_order($chapter_id,$story_id=0){ $chapter_id=absint($chapter_id); if(!$chapter_id) return 0; $story_id=absint($story_id?:hw_chapter_get_story_id($chapter_id)); if(!$story_id) return 0; static $cache=[]; if(!isset($cache[$story_id])){ $cache[$story_id]=[]; if(function_exists('hw_story_get_chapter_meta_rows')){ foreach(hw_story_get_chapter_meta_rows($story_id) as $i=>$row){ $cache[$story_id][(int)$row['ID']]=$i+1; } } else { $q=new WP_Query(['post_type'=>'chapter','post_status'=>'publish','posts_per_page'=>-1,'fields'=>'ids','orderby'=>'date','order'=>'ASC','meta_query'=>[['key'=>'story','value'=>$story_id,'compare'=>'=']]]); foreach(($q->posts?:[]) as $i=>$id) $cache[$story_id][(int)$id]=$i+1; } } return isset($cache[$story_id][$chapter_id])?(int)$cache[$story_id][$chapter_id]:0; } }
 
 if(!function_exists('hw_tracking_record_recent_story_event')){
 function hw_tracking_record_recent_story_event($story_id,$event_type,$ts=0){
@@ -592,9 +584,12 @@ function hw_tracking_percentile($values,$percentile){
 if(!function_exists('hw_tracking_recompute_discovery_benchmarks')){
 function hw_tracking_recompute_discovery_benchmarks(){
   $q=new WP_Query(['post_type'=>'story','post_status'=>'publish','posts_per_page'=>-1,'fields'=>'ids','no_found_rows'=>true,'update_post_meta_cache'=>false,'update_post_term_cache'=>false]);
+  $story_ids=array_values(array_filter(array_map('absint',(array)($q->posts?:[]))));
+  if(!empty($story_ids)&&function_exists('update_meta_cache')){
+    foreach(array_chunk($story_ids,200) as $chunk){ update_meta_cache('post',$chunk); }
+  }
   $unique=[]; $recent=[];
-  foreach(($q->posts?:[]) as $story_id){
-    $story_id=(int)$story_id; if($story_id<=0) continue;
+  foreach($story_ids as $story_id){
     $u=max(0,(int)get_post_meta($story_id,'hw_story_unique_reader_count',true));
     $r=max(0,(int)get_post_meta($story_id,'hw_recent_unique_reader_count_7d',true));
     if($u>0) $unique[]=$u;
@@ -650,15 +645,129 @@ function hw_tracking_get_discovery_benchmarks(){
 }
 }
 
+if(!function_exists('hw_tracking_add_cron_interval')){
+function hw_tracking_add_cron_interval($schedules){
+  if(!isset($schedules['fifteen_minutes'])){
+    $schedules['fifteen_minutes']=['interval'=>15*MINUTE_IN_SECONDS,'display'=>'Every 15 Minutes'];
+  }
+  return $schedules;
+}
+}
+add_filter('cron_schedules','hw_tracking_add_cron_interval',1);
+
+if(!function_exists('hw_tracking_mark_story_dirty')){
+function hw_tracking_mark_story_dirty($story_id){
+  $story_id=absint($story_id);
+  if($story_id<=0) return;
+  static $marked=[];
+  if(isset($marked[$story_id])) return;
+  $marked[$story_id]=true;
+  $dirty=get_option('hw_tracking_dirty_story_ids',[]);
+  if(!is_array($dirty)) $dirty=[];
+  if(isset($dirty[$story_id])) return;
+  $dirty[$story_id]=hw_tracking_now();
+  if(count($dirty)>500){
+    asort($dirty,SORT_NUMERIC);
+    $dirty=array_slice($dirty,-500,null,true);
+  }
+  update_option('hw_tracking_dirty_story_ids',$dirty,false);
+}
+}
+
+if(!function_exists('hw_tracking_refresh_recent_counts')){
+function hw_tracking_refresh_recent_counts($story_id,$ts=0){
+  global $wpdb;
+  $story_id=absint($story_id); if($story_id<=0) return;
+  $when=hw_tracking_t2m((int)($ts?:hw_tracking_now()));
+  $events_tbl=hw_tracking_table('hw_tracking_events');
+  $row=$wpdb->get_row($wpdb->prepare(
+    "SELECT
+      SUM(CASE WHEN event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS open_count,
+      COUNT(DISTINCT CASE WHEN event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY) THEN reader_key ELSE NULL END) AS open_unique,
+      COUNT(DISTINCT CASE WHEN event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 14 DAY) AND created_at < DATE_SUB(%s, INTERVAL 7 DAY) THEN reader_key ELSE NULL END) AS prev_open_unique,
+      SUM(CASE WHEN event_type='completion' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS comp_count
+     FROM %i WHERE story_id=%d AND event_type IN ('open','completion') AND created_at >= DATE_SUB(%s, INTERVAL 14 DAY)",
+    $when,$when,$when,$when,$when,$events_tbl,$story_id,$when
+  ),ARRAY_A);
+  update_post_meta($story_id,'hw_recent_open_count_7d',(int)($row['open_count']??0));
+  update_post_meta($story_id,'hw_recent_unique_reader_count_7d',(int)($row['open_unique']??0));
+  update_post_meta($story_id,'hw_prev_unique_reader_count_7d',(int)($row['prev_open_unique']??0));
+  update_post_meta($story_id,'hw_recent_completion_count_7d',(int)($row['comp_count']??0));
+}
+}
+
+if(!function_exists('hw_tracking_refresh_bounce_for_story')){
+function hw_tracking_refresh_bounce_for_story($story_id,$ts=0){
+  global $wpdb;
+  $story_id=absint($story_id); if($story_id<=0) return;
+  $ts=(int)($ts?:hw_tracking_now());
+  $cutoff=hw_tracking_t2m($ts-HW_TRACKING_BOUNCE_DELAY);
+  $tbl=hw_tracking_table('hw_tracking_state');
+  $rows=$wpdb->get_results($wpdb->prepare(
+    "SELECT id,chapter_id,reader_key FROM %i WHERE story_id=%d AND bounce_counted=0 AND opened_at IS NOT NULL AND opened_at<=%s AND active_seconds<10 AND milestone_reached<25 AND completed=0 LIMIT 200",
+    $tbl,$story_id,$cutoff
+  ),ARRAY_A);
+  $touched_cids=[];
+  foreach(($rows?:[]) as $row){
+    $cid=(int)($row['chapter_id']??0); $rk=(string)($row['reader_key']??'');
+    if($cid<=0||$rk==='') continue;
+    $ck=$rk.'::'.$cid;
+    if(hw_tracking_mark($cid,'hw_chapter_bounce_reader_keys',$ck,$ts)) hw_tracking_inc($cid,'hw_chapter_bounce_count',1);
+    if(hw_tracking_mark($story_id,'hw_story_bounce_reader_keys',$ck,$ts)) hw_tracking_inc($story_id,'hw_story_bounce_count',1);
+    $wpdb->update($tbl,['bounce_counted'=>1,'updated_at'=>hw_tracking_t2m($ts)],['id'=>(int)$row['id']],['%d','%s'],['%d']);
+    $touched_cids[$cid]=true;
+  }
+  if(!empty($touched_cids)){
+    $cids=array_keys($touched_cids);
+    if(function_exists('update_meta_cache')) update_meta_cache('post',$cids);
+    foreach($cids as $cid){
+      $cu=(int)get_post_meta($cid,'hw_chapter_unique_reader_count',true);
+      $cb=(int)get_post_meta($cid,'hw_chapter_bounce_count',true);
+      update_post_meta($cid,'hw_chapter_bounce_rate',hw_tracking_rate($cb,$cu));
+    }
+  }
+  $su=(int)get_post_meta($story_id,'hw_story_unique_reader_count',true);
+  $sb=(int)get_post_meta($story_id,'hw_story_bounce_count',true);
+  update_post_meta($story_id,'hw_story_bounce_rate',hw_tracking_rate($sb,$su));
+}
+}
+
+if(!function_exists('hw_tracking_process_dirty_stories')){
+function hw_tracking_process_dirty_stories($limit=50){
+  $dirty=get_option('hw_tracking_dirty_story_ids',[]);
+  if(!is_array($dirty)||empty($dirty)) return 0;
+  asort($dirty,SORT_NUMERIC);
+  $batch=array_slice(array_keys($dirty),0,max(1,(int)$limit));
+  $remaining=array_diff_key($dirty,array_flip($batch));
+  update_option('hw_tracking_dirty_story_ids',$remaining,false);
+  if(function_exists('update_meta_cache')) update_meta_cache('post',$batch);
+  $now=hw_tracking_now();
+  $processed=0;
+  foreach($batch as $sid){
+    $sid=absint($sid); if($sid<=0) continue;
+    hw_tracking_refresh_recent_counts($sid,$now);
+    hw_tracking_refresh_bounce_for_story($sid,$now);
+    hw_tracking_recalc_discovery($sid);
+    $processed++;
+  }
+  return $processed;
+}
+}
+
 if(!function_exists('hw_tracking_schedule_discovery_benchmark_refresh')){
 function hw_tracking_schedule_discovery_benchmark_refresh(){
   if(!wp_next_scheduled('hw_tracking_refresh_discovery_benchmarks')){
     wp_schedule_event(time()+60,'hourly','hw_tracking_refresh_discovery_benchmarks');
   }
+  if(!wp_next_scheduled('hw_tracking_process_dirty_stories_cron')){
+    wp_schedule_event(time()+90,'fifteen_minutes','hw_tracking_process_dirty_stories_cron');
+  }
 }
 }
 add_action('init','hw_tracking_schedule_discovery_benchmark_refresh');
 add_action('hw_tracking_refresh_discovery_benchmarks','hw_tracking_recompute_discovery_benchmarks');
+add_action('hw_tracking_refresh_discovery_benchmarks','hw_tracking_process_dirty_stories',20);
+add_action('hw_tracking_process_dirty_stories_cron','hw_tracking_process_dirty_stories');
 
 if(!function_exists('hw_tracking_manual_refresh_discovery_benchmarks')){
 function hw_tracking_manual_refresh_discovery_benchmarks(){
@@ -741,9 +850,11 @@ function hw_tracking_recalc_discovery($story_id){
     $gp75=get_transient($gkey);
     if($gp75===false){
       $g_ids=get_posts(['post_type'=>'story','post_status'=>'publish','posts_per_page'=>200,'fields'=>'ids','no_found_rows'=>true,'tax_query'=>[['taxonomy'=>'genre','field'=>'term_id','terms'=>$gid]]]);
+      $g_ids=array_values(array_filter(array_map('absint',(array)$g_ids)));
+      if(!empty($g_ids)&&function_exists('update_meta_cache')) update_meta_cache('post',$g_ids);
       $g_vals=[];
-      foreach((array)$g_ids as $gsid){
-        $g_vals[]=(float)get_post_meta((int)$gsid,'hw_story_unique_reader_count',true);
+      foreach($g_ids as $gsid){
+        $g_vals[]=(float)get_post_meta($gsid,'hw_story_unique_reader_count',true);
       }
       $gp75=(!empty($g_vals)&&function_exists('hw_tracking_percentile'))?(float)hw_tracking_percentile($g_vals,0.75):0.0;
       set_transient($gkey,$gp75,30*MINUTE_IN_SECONDS);
@@ -796,9 +907,10 @@ function hw_tracking_recalc_discovery($story_id){
   $latest_ch_ts=0;
   $cutoff_60d=$now_ts-(60*DAY_IN_SECONDS);
   if(is_array($ch_ids)&&!empty($ch_ids)){
-    foreach(array_slice(array_reverse($ch_ids),0,24) as $cid){
-      $cid=absint($cid);
-      if($cid<=0||get_post_status($cid)!=='publish') continue;
+    $recent_slice=array_values(array_filter(array_map('absint',array_slice(array_reverse($ch_ids),0,24))));
+    if(!empty($recent_slice)&&function_exists('_prime_post_caches')) _prime_post_caches($recent_slice,false,false);
+    foreach($recent_slice as $cid){
+      if(get_post_status($cid)!=='publish') continue;
       $cts=(int)get_post_time('U',true,$cid);
       if($cts>$latest_ch_ts) $latest_ch_ts=$cts;
       if($cts>=$cutoff_60d) $recent_ch_ts[]=$cts;
@@ -839,7 +951,7 @@ function hw_tracking_recalc_discovery($story_id){
 
 
 if(!function_exists('hw_tracking_recent')){
-function hw_tracking_recent($story_id,$reader_key,$type,$ts){
+function hw_tracking_recent($story_id,$reader_key,$type,$ts,$defer_rollup=false){
   global $wpdb;
   $story_id=(int)$story_id; if($story_id<=0) return;
   if(function_exists('hw_discovery_ingest_current_allowed')&&!hw_discovery_ingest_current_allowed($story_id,'recent_event')) return;
@@ -868,14 +980,9 @@ function hw_tracking_recent($story_id,$reader_key,$type,$ts){
       }
     }
   }
-  $open_count=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE story_id=%d AND event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY)",$events_tbl,$story_id,$when));
-  $open_unique=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(DISTINCT reader_key) FROM %i WHERE story_id=%d AND event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY)",$events_tbl,$story_id,$when));
-  $prev_open_unique=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(DISTINCT reader_key) FROM %i WHERE story_id=%d AND event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 14 DAY) AND created_at < DATE_SUB(%s, INTERVAL 7 DAY)",$events_tbl,$story_id,$when,$when));
-  $comp_count=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE story_id=%d AND event_type='completion' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY)",$events_tbl,$story_id,$when));
-  update_post_meta($story_id,'hw_recent_open_count_7d',$open_count);
-  update_post_meta($story_id,'hw_recent_unique_reader_count_7d',$open_unique);
-  update_post_meta($story_id,'hw_prev_unique_reader_count_7d',$prev_open_unique);
-  update_post_meta($story_id,'hw_recent_completion_count_7d',$comp_count);
+  if(!$defer_rollup){
+    hw_tracking_refresh_recent_counts($story_id,(int)$ts);
+  }
 }
 }
 
@@ -977,7 +1084,7 @@ if(!function_exists('hw_tracking_return')){ function hw_tracking_return($story_i
 
 // The reader's completion state and the hw_tracking_chapter_completed event
 // (progression XP, quests) are never gated; only the public counters are.
-if(!function_exists('hw_tracking_complete')){ function hw_tracking_complete($story_id,$chapter_id,$pid,$reader_key,$ts){ $scored=!function_exists('hw_discovery_ingest_current_allowed')||hw_discovery_ingest_current_allowed($story_id,'chapter_complete'); update_post_meta($pid,'last_completed_chapter_id',$chapter_id); update_post_meta($pid,'last_completed_at',hw_tracking_t2m($ts)); $new=hw_tracking_mark($chapter_id,'hw_chapter_completed_reader_keys',$reader_key,$ts); if($new){ if($scored) hw_tracking_inc($chapter_id,'hw_chapter_completion_count',1); $add=hw_tracking_mark($story_id,'hw_story_completed_reader_keys',$reader_key,$ts); if($add&&$scored) hw_tracking_inc($story_id,'hw_story_completed_reader_count',1); hw_tracking_recent($story_id,$reader_key,'completion',$ts); } hw_tracking_eng_complete($pid,$chapter_id); do_action('hw_tracking_chapter_completed',(int)$story_id,(int)$chapter_id,(string)$reader_key,(bool)$new); return (bool)$new; } }
+if(!function_exists('hw_tracking_complete')){ function hw_tracking_complete($story_id,$chapter_id,$pid,$reader_key,$ts){ $scored=!function_exists('hw_discovery_ingest_current_allowed')||hw_discovery_ingest_current_allowed($story_id,'chapter_complete'); update_post_meta($pid,'last_completed_chapter_id',$chapter_id); update_post_meta($pid,'last_completed_at',hw_tracking_t2m($ts)); $new=hw_tracking_mark($chapter_id,'hw_chapter_completed_reader_keys',$reader_key,$ts); if($new){ if($scored) hw_tracking_inc($chapter_id,'hw_chapter_completion_count',1); $add=hw_tracking_mark($story_id,'hw_story_completed_reader_keys',$reader_key,$ts); if($add&&$scored) hw_tracking_inc($story_id,'hw_story_completed_reader_count',1); hw_tracking_recent($story_id,$reader_key,'completion',$ts,true); } hw_tracking_eng_complete($pid,$chapter_id); if($reader_key!=='') delete_transient('hw_lib_weekly_'.md5((string)$reader_key)); do_action('hw_tracking_chapter_completed',(int)$story_id,(int)$chapter_id,(string)$reader_key,(bool)$new); return (bool)$new; } }
 
 if(!function_exists('hw_tracking_milestone')){ function hw_tracking_milestone($story_id,$chapter_id,$pid,$reader_key,$mil,$ts){ if(!in_array((int)$mil,[25,50,75,90],true)) return false; $scored=!function_exists('hw_discovery_ingest_current_allowed')||hw_discovery_ingest_current_allowed($story_id,'chapter_milestone'); $added=hw_tracking_mark($chapter_id,'hw_chapter_milestone_'.$mil.'_reader_keys',$reader_key,$ts); if(!$added) return false; if($scored){ hw_tracking_inc($chapter_id,'hw_scroll_'.$mil.'_count',1); hw_tracking_inc($story_id,'hw_story_scroll_'.$mil.'_count',1); } hw_tracking_eng_milestone($pid,$chapter_id,$mil); return true; } }
 
@@ -991,189 +1098,4 @@ if (!function_exists('hw_tracking_ensure_progress_interaction')) {
     }
 }
 
-if (!function_exists('hw_get_reader_opened_chapter_ids')) {
-    function hw_get_reader_opened_chapter_ids($story_id, $reader_key = '') {
-        global $wpdb;
-        $story_id = absint($story_id);
-        if ($story_id <= 0 || !function_exists('hw_tracking_table')) {
-            return [];
-        }
-        if ($reader_key === '') {
-            if (function_exists('hw_tracking_reader_key')) {
-                $reader_key = hw_tracking_reader_key();
-            } elseif (function_exists('hw_current_user_or_guest_key')) {
-                $reader_key = hw_current_user_or_guest_key();
-            }
-        }
-        $reader_key = sanitize_text_field((string) $reader_key);
-        if ($reader_key === '') {
-            return [];
-        }
-        $tbl = hw_tracking_table('hw_tracking_state');
-        $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT chapter_id FROM %i WHERE story_id = %d AND reader_key = %s AND chapter_id > 0 AND opened_at IS NOT NULL",
-            $tbl,
-            $story_id,
-            $reader_key
-        ));
-        return array_values(array_filter(array_map('absint', (array) $ids)));
-    }
-}
-
-if (!function_exists('hw_get_reader_completed_chapter_ids')) {
-    /**
-     * Chapter IDs the current reader has finished for a story.
-     *
-     * @return list<int>
-     */
-    function hw_get_reader_completed_chapter_ids($story_id, $reader_key = '') {
-        global $wpdb;
-        $story_id = absint($story_id);
-        if ($story_id <= 0) {
-            return [];
-        }
-        if ($reader_key === '') {
-            if (function_exists('hw_tracking_reader_key')) {
-                $reader_key = hw_tracking_reader_key();
-            } elseif (function_exists('hw_current_user_or_guest_key')) {
-                $reader_key = hw_current_user_or_guest_key();
-            }
-        }
-        $reader_key = sanitize_text_field((string) $reader_key);
-        if ($reader_key === '') {
-            return [];
-        }
-
-        $ids = [];
-        if (function_exists('hw_tracking_table')) {
-            $tbl = hw_tracking_table('hw_tracking_state');
-            $from_state = $wpdb->get_col($wpdb->prepare(
-                "SELECT chapter_id FROM %i WHERE story_id = %d AND reader_key = %s AND chapter_id > 0 AND completed = 1",
-                $tbl,
-                $story_id,
-                $reader_key
-            ));
-            $ids = array_merge($ids, array_map('absint', (array) $from_state));
-        }
-
-        $marks = $wpdb->prefix . 'hw_tracking_marks';
-        $from_marks = $wpdb->get_col($wpdb->prepare(
-            "SELECT chapter_id FROM %i WHERE story_id = %d AND reader_key = %s AND mark_type = %s AND chapter_id > 0",
-            $marks,
-            $story_id,
-            $reader_key,
-            'hw_chapter_completed_reader_keys'
-        ));
-        $ids = array_merge($ids, array_map('absint', (array) $from_marks));
-
-        return array_values(array_unique(array_filter($ids)));
-    }
-}
-
-if (!function_exists('hw_tracking_record_chapter_open')) {
-    function hw_tracking_record_chapter_open($chapter_id, $story_id, $reader_key, $session_id = '', $ts = 0) {
-        $chapter_id = absint($chapter_id);
-        $story_id = absint($story_id);
-        $reader_key = sanitize_text_field((string) $reader_key);
-        $ts = $ts ? (int) $ts : hw_tracking_now();
-        $now = hw_tracking_t2m($ts);
-
-        $pid = hw_tracking_ensure_progress_interaction($story_id);
-        if ($pid) {
-            $prev = hw_tracking_m2t(get_post_meta($pid, 'last_read_at', true));
-            update_post_meta($pid, 'last_read_chapter_id', $chapter_id);
-            update_post_meta($pid, 'last_read_at', $now);
-            hw_tracking_eng_touch_open($pid, $chapter_id, $ts);
-            hw_tracking_session($pid, $story_id, $reader_key, $session_id, $chapter_id, 0, $ts);
-            hw_tracking_return($story_id, $pid, $reader_key, $prev, $ts);
-        }
-
-        $row = hw_tracking_state_row($story_id, $chapter_id, $reader_key);
-        hw_tracking_state_upsert($story_id, $chapter_id, $reader_key, [
-            'opened_at' => !empty($row['opened_at']) ? $row['opened_at'] : $now,
-            'last_opened_at' => $now,
-            'last_read_at' => $now,
-        ]);
-
-        // Reader progress above this line is unconditional. Below it, the public
-        // open count is withheld while this reader is quarantined for the story;
-        // the helpers called after it gate their own counters the same way.
-        $scored = !function_exists('hw_discovery_ingest_current_allowed')
-            || hw_discovery_ingest_current_allowed($story_id, 'chapter_open');
-
-        $opens = (int) get_post_meta($chapter_id, 'hw_chapter_open_count', true);
-        if ($scored) {
-            $opens++;
-            update_post_meta($chapter_id, 'hw_chapter_open_count', $opens);
-        }
-        $unique = hw_tracking_unique($story_id, $chapter_id, $reader_key, $ts);
-        $order = hw_tracking_chapter_order($chapter_id, $story_id);
-        hw_tracking_retention($story_id, $reader_key, $order, $ts);
-        hw_tracking_recent($story_id, $reader_key, 'open', $ts);
-        if ($pid) {
-            hw_tracking_refresh_bounce($story_id, $pid, $reader_key, $ts);
-        }
-        hw_tracking_recalc_discovery($story_id);
-
-        return [
-            'pid' => $pid,
-            'opens' => $opens,
-            'unique' => $unique,
-            'order' => $order,
-        ];
-    }
-}
-
-function hw_ajax_track_chapter_open(){ check_ajax_referer('hw_story_nonce','nonce'); $chapter_id=isset($_POST['chapter_id'])?absint($_POST['chapter_id']):0; $posted_story_id=isset($_POST['story_id'])?absint($_POST['story_id']):0; $user_id=function_exists('get_current_user_id')?(int)get_current_user_id():0; hw_tracking_debug_log(sprintf('[HW chapter open] received: story_id=%d chapter_id=%d user_id=%d',$posted_story_id,$chapter_id,$user_id)); if(!$chapter_id||get_post_type($chapter_id)!=='chapter'){ hw_tracking_debug_log(sprintf('[HW chapter open] early-exit: invalid chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'Invalid chapter.']); } $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW chapter open] early-exit: missing story_id for chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'No story connected to this chapter.']); } $rk=hw_tracking_reader_key(); $sid=isset($_POST['session_id'])?sanitize_text_field(wp_unslash((string)$_POST['session_id'])):''; $ts=hw_tracking_now(); $result=function_exists('hw_tracking_record_chapter_open')?hw_tracking_record_chapter_open($chapter_id,$story_id,$rk,$sid,$ts):[]; $pid=(int)($result['pid']??0); $opens=(int)($result['opens']??0); $unique=is_array($result['unique']??null)?$result['unique']:['chapter_unique'=>0,'story_unique'=>0]; $order=(int)($result['order']??0); if(!$pid){ hw_tracking_debug_log(sprintf('[HW chapter open] note: progress interaction unavailable for story_id=%d',$story_id)); } hw_tracking_debug_log(sprintf('[HW chapter open] saved: interaction_id=%d story_id=%d chapter_id=%d open_count=%d',$pid,$story_id,$chapter_id,$opens)); wp_send_json_success(['chapter_id'=>$chapter_id,'story_id'=>$story_id,'open_count'=>$opens,'chapter_unique_reader_count'=>$unique['chapter_unique'],'story_unique_reader_count'=>$unique['story_unique'],'chapter_order'=>$order]); }
-add_action('wp_ajax_hw_track_chapter_open','hw_ajax_track_chapter_open'); add_action('wp_ajax_nopriv_hw_track_chapter_open','hw_ajax_track_chapter_open');
-
-function hw_ajax_track_scroll_milestone(){ check_ajax_referer('hw_story_nonce','nonce'); $chapter_id=isset($_POST['chapter_id'])?absint($_POST['chapter_id']):0; $posted_story_id=isset($_POST['story_id'])?absint($_POST['story_id']):0; $mil=isset($_POST['milestone'])?absint($_POST['milestone']):0; $user_id=function_exists('get_current_user_id')?(int)get_current_user_id():0; hw_tracking_debug_log(sprintf('[HW scroll milestone] received: story_id=%d chapter_id=%d milestone=%d user_id=%d',$posted_story_id,$chapter_id,$mil,$user_id)); if(!$chapter_id||get_post_type($chapter_id)!=='chapter'){ hw_tracking_debug_log(sprintf('[HW scroll milestone] early-exit: invalid chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'Invalid chapter.']); } if(!in_array($mil,[25,50,75,90],true)){ hw_tracking_debug_log(sprintf('[HW scroll milestone] early-exit: invalid milestone=%d chapter_id=%d',$mil,$chapter_id)); wp_send_json_error(['message'=>'Invalid milestone.']); } $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW scroll milestone] early-exit: missing story_id for chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'No story connected to this chapter.']); } $rk=hw_tracking_reader_key(); $sid=isset($_POST['session_id'])?sanitize_text_field(wp_unslash((string)$_POST['session_id'])):''; $ts=hw_tracking_now(); $pid=hw_tracking_ensure_progress_interaction($story_id); if(!$pid){ hw_tracking_debug_log(sprintf('[HW scroll milestone] early-exit: no progress interaction for story_id=%d chapter_id=%d',$story_id,$chapter_id)); wp_send_json_error(['message'=>'Could not load reader progress.']); } $counted=hw_tracking_milestone($story_id,$chapter_id,$pid,$rk,$mil,$ts); $completed=false; if($mil>=90) $completed=hw_tracking_complete($story_id,$chapter_id,$pid,$rk,$ts); hw_tracking_session($pid,$story_id,$rk,$sid,0,0,$ts); hw_tracking_refresh_bounce($story_id,$pid,$rk,$ts); hw_tracking_recalc_discovery($story_id); hw_tracking_debug_log(sprintf('[HW scroll milestone] saved: interaction_id=%d story_id=%d chapter_id=%d milestone=%d counted=%d completed=%d',$pid,$story_id,$chapter_id,$mil,$counted?1:0,$completed?1:0)); wp_send_json_success(['chapter_id'=>$chapter_id,'story_id'=>$story_id,'milestone'=>$mil,'counted'=>(bool)$counted,'completed'=>(bool)$completed]); }
-add_action('wp_ajax_hw_track_scroll_milestone','hw_ajax_track_scroll_milestone'); add_action('wp_ajax_nopriv_hw_track_scroll_milestone','hw_ajax_track_scroll_milestone');
-
-function hw_ajax_complete_chapter(){ check_ajax_referer('hw_story_nonce','nonce'); $chapter_id=isset($_POST['chapter_id'])?absint($_POST['chapter_id']):0; $posted_story_id=isset($_POST['story_id'])?absint($_POST['story_id']):0; $user_id=function_exists('get_current_user_id')?(int)get_current_user_id():0; hw_tracking_debug_log(sprintf('[HW chapter complete] received: story_id=%d chapter_id=%d user_id=%d',$posted_story_id,$chapter_id,$user_id)); if(!$chapter_id||get_post_type($chapter_id)!=='chapter'){ hw_tracking_debug_log(sprintf('[HW chapter complete] early-exit: invalid chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'Invalid chapter.']); } $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW chapter complete] early-exit: missing story_id for chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'No story connected to this chapter.']); } $rk=hw_tracking_reader_key(); $sid=isset($_POST['session_id'])?sanitize_text_field(wp_unslash((string)$_POST['session_id'])):''; $ts=hw_tracking_now(); $pid=hw_tracking_ensure_progress_interaction($story_id); $new=false; if($pid){ hw_tracking_milestone($story_id,$chapter_id,$pid,$rk,90,$ts); $new=hw_tracking_complete($story_id,$chapter_id,$pid,$rk,$ts); hw_tracking_session($pid,$story_id,$rk,$sid,0,0,$ts); hw_tracking_refresh_bounce($story_id,$pid,$rk,$ts); } else { hw_tracking_debug_log(sprintf('[HW chapter complete] note: no progress interaction for story_id=%d', $story_id)); } hw_tracking_recalc_discovery($story_id); hw_tracking_debug_log(sprintf('[HW chapter complete] saved: interaction_id=%d story_id=%d chapter_id=%d counted_now=%d',$pid?$pid:0,$story_id,$chapter_id,$new?1:0)); wp_send_json_success(['chapter_id'=>$chapter_id,'story_id'=>$story_id,'completed'=>true,'counted_now'=>(bool)$new]); }
-add_action('wp_ajax_hw_complete_chapter','hw_ajax_complete_chapter'); add_action('wp_ajax_nopriv_hw_complete_chapter','hw_ajax_complete_chapter');
-
-function hw_ajax_track_chapter_time(){ check_ajax_referer('hw_story_nonce','nonce'); $chapter_id=isset($_POST['chapter_id'])?absint($_POST['chapter_id']):0; $posted_story_id=isset($_POST['story_id'])?absint($_POST['story_id']):0; $seconds=isset($_POST['seconds'])?absint($_POST['seconds']):0; $user_id=function_exists('get_current_user_id')?(int)get_current_user_id():0; hw_tracking_debug_log(sprintf('[HW chapter time] received: story_id=%d chapter_id=%d seconds=%d user_id=%d',$posted_story_id,$chapter_id,$seconds,$user_id)); if(!$chapter_id||get_post_type($chapter_id)!=='chapter'){ hw_tracking_debug_log(sprintf('[HW chapter time] early-exit: invalid chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'Invalid chapter.']); } if($seconds<=0||$seconds>300){ hw_tracking_debug_log(sprintf('[HW chapter time] early-exit: invalid seconds=%d chapter_id=%d',$seconds,$chapter_id)); wp_send_json_error(['message'=>'Invalid time amount.']); } $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW chapter time] early-exit: missing story_id for chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'No story connected to this chapter.']); } $rk=hw_tracking_reader_key(); $sid=isset($_POST['session_id'])?sanitize_text_field(wp_unslash((string)$_POST['session_id'])):''; $ts=hw_tracking_now(); $pid=hw_tracking_ensure_progress_interaction($story_id); if($pid){ $rt=(int)get_post_meta($pid,'total_time_spent_seconds',true); update_post_meta($pid,'total_time_spent_seconds',$rt+$seconds); update_post_meta($pid,'last_time_ping_at',hw_tracking_t2m($ts)); hw_tracking_eng_touch_time($pid,$chapter_id,$seconds); hw_tracking_session($pid,$story_id,$rk,$sid,0,$seconds,$ts); hw_tracking_refresh_bounce($story_id,$pid,$rk,$ts); } else { hw_tracking_debug_log(sprintf('[HW chapter time] note: no progress interaction for story_id=%d', $story_id)); }
- $ct=(int)get_post_meta($chapter_id,'hw_total_time_spent_seconds',true); update_post_meta($chapter_id,'hw_total_time_spent_seconds',$ct+$seconds); $st=(int)get_post_meta($story_id,'hw_total_time_spent_seconds',true); update_post_meta($story_id,'hw_total_time_spent_seconds',$st+$seconds); hw_tracking_recalc_discovery($story_id); hw_tracking_debug_log(sprintf('[HW chapter time] saved: interaction_id=%d story_id=%d chapter_id=%d seconds_added=%d',$pid?$pid:0,$story_id,$chapter_id,$seconds)); wp_send_json_success(['chapter_id'=>$chapter_id,'story_id'=>$story_id,'seconds_added'=>$seconds]); }
-add_action('wp_ajax_hw_track_chapter_time','hw_ajax_track_chapter_time'); add_action('wp_ajax_nopriv_hw_track_chapter_time','hw_ajax_track_chapter_time');
-
-function hw_enqueue_chapter_tracking_script(){ if(is_admin()) return; $chapter_id=(int)get_queried_object_id(); if($chapter_id<=0) return; if(get_post_type($chapter_id)!=='chapter') return; $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW chapter tracking] bootstrap skipped: missing story_id for chapter_id=%d',$chapter_id)); return; } $chapter_words=str_word_count(wp_strip_all_tags((string)get_post_field('post_content',$chapter_id))); $estimated_seconds=max(15,(int)ceil(($chapter_words/225)*60)); $auto_complete_delay_seconds=max(10,(int)floor($estimated_seconds*0.7)); hw_tracking_debug_log(sprintf('[HW chapter tracking] bootstrap ok: chapter_id=%d story_id=%d',$chapter_id,(int)$story_id)); wp_register_script('hw-chapter-tracking','',[],HW_CHAPTER_TRACKING_VERSION,true); wp_enqueue_script('hw-chapter-tracking'); wp_localize_script('hw-chapter-tracking','HearthwriteChapter',['ajaxUrl'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('hw_story_nonce'),'chapterId'=>$chapter_id,'storyId'=>$story_id,'chapterWordCount'=>$chapter_words,'autoCompleteDelaySeconds'=>$auto_complete_delay_seconds]);
-$js=<<<'JS'
-(function(){
-  if(typeof HearthwriteChapter==='undefined') return;
-  window.HW_CHAPTER_TRACKING_BOOTSTRAPPED = true;
-  window.hw_ajax = window.HearthwriteChapter || window.hw_ajax || {};
-  var SESSION_TIMEOUT_MS=30*60*1000, storageKey='hw_story_session_'+String(HearthwriteChapter.storyId||'0');
-  var milestoneSent={25:false,50:false,75:false,90:false}, pendingSeconds=0, flushInFlight=false, completionSent=false, activeReadSeconds=0;
-  function now(){ return Date.now(); }
-  function makeId(){ return 'hw_'+now().toString(36)+'_'+Math.random().toString(36).slice(2,10); }
-  function getSession(){ try{ var raw=localStorage.getItem(storageKey); var s=raw?JSON.parse(raw):null; if(!s||!s.id||!s.last_activity||(now()-Number(s.last_activity))>SESSION_TIMEOUT_MS){ s={id:makeId(),session_start:now(),last_activity:now(),chapters_opened_this_session:{},seconds_spent_this_session:0}; } s.last_activity=now(); localStorage.setItem(storageKey,JSON.stringify(s)); return s; }catch(e){ return {id:makeId(),session_start:now(),last_activity:now(),chapters_opened_this_session:{},seconds_spent_this_session:0}; } }
-  function touch(opened,sec){ var s=getSession(); if(opened) s.chapters_opened_this_session[String(HearthwriteChapter.chapterId)]=1; if(sec>0) s.seconds_spent_this_session=Number(s.seconds_spent_this_session||0)+Number(sec||0); s.last_activity=now(); try{ localStorage.setItem(storageKey,JSON.stringify(s)); }catch(e){} return s; }
-  function post(action,data){ var body=new FormData(), s=touch(false,0); body.append('action',action); body.append('nonce',HearthwriteChapter.nonce); body.append('chapter_id',HearthwriteChapter.chapterId); body.append('story_id',HearthwriteChapter.storyId); body.append('session_id',s.id); Object.keys(data||{}).forEach(function(k){ body.append(k,data[k]); }); return fetch(HearthwriteChapter.ajaxUrl,{method:'POST',credentials:'same-origin',body:body,keepalive:true}).then(function(r){ return r.json(); }).catch(function(){ return null; }); }
-  function flushTime(){ if(flushInFlight||pendingSeconds<=0||document.hidden) return; flushInFlight=true; var send=pendingSeconds; pendingSeconds=0; var s=touch(false,send); post('hw_track_chapter_time',{seconds:send,session_id:s.id}).finally(function(){ flushInFlight=false; }); }
-  function scrollHeight(){ var d=document.documentElement; return Math.max(0,(d.scrollHeight||0)-window.innerHeight); }
-  function hasMeaningfulScroll(){ return scrollHeight()>80; }
-  function progress(){ var d=document.documentElement, top=window.scrollY||d.scrollTop||0, h=scrollHeight(); if(h<=0) return 0; return top/h; }
-  function ensureComplete(){ if(completionSent) return; completionSent=true; var s=touch(false,0); post('hw_complete_chapter',{session_id:s.id}); }
-  function checkMilestones(){ if(document.hidden) return; var p=progress(); [25,50,75,90].forEach(function(m){ if(milestoneSent[m]||p<(m/100)) return; milestoneSent[m]=true; var s=touch(false,0); post('hw_track_scroll_milestone',{milestone:m,session_id:s.id}); if(m===90) ensureComplete(); }); }
-  var ticking=false; window.addEventListener('scroll',function(){ if(ticking) return; ticking=true; requestAnimationFrame(function(){ checkMilestones(); ticking=false; }); },{passive:true});
-  setInterval(function(){ if(document.hidden||!document.hasFocus()) return; pendingSeconds+=5; activeReadSeconds+=5; touch(false,0); if(!hasMeaningfulScroll()&&!completionSent){ var delay=Math.max(10,Number(HearthwriteChapter.autoCompleteDelaySeconds||20)); if(activeReadSeconds>=delay) ensureComplete(); } if(pendingSeconds>=15) flushTime(); },5000);
-  document.addEventListener('visibilitychange',function(){ if(document.hidden) flushTime(); });
-  window.addEventListener('beforeunload',function(){ flushTime(); });
-  var s=touch(true,0); post('hw_track_chapter_open',{session_id:s.id}); checkMilestones();
-})();
-JS;
-wp_add_inline_script('hw-chapter-tracking',$js); }
-add_action('wp_enqueue_scripts','hw_enqueue_chapter_tracking_script');
-
-if(!function_exists('hw_tracking_debug_metrics_shortcode')){ function hw_tracking_debug_metrics_shortcode($atts=[]){ if(!is_user_logged_in()||!current_user_can('manage_options')) return ''; $atts=shortcode_atts(['id'=>0],$atts); $story_id=absint($atts['id']); if(!$story_id){ $current=get_the_ID(); if($current&&get_post_type($current)==='story') $story_id=$current; elseif($current&&get_post_type($current)==='chapter') $story_id=hw_chapter_get_story_id($current); }
- if(!$story_id||get_post_type($story_id)!=='story') return '<div class="hw-tracking-debug">Invalid story id.</div>';
- $keys=['hw_story_unique_reader_count','hw_story_scroll_25_count','hw_story_scroll_50_count','hw_story_scroll_75_count','hw_story_scroll_90_count','hw_retention_chapter_1_count','hw_retention_chapter_2_count','hw_retention_chapter_3_count','hw_retention_chapter_5_count','hw_retention_chapter_10_count','hw_retention_chapter_2_rate','hw_retention_chapter_3_rate','hw_retention_chapter_5_rate','hw_retention_chapter_10_rate','hw_total_sessions','hw_total_session_seconds','hw_total_session_chapters_opened','hw_avg_chapters_per_session','hw_avg_session_seconds','hw_return_24h_count','hw_return_3d_count','hw_return_7d_count','hw_return_24h_rate','hw_return_3d_rate','hw_return_7d_rate','hw_story_bounce_count','hw_story_bounce_rate','hw_follow_conversion_rate','hw_review_conversion_rate','hw_story_completion_rate','hw_hidden_gem_base_score','hw_bingeability_base_score','hw_momentum_base_score','hw_unique_reader_confidence','hw_recent_activity_confidence','hw_bingeability_score','hw_hidden_gem_score','hw_momentum_score'];
- ob_start(); echo '<div class="hw-tracking-debug" style="background:#111;color:#eee;padding:12px;border:1px solid #333;border-radius:8px">'; echo '<strong>Hearthwrite Tracking Debug (Story #'.esc_html((string)$story_id).')</strong>'; echo '<table style="width:100%;margin-top:10px;border-collapse:collapse">'; foreach($keys as $k){ $v=get_post_meta($story_id,$k,true); if(!is_scalar($v)) $v=''; echo '<tr><td style="padding:6px 8px;border-top:1px solid #2a2a2a;vertical-align:top"><code>'.esc_html($k).'</code></td><td style="padding:6px 8px;border-top:1px solid #2a2a2a;text-align:right">'.esc_html((string)$v).'</td></tr>'; } echo '</table></div>'; return ob_get_clean(); } }
-add_shortcode('hw_story_tracking_debug','hw_tracking_debug_metrics_shortcode');
-
-// Recount / self-reader cleanup live in a sibling module to keep this file under the buildup line cap.
-$hw_tracking_cleanup = __DIR__ . '/HearthWriteTrackingCleanup.php';
-if (is_readable($hw_tracking_cleanup)) {
-    require_once $hw_tracking_cleanup;
-}
+require_once __DIR__ . '/HearthWriteTracking1Handlers.php';

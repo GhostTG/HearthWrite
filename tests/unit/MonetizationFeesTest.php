@@ -51,10 +51,13 @@ final class MonetizationFeesTest extends HearthwriteUnitTestCase {
      * @dataProvider fee_defaults
      */
     public function test_fee_defaults_and_filtered_bounds(string $helper, int $default): void {
-        Filters\expectApplied($helper)
-            ->times(4)
-            ->with($default)
-            ->andReturn($default, 4250, -1, 10001);
+        $expect = Filters\expectApplied($helper)->times(4);
+        if ($helper === 'hw_monetization_fee_bps_jobs') {
+            $expect->with($default, 0);
+        } else {
+            $expect->with($default);
+        }
+        $expect->andReturn($default, 4250, -1, 10001);
 
         $this->assertSame($default, $helper(), 'Default fee');
         $this->assertSame(4250, $helper(), 'In-range override');

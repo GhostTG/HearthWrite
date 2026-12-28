@@ -616,7 +616,7 @@
 }
 
 /* Width-based swap; --phone class forces phone composition (Storybook). */
-@media (min-width: 721px) {
+@media (min-width: 768px) {
   .hw-library-app__phone-only {
     display: none !important;
   }
@@ -632,10 +632,9 @@
   }
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-library-app .hw-library-app__empty .hw-btn {
-    min-width: 44px;
-    min-height: 44px;
+    min-height: var(--mob-btn-h, 34px);
   }
 
   .hw-library-app__desktop-only {
@@ -645,11 +644,11 @@
   .hw-library-app__phone-only {
     display: flex !important;
     flex-direction: column;
-    gap: 1rem;
+    gap: 12px;
   }
 
   .hw-library-app--phone .hw-library-app__gallery {
-    gap: 1rem;
+    gap: 12px;
   }
 
   .hw-library-app--phone .hw-library-app__panel-head {
@@ -657,27 +656,37 @@
   }
 
   .hw-library-app__phone-tabs {
-    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
-    padding: 4px 20px 6px 2px;
-    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
-    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    padding: 4px 16px 4px 0;
+    mask-image: linear-gradient(to right, var(--text) 90%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 90%, transparent);
   }
   .hw-library-app__phone-tabs::-webkit-scrollbar { display: none; }
-  .hw-library-app__phone-tab { min-width: 44px; min-height: 44px; border-radius: var(--hw-radius-pill); }
-  .hw-library-app__section-head { gap: 0.25rem; }
+  .hw-library-app__phone-tab {
+    min-height: var(--mob-chip-h, 30px);
+    padding: 0 11px;
+    font-size: 12px;
+    border-radius: var(--hw-radius-pill);
+  }
+  .hw-library-app__section-head { gap: 4px; }
   .hw-library-app__section-copy { flex-flow: row wrap; align-items: center; gap: 4px 8px; }
   .hw-library-app .hw-library-app__section-count {
-    padding: 3px 8px; border-radius: var(--hw-radius-pill);
-    background: var(--well); white-space: nowrap;
+    padding: 2px 7px;
+    border-radius: var(--hw-radius-pill);
+    background: var(--well);
+    font-size: 11px;
+    white-space: nowrap;
   }
-  .hw-library-progress-card { grid-template-columns: minmax(0, 1fr) 44px; border-radius: var(--radius); }
-  .hw-library-progress-card__link { grid-template-columns: var(--lib-phone-cover, 64px) minmax(0, 1fr); gap: 10px; }
+  .hw-library-progress-card { grid-template-columns: minmax(0, 1fr) 36px; border-radius: var(--radius); }
+  .hw-library-progress-card__link { grid-template-columns: var(--lib-phone-cover, 54px) minmax(0, 1fr); gap: 10px; }
   .hw-library-progress-card__cover { width: 100%; border-radius: var(--jacket); }
   .hw-library-progress-card__meta { flex-wrap: wrap; }
-  .hw-library-progress-card__kebab { width: 44px; height: 44px; }
-  .hw-library-progress-card__menu { top: 44px; }
-  .hw-library-progress-card__menu.is-up { bottom: 44px; }
+  .hw-library-progress-card__kebab { width: 34px; height: 34px; }
+  .hw-library-progress-card__menu { top: 38px; }
+  .hw-library-progress-card__menu.is-up { bottom: 38px; }
 
   /* Retire legacy pre-Clay arch illustration & helper copy on phone; keep a compact Clay action bar. */
   .hw-library-list-cta {

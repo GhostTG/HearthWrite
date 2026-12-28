@@ -165,8 +165,22 @@ final class MonetizationHardeningTest extends HearthwriteUnitTestCase {
         $wpdb = new class {
             public string $prefix = 'wp_';
             public string $tier_to_return = 'supporter';
+            /**
+             * @param string $sql
+             * @param mixed  ...$args
+             * @return string
+             */
             public function prepare($sql, ...$args) { return $sql; }
+            /**
+             * @param string $sql
+             * @return string
+             */
             public function get_var($sql) { return 'wp_hw_author_memberships'; }
+            /**
+             * @param string $sql
+             * @param string $out
+             * @return array<string, mixed>
+             */
             public function get_row($sql, $out = ARRAY_A) {
                 return [
                     'id' => 11,

@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" style="color:var(--hw-ico-ink,#cd8a6e)">
-  <path d="M6.2 5.2c3.8-.95 7.8-.95 11.6 0v6.6c0 4.35-2.6 7.65-5.8 8.7-3.2-1.05-5.8-4.35-5.8-8.7V5.2z" fill="currentColor" fill-opacity="0.16"/>
-  <path d="M8.6 9.6c.65-.85 1.65-.85 2.3 0M13.1 9.6c.65-.85 1.65-.85 2.3 0M9.1 13.5c1.55 1.85 4.25 1.85 5.8 0"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="hw-p-com" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#acecb9"/><stop offset="100%" stop-color="#4c9164"/></linearGradient></defs><path fill="url(#hw-p-com)" d="M12 3.2c1.6 2.7 3.6 4.7 6.8 5.2-1 2.8-2.6 5.2-4.8 6.8l-2-1.8-2 1.8c-2.2-1.6-3.8-4-4.8-6.8 3.2-.5 5.2-2.5 6.8-5.2z"/><circle cx="5" cy="7.8" r="2" fill="#acecb9"/><circle cx="19" cy="7.8" r="2" fill="#acecb9"/><circle cx="12" cy="3" r="2" fill="#fff4e6"/><path fill="url(#hw-p-com)" d="M6.5 16.2h11v2.6c0 1.1-.9 2-2 2h-7c-1.1 0-2-.9-2-2v-2.6z"/></svg>

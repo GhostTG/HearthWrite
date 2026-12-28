@@ -29,7 +29,7 @@
         document.head.appendChild(cosStyleEl);
       }
       const safe = String(cosUrl).replace(/'/g, '');
-      cosStyleEl.textContent = "html, body, body * { cursor: url('" + safe + "') 4 4, auto !important; }";
+      cosStyleEl.textContent = "html, body { cursor: url('" + safe + "') 4 4, auto; }";
     } else if (cosStyleEl) {
       cosStyleEl.textContent = '';
     }
@@ -184,122 +184,13 @@
     emit(e.clientX, e.clientY, 'click');
   }
 
-  function fieldCaret(field) {
-    const end = field.selectionEnd;
-    if (end === null) return null;
-    const rect = field.getBoundingClientRect();
-    const style = window.getComputedStyle(field);
-    const singleLine = field instanceof HTMLInputElement;
-    const mirror = document.createElement('div');
-    const metrics = [
-      'font', 'line-height', 'letter-spacing', 'word-spacing', 'tab-size', 'text-transform',
-      'text-indent', 'text-align', 'direction', 'padding', 'border-width',
-      'overflow-wrap', 'word-break',
-    ];
-    mirror.style.cssText = 'position:fixed;top:0;left:-9999px;visibility:hidden;overflow:hidden;box-sizing:border-box;border-style:solid';
-    for (const prop of metrics) mirror.style.setProperty(prop, style.getPropertyValue(prop));
-    mirror.style.width = field.clientWidth + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth) + 'px';
-    mirror.style.whiteSpace = singleLine || field.wrap === 'off' ? 'pre' : 'pre-wrap';
-    mirror.textContent = field.value.slice(0, end);
-    const marker = document.createElement('span');
-    marker.textContent = '\u200b';
-    mirror.appendChild(marker);
-    if (end < field.value.length) {
-      mirror.appendChild(document.createTextNode(field.value.slice(end)));
-    }
-    document.body.appendChild(mirror);
-    const caret = marker.getBoundingClientRect();
-    const box = mirror.getBoundingClientRect();
-    mirror.remove();
-    const h = caret.height || parseFloat(style.lineHeight) || parseFloat(style.fontSize) || 16;
-    return {
-      x: rect.left + caret.left - box.left - field.scrollLeft,
-      y: singleLine ? rect.top + (rect.height - h) / 2 : rect.top + caret.top - box.top - field.scrollTop,
-      height: h,
-    };
-  }
-
-  function editorCaret(editor) {
-    const selection = window.getSelection();
-    if (!selection || !selection.rangeCount || !editor.contains(selection.focusNode)) return null;
-    const range = selection.getRangeAt(0).cloneRange();
-    range.setStart(selection.focusNode, selection.focusOffset);
-    range.collapse(true);
-    let caret = range.getBoundingClientRect();
-    if (!caret.height) {
-      const rects = range.getClientRects();
-      if (rects.length && rects[0].height) caret = rects[0];
-    }
-    if (caret.height) return { x: caret.left, y: caret.top, height: caret.height };
-
-    // Collapsed ranges at line/word end often report 0x0 in Chrome/ProseMirror; measure the preceding char.
-    const node = selection.focusNode;
-    if (node && node.nodeType === Node.TEXT_NODE && selection.focusOffset > 0) {
-      try {
-        const prev = document.createRange();
-        prev.setStart(node, selection.focusOffset - 1);
-        prev.setEnd(node, selection.focusOffset);
-        const pr = prev.getBoundingClientRect();
-        if (pr.height) return { x: pr.right, y: pr.top, height: pr.height };
-      } catch {}
-    }
-
-    const block = node instanceof Element && node !== editor
-      ? node
-      : (node && node.parentElement && editor.contains(node.parentElement) ? node.parentElement : editor);
-    const rect = block.getBoundingClientRect();
-    const style = window.getComputedStyle(block);
-    return {
-      x: rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
-      y: rect.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop),
-      height: parseFloat(style.lineHeight) || parseFloat(style.fontSize) || 18,
-    };
-  }
-
-  function lastTypedChar(e, target) {
-    if (typeof e.data === 'string' && e.data.length > 0) return e.data;
-    if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) {
-      const pos = target.selectionEnd || 0;
-      return pos > 0 ? target.value.slice(pos - 1, pos) : '';
-    }
-    const sel = window.getSelection();
-    if (sel && sel.focusNode && sel.focusNode.nodeType === Node.TEXT_NODE && sel.focusOffset > 0) {
-      return (sel.focusNode.textContent || '').slice(sel.focusOffset - 1, sel.focusOffset);
-    }
-    return '';
-  }
-
-  function input(e) {
-    const target = e.target;
-    if (e.isComposing || !(target instanceof HTMLElement) || target.closest(ownFx)) return;
-    if (e.inputType && /^delete/.test(e.inputType)) return;
-    const ch = lastTypedChar(e, target);
-    const sentence = /[.!?]$/.test(ch);
-    const word = !sentence && (/[\s\u00a0]$/.test(ch) || e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak');
-    const kind = sentence ? 'sentence' : word ? 'word' : 'key';
-    if (kind === 'key' && !ch && e.inputType && !/^insert/.test(e.inputType)) return;
-
-    let caret;
-    if (target instanceof HTMLTextAreaElement ||
-        (target instanceof HTMLInputElement && /^(text|search|tel|url|email)$/.test(target.type))) {
-      caret = fieldCaret(target);
-    } else if (target.isContentEditable) {
-      caret = editorCaret(target.closest('.ProseMirror') || target);
-    }
-    if (caret && caret.height > 0 && caret.x >= 0 && caret.x <= window.innerWidth &&
-        caret.y + caret.height >= 0 && caret.y <= window.innerHeight) {
-      emit(caret.x, caret.y, kind, 0, 0, caret.height);
-    }
-  }
-
   function sync() {
     applyCustomCursorCss();
     const on = !motion.matches && pageMatches();
     const method = on ? 'addEventListener' : 'removeEventListener';
     window[method]('pointermove', pointerMove, { passive: true });
     window[method]('pointerdown', pointerDown, { passive: true });
-    window[method]('input', input, true);
-    window[method]('resize', resize);
+    window[method]('resize', resize, { passive: true });
     if (!on) reset();
   }
 

@@ -1,27 +1,20 @@
-import { dot, H, layer, W, type Scene } from "./engine";
-import { simulateFloorplan, type DoorOpening, type FloorplanStyle, type FloorRoom, type StairCore, type WindowOpening } from "./floorplanSim";
-import { drawMapVignette } from "./atlas2dCraft";
-import { drawLevel4Atmosphere } from "./atlasLevel4Compositor";
-import { applyLightingPass2D, type PointLight2D } from "./atlasLighting2d";
-import { applyWebGL2LightingPass, type ShadowSegment2D, type WebGL2PointLight } from "./atlasWebGL2Lighting";
-import { lightingMoodOf, settingProfileOf, worldSettingOf, type WorldSetting } from "./mapModel";
-import {
-  createPixelAtlasPattern,
-  createPixelGroundPattern,
-  createPixelInteriorTechPattern,
-  drawPixelAtlasSprite,
-  type PixelAtlasGenre,
-} from "./atlasPixelAtlasLoader";
-import { renderBuilderOps2D } from "./atlasBuilderOps";
-import { l4ContactShadow, l4Cylinder34, l4GlowBloom } from "./tier3Assets/level4Primitives";
-import { createTier3Rng, drawAtlasDegreeFrame } from "./tier3Cartography";
+import { AP } from "../../../../tokens/palettes/atlasPixelColors";
+import { dot } from "./engine";
+import { type DoorOpening, type FloorplanStyle, type FloorRoom, type StairCore } from "./floorplanSim";
+import { type ShadowSegment2D } from "./atlasWebGL2Lighting";
+import { type WorldSetting } from "./mapModel";
+import { createPixelAtlasPattern, createPixelGroundPattern, createPixelInteriorTechPattern, drawPixelAtlasSprite, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import { l4ContactShadow } from "./tier3Assets/level4Primitives";
+import { createTier3Rng } from "./tier3Cartography";
 
 const NORTH_WALL_H = 30;
 
-function roomNorthWallH(r: FloorRoom): number {
+
+export function roomNorthWallH(r: FloorRoom): number {
   if (r.isExteriorOpen || r.kind === "courtyard" || r.h < 60) return 0;
   return Math.min(NORTH_WALL_H, Math.max(18, Math.round(r.h * 0.22)));
 }
+
 
 /**
  * Hand-crafted 3/4 interior North wall elevation matching the approved Level 4 Tavern
@@ -30,7 +23,7 @@ function roomNorthWallH(r: FloorRoom): number {
  * - Stone rooms: coursed running-bond ashlar blocks + mortar seams + baseboard AO
  * - Sci-fi rooms: ribbed titanium bulkhead panels + recessed indicator strips
  */
-function drawArchitecturalNorthWall(
+export function drawArchitecturalNorthWall(
   ctx: CanvasRenderingContext2D,
   r: FloorRoom,
   material: "wood" | "stone" | "scifi",
@@ -48,15 +41,15 @@ function drawArchitecturalNorthWall(
     // Upper timber-framed plaster frieze
     const upperH = Math.round(wh * 0.48);
     const pg = ctx.createLinearGradient(0, r.y, 0, r.y + upperH);
-    pg.addColorStop(0, "#7c6248");
-    pg.addColorStop(1, "#6b523b");
+    pg.addColorStop(0, AP.c369);
+    pg.addColorStop(1, AP.c370);
     ctx.fillStyle = pg;
     ctx.fillRect(r.x, r.y, r.w, upperH);
 
     // Lower vertical timber wainscoting
     const wg = ctx.createLinearGradient(0, r.y + upperH, 0, r.y + wh);
-    wg.addColorStop(0, "#5e402a");
-    wg.addColorStop(1, "#442c1c");
+    wg.addColorStop(0, AP.c371);
+    wg.addColorStop(1, AP.c372);
     ctx.fillStyle = wg;
     ctx.fillRect(r.x, r.y + upperH, r.w, wh - upperH);
 
@@ -71,20 +64,20 @@ function drawArchitecturalNorthWall(
     }
 
     // Timber framing studs across upper plaster panel
-    ctx.fillStyle = "#3f281a";
+    ctx.fillStyle = AP.c373;
     for (let x = r.x + 42; x < r.x + r.w - 20; x += 52) {
       ctx.fillRect(x, r.y, 5, upperH);
     }
     // Horizontal chair rail separating plaster & wainscoting
-    ctx.fillStyle = "#382316";
+    ctx.fillStyle = AP.c374;
     ctx.fillRect(r.x, r.y + upperH - 1.5, r.w, 3.2);
     ctx.fillStyle = "rgba(204, 162, 114, 0.25)";
     ctx.fillRect(r.x, r.y + upperH - 2, r.w, 1);
   } else if (material === "stone") {
     // Coursed running-bond ashlar stone masonry wall
     const sg = ctx.createLinearGradient(0, r.y, 0, r.y + wh);
-    sg.addColorStop(0, "#686259");
-    sg.addColorStop(1, "#4a453e");
+    sg.addColorStop(0, AP.c375);
+    sg.addColorStop(1, AP.c376);
     ctx.fillStyle = sg;
     ctx.fillRect(r.x, r.y, r.w, wh);
 
@@ -111,8 +104,8 @@ function drawArchitecturalNorthWall(
   } else {
     // Sci-fi ribbed titanium bulkhead wall
     const bg = ctx.createLinearGradient(0, r.y, 0, r.y + wh);
-    bg.addColorStop(0, "#3a4858");
-    bg.addColorStop(1, "#232d38");
+    bg.addColorStop(0, AP.c377);
+    bg.addColorStop(1, AP.c378);
     ctx.fillStyle = bg;
     ctx.fillRect(r.x, r.y, r.w, wh);
     ctx.strokeStyle = "rgba(10, 16, 24, 0.62)";
@@ -130,9 +123,9 @@ function drawArchitecturalNorthWall(
   // Wall-mounted glowing sconces / bulkhead lamps
   for (const sx of sconceXs) {
     const sy = r.y + Math.round(wh * 0.46);
-    ctx.fillStyle = material === "scifi" ? "#1c2632" : "#261810";
+    ctx.fillStyle = material === "scifi" ? AP.c379 : AP.c380;
     ctx.fillRect(sx - 2, sy, 4, 7);
-    ctx.fillStyle = material === "scifi" ? "#8cf4ff" : "#ffe292";
+    ctx.fillStyle = material === "scifi" ? AP.c381 : AP.c382;
     ctx.beginPath();
     ctx.ellipse(sx, sy - 1.5, 2.4, 3.6, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -168,7 +161,8 @@ function drawArchitecturalNorthWall(
   ctx.restore();
 }
 
-function isStoneFloorRoom(r: FloorRoom, style: FloorplanStyle, floor: number): boolean {
+
+export function isStoneFloorRoom(r: FloorRoom, style: FloorplanStyle, floor: number): boolean {
   return (
     floor < 0 ||
     style === "temple" ||
@@ -189,12 +183,14 @@ function isStoneFloorRoom(r: FloorRoom, style: FloorplanStyle, floor: number): b
   );
 }
 
-function drawProceduralFloor(
+
+export function drawProceduralFloor(
   ctx: CanvasRenderingContext2D,
   r: FloorRoom,
   style: FloorplanStyle,
   floor: number,
   isSciFi: boolean,
+  setting: WorldSetting = "fantasy",
 ) {
   ctx.save();
   ctx.imageSmoothingEnabled = false;
@@ -203,23 +199,50 @@ function drawProceduralFloor(
   ctx.clip();
 
   if (style === "station" || isSciFi) {
-    ctx.fillStyle = createPixelInteriorTechPattern(ctx, "starship", 32) ?? "#2f3b47";
+    ctx.fillStyle =
+      createPixelAtlasPattern(ctx, "interiors", "i24-floor-metal-deck", 32) ??
+      createPixelInteriorTechPattern(ctx, "starship", 32) ??
+      AP.c138;
     ctx.fillRect(r.x, r.y, r.w, r.h);
-  } else if (style === "bunker") {
-    ctx.fillStyle = createPixelInteriorTechPattern(ctx, "bunker", 32) ?? "#484d52";
+  } else if (style === "bunker" || setting === "post_apoc") {
+    ctx.fillStyle = createPixelInteriorTechPattern(ctx, "bunker", 32) ?? AP.c143;
     ctx.fillRect(r.x, r.y, r.w, r.h);
   } else if (r.isExteriorOpen || r.kind === "courtyard") {
-    ctx.fillStyle = createPixelGroundPattern(ctx, "fantasy", 64) ?? "#4c643c";
+    ctx.fillStyle = createPixelGroundPattern(ctx, setting === "historical" ? "historical" : setting === "contemporary" ? "contemporary" : "fantasy", 64) ?? AP.c383;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+  } else if (setting === "contemporary") {
+    const slug =
+      r.kind === "kitchen" || r.kind === "vestibule" || r.kind === "hallway"
+        ? "i21-floor-checker"
+        : r.kind === "bedroom" || r.kind === "master_suite" || r.kind === "study" || r.kind === "gallery"
+          ? "i23-floor-carpet-teal"
+          : "i25-floor-modern-tile";
+    ctx.fillStyle = createPixelAtlasPattern(ctx, "interiors", slug, 32) ?? AP.c385;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+  } else if (setting === "historical") {
+    const slug =
+      r.kind === "vestibule" || r.kind === "hallway" || r.kind === "kitchen"
+        ? "i21-floor-checker"
+        : r.kind === "master_suite" || r.kind === "great_hall" || r.kind === "dining" || r.kind === "study" || r.kind === "gallery"
+          ? "i22-floor-carpet-red"
+          : isStoneFloorRoom(r, style, floor)
+            ? "10-floor-stone"
+            : "09-floor-wood";
+    ctx.fillStyle = createPixelAtlasPattern(ctx, "interiors", slug, 32) ?? AP.c385;
     ctx.fillRect(r.x, r.y, r.w, r.h);
   } else if (isStoneFloorRoom(r, style, floor)) {
-    ctx.fillStyle = createPixelAtlasPattern(ctx, "interiors", "10-floor-stone", 32) ?? "#7a7266";
+    ctx.fillStyle = createPixelAtlasPattern(ctx, "interiors", "10-floor-stone", 32) ?? AP.c384;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+  } else if (r.kind === "master_suite" || r.kind === "great_hall" || r.kind === "gallery") {
+    ctx.fillStyle = createPixelAtlasPattern(ctx, "interiors", "i22-floor-carpet-red", 32) ?? AP.c385;
     ctx.fillRect(r.x, r.y, r.w, r.h);
   } else {
-    ctx.fillStyle = createPixelAtlasPattern(ctx, "interiors", "09-floor-wood", 32) ?? "#845d3c";
+    ctx.fillStyle = createPixelAtlasPattern(ctx, "interiors", "09-floor-wood", 32) ?? AP.c385;
     ctx.fillRect(r.x, r.y, r.w, r.h);
   }
   ctx.restore();
 }
+
 
 type PixelFurnItem = {
   genre: PixelAtlasGenre;
@@ -230,7 +253,8 @@ type PixelFurnItem = {
   flipX?: boolean;
 };
 
-function drawRoomSymbols(
+
+export function drawRoomSymbols(
   ctx: CanvasRenderingContext2D,
   room: FloorRoom,
   setting: WorldSetting = "fantasy",
@@ -265,84 +289,206 @@ function drawRoomSymbols(
 
   const items: PixelFurnItem[] = [];
   const collidesObstacle = (x: number, y: number, sz: number): boolean => {
-    const r = sz * 0.42;
+    const r = sz * 0.38;
     for (const st of stairs) {
-      if (x + r > st.x - 6 && x - r < st.x + st.w + 6 && y + r > st.y - 6 && y - r < st.y + st.h + 6) return true;
+      if (x + r > st.x - 4 && x - r < st.x + st.w + 4 && y + r > st.y - 4 && y - r < st.y + st.h + 4) return true;
     }
     for (const d of doors) {
-      if (Math.hypot(x - d.x, y - d.y) < r + d.w * 0.55) return true;
+      if (Math.hypot(x - d.x, y - d.y) < r + d.w * 0.40) return true;
     }
     for (const o of items) {
-      if (Math.hypot(x - o.x, y - o.y) < (sz + o.size) * 0.46) return true;
+      if (Math.hypot(x - o.x, y - o.y) < (sz + o.size) * 0.39) return true;
     }
     return false;
   };
 
-  const push = (genre: PixelAtlasGenre, slug: string, x: number, y: number, size: number, flipX = false) => {
-    const fx = clampX(x, size);
-    const fy = clampY(y, size);
-    if (!collidesObstacle(fx, fy, size)) items.push({ genre, slug, x: fx, y: fy, size, flipX });
-  };
+  const fitSize = (sz: number) => Math.max(22, Math.min(sz, Math.floor(Math.min(room.w - 16, floorH - 12) * 0.65)));
 
-  const isTech = style === "station" || style === "bunker" || setting === "scifi";
-  const isModern = setting === "contemporary";
+  // Try the preferred position first; if blocked by a door/stair/neighbor, nudge cleanly to the nearest open spot
+  const NUDGE_OFFSETS: ReadonlyArray<readonly [number, number]> = [
+    [0, 0],
+    [-26, 0],
+    [26, 0],
+    [0, 22],
+    [0, -22],
+    [-26, 22],
+    [26, 22],
+    [-26, -22],
+    [26, -22],
+    [-52, 0],
+    [52, 0],
+    [0, 44],
+    [0, -44],
+    [-52, 36],
+    [52, 36],
+  ];
 
-  if (isTech) {
-    // SCI-FI STARSHIP & UNDERGROUND BUNKER PROPS (Interiors v3 Sci-Fi Suite)
-    if (room.kind === "war_room") {
-      push("interiors", "i61-holo-table", cx, cy, 40);
-      push("interiors", "i60-bridge-helm", cx, northY(36), 36);
-      if (room.w > 110) {
-        push("interiors", "i65-server-bank", room.x + 28, northY(30), 30);
-        push("interiors", "i65-server-bank", room.x + room.w - 28, northY(30), 30, true);
-      }
-    } else if (room.kind === "armory" || room.kind === "treasury") {
-      push("interiors", "i64-warp-core-int", cx, cy, 44);
-      if (room.w > 110) {
-        push("interiors", "i66-armory-locker", room.x + 28, northY(32), 32);
-        push("interiors", "i66-armory-locker", room.x + room.w - 28, northY(32), 32, true);
-      }
-    } else if (room.kind === "study") {
-      push("interiors", "i69-lab-specimen", cx - 22, northY(32), 32);
-      push("interiors", "i61-holo-table", cx + 22, cy + 6, 34);
-    } else if (room.kind === "bedroom" || room.kind === "barracks") {
-      push("interiors", "i63-cryo-chamber", room.x + 30, northY(34), 34);
-      if (room.w > 100) push("interiors", "i68-crew-bunk", room.x + room.w - 30, northY(34), 34, true);
-    } else if (room.kind === "storage" || room.kind === "pantry" || room.kind === "cellar") {
-      push("interiors", "i67-cargo-bay-stack", room.x + 32, northY(34), 34);
-      push("interiors", "i65-server-bank", room.x + room.w - 28, northY(30), 30);
-      if (floorH > 90) push("interiors", "i67-cargo-bay-stack", cx, southY(32), 32, true);
-    } else {
-      push("interiors", "i62-medbay-bed", cx, northY(34), 34);
-      if (room.w > 120) {
-        push("interiors", "i69-lab-specimen", room.x + 28, southY(30), 30);
-        push("interiors", "i65-server-bank", room.x + room.w - 28, southY(30), 30);
+  const push = (genre: PixelAtlasGenre, slug: string, x: number, y: number, size: number, flipX = false): boolean => {
+    const sz = fitSize(size);
+    for (const [ox, oy] of NUDGE_OFFSETS) {
+      const fx = clampX(x + ox, sz);
+      const fy = clampY(y + oy, sz);
+      if (!collidesObstacle(fx, fy, sz)) {
+        items.push({ genre, slug, x: fx, y: fy, size: sz, flipX });
+        return true;
       }
     }
-  } else if (isModern) {
-    // CONTEMPORARY / MODERN INTERIORS (Interiors v3 Modern Suite)
-    if (room.kind === "great_hall" || room.kind === "dining" || room.kind === "war_room") {
-      push("interiors", "i76-conference-table", cx, cy, 46);
+    return false;
+  };
+
+  const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length) % arr.length];
+
+  const isTech = style === "station" || setting === "scifi";
+  const isPostApoc = setting === "post_apoc" || (style === "bunker" && !isTech);
+  const isModern = setting === "contemporary" && !isTech && !isPostApoc;
+  const isHistorical = setting === "historical" && !isTech && !isPostApoc;
+
+  if (isTech) {
+    // SCI-FI STARSHIP & STATION INTERIORS (v4.5 Crisp Studio Suite: i116-i127 primary)
+    if (room.kind === "war_room") {
+      push("interiors", "i127-nav-starmap-projector", cx, cy, 44);
+      push("interiors", "i117-tactical-command-console", cx, northY(38), 38);
       if (room.w > 110) {
-        push("interiors", "i78-potted-monstera", room.x + 24, northY(26), 26);
-        push("interiors", "i79-vending-coffee", room.x + room.w - 28, northY(30), 30);
+        push("interiors", "i118-quantum-server-core", room.x + 28, northY(34), 34);
+        push("interiors", "i121-airlock-bulkhead-door", room.x + room.w - 28, northY(32), 32, true);
+      }
+    } else if (room.kind === "armory" || room.kind === "treasury") {
+      push("interiors", "i125-fusion-power-conduit", cx, cy, 44);
+      if (room.w > 110) {
+        push("interiors", "i126-weapon-mod-bench", room.x + 30, northY(36), 36);
+        push("interiors", "i121-airlock-bulkhead-door", room.x + room.w - 28, northY(34), 34, true);
+      }
+    } else if (room.kind === "study" || room.kind === "gallery") {
+      push("interiors", "i120-fabricator-replicator", cx - 22, northY(36), 36);
+      push("interiors", "i127-nav-starmap-projector", cx + 22, cy + 6, 38);
+      if (room.w > 115) push("interiors", "i118-quantum-server-core", room.x + room.w - 28, northY(34), 34);
+    } else if (room.kind === "bedroom" || room.kind === "master_suite" || room.kind === "barracks") {
+      push("interiors", "i116-stasis-pod-open", room.x + 30, northY(38), 38);
+      if (room.w > 100) push("interiors", "i122-droid-charging-dock", room.x + room.w - 30, northY(36), 36, true);
+      if (floorH > 92) push("interiors", "i123-bio-scanner-bed", cx, southY(34), 34);
+    } else if (room.kind === "common_room" || room.kind === "dining" || room.kind === "great_hall") {
+      push("interiors", "i124-mess-hall-booth", cx, cy, 44);
+      push("interiors", "i119-hydroponic-grow-bay", room.x + 28, northY(36), 36);
+      if (room.w > 115) push("interiors", "i120-fabricator-replicator", room.x + room.w - 28, northY(36), 36, true);
+    } else if (room.kind === "kitchen") {
+      push("interiors", "i120-fabricator-replicator", cx, northY(38), 38);
+      push("interiors", "i119-hydroponic-grow-bay", room.x + 28, southY(34), 34);
+      if (room.w > 110) push("interiors", "i124-mess-hall-booth", room.x + room.w - 30, southY(36), 36);
+    } else if (room.kind === "storage" || room.kind === "pantry" || room.kind === "cellar") {
+      push("interiors", "i125-fusion-power-conduit", room.x + 32, northY(36), 36);
+      push("interiors", "i118-quantum-server-core", room.x + room.w - 28, northY(34), 34);
+      if (floorH > 90) push("interiors", "i122-droid-charging-dock", cx, southY(34), 34, true);
+    } else {
+      push("interiors", "i123-bio-scanner-bed", cx, northY(38), 38);
+      if (room.w > 120) {
+        push("interiors", "i118-quantum-server-core", room.x + 28, southY(34), 34);
+        push("interiors", "i121-airlock-bulkhead-door", room.x + room.w - 28, southY(34), 34);
+      }
+    }
+  } else if (isPostApoc) {
+    // POST-APOCALYPTIC BUNKER & SHELTER INTERIORS (v4.5 Crisp Studio Suite: i128-i139)
+    if (room.kind === "war_room" || room.kind === "study" || room.kind === "gallery") {
+      push("interiors", "i138-bunker-map-board", cx, northY(38), 38);
+      push("interiors", "i131-ham-radio-station", room.x + 30, southY(34), 34);
+      if (room.w > 110) push("interiors", "i128-scrap-workbench", room.x + room.w - 30, southY(34), 34, true);
+    } else if (room.kind === "armory" || room.kind === "treasury") {
+      push("interiors", "i133-gun-locker-cage", cx, northY(38), 38);
+      push("interiors", "i128-scrap-workbench", room.x + 30, southY(34), 34);
+      if (room.w > 110) push("interiors", "i134-barricade-shelf", room.x + room.w - 28, northY(32), 32, true);
+    } else if (room.kind === "bedroom" || room.kind === "master_suite" || room.kind === "barracks") {
+      push("interiors", "i130-pallet-mattress-cot", room.x + 32, northY(36), 36, flip < 0);
+      if (room.w > 96) push("interiors", pick(["i130-pallet-mattress-cot", "i136-salvage-sofa-tires"]), room.x + room.w - 32, northY(36), 36, flip > 0);
+      if (floorH > 90) push("interiors", "i134-barricade-shelf", cx, southY(32), 32);
+    } else if (room.kind === "common_room" || room.kind === "great_hall" || room.kind === "dining") {
+      push("interiors", "i136-salvage-sofa-tires", cx, cy + 4, 42);
+      push("interiors", "i129-oil-drum-stove", room.x + 28, northY(34), 34);
+      if (room.w > 115) push("interiors", "i131-ham-radio-station", room.x + room.w - 28, northY(34), 34);
+    } else if (room.kind === "kitchen") {
+      push("interiors", "i129-oil-drum-stove", cx, northY(36), 36);
+      push("interiors", "i132-water-purifier-rig", room.x + 28, southY(34), 34);
+      if (room.w > 110) push("interiors", "i137-chem-distillery-int", room.x + room.w - 28, southY(34), 34);
+    } else if (room.kind === "storage" || room.kind === "pantry" || room.kind === "cellar") {
+      push("interiors", "i139-ration-supply-pallet", room.x + 30, northY(34), 34);
+      push("interiors", "i135-diesel-generator-int", room.x + room.w - 30, northY(34), 34);
+      if (floorH > 88) push("interiors", "i132-water-purifier-rig", cx, southY(32), 32);
+    } else {
+      push("interiors", pick(["i128-scrap-workbench", "i137-chem-distillery-int"]), cx, northY(36), 36);
+      if (room.w > 105) push("interiors", "i139-ration-supply-pallet", room.x + 28, southY(32), 32);
+    }
+  } else if (isModern) {
+    // CONTEMPORARY / MODERN INTERIORS (v4.5 Crisp Studio Suite: i104-i115 primary)
+    if (room.kind === "great_hall" || room.kind === "dining") {
+      push("interiors", "i107-dining-set-modern", cx, cy, 46);
+      if (room.w > 110) {
+        push("interiors", "i113-aquarium-tank", room.x + 28, northY(34), 34);
+        push("interiors", "i114-modern-fireplace-tv", room.x + room.w - 30, northY(36), 36);
+      }
+    } else if (room.kind === "war_room") {
+      push("interiors", "i107-dining-set-modern", cx, cy, 46);
+      if (room.w > 110) {
+        push("interiors", "i112-reception-counter", room.x + 30, northY(36), 36);
+        push("interiors", "i113-aquarium-tank", room.x + room.w - 28, northY(34), 34);
       }
     } else if (room.kind === "common_room") {
-      push("interiors", "i72-espresso-bar", room.x + room.w * 0.38, northY(44), 44);
-      push("interiors", "i70-modern-sofa", cx + 22, southY(38), 38);
-      if (room.w > 120) push("interiors", "i77-arcade-cabinet", room.x + room.w - 26, northY(30), 30);
+      push("interiors", "i115-cafe-pastry-case", room.x + room.w * 0.36, northY(44), 44);
+      push("interiors", "i104-l-sectional-sofa", cx + 20, southY(44), 44);
+      if (room.w > 120) push("interiors", "i114-modern-fireplace-tv", room.x + room.w - 28, northY(36), 36);
     } else if (room.kind === "bedroom" || room.kind === "master_suite") {
       const bx = flip > 0 ? room.x + 34 : room.x + room.w - 34;
       const ox = flip > 0 ? room.x + room.w - 30 : room.x + 30;
-      push("interiors", "i74-modern-bed", bx, northY(38), 38, flip < 0);
-      if (room.w > 88) push("interiors", "i71-office-desk", ox, northY(34), 34, flip > 0);
-      if (floorH > 88) push("interiors", "i75-media-console", cx, southY(34), 34);
+      push("interiors", "i104-l-sectional-sofa", bx, northY(40), 40, flip < 0);
+      if (room.w > 88) push("interiors", "i105-gaming-battlestation", ox, northY(36), 36, flip > 0);
+      if (floorH > 88) push("interiors", "i110-modern-bathtub-vanity", cx, southY(36), 36);
     } else if (room.kind === "kitchen") {
-      push("interiors", "i73-kitchen-island", cx, cy, 42);
-      push("interiors", "i79-vending-coffee", room.x + 26, northY(28), 28);
+      push("interiors", "i106-modern-refrigerator", room.x + 28, northY(36), 36);
+      push("interiors", "i115-cafe-pastry-case", cx, cy, 42);
+      if (room.w > 110) push("interiors", "i107-dining-set-modern", room.x + room.w - 30, southY(36), 36);
+    } else if (room.kind === "study" || room.kind === "gallery") {
+      push("interiors", pick(["i111-recording-studio-desk", "i105-gaming-battlestation"]), cx, northY(38), 38);
+      if (room.w > 105) push("interiors", "i113-aquarium-tank", room.x + 28, southY(34), 34);
+    } else if (room.kind === "storage" || room.kind === "pantry" || room.kind === "cellar") {
+      push("interiors", "i108-washer-dryer-unit", room.x + 28, northY(36), 36);
+      push("interiors", "i109-home-gym-rack", room.x + room.w - 30, northY(38), 38);
     } else {
-      push("interiors", "i70-modern-sofa", cx, cy, 38);
-      if (room.w > 100) push("interiors", "i78-potted-monstera", room.x + 24, northY(26), 26);
+      push("interiors", "i104-l-sectional-sofa", cx, cy, 42);
+      if (room.w > 100) push("interiors", "i112-reception-counter", room.x + 26, northY(34), 34);
+    }
+  } else if (isHistorical) {
+    // HISTORICAL / VICTORIAN INTERIORS (v4.5 Crisp Studio Suite: i92-i103 primary)
+    if (room.kind === "common_room") {
+      push("interiors", "i96-apothecary-counter", room.x + room.w * 0.36, northY(44), 44);
+      push("interiors", "i97-billiard-table", cx + 16, southY(42), 42);
+      if (room.w > 120) push("interiors", "i94-gramophone-stand", room.x + room.w - 26, northY(32), 32);
+    } else if (room.kind === "great_hall" || room.kind === "dining") {
+      push("interiors", "i100-tea-parlor-table", cx, cy + 4, 46);
+      if (room.w > 110) {
+        push("interiors", "i97-billiard-table", room.x + 32, northY(38), 38);
+        push("interiors", "i94-gramophone-stand", room.x + room.w - 28, northY(34), 34);
+      }
+    } else if (room.kind === "war_room" || room.kind === "study" || room.kind === "gallery") {
+      push("interiors", pick(["i103-drafting-table", "i93-rolltop-bureau"]), cx, cy + 4, 40);
+      push("interiors", "i98-brass-globe-stand", room.x + 26, northY(32), 32);
+      if (room.w > 110) push("interiors", pick(["i95-printing-press", "i94-gramophone-stand"]), room.x + room.w - 28, northY(34), 34);
+    } else if (room.kind === "bedroom" || room.kind === "master_suite") {
+      const bx = flip > 0 ? room.x + 34 : room.x + room.w - 34;
+      const ox = flip > 0 ? room.x + room.w - 30 : room.x + 30;
+      push("interiors", "i92-victorian-chesterfield", bx, northY(40), 40, flip < 0);
+      if (room.w > 88) push("interiors", "i101-tailor-mannequin", ox, northY(36), 36, flip > 0);
+      if (floorH > 88) push("interiors", "i99-cast-iron-radiator", cx, southY(32), 32);
+    } else if (room.kind === "kitchen") {
+      push("interiors", "i96-apothecary-counter", cx, northY(40), 40);
+      push("interiors", "i100-tea-parlor-table", cx, southY(38), 38);
+      push("interiors", "i99-cast-iron-radiator", room.x + 28, northY(32), 32);
+    } else if (room.kind === "treasury" || room.kind === "armory") {
+      push("interiors", "i102-bank-safe-vault", cx, northY(42), 42);
+      if (room.w > 105) push("interiors", "i98-brass-globe-stand", room.x + 26, southY(32), 32);
+    } else if (room.kind === "pantry" || room.kind === "cellar" || room.kind === "storage") {
+      push("interiors", "i95-printing-press", room.x + 30, northY(36), 36);
+      push("interiors", "i102-bank-safe-vault", room.x + room.w - 30, northY(36), 36);
+      if (floorH > 88) push("interiors", "i96-apothecary-counter", cx, southY(34), 34);
+    } else {
+      push("interiors", "i92-victorian-chesterfield", cx, cy, 40);
+      if (room.w > 100) push("interiors", "i99-cast-iron-radiator", room.x + 26, northY(32), 32);
     }
   } else if (room.kind === "courtyard") {
     push("fantasy", "f22-fountain", cx, cy, 44);
@@ -353,63 +499,176 @@ function drawRoomSymbols(
       push("fantasy", "44-bush", room.x + room.w - 24, room.y + room.h - 24, 24);
     }
   } else if (room.kind === "common_room") {
-    push("interiors", "13-tavern-bar", room.x + room.w * 0.36, northY(48), 48);
-    push("interiors", "i44-wine-rack", room.x + room.w - 28, northY(34), 34);
-    const cols = Math.min(3, Math.max(1, Math.floor((room.w - 40) / 72)));
-    const rows = floorH > 135 ? 2 : 1;
+    // FANTASY INTERIORS (v4.5 Crisp Studio Suite: i80-i91 primary)
+    push("interiors", "i88-mead-keg-stand", room.x + room.w * 0.34, northY(44), 44);
+    push("interiors", "i83-hearth-cauldron-rack", room.x + room.w - 28, northY(38), 38);
+    const cols = Math.min(3, Math.max(1, Math.floor((room.w - 40) / 70)));
+    const rows = floorH > 130 ? 2 : 1;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const tx = room.x + 36 + ((room.w - 72) * (c + 0.5)) / cols;
-        const ty = floorTop + 54 + (rows === 2 ? r * 52 : Math.max(0, (floorH - 74) * 0.5));
-        push("interiors", "14-table-chairs", tx, ty, 38, (c + r) % 2 === 1);
+        const ty = floorTop + 52 + (rows === 2 ? r * 52 : Math.max(0, (floorH - 72) * 0.5));
+        push("interiors", "i82-tavern-booth", tx, ty, 42, (c + r) % 2 === 1);
       }
     }
+    if (room.w > 130) push("interiors", "i89-bard-harp-stool", room.x + 26, southY(34), 34);
   } else if (room.kind === "great_hall" || room.kind === "dining" || room.kind === "war_room") {
     if (room.kind === "war_room") {
-      push("interiors", "i47-map-table", cx, cy + 4, 44);
-      push("interiors", "i48-armor-stand", room.x + 26, northY(30), 30);
+      push("interiors", "i85-wizard-orrery", cx, cy + 4, 44);
+      push("interiors", "i84-guild-trophy-rack", room.x + 28, northY(34), 34);
+      if (room.w > 110) push("interiors", "i81-scrying-orb-pedestal", room.x + room.w - 28, northY(34), 34);
     } else if (room.kind === "great_hall") {
-      push("interiors", "i40-banquet-table", cx, cy + 6, 48);
-      push("interiors", "i41-royal-throne", cx, northY(36), 36);
+      push("interiors", "i82-tavern-booth", cx, cy + 6, 46);
+      push("interiors", "i86-royal-velvet-divan", cx, northY(40), 40);
+      if (room.w > 115) {
+        push("interiors", "i84-guild-trophy-rack", room.x + 28, northY(36), 36);
+        push("interiors", "i89-bard-harp-stool", room.x + room.w - 30, southY(36), 36);
+      }
     } else {
-      push("interiors", "i40-banquet-table", cx, cy + 4, 46);
-    }
-    if (room.w > 110) {
-      push("interiors", "15-bookshelf", room.x + 28, northY(34), 34);
-      push("interiors", "i49-grandfather-clock", room.x + room.w - 28, northY(34), 34);
+      push("interiors", "i82-tavern-booth", cx, cy + 4, 46);
+      if (room.w > 110) {
+        push("interiors", "i88-mead-keg-stand", room.x + 28, northY(36), 36);
+        push("interiors", "i83-hearth-cauldron-rack", room.x + room.w - 28, northY(36), 36);
+      }
     }
   } else if (room.kind === "bedroom" || room.kind === "master_suite") {
     const bx = flip > 0 ? room.x + 32 : room.x + room.w - 32;
     const ox = flip > 0 ? room.x + room.w - 30 : room.x + 30;
-    push("interiors", room.kind === "master_suite" ? "i45-canopy-bed" : "18-inn-bed", bx, northY(38), 38, flip < 0);
-    if (room.w > 88) push("interiors", "i46-wardrobe", ox, northY(34), 34, flip > 0);
-    if (floorH > 88) push("interiors", "19-treasure-chest", bx, southY(22), 22);
+    push("interiors", "i86-royal-velvet-divan", bx, northY(40), 40, flip < 0);
+    if (room.w > 88) push("interiors", "i90-tapestry-loom", ox, northY(36), 36, flip > 0);
+    if (floorH > 88) push("interiors", pick(["i91-wizard-book-pile", "i89-bard-harp-stool"]), bx, southY(34), 34);
   } else if (room.kind === "kitchen") {
-    push("interiors", "i43-kitchen-stove", cx, northY(38), 38);
-    push("interiors", "14-table-chairs", cx, southY(34), 34);
-    push("interiors", "i44-wine-rack", room.x + 26, northY(30), 30);
+    push("interiors", "i83-hearth-cauldron-rack", cx, northY(42), 42);
+    push("interiors", "i82-tavern-booth", cx, southY(38), 38);
+    push("interiors", "i88-mead-keg-stand", room.x + 26, northY(34), 34);
+    if (room.w > 115) push("interiors", "i87-potion-apothecary-cabinet", room.x + room.w - 28, northY(34), 34);
   } else if (room.kind === "pantry" || room.kind === "cellar" || room.kind === "storage") {
-    push("fantasy", "45-barrel", room.x + 26, northY(24), 24);
-    push("fantasy", "46-crate", room.x + room.w - 26, northY(24), 24);
-    push("interiors", "19-treasure-chest", cx, southY(24), 24);
+    push("interiors", "i88-mead-keg-stand", room.x + 28, northY(34), 34);
+    push("interiors", "i87-potion-apothecary-cabinet", room.x + room.w - 28, northY(34), 34);
+    push("interiors", "i90-tapestry-loom", cx, southY(34), 34);
   } else if (room.kind === "study" || room.kind === "gallery") {
-    push("interiors", "15-bookshelf", cx - 22, northY(34), 34);
-    if (room.w > 100) push("interiors", "15-bookshelf", cx + 22, northY(34), 34, true);
-    push("interiors", "16-study-desk", cx, cy + 6, 34);
-    if (room.w > 110) push("interiors", "20-alchemy-bench", room.x + room.w - 28, southY(34), 34);
+    push("interiors", pick(["i80-enchanting-table", "i85-wizard-orrery"]), cx, cy + 4, 42);
+    push("interiors", "i91-wizard-book-pile", room.x + 28, northY(34), 34);
+    if (room.w > 105) push("interiors", pick(["i81-scrying-orb-pedestal", "i87-potion-apothecary-cabinet"]), room.x + room.w - 28, northY(34), 34, true);
   } else if (room.kind === "sanctuary" || room.kind === "nave" || room.kind === "narthex" || room.kind === "transept") {
-    push("interiors", "17-stone-hearth", cx, northY(38), 38);
-    if (floorH > 95) push("interiors", "14-table-chairs", cx, southY(36), 36);
+    push("interiors", pick(["i81-scrying-orb-pedestal", "i80-enchanting-table"]), cx, northY(40), 40);
+    if (floorH > 95) push("interiors", pick(["i89-bard-harp-stool", "i85-wizard-orrery"]), cx, southY(38), 38);
   } else if (room.kind === "barracks" || room.kind === "armory") {
-    push("interiors", "18-inn-bed", room.x + 28, northY(34), 34);
-    if (room.w > 95) push("interiors", "18-inn-bed", room.x + room.w - 28, northY(34), 34, true);
-    push("fantasy", "46-crate", cx, southY(24), 24);
+    push("interiors", "i84-guild-trophy-rack", room.x + 28, northY(36), 36);
+    if (room.w > 95) push("interiors", "i86-royal-velvet-divan", room.x + room.w - 28, northY(36), 36, true);
+    push("interiors", "i88-mead-keg-stand", cx, southY(34), 34);
   } else if (room.kind === "treasury") {
-    push("interiors", "19-treasure-chest", cx - 16, cy, 24);
-    push("interiors", "19-treasure-chest", cx + 16, cy, 24, true);
+    push("interiors", "i81-scrying-orb-pedestal", cx, northY(36), 36);
+    push("interiors", "i85-wizard-orrery", room.x + 28, southY(34), 34);
+    if (room.w > 95) push("interiors", "i84-guild-trophy-rack", room.x + room.w - 28, southY(34), 34, true);
   } else {
-    push("interiors", "16-study-desk", cx, northY(32), 32);
-    push("fantasy", "46-crate", room.x + 24, southY(24), 24);
+    push("interiors", pick(["i91-wizard-book-pile", "i89-bard-harp-stool", "i90-tapestry-loom"]), cx, northY(36), 36);
+    if (room.w > 95) push("interiors", "i87-potion-apothecary-cabinet", room.x + 26, southY(34), 34);
+  }
+
+  // Area-scaled secondary furnishing fill using exclusively v4.5 i80-i139 suites
+  if (room.kind !== "courtyard" && !room.isExteriorOpen) {
+    const area = room.w * floorH;
+    const targetCount = Math.min(8, Math.max(2, Math.round(area / 6200)));
+    if (items.length < targetCount) {
+      const fillerPool: readonly string[] = isTech
+        ? [
+            "i116-stasis-pod-open",
+            "i117-tactical-command-console",
+            "i118-quantum-server-core",
+            "i119-hydroponic-grow-bay",
+            "i120-fabricator-replicator",
+            "i121-airlock-bulkhead-door",
+            "i122-droid-charging-dock",
+            "i123-bio-scanner-bed",
+            "i124-mess-hall-booth",
+            "i125-fusion-power-conduit",
+            "i126-weapon-mod-bench",
+            "i127-nav-starmap-projector",
+          ]
+        : isPostApoc
+          ? [
+              "i128-scrap-workbench",
+              "i129-oil-drum-stove",
+              "i130-pallet-mattress-cot",
+              "i131-ham-radio-station",
+              "i132-water-purifier-rig",
+              "i133-gun-locker-cage",
+              "i134-barricade-shelf",
+              "i135-diesel-generator-int",
+              "i136-salvage-sofa-tires",
+              "i137-chem-distillery-int",
+              "i138-bunker-map-board",
+              "i139-ration-supply-pallet",
+            ]
+          : isModern
+            ? [
+                "i104-l-sectional-sofa",
+                "i105-gaming-battlestation",
+                "i106-modern-refrigerator",
+                "i107-dining-set-modern",
+                "i108-washer-dryer-unit",
+                "i109-home-gym-rack",
+                "i110-modern-bathtub-vanity",
+                "i111-recording-studio-desk",
+                "i112-reception-counter",
+                "i113-aquarium-tank",
+                "i114-modern-fireplace-tv",
+                "i115-cafe-pastry-case",
+              ]
+            : isHistorical
+              ? [
+                  "i92-victorian-chesterfield",
+                  "i93-rolltop-bureau",
+                  "i94-gramophone-stand",
+                  "i95-printing-press",
+                  "i96-apothecary-counter",
+                  "i97-billiard-table",
+                  "i98-brass-globe-stand",
+                  "i99-cast-iron-radiator",
+                  "i100-tea-parlor-table",
+                  "i101-tailor-mannequin",
+                  "i102-bank-safe-vault",
+                  "i103-drafting-table",
+                ]
+              : [
+                  "i80-enchanting-table",
+                  "i81-scrying-orb-pedestal",
+                  "i82-tavern-booth",
+                  "i83-hearth-cauldron-rack",
+                  "i84-guild-trophy-rack",
+                  "i85-wizard-orrery",
+                  "i86-royal-velvet-divan",
+                  "i87-potion-apothecary-cabinet",
+                  "i88-mead-keg-stand",
+                  "i89-bard-harp-stool",
+                  "i90-tapestry-loom",
+                  "i91-wizard-book-pile",
+                ];
+
+      const gridCols = Math.max(2, Math.min(4, Math.floor(room.w / 58)));
+      const gridRows = Math.max(2, Math.min(4, Math.floor(floorH / 52)));
+      const slots: Array<[number, number]> = [];
+      for (let gr = 0; gr < gridRows; gr++) {
+        for (let gc = 0; gc < gridCols; gc++) {
+          const sx = room.x + 22 + ((room.w - 44) * (gc + 0.5)) / gridCols + (rng() - 0.5) * 10;
+          const sy = floorTop + 18 + ((floorH - 34) * (gr + 0.5)) / gridRows + (rng() - 0.5) * 8;
+          slots.push([sx, sy]);
+        }
+      }
+      // Deterministic shuffle of candidate slots
+      for (let i = slots.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = slots[i];
+        slots[i] = slots[j];
+        slots[j] = tmp;
+      }
+      for (const [sx, sy] of slots) {
+        if (items.length >= targetCount) break;
+        const slug = pick(fillerPool);
+        push("interiors", slug, sx, sy, 32, rng() > 0.5);
+      }
+    }
   }
 
   items.sort((a, b) => a.y - b.y);
@@ -418,10 +677,12 @@ function drawRoomSymbols(
   }
 }
 
+
 type AxisWallGroup = {
   coord: number;
   intervals: Array<[number, number]>;
 };
+
 
 function mergeIntervals(raw: ReadonlyArray<readonly [number, number]>): Array<[number, number]> {
   if (raw.length === 0) return [];
@@ -438,6 +699,7 @@ function mergeIntervals(raw: ReadonlyArray<readonly [number, number]>): Array<[n
   }
   return out;
 }
+
 
 function subtractOpenings(
   intervals: ReadonlyArray<readonly [number, number]>,
@@ -459,12 +721,13 @@ function subtractOpenings(
   return current.filter(([a, b]) => b - a >= 6);
 }
 
+
 /**
  * Builds deduplicated 2D raycast wall shadow segments from `layout.rooms`,
  * splitting each wall cleanly around any `layout.doors` opening within 10px
  * so hearth/sconce light stops at solid walls and spills through open doorways.
  */
-function buildWallShadowSegments(
+export function buildWallShadowSegments(
   rooms: readonly FloorRoom[],
   doors: readonly DoorOpening[],
 ): ShadowSegment2D[] {
@@ -544,7 +807,8 @@ function buildWallShadowSegments(
   return [...interiorSegs, ...exteriorSegs].map((e) => e.seg);
 }
 
-function drawStair(ctx: CanvasRenderingContext2D, st: StairCore, isSciFi: boolean) {
+
+export function drawStair(ctx: CanvasRenderingContext2D, st: StairCore, isSciFi: boolean) {
   ctx.save();
   l4ContactShadow(ctx, st.x + st.w * 0.5, st.y + st.h * 0.5 + 3, st.w * 0.54, st.h * 0.52, 0.36);
 
@@ -554,10 +818,10 @@ function drawStair(ctx: CanvasRenderingContext2D, st: StairCore, isSciFi: boolea
     const r = Math.min(st.w, st.h) * 0.5;
     // Recessed circular stone/metal spiral stair well
     const rg = ctx.createRadialGradient(cx, cy, 3, cx, cy, r);
-    rg.addColorStop(0, isSciFi ? "#1a2430" : "#2e241c");
-    rg.addColorStop(1, isSciFi ? "#4a5a6c" : "#827466");
+    rg.addColorStop(0, isSciFi ? AP.c386 : AP.c387);
+    rg.addColorStop(1, isSciFi ? AP.c388 : AP.c389);
     ctx.fillStyle = rg;
-    ctx.strokeStyle = isSciFi ? "#10161e" : "#1c140e";
+    ctx.strokeStyle = isSciFi ? AP.c390 : AP.c324;
     ctx.lineWidth = 1.6;
     dot(ctx, cx, cy, r);
     ctx.stroke();
@@ -580,15 +844,15 @@ function drawStair(ctx: CanvasRenderingContext2D, st: StairCore, isSciFi: boolea
       ctx.stroke();
     }
     // Central newel post
-    ctx.fillStyle = isSciFi ? "#303c4a" : "#4a3828";
-    ctx.strokeStyle = "#140e0a";
+    ctx.fillStyle = isSciFi ? AP.c391 : AP.c392;
+    ctx.strokeStyle = AP.c393;
     ctx.lineWidth = 1.2;
     dot(ctx, cx, cy, 4.5);
     ctx.stroke();
   } else {
     // Warm 3/4 oak timber (or ribbed steel) straight staircase with side stringers & shaded depth treads
-    ctx.fillStyle = isSciFi ? "#283442" : "#5e4028";
-    ctx.strokeStyle = isSciFi ? "#0e141c" : "#1e120a";
+    ctx.fillStyle = isSciFi ? AP.c394 : AP.c395;
+    ctx.strokeStyle = isSciFi ? AP.c396 : AP.c397;
     ctx.lineWidth = 1.5;
     ctx.fillRect(st.x, st.y, st.w, st.h);
     ctx.strokeRect(st.x, st.y, st.w, st.h);
@@ -609,26 +873,27 @@ function drawStair(ctx: CanvasRenderingContext2D, st: StairCore, isSciFi: boolea
       ctx.fillRect(st.x + 3.5, sy + stepH - 1.2, st.w - 7, 1.2);
     }
     // Side handrails / stringers
-    ctx.fillStyle = isSciFi ? "#1c2632" : "#3a2416";
+    ctx.fillStyle = isSciFi ? AP.c379 : AP.c398;
     ctx.fillRect(st.x, st.y, 3.5, st.h);
     ctx.fillRect(st.x + st.w - 3.5, st.y, 3.5, st.h);
   }
   ctx.restore();
 }
 
-function drawDoor(ctx: CanvasRenderingContext2D, d: DoorOpening, isSciFi: boolean) {
+
+export function drawDoor(ctx: CanvasRenderingContext2D, d: DoorOpening, isSciFi: boolean) {
   ctx.save();
   const half = d.w * 0.5;
   // Recessed continuous 3/4 doorway threshold cutting cleanly through wall cap (matching Level 4 Tavern mockup!)
-  const threshFill = isSciFi ? "#364454" : "#7c5838";
-  const jambFill = isSciFi ? "#1a222c" : "#2e1c12";
+  const threshFill = isSciFi ? AP.c399 : AP.c067;
+  const jambFill = isSciFi ? AP.c400 : AP.c401;
 
   if (d.orientation === "h") {
     // Exterior timber/stone entry stoop for main entry door
     if (d.isMainEntry) {
       ctx.fillStyle = "rgba(6, 4, 3, 0.5)";
       ctx.fillRect(d.x - half - 4, d.y + 4, d.w + 8, 16);
-      ctx.fillStyle = isSciFi ? "#2b3746" : "#6c4d32";
+      ctx.fillStyle = isSciFi ? AP.c402 : AP.c403;
       ctx.strokeStyle = jambFill;
       ctx.lineWidth = 1.4;
       ctx.fillRect(d.x - half - 3, d.y + 2, d.w + 6, 15);
@@ -692,395 +957,4 @@ function drawDoor(ctx: CanvasRenderingContext2D, d: DoorOpening, isSciFi: boolea
   ctx.restore();
 }
 
-function drawWindow(
-  ctx: CanvasRenderingContext2D,
-  win: WindowOpening,
-  rooms: readonly FloorRoom[],
-  isSciFi: boolean,
-  withShaft: boolean,
-) {
-  ctx.save();
-  const half = win.w * 0.5;
-  // Check if this window sits on a room's North exterior wall -> draw recessed 3/4 mullioned window + slanted light shaft!
-  const northRoom =
-    win.orientation === "h"
-      ? rooms.find((r) => Math.abs(r.y - win.y) < 4 && win.x >= r.x + 12 && win.x <= r.x + r.w - 12)
-      : undefined;
-
-  if (northRoom && roomNorthWallH(northRoom) >= 20) {
-    const wh = roomNorthWallH(northRoom);
-    const wy = northRoom.y + 5;
-    const h = Math.min(14, Math.round(wh * 0.48));
-    // Dark recessed frame + moonlight/daylight mullioned panes
-    ctx.fillStyle = isSciFi ? "#1a2836" : "#2b1b12";
-    ctx.fillRect(win.x - half - 2, wy - 2, win.w + 4, h + 4);
-    const wg = ctx.createLinearGradient(0, wy, 0, wy + h);
-    wg.addColorStop(0, isSciFi ? "#6ce2ff" : "#8db4dc");
-    wg.addColorStop(1, isSciFi ? "#3088b8" : "#5e80a8");
-    ctx.fillStyle = wg;
-    ctx.fillRect(win.x - half, wy, win.w, h);
-    // Mullion crossbars
-    ctx.strokeStyle = isSciFi ? "#182430" : "#3a2518";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(win.x, wy);
-    ctx.lineTo(win.x, wy + h);
-    ctx.moveTo(win.x - half, wy + h * 0.5);
-    ctx.lineTo(win.x + half, wy + h * 0.5);
-    ctx.stroke();
-
-    // Soft slanted volumetric moonlight shaft falling diagonally onto the interior floor!
-    if (withShaft) {
-      const shaftLen = Math.min(115, northRoom.h - wh - 12);
-      if (shaftLen > 24) {
-        const sg = ctx.createLinearGradient(win.x, wy + h, win.x + 34, wy + h + shaftLen);
-        sg.addColorStop(0, isSciFi ? "rgba(116, 232, 255, 0.24)" : "rgba(168, 206, 248, 0.24)");
-        sg.addColorStop(1, "rgba(168, 206, 248, 0)");
-        ctx.fillStyle = sg;
-        ctx.beginPath();
-        ctx.moveTo(win.x - half, wy + h);
-        ctx.lineTo(win.x + half, wy + h);
-        ctx.lineTo(win.x + half + 36, wy + h + shaftLen);
-        ctx.lineTo(win.x - half + 20, wy + h + shaftLen);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-    ctx.restore();
-    return;
-  }
-
-  // Side/South wall window sill inset cleanly into the wall cap
-  ctx.fillStyle = isSciFi ? "#58d4f4" : "#89acd0";
-  ctx.strokeStyle = isSciFi ? "#121b26" : "#261810";
-  ctx.lineWidth = 1.2;
-  if (win.orientation === "h") {
-    ctx.fillRect(win.x - half, win.y - 3, win.w, 6);
-    ctx.strokeRect(win.x - half, win.y - 3, win.w, 6);
-  } else {
-    ctx.fillRect(win.x - 3, win.y - half, 6, win.w);
-    ctx.strokeRect(win.x - 3, win.y - half, 6, win.w);
-  }
-  ctx.restore();
-}
-
-export function renderFloorplan(scene: Scene) {
-  const { ctx, seed, style, floor = 0, preview } = scene;
-  const fpStyle = (style || "manor") as FloorplanStyle;
-  const profile = settingProfileOf(scene.setting);
-  const mood = lightingMoodOf(scene.lighting || "dusk");
-  const isSciFi = fpStyle === "bunker" || fpStyle === "station" || scene.setting === "scifi";
-  const layout = simulateFloorplan(seed, fpStyle, floor);
-
-  layer(scene, "terrain", () => {
-    // Rich dark cutaway architectural background (zero busy grid lines; clean Level 4 framing!)
-    ctx.fillStyle = isSciFi ? "#070a10" : "#0b0908";
-    ctx.fillRect(0, 0, W, H);
-
-    // Soft grounded drop shadow beneath building footprint
-    ctx.save();
-    ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
-    for (const r of layout.rooms) {
-      ctx.fillRect(r.x + 10, r.y + 12, r.w, r.h);
-    }
-    for (const t of layout.turrets) {
-      dot(ctx, t.x + 8, t.y + 10, t.r + 3);
-    }
-    ctx.restore();
-
-    // Render all interior architecture + WebGL2 raycast lighting onto an offscreen canvas
-    // so we can composite STRICTLY CLIPPED to the building silhouette -> ZERO exterior glow bleed!
-    const offscreen = !preview && typeof document !== "undefined" ? document.createElement("canvas") : null;
-    if (offscreen) {
-      offscreen.width = W;
-      offscreen.height = H;
-    }
-    const iCtx = offscreen?.getContext("2d") ?? ctx;
-
-    // 1. Level 4 procedural room floors + rich 3/4 North wall elevations + sconces + furnishings
-    const settingKey = worldSettingOf(scene.setting);
-    const sconceLights: Array<{ x: number; y: number }> = [];
-    for (const r of layout.rooms) {
-      drawProceduralFloor(iCtx, r, fpStyle, layout.floor, isSciFi);
-
-      if (!preview) {
-        if (!r.isExteriorOpen && r.kind !== "courtyard") {
-          const isStoneRoom = isStoneFloorRoom(r, fpStyle, layout.floor);
-          const sXs: number[] = [];
-          if (r.w >= 100) {
-            sXs.push(r.x + Math.round(r.w * 0.22));
-            if (r.w >= 210) sXs.push(r.x + Math.round(r.w * 0.54));
-          }
-          drawArchitecturalNorthWall(iCtx, r, isSciFi ? "scifi" : isStoneRoom ? "stone" : "wood", sXs);
-          const sy = r.y + Math.round(roomNorthWallH(r) * 0.5);
-          for (const sx of sXs) sconceLights.push({ x: sx, y: sy + 8 });
-        }
-        drawRoomSymbols(iCtx, r, settingKey, seed, layout.stairs, layout.doors, fpStyle);
-      }
-    }
-
-    // 2 & 3. Crisp dark-inked 3/4 cutaway exterior & partition wall caps
-    iCtx.save();
-    iCtx.lineJoin = "miter";
-    iCtx.miterLimit = 3;
-    const capOuter = isSciFi ? "#0c1118" : "#120c09";
-    const capInner = isSciFi ? "#384656" : "#3a271c";
-    const capHighlight = isSciFi ? "#5a6e86" : "#664a38";
-
-    iCtx.strokeStyle = capOuter;
-    iCtx.lineWidth = 10;
-    for (const r of layout.rooms) iCtx.strokeRect(r.x, r.y, r.w, r.h);
-
-    iCtx.strokeStyle = capInner;
-    iCtx.lineWidth = 6.2;
-    for (const r of layout.rooms) iCtx.strokeRect(r.x, r.y, r.w, r.h);
-
-    iCtx.strokeStyle = capHighlight;
-    iCtx.lineWidth = 1.3;
-    for (const r of layout.rooms) iCtx.strokeRect(r.x - 1, r.y - 1, r.w, r.h);
-    iCtx.restore();
-
-    // 4. Corner turrets (Keep / Fortress) with matching 3/4 cutaway wall caps
-    for (const t of layout.turrets) {
-      iCtx.fillStyle = isSciFi ? "#283240" : "#443a32";
-      dot(iCtx, t.x, t.y, t.r);
-      iCtx.strokeStyle = capOuter;
-      iCtx.lineWidth = 9;
-      iCtx.stroke();
-      iCtx.strokeStyle = capInner;
-      iCtx.lineWidth = 5.4;
-      iCtx.stroke();
-      iCtx.strokeStyle = capHighlight;
-      iCtx.lineWidth = 1.3;
-      iCtx.stroke();
-    }
-
-    // 5. Interior structural columns / pillars (Level 4 3/4 cylinders)
-    for (const pil of layout.pillars) {
-      if (isSciFi) {
-        l4Cylinder34(
-          iCtx,
-          pil.x,
-          pil.y,
-          pil.r,
-          Math.max(8, pil.r * 1.4),
-          ["#2d3846", "#64768c", "#3a485a"],
-          "#788ca4",
-          "#48586c",
-          [0.24, 0.76],
-          "#1c242e",
-          "#0f151d",
-        );
-      } else {
-        l4Cylinder34(
-          iCtx,
-          pil.x,
-          pil.y,
-          pil.r,
-          Math.max(8, pil.r * 1.4),
-          ["#4c443c", "#a49888", "#685e54"],
-          "#bfb4a4",
-          "#8c8174",
-          [0.18, 0.84],
-          "#38312a",
-          "#18110c",
-        );
-      }
-    }
-
-    // 6. Authoritative North-Wall Cast-Iron Hearths with Stovepipe & Glowing Firebox (matching Level 4 Tavern!)
-    for (const h of layout.hearths) {
-      const hcx = h.x + h.w * 0.5;
-      const hcy = h.y + h.h * 0.5;
-      iCtx.save();
-      // Stone hearth slab under stove
-      l4ContactShadow(iCtx, hcx, hcy + 6, h.w * 0.72, h.h * 0.55, 0.42);
-      iCtx.fillStyle = "#544c44";
-      iCtx.strokeStyle = "#1c1612";
-      iCtx.lineWidth = 1.1;
-      iCtx.fillRect(h.x - 5, h.y + 2, h.w + 10, h.h + 4);
-      iCtx.strokeRect(h.x - 5, h.y + 2, h.w + 10, h.h + 4);
-
-      // Cast-iron stove body
-      iCtx.fillStyle = "#333840";
-      iCtx.strokeStyle = "#111318";
-      iCtx.lineWidth = 1.4;
-      iCtx.fillRect(h.x, h.y, h.w, h.h);
-      iCtx.strokeRect(h.x, h.y, h.w, h.h);
-
-      // Vertical stovepipe rising cleanly up the 3/4 north wall (capped strictly inside wall top!)
-      const pg = iCtx.createLinearGradient(hcx - 4.5, 0, hcx + 4.5, 0);
-      pg.addColorStop(0, "#1c2026");
-      pg.addColorStop(0.45, "#5a626e");
-      pg.addColorStop(1, "#1a1e24");
-      iCtx.fillStyle = pg;
-      iCtx.fillRect(hcx - 4.5, h.y - 22, 9, 24);
-      iCtx.strokeRect(hcx - 4.5, h.y - 22, 9, 24);
-
-      // Recessed glowing firebox
-      const fx = h.x + 5;
-      const fy = h.y + 6;
-      const fw = Math.max(8, h.w - 10);
-      const fh = Math.max(8, h.h - 10);
-      iCtx.fillStyle = "#1e0e08";
-      iCtx.fillRect(fx, fy, fw, fh);
-      iCtx.fillStyle = "#d95618";
-      iCtx.fillRect(fx + 1.5, fy + 1.5, fw - 3, fh - 3);
-      iCtx.fillStyle = "#ffd66b";
-      iCtx.beginPath();
-      iCtx.ellipse(hcx, fy + fh * 0.52, fw * 0.36, fh * 0.34, 0, 0, Math.PI * 2);
-      iCtx.fill();
-      iCtx.restore();
-
-      if (!preview) {
-        l4GlowBloom(
-          iCtx,
-          hcx,
-          hcy + 4,
-          Math.max(h.w, h.h) * 1.45,
-          "rgba(255, 220, 128, 0.44)",
-          "rgba(255, 132, 42, 0.22)",
-          "rgba(255, 72, 14, 0)",
-        );
-      }
-    }
-
-    // 7. Aligned stairwells
-    for (const st of layout.stairs) {
-      drawStair(iCtx, st, isSciFi);
-    }
-
-    // 8. Recessed 3/4 Doorway Thresholds & Mullioned North Windows (skipping any window right behind a hearth!)
-    for (const d of layout.doors) drawDoor(iCtx, d, isSciFi);
-    for (const win of layout.windows) {
-      const collidesHearth = layout.hearths.some(
-        (h) => win.orientation === "h" && Math.abs(win.x - (h.x + h.w * 0.5)) < 36 && Math.abs(win.y - (h.y - 30)) < 16,
-      );
-      if (!collidesHearth) drawWindow(iCtx, win, layout.rooms, isSciFi, !preview);
-    }
-
-    // 9. WebGL2 2D Raycast Wall Shadows & Lighting STRICTLY CONTAINED inside the Building Silhouette!
-    if (!preview) {
-      const lights: PointLight2D[] = [];
-      const glLights: WebGL2PointLight[] = [];
-
-      // Hearths -> warm glowing ember lights
-      for (const h of layout.hearths) {
-        const hx = h.x + h.w * 0.5;
-        const hy = h.y + h.h * 0.5 + 4;
-        lights.push({
-          x: hx,
-          y: hy,
-          radius: 165,
-          color: isSciFi ? [118, 224, 248] : profile.lightColor,
-          intensity: 0.95,
-        });
-        glLights.push({
-          x: hx,
-          y: hy + 8,
-          z: 42,
-          radius: 175,
-          color: isSciFi ? [0.26, 0.86, 1.0] : [1.0, 0.54, 0.18],
-          intensity: 0.92,
-        });
-      }
-
-      // Warm wall sconces on 3/4 north walls
-      for (const sc of sconceLights.slice(0, 6)) {
-        lights.push({
-          x: sc.x,
-          y: sc.y,
-          radius: 105,
-          color: isSciFi ? [118, 224, 248] : [255, 188, 92],
-          intensity: 0.65,
-        });
-        glLights.push({
-          x: sc.x,
-          y: sc.y,
-          z: 42,
-          radius: 135,
-          color: isSciFi ? [0.32, 0.88, 1.0] : [1.0, 0.68, 0.28],
-          intensity: 0.78,
-        });
-      }
-
-      // Center table / room ambient fill in each interior room
-      const interiorRooms = layout.rooms
-        .filter((r) => !r.isExteriorOpen && r.kind !== "courtyard")
-        .sort((a, b) => b.w * b.h - a.w * a.h);
-      for (const r of interiorRooms) {
-        if (glLights.length >= 12) break;
-        const rx = r.x + r.w * 0.5;
-        const ry = r.y + r.h * 0.56;
-        const rad = Math.max(105, Math.min(185, Math.hypot(r.w, r.h) * 0.58));
-        glLights.push({
-          x: rx,
-          y: ry,
-          z: 56,
-          radius: rad * 1.15,
-          color: isSciFi ? [0.28, 0.84, 1.0] : [1.0, 0.66, 0.32],
-          intensity: mood === "day" ? 0.5 : 0.82,
-        });
-      }
-
-      // Bake author-placed floorplan ops BEFORE WebGL2 raycast lighting & atmosphere
-      // so placed rooms, walls & furniture match the generated interior's exact lighting!
-      if (scene.sculptOps?.length) {
-        renderBuilderOps2D(iCtx, "floorplan", scene.sculptOps, null, {
-          sceneCtx: { setting: scene.setting, lighting: scene.lighting, seed: scene.seed },
-        });
-      }
-
-      const shadowSegments = buildWallShadowSegments(layout.rooms, layout.doors);
-      const usedWebGL2 = applyWebGL2LightingPass(iCtx, W, H, {
-        mood,
-        lights: glLights,
-        shadowSegments,
-        shadowFloor: 0.18,
-      });
-      if (!usedWebGL2 && mood !== "day") {
-        applyLightingPass2D(iCtx, W, H, mood, lights);
-      }
-
-      // Atmospheric floating dust motes strictly inside the lit interior rooms (never in exterior void!)
-      drawLevel4Atmosphere(iCtx, W, H, mood, lights, seed, isSciFi ? "cyan" : "warm");
-
-      // Composite lit interior STRICTLY CLIPPED to building rooms + wall cap + main entry stoop!
-      // Guarantees ZERO light bleed into the dark cutaway exterior void!
-      if (offscreen) {
-        ctx.save();
-        ctx.beginPath();
-        for (const r of layout.rooms) {
-          ctx.rect(r.x - 6, r.y - 6, r.w + 12, r.h + 12);
-        }
-        // Include author-placed rooms/assets in the clip silhouette so custom extensions render cleanly
-        if (scene.sculptOps?.length) {
-          for (const op of scene.sculptOps) {
-            if (op.k === "blank" || op.k === "clear_zone") continue;
-            if (typeof op.w === "number" && typeof op.h === "number" && op.w > 0 && op.h > 0) {
-              ctx.rect(op.x * W - op.w * W * 0.5 - 8, op.y * H - op.h * H * 0.5 - 8, op.w * W + 16, op.h * H + 16);
-            } else {
-              const rad = Math.max(24, op.r * W * 1.4);
-              ctx.rect(op.x * W - rad, op.y * H - rad, rad * 2, rad * 2);
-            }
-          }
-        }
-        for (const t of layout.turrets) {
-          ctx.moveTo(t.x + t.r + 6, t.y);
-          ctx.arc(t.x, t.y, t.r + 6, 0, Math.PI * 2);
-        }
-        for (const d of layout.doors) {
-          if (d.isMainEntry && d.orientation === "h") {
-            ctx.rect(d.x - d.w * 0.5 - 5, d.y - 6, d.w + 10, 26);
-          }
-        }
-        ctx.clip();
-        ctx.drawImage(offscreen, 0, 0);
-        ctx.restore();
-      }
-
-      drawAtlasDegreeFrame(ctx, W, H);
-      drawMapVignette(ctx, W, H, 0.2);
-    }
-  });
-}
+export { renderFloorplan } from "./renderFloorplanRooms";

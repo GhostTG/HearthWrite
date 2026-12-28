@@ -78,10 +78,15 @@ if (!function_exists('hw_register_fallback_story_post_types')) {
         // Flush once when the fallback first registers, so story/chapter
         // permalinks resolve without a manual rewrite flush.
         if ($registered) {
-            $version = (int) get_option('hw_fallback_cpt_rewrite_version', 0);
+            $version = function_exists('hw_boot_flag_get')
+                ? (int) hw_boot_flag_get('fallback_cpt_rewrite_version', 'hw_fallback_cpt_rewrite_version', 0)
+                : (int) get_option('hw_fallback_cpt_rewrite_version', 0);
             if ($version < 1) {
                 flush_rewrite_rules();
-                update_option('hw_fallback_cpt_rewrite_version', 1, false);
+                update_option('hw_fallback_cpt_rewrite_version', 1, true);
+                if (function_exists('hw_boot_flag_set')) {
+                    hw_boot_flag_set('fallback_cpt_rewrite_version', 1);
+                }
             }
         }
     }

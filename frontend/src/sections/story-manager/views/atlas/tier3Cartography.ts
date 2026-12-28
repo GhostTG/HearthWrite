@@ -1,3 +1,4 @@
+import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 /* ============================================================================
    HearthWrite Tier 3 Published Hardcover 2D Cartography Engine
    Pure procedural HTML5 Canvas 2D ink-and-watercolor primitives:
@@ -146,7 +147,7 @@ export function dipPenRect(
   h: number,
   rng: () => number,
   baseW = 1.6,
-  col = "#241c15",
+  col = AP.c468,
   wobble = 0.55,
 ): void {
   const corners: ReadonlyArray<readonly [number, number]> = [
@@ -492,7 +493,7 @@ export function drawUnifiedRoads(
   const isDirtTrail =
     plazas.length === 0 &&
     !style.centerDash &&
-    (normalizedFill === "#d8c7a4" || normalizedFill === "#cbb48e" || normalizedFill === "#c8b28c");
+    (normalizedFill === AP.c469 || normalizedFill === AP.c470 || normalizedFill === AP.c471);
   const cobblePat = !isDirtTrail ? getLevel4Pattern(ctx, "voronoi_cobble") : null;
   const interiorStyle: string | CanvasPattern = cobblePat ?? style.fill;
   ctx.strokeStyle = interiorStyle;

@@ -552,7 +552,7 @@ if (!function_exists('hw_mono_panel_paid')) {
             __('%s published', 'default'),
             number_format_i18n($published_n)
         )) . '</em></span><b>' . esc_html(number_format_i18n($published_n)) . '</b></div>';
-        return $html . hw_mono_close() . '</div>';
+        return $html . hw_mono_close() . '</div>' . (function_exists('hw_studio_memberships_panel_html') ? hw_studio_memberships_panel_html($ctx) : '');
     }
 }
 
@@ -647,7 +647,8 @@ if (!function_exists('hw_mono_panel_promotions')) {
                 $html .= '<b>' . esc_html(number_format_i18n((int) ($pool['remaining_embers'] ?? 0))) . '</b></div>';
             }
         }
-        return $html . hw_mono_close() . '</div>';
+        $recs = function_exists('hw_creator_ui_hearth_recs_panel') ? hw_creator_ui_hearth_recs_panel($ctx) : '';
+        return $html . hw_mono_close() . '</div>' . $recs;
     }
 }
 

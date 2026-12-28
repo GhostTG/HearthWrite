@@ -22,8 +22,9 @@ if (PHP_SAPI !== 'cli') {
     exit("CLI only\n");
 }
 
-$args = array_values(array_filter(array_slice($argv, 1), static fn($a) => $a !== '--keep'));
-$keep = in_array('--keep', $argv, true);
+$argv_list = $argv ?? [];
+$args = array_values(array_filter(array_slice($argv_list, 1), static fn($a) => $a !== '--keep'));
+$keep = in_array('--keep', $argv_list, true);
 
 if (count($args) < 4) {
     fwrite(STDERR, "usage: hw-split-module.php <source> <target> <header-file> <ranges>\n");

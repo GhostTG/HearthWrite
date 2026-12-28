@@ -358,6 +358,20 @@ if (!function_exists('hw_collections_react_build_genre_spotlight')) {
             $active = $slugs[0] ?? 'fantasy';
         }
 
+        $all_genre_ids = [];
+        foreach ($slugs as $slug) {
+            foreach (array_slice((array) ($genres_raw[$slug] ?? []), 0, $limit) as $gid) {
+                $gid = absint($gid);
+                if ($gid > 0) $all_genre_ids[$gid] = $gid;
+            }
+        }
+        if ($all_genre_ids) {
+            $prime_list = array_values($all_genre_ids);
+            if (function_exists('hw_collections_h3_prime_stories')) hw_collections_h3_prime_stories($prime_list);
+            elseif (function_exists('hw_discovery_prime_story_caches')) hw_discovery_prime_story_caches($prime_list, 'story');
+            else { if (function_exists('_prime_post_caches')) _prime_post_caches($prime_list, true, true); update_postmeta_cache($prime_list); update_object_term_cache($prime_list, 'story'); }
+        }
+
         $genres = [];
         foreach ($slugs as $slug) {
             $ids = isset($genres_raw[$slug]) && is_array($genres_raw[$slug])
@@ -365,8 +379,6 @@ if (!function_exists('hw_collections_react_build_genre_spotlight')) {
                 : [];
             $stories = [];
             if ($ids && function_exists('hw_home_get_story_card_data')) {
-                update_postmeta_cache($ids);
-                update_object_term_cache($ids, 'story');
                 foreach ($ids as $id) {
                     if (count($stories) >= $limit) {
                         break;
@@ -470,42 +482,51 @@ if (!function_exists('hw_collections_react_build_genre_spotlight')) {
  *
  * @return list<array<string,mixed>>
  */
+if (!function_exists('hw_collections_want_to_read_story_ids')) {
+    /**
+     * Fetch want_to_read story IDs in 1 indexed SQL query (avoids hw_library_shelf_groups N+1).
+     *
+     * @return list<int>
+     */
+    function hw_collections_want_to_read_story_ids($reader_key, $limit = 500) {
+        $reader_key = sanitize_text_field((string) $reader_key);
+        $limit = max(1, min(500, (int) $limit));
+        if ($reader_key === '' || !function_exists('hw_table_name')) return [];
+        global $wpdb;
+        $tbl = hw_table_name('hw_reader_interactions');
+        $ok = function_exists('hw_table_exists') ? hw_table_exists($tbl) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl);
+        if (!$ok) return [];
+        $rows = $wpdb->get_col($wpdb->prepare(
+            "SELECT story_id FROM %i WHERE reader_key=%s AND interaction_type='reader_status' AND interaction_value='want_to_read' AND story_id>0 ORDER BY updated_at DESC LIMIT %d",
+            $tbl, $reader_key, $limit
+        ));
+        return array_values(array_unique(array_filter(array_map('absint', is_array($rows) ? $rows : []))));
+    }
+}
+
 if (!function_exists('hw_collections_react_want_to_read_cards')) {
-    function hw_collections_react_want_to_read_cards($limit = 24) {
+    /**
+     * @param int            $limit
+     * @param list<int>|null $prefetched_ids Optional pre-resolved story IDs to avoid a duplicate shelf query.
+     * @return list<array<string,mixed>>
+     */
+    function hw_collections_react_want_to_read_cards($limit = 24, ?array $prefetched_ids = null) {
         $limit = max(0, min(48, (int) $limit));
-        if ($limit <= 0 || !function_exists('hw_library_shelf_groups') || !function_exists('hw_current_user_or_guest_key')) {
-            return [];
+        if ($limit <= 0 || !function_exists('hw_home_get_story_card_data')) return [];
+        if ($prefetched_ids !== null) {
+            $ids = array_slice(array_values(array_filter(array_map('absint', $prefetched_ids))), 0, $limit);
+        } else {
+            $reader_key = function_exists('hw_current_user_or_guest_key') ? sanitize_text_field((string) hw_current_user_or_guest_key()) : '';
+            $ids = $reader_key !== '' ? hw_collections_want_to_read_story_ids($reader_key, $limit) : [];
         }
-        if (!function_exists('hw_home_get_story_card_data')) {
-            return [];
-        }
-        $reader_key = sanitize_text_field((string) hw_current_user_or_guest_key());
-        if ($reader_key === '') {
-            return [];
-        }
-        $groups = hw_library_shelf_groups($reader_key);
-        $books = isset($groups['want_to_read']) && is_array($groups['want_to_read']) ? $groups['want_to_read'] : [];
-        $ids = [];
-        foreach ($books as $book) {
-            $sid = is_array($book) ? absint($book['story_id'] ?? 0) : absint($book);
-            if ($sid > 0) {
-                $ids[] = $sid;
-            }
-            if (count($ids) >= $limit) {
-                break;
-            }
-        }
-        if (!$ids) {
-            return [];
-        }
-        update_postmeta_cache($ids);
-        update_object_term_cache($ids, 'story');
+        if (!$ids) return [];
+        if (function_exists('hw_collections_h3_prime_stories')) hw_collections_h3_prime_stories($ids);
+        elseif (function_exists('hw_discovery_prime_story_caches')) hw_discovery_prime_story_caches($ids, 'story');
+        else { update_postmeta_cache($ids); update_object_term_cache($ids, 'story'); }
         $rows = [];
         foreach ($ids as $sid) {
             $card = hw_home_get_story_card_data($sid);
-            if ($card) {
-                $rows[] = $card;
-            }
+            if ($card) $rows[] = $card;
         }
         return $rows;
     }
@@ -542,49 +563,32 @@ if (!function_exists('hw_collections_react_pad_cards')) {
 /**
  * Public collections hub payload for GET hw/v1/collections.
  *
+ * @param int       $rec_list_id Optional shared Rec List ID.
+ * @param bool|null $cache_hit   Output flag indicating base catalog transient cache hit.
  * @return array<string,mixed>
  */
 if (!function_exists('hw_collections_build_public_payload')) {
-    function hw_collections_build_public_payload() {
-        $snapshot = function_exists('hw_collections_get_snapshot') ? hw_collections_get_snapshot() : [];
-        if (!is_array($snapshot)) {
-            $snapshot = [];
+    function hw_collections_build_public_payload($rec_list_id = 0, &$cache_hit = null) {
+        if (function_exists('hw_collections_get_public_catalog_cached')) {
+            $base = hw_collections_get_public_catalog_cached($cache_hit);
+        } else {
+            $cache_hit = false;
+            $base = [
+                'h3' => ['layout' => '9c', 'trending' => [], 'sections' => [], 'genre_spotlight' => null],
+                'public_rec_lists' => function_exists('hw_list_public_rec_lists') ? hw_list_public_rec_lists(8) : [],
+                'genre_spotlight' => null,
+                'flags' => ['react_enabled' => hw_collections_react_enabled(), 'generated_at' => '', 'preview_fill' => false, 'layout' => 'h3_9c'],
+            ];
         }
 
-        $preview_fill = function_exists('hw_home_preview_fill_allowed')
-            ? hw_home_preview_fill_allowed($snapshot)
-            : false;
-
-        $generated_at = isset($snapshot['generated_at']) ? (string) $snapshot['generated_at'] : '';
-        if ($generated_at === '' && !empty($snapshot['built_at'])) {
-            $generated_at = (string) $snapshot['built_at'];
-        }
-
-        $h3 = function_exists('hw_collections_build_h3_payload')
-            ? hw_collections_build_h3_payload($snapshot, $preview_fill)
-            : ['layout' => '9c', 'trending' => [], 'sections' => [], 'genre_spotlight' => null];
-
-        // Per-reader Want to Read — never cached in the collections snapshot.
+        // Per-reader Want to Read — never cached in the shared collections catalog.
         $want_to_read = null;
         if (is_user_logged_in() && function_exists('hw_collections_react_want_to_read_cards')) {
             $reader_key = function_exists('hw_current_user_or_guest_key')
                 ? sanitize_text_field((string) hw_current_user_or_guest_key())
                 : '';
-            $count = 0;
-            $ids_all = [];
-            if ($reader_key !== '' && function_exists('hw_library_shelf_groups')) {
-                $groups = hw_library_shelf_groups($reader_key);
-                $books_all = isset($groups['want_to_read']) && is_array($groups['want_to_read'])
-                    ? $groups['want_to_read']
-                    : [];
-                $count = count($books_all);
-                foreach ($books_all as $book) {
-                    $sid = is_array($book) ? absint($book['story_id'] ?? 0) : absint($book);
-                    if ($sid > 0) {
-                        $ids_all[] = $sid;
-                    }
-                }
-            }
+            $ids_all = $reader_key !== '' ? hw_collections_want_to_read_story_ids($reader_key, 500) : [];
+            $count = count($ids_all);
             $library_url = function_exists('hw_global_nav_urls')
                 ? (string) ((hw_global_nav_urls()['library'] ?? '') ?: '')
                 : '';
@@ -596,35 +600,30 @@ if (!function_exists('hw_collections_build_public_payload')) {
             $view_all = add_query_arg('shelf', 'want_to_read', $library_url);
             $want_to_read = [
                 'count' => $count,
-                'items' => hw_collections_react_want_to_read_cards(24),
+                'items' => hw_collections_react_want_to_read_cards(24, $ids_all),
                 'ids' => $ids_all,
                 'view_all_url' => $view_all,
             ];
         }
 
-        // Optional shared Rec List (?rec_list=<id>) + community public Rec Lists rail.
+        // Optional shared Rec List (?rec_list=<id>).
         $active_rec_list = null;
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only query param for shared Rec List spotlight.
-        $rec_list_id = isset($_GET['rec_list']) ? absint($_GET['rec_list']) : 0;
+        $rec_list_id = absint($rec_list_id);
+        if ($rec_list_id <= 0 && isset($_GET['rec_list'])) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only query param for shared Rec List spotlight.
+            $rec_list_id = absint($_GET['rec_list']);
+        }
         if ($rec_list_id > 0 && function_exists('hw_get_public_rec_list')) {
             $active_rec_list = hw_get_public_rec_list($rec_list_id, true);
         }
-        $public_rec_lists = function_exists('hw_list_public_rec_lists')
-            ? hw_list_public_rec_lists(8)
-            : [];
 
         return [
-            'h3' => $h3,
+            'h3' => $base['h3'],
             'want_to_read' => $want_to_read,
             'active_rec_list' => $active_rec_list,
-            'public_rec_lists' => $public_rec_lists,
-            'genre_spotlight' => $h3['genre_spotlight'] ?? null,
-            'flags' => [
-                'react_enabled' => hw_collections_react_enabled(),
-                'generated_at' => $generated_at,
-                'preview_fill' => (bool) $preview_fill,
-                'layout' => 'h3_9c',
-            ],
+            'public_rec_lists' => $base['public_rec_lists'],
+            'genre_spotlight' => $base['genre_spotlight'],
+            'flags' => $base['flags'],
         ];
     }
 }
@@ -746,11 +745,22 @@ add_action('wp_enqueue_scripts', static function () {
 add_action('rest_api_init', static function () {
     register_rest_route('hw/v1', '/collections', [
         'methods' => WP_REST_Server::READABLE,
-        'callback' => static function () {
+        'callback' => static function (WP_REST_Request $request) {
             if (!function_exists('hw_collections_build_public_payload')) {
                 return new WP_Error('hw_collections_missing', __('Collections payload unavailable', 'default'), ['status' => 500]);
             }
-            return rest_ensure_response(hw_collections_build_public_payload());
+            $rec_list_id = absint($request->get_param('rec_list'));
+            $cache_hit = false;
+            $payload = hw_collections_build_public_payload($rec_list_id, $cache_hit);
+            $response = rest_ensure_response($payload);
+            $response->header('X-HW-Cache', $cache_hit ? 'HIT' : 'MISS');
+            $is_anonymous = (get_current_user_id() === 0 && !is_user_logged_in() && empty($_COOKIE['hw_guest_key']));
+            if ($is_anonymous && $rec_list_id <= 0) {
+                $response->header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+            } else {
+                $response->header('Cache-Control', 'private, no-store');
+            }
+            return $response;
         },
         'permission_callback' => '__return_true',
     ]);

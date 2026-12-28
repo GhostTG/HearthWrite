@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
-import { useMediaMax } from "../../../lib/useSwipeNav";
+import { usePhone } from "../../../phone";
 import type {
   CollectionsH3Payload,
   CollectionsH3Section,
@@ -164,7 +164,7 @@ function CommunityRecListsSection({ lists }: { lists: PublicRecListDTO[] }) {
 function RailSection({ sec }: { sec: CollectionsH3Section }) {
   const stories = ((sec.stories ?? []) as CollectionsHeroCard[]).filter(collectionsStoryVisible);
   if (!stories.length) return null;
-  const isFandom = sec.id === "strongest_fans" || sec.stat_kind === "fandom_score";
+  const statKind = sec.stat_kind || (sec.id === "strongest_fans" ? "fandom_score" : undefined);
 
   return (
     <section className="block rail-sec" aria-label={sec.title}>
@@ -173,19 +173,12 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
         <ShelfRail label={sec.title} decor={<><HomeShelfCorners compact /><HomeShelfLedgeDecor /></>}>
           <div className="rail-track">
             <div className="books books--cin">
-              {stories.map((s) => {
-                const fanScore = Math.round(Number(s.stat || s.fandom_score || 0));
-                return (
-                  <div className="bk-col" key={s.id}>
-                    <Book card={{ ...s, cloth: undefined }} w={COVER_W} wtrPin />
-                    <Cap card={s} stats>
-                      {isFandom && fanScore > 0 ? (
-                        <div className="fan-chip">Fan {fanScore}</div>
-                      ) : null}
-                    </Cap>
-                  </div>
-                );
-              })}
+              {stories.map((s) => (
+                <div className="bk-col" key={s.id}>
+                  <Book card={{ ...s, cloth: undefined }} w={COVER_W} wtrPin />
+                  <Cap card={s} stats statKind={statKind} />
+                </div>
+              ))}
             </div>
             <Plank l={1} lx="30%" className="cplank" />
           </div>
@@ -215,7 +208,7 @@ function pickSpotlightGenreSlug(
  * and `Open story →` sits right-aligned on #1's stats row.
  */
 export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
-  const phone = useMediaMax("(max-width: 720px), (max-height: 500px) and (max-width: 960px)");
+  const phone = usePhone();
   const spot = payload.genre_spotlight;
   const genres = useMemo(() => {
     return (spot?.genres || [])
@@ -266,7 +259,6 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
     .filter((s) => s.id !== feat.id)
     .slice(0, 4);
   const featTitle = decode(feat.title);
-  const featAuthor = decode(feat.author);
   const featBlurb = feat.excerpt ? overlayBlurb(feat.excerpt) : "";
   const growth7d = Math.max(0, Math.round(Number(panel.stats?.growth_7d) || 0));
 
@@ -312,7 +304,7 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
             <div className="gs-lead-cov-wrap hw-fx-embers hw-fx-embers--dramatic">
               <EmberLayer dramatic />
               <a className="gs-lead-cov" href={feat.url || "#"} aria-label={featTitle}>
-                <CoverFace s={feat} w={218} />
+                <CoverFace s={feat} w={218} priority />
               </a>
             </div>
             <div className="gs-lead-copy">
@@ -333,7 +325,6 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
               <h3>
                 <a href={feat.url || "#"}>{featTitle}</a>
               </h3>
-              {featAuthor ? <div className="gs-lead-au">{featAuthor}</div> : null}
               {featBlurb ? <p className="gs-lead-blurb">{featBlurb}</p> : null}
               <CapStats card={feat} />
               <div className="tr1-lead-act">

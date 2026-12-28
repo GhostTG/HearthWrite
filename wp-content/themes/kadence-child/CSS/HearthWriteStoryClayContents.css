@@ -142,6 +142,8 @@
   gap: 12px;
   min-height: 42px;
   border-top: 1px solid var(--cline);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 48px;
 }
 
 .hw-volume-head + .hw-volume-chapter-list > .hw-chapter-item:first-child,
@@ -293,7 +295,7 @@
   margin-inline: 4px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-story-contents__head {
     flex-wrap: wrap;
   }

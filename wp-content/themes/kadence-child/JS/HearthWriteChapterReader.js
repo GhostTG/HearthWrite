@@ -785,6 +785,7 @@
     var finish = getFinishLineY();
     var height = Math.max(article.scrollHeight || rect.height || 0, 1);
 
+    if (getDocumentScrollY() <= 2 && rect.top >= -4) return 0;
     if (rect.bottom <= finish) return 1;
     if (rect.top >= finish) return 0;
 
@@ -1287,17 +1288,40 @@
     if (state.singleChapter) return Promise.resolve(null);
     if (!chapterId || chapterId <= 0) return Promise.resolve(null);
     if (state.prefetchedPayloads[chapterId]) return Promise.resolve(state.prefetchedPayloads[chapterId]);
+    /* Per-chapter retry cap + exponential backoff so 403/429/5xx stop hammering REST. */
+    if (!state.failedPayloads) state.failedPayloads = {};
+    var failInfo = state.failedPayloads[chapterId];
+    if (failInfo && (failInfo.count >= 3 || Date.now() < failInfo.retryAfter)) {
+      return Promise.resolve(null);
+    }
     /* One request per chapter: progress ticks past 42% used to refetch until the first reply landed. */
     if (!state.inflightPayloads) state.inflightPayloads = {};
     if (state.inflightPayloads[chapterId]) return state.inflightPayloads[chapterId];
+    var recordFailure = function (status) {
+      var prev = state.failedPayloads[chapterId] || { count: 0, retryAfter: 0 };
+      var terminal = status === 401 || status === 403 || status === 404;
+      var count = terminal ? 3 : prev.count + 1;
+      var delayMs = status === 429 ? Math.min(60000, 15000 * count) : Math.min(45000, 5000 * Math.pow(3, count - 1));
+      state.failedPayloads[chapterId] = { count: count, retryAfter: Date.now() + delayMs };
+    };
     var req = fetch(restBase + String(chapterId), { credentials: 'same-origin' })
-      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (res) {
+        if (!res.ok) {
+          recordFailure(res.status);
+          return null;
+        }
+        return res.json();
+      })
       .then(function (payload) {
         if (!payload || Number(payload.story_id || 0) !== storyId) return null;
+        delete state.failedPayloads[chapterId];
         state.prefetchedPayloads[chapterId] = payload;
         return payload;
       })
-      .catch(function () { return null; })
+      .catch(function () {
+        recordFailure(0);
+        return null;
+      })
       .then(function (payload) {
         delete state.inflightPayloads[chapterId];
         return payload;
@@ -3414,30 +3438,16 @@
     }
 
     function bindProgressScrollListeners() {
-      var opts = { passive: true, capture: true };
-      window.addEventListener('scroll', requestProgressTick, opts);
-      document.addEventListener('scroll', requestProgressTick, opts);
-      if (document.body) {
-        document.body.addEventListener('scroll', requestProgressTick, opts);
-      }
-      var scrollingEl = document.scrollingElement;
-      if (scrollingEl && scrollingEl !== document.documentElement && scrollingEl !== document.body) {
-        scrollingEl.addEventListener('scroll', requestProgressTick, opts);
-      }
+      // Single passive capture listener catches window, document, body, and nested scrollports.
+      window.addEventListener('scroll', requestProgressTick, { passive: true, capture: true });
       window.addEventListener('resize', requestProgressTick, { passive: true });
-      window.addEventListener('wheel', requestProgressTick, { passive: true });
-      window.addEventListener('touchmove', requestProgressTick, { passive: true });
+      if (typeof window.ResizeObserver === 'function' && stream) {
+        var ro = new window.ResizeObserver(requestProgressTick);
+        ro.observe(stream);
+      }
     }
 
     bindProgressScrollListeners();
-
-    /* Polling fallback: some theme scrollports never emit window scroll. */
-    if (!root._hwProgressPoll) {
-      root._hwProgressPoll = window.setInterval(function () {
-        if (document.hidden) return;
-        requestProgressTick();
-      }, 200);
-    }
 
     window.addEventListener('load', function () {
       if (typeof root._hwRequestProgressTick === 'function') {
@@ -4038,8 +4048,39 @@
     });
   }
 
+  function initMobileReaderChrome() {
+    var mq = window.matchMedia('(max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none)');
+    var lastY = window.scrollY || 0;
+    var ticking = false;
+    var sync = function () {
+      ticking = false;
+      if (!mq.matches) {
+        document.body.classList.remove('hw-rd-chrome-tucked');
+        return;
+      }
+      var y = Math.max(0, window.scrollY || 0);
+      var sheetOpen = !!document.querySelector('.hw-rd-sheet:not([hidden])');
+      if (sheetOpen || y < 64) {
+        document.body.classList.remove('hw-rd-chrome-tucked');
+      } else if (y - lastY > 14) {
+        document.body.classList.add('hw-rd-chrome-tucked');
+      } else if (lastY - y > 10) {
+        document.body.classList.remove('hw-rd-chrome-tucked');
+      }
+      lastY = y;
+    };
+    window.addEventListener('scroll', function () {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(sync);
+      }
+    }, { passive: true });
+    if (mq.addEventListener) mq.addEventListener('change', sync);
+  }
+
   function bootReaderAndAds() {
     init();
+    initMobileReaderChrome();
     hydrateAdSenseUnits(document);
   }
 

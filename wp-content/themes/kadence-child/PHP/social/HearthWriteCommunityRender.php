@@ -250,6 +250,13 @@ if (!function_exists('hw_community_author_anchor')) {
 }
 
 if (!function_exists('hw_community_render_reply_node')) {
+    /**
+     * @param array<string, mixed> $reply
+     * @param int                  $viewer_id
+     * @param bool                 $logged_in
+     * @param bool                 $is_platform
+     * @return string
+     */
     function hw_community_render_reply_node(array $reply, $viewer_id, $logged_in, $is_platform = false) {
         $depth = (int) ($reply['depth'] ?? 0);
         $id = (int) $reply['id'];
@@ -570,11 +577,9 @@ if (!function_exists('hw_community_render_topics_panel')) {
                 </div>
             </header>
             <?php endif; ?>
-
             <?php if (!$compact) : ?>
             <div class="hw-community__body">
             <?php endif; ?>
-
             <div class="hw-community__stage">
             <?php if ($compact && is_array($pulse)) :
                 $hot = is_array($pulse['hot'] ?? null) ? $pulse['hot'] : null;
@@ -597,7 +602,6 @@ if (!function_exists('hw_community_render_topics_panel')) {
                     <?php endif; ?>
                 </ul>
             <?php endif; ?>
-
             <?php if ($logged_in && !$active && !$is_platform && !$comments_only) : ?>
                 <div class="hw-community__trustbar">
                     <a class="hw-community__trust-link" href="<?php echo esc_url(home_url('/profile/')); ?>"><?php echo esc_html__('Community Trust', 'default'); ?></a>
@@ -609,7 +613,6 @@ if (!function_exists('hw_community_render_topics_panel')) {
                     )); ?></p>
                 </div>
             <?php endif; ?>
-
             <?php if ($active) :
                 $author_id = (int) ($active['author_user_id'] ?? 0);
                 $reply_tree = hw_community_build_reply_tree(hw_community_list_replies($topic_id));
@@ -739,7 +742,6 @@ if (!function_exists('hw_community_render_topics_panel')) {
                     <?php else : ?>
                         <p class="hw-community__hint hw-suggestions__login-hint"><?php echo esc_html__('Log in to post a suggestion or vote.', 'default'); ?></p>
                     <?php endif; ?>
-
                     <div class="hw-community__list-wrap hw-suggestions__board" data-hw-suggestions-board data-hw-suggestions-initial-tag="<?php echo esc_attr($filter_tag); ?>">
                         <div class="hw-community__list-toolbar hw-suggestions__toolbar">
                             <nav class="hw-suggestions__status-tabs" aria-label="<?php echo esc_attr__('Roadmap status', 'default'); ?>">
@@ -795,7 +797,6 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                 <?php endforeach; ?>
                             </div>
                         </div>
-
                         <?php if (!$topics) : ?>
                             <div class="hw-community__empty-state">
                                 <p class="hw-community__empty"><?php echo esc_html__('No suggestions yet — be the first to share feedback.', 'default'); ?></p>
@@ -900,7 +901,6 @@ if (!function_exists('hw_community_render_topics_panel')) {
                 <?php else : ?>
                     <p class="hw-community__hint"><?php echo esc_html__('Log in to start a topic.', 'default'); ?></p>
                 <?php endif; ?>
-
                 <div class="hw-community__list-wrap">
                     <div class="hw-community__list-toolbar">
                         <h3 class="hw-community__section-title"><?php echo esc_html__('Topics', 'default'); ?></h3>
@@ -1283,4 +1283,3 @@ if (!function_exists('hw_community_render_topics_panel')) {
         return (string) ob_get_clean();
     }
 }
-

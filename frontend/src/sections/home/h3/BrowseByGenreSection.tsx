@@ -76,7 +76,6 @@ export function BrowseByGenre({ genres, stories }: { genres: H3Genre[]; stories:
                 </span>
                 <span className="bg-stx">
                   <b>{decode(s.title)}</b>
-                  {s.author ? <span className="au">{decode(s.author)}</span> : null}
                   <span className="st">
                     {rating > 0 ? <><i className="star" aria-hidden="true">★</i> {rating.toFixed(1)}</> : null}
                     {rating > 0 && ch > 0 ? " · " : ""}

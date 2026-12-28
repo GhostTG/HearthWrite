@@ -1,14 +1,15 @@
 # HearthWrite locked rules
 
-Consolidated 2026-12-12 from `docs/ORCHESTRATOR_ONBOARDING.md`, the Antimatter transition readiness audit, and the exported skills `hearthwrite-design` and `homepage-design-principles`. Only Tre changes a lock. If two sources disagree, keep what current `develop` shows, report the conflict to Tre, and do not silently pick one.
+Consolidated 2026-12-12 from `docs/ORCHESTRATOR_ONBOARDING.md`, the Antimatter transition readiness audit, and the exported skills `hearthwrite-design` and `homepage-design-principles` (reconciled 2026-12-26 for the Web & CSS Art Standard). Only Tre changes a lock. If two sources disagree, keep what current `develop` shows, report the conflict to Tre, and do not silently pick one.
 
 ## Precedence (newest lock wins)
 
-Three generations of design docs exist. The newest lock wins.
+Four generations of design docs exist. The newest lock wins.
 
 1. **Nov-26 Visual Guidelines** (H3 homepage, shelf/plank system, four sitewide themes, "open decisions"). **Stale in places.** History and reference only. Do not treat that page as the current source of truth.
 2. **Clay redesign**, locked 2026-12-01/02 and built Dec 2–8 (PRs #236–#314). This is the active site theme on `develop`. Docs: `docs/design/clay-handoff/` (README, IMPLEMENTATION-PLAN, batch briefs, locked shots, reader tokens). Tokens live in `frontend/src/tokens/` (`clay.css` and the rest of the token set).
-3. **Story Manager overhaul**, locked 2026-12-08, mockups 01–25 approved 2026-12-10/11. Newest surface lock. Frames live outside git at `~/hw-work/sm-mock/out/`.
+3. **Story Manager overhaul**, locked 2026-12-08, mockups 01–25 approved 2026-12-10/11. Newest surface lock for Studio desk. Frames live outside git at `~/hw-work/sm-mock/out/`.
+4. **Web & CSS Art Standard**, reconciled 2026-12-26. Supersedes the pre-Dec-15 blanket *"Never: scenes"* prohibition for HearthWrite's locked, purposeful craft vignettes while preserving every Clay, anti-slop, token, Dark/Light parity, and motion lock.
 
 The exported `hearthwrite-design` skill still names the Nov-26 Guidelines Page as its single source of truth. **That pointer is superseded.** Clay handoff plus this file plus `docs/ORCHESTRATOR_ONBOARDING.md` are the current locks. The skill's Retired list is still accurate. The clay README standing lock "no gradients" is partly superseded (see Gradients below). "Never touch `main`" in that README is still valid.
 
@@ -44,14 +45,34 @@ When in doubt: newest lock, then ask Tre.
 
 ### Never
 
-- Drawers, cabinets, card catalogues.
+- Drawers, cabinets, card catalogues, pinned paper.
 - Captions, ledes, kickers, eyebrows, or taglines under titles.
-- Scenes (hearths, bells, lanterns, illustrated hero scenes), pinned paper.
-- AI-generated art unless Tre explicitly asks. CSS/SVG by default. Story covers are the only images.
+- Hyperrealistic glossy 3D CGI, generic AI raster illustrations inside UI or Hero windows, or unapproved decorative scenes outside HearthWrite's locked craft vignettes (see **Web & CSS Art Standard** below).
+- Cover-overlapping decorative clutter (shelf corners, vines, brackets, or props must never obscure story covers or titles).
+- AI-generated art unless Tre explicitly asks. UI craft defaults to sculpted CSS/SVG, procedural materials/shaders, or Tre-approved Blender 5.3 NPR bookplates; story covers and approved craft/cosmetic plates are the only raster media.
 - Placeholder covers, invented stats, or invented copy.
 - Keyboard-shortcut hints anywhere: no "Ctrl K", no "⌘", no "Esc" hints (Tre, Dec 2026).
 - Helper text in UI. Explanations live only in the Guidebook. Titles only.
 - Like wording. **Follow, never Like.** Follow uses a bookmark icon. Chapter likes are the only exception.
+
+### Web & CSS Art Standard (2026-12-26)
+
+Reconciles the stale Dec 1–12 *"Never: scenes (hearths, bells, lanterns, illustrated hero scenes)"* ban with HearthWrite's intentional craft direction shipped Dec 14–26:
+
+- **Permitted purposeful craft vignettes:**
+  - Homepage Hero Alcove window and prop vignette (`HeroWindowAlcove.tsx`).
+  - Architectural shelf trims, material planks, and under-ledge corbels (`HomeShelfSceneOverlay.tsx`, `CSS/tokens/hw-clay.css`) — strictly non-overlapping with book covers and titles.
+  - Library Study Niche (`LibraryStudyNiche.tsx`).
+  - Solo Studio heirloom instruments (`StudioInstruments.tsx`).
+  - Satin-Heirloom 3D SVG badges (`BadgeSeal.tsx` / `badgeSvgEngine.ts`).
+  - Cosmetics v3 Room Atmosphere kits and Profile Sandbox pieces (e.g. `first-hearth` Founding Author bundle, custom shelf and container archetypes).
+- **Two approved high-craft visual languages** (never mix with glossy 3D CGI or generic AI raster art):
+  1. **Sculpted Tactile Vector / Procedural Material:** Satin-Heirloom inline SVG + Phong lighting (`feDiffuseLighting` / `feSpecularLighting` with `<fePointLight>` / `<feSpotLight>`) + optical refraction (`feDisplacementMap`) + `oklch()` / `@property` material tokens + lightweight raw WebGL2 GLSL micro-shaders or offscreen Canvas2D procedural texture bakes where appropriate.
+  2. **Blender 5.3 Stylized NPR Bookplate:** Stylized non-photorealistic rendering (`ShaderToRGB` — zero glossy BSDF plastic — + procedural shadow ink cross-hatching + Anisotropic `Kuwahara` oil brushwork + `Freestyle` walnut ink contours), exported as crisp 2× transparent `.webp` plates optionally layered with lightweight CSS/SVG/micro-shader live FX.
+- **Hard hygiene locks (always enforced):**
+  - **Anti-slop:** NEVER hyperrealistic glossy 3D CGI, NEVER generic AI raster illustrations inside UI or Hero windows, NEVER cover-overlapping decorative clutter, NEVER drawers, cabinets, card catalogues, or pinned paper.
+  - **Token & CI compliance:** NEVER raw hex or `rgb()`/`rgba()` in component CSS — keep material stops, `oklch()` palettes, and `@property` definitions in token stylesheets (`CSS/tokens/hw-clay.css`, `frontend/src/tokens/`, `assets/cosmetics/archetypes.css`) and reference only `var(...)` / `color-mix(...)` in component CSS (`docs/ci-clay-checks.md`).
+  - **Parity & motion safety:** ALWAYS ship full Dark/Light parity (including daylight-appropriate light-mode treatments where needed) and honor `@media (prefers-reduced-motion: reduce)` plus `html[data-hw-motion="reduced"]`, with offscreen `IntersectionObserver` pausing and crisp static fallback frames for shaders and animated WebPs.
 
 ### Gradients
 
@@ -101,7 +122,7 @@ Use for any UI, visual, palette, button, mockup, review, or build brief that tou
 
 **Retired, do not revive:** warm-ivory default look and "charcoal+cream+ember / Cinder"; S1 Deep Flame / D1 Espresso; Nov 5 palette drafts; Pillar Era; Copper Ridge; IBM Plex / Playfair / Source Serif; the Room direction (flag variants, paper objects, raster props); fixed 48px buttons; Hearth Wash watercolour; "no gradients, solid fills only".
 
-**Anti-patterns:** page-specific copies of shared parts, hard-coded colours/radii, a second shelf system, kickers/taglines under titles, Like/heart wording, drawers or catalogues, random mid-section glows, overlays spilling outside covers, placeholder covers, sparse layouts, stock SaaS chrome.
+**Anti-patterns:** page-specific copies of shared parts, hard-coded colours/radii, a second shelf system, kickers/taglines under titles, Like/heart wording, drawers or catalogues, random mid-section glows, overlays spilling outside covers, cover-overlapping shelf clutter, glossy 3D CGI or generic AI raster art, placeholder covers, sparse layouts, stock SaaS chrome.
 
 Do not decide an open design decision. Keep what `develop` shows and ask Tre.
 

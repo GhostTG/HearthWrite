@@ -482,7 +482,7 @@
   text-decoration: none;
 }
 .hw-an .ap-chips b { color: var(--ok); }
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-an .ap-chips a { min-height: 44px; }
   .hw-an .ap-link { color: var(--clink); }
   .hw-an .v7-story { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: start; }

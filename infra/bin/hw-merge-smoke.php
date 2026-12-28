@@ -26,7 +26,7 @@ if (PHP_SAPI !== 'cli') {
 $repo = dirname(__DIR__, 2);
 require $repo . '/wp-load.php';
 
-$verbose = in_array('--verbose', array_slice($argv, 1), true);
+$verbose = in_array('--verbose', array_slice($argv ?? [], 1), true);
 
 $report = [
     'timestamp' => gmdate('c'),

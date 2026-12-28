@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { WpExploreBootstrap } from "../../../islands/explore/bootstrap";
 import {
   defaultExploreSortDir,
@@ -96,9 +96,8 @@ export function ExploreShelf(props: ExploreShelfProps) {
     onRemoveChip,
     filterPanel,
   } = props;
-  const portrait = usePhone();
-  const shortTouch = useMediaMax("(max-height: 500px) and (max-width: 960px) and (hover: none)");
-  const phone = portrait || shortTouch || forcePhone;
+  const phone = usePhone() || forcePhone;
+  const [mobView, setMobView] = useState<"list" | "grid">("list");
   const measureRef = useRef<HTMLDivElement>(null);
   const { cols, gap: gridGap, coverW } = useShelfCols(measureRef);
   const perPageOptions = useMemo(() => explorePerPageOptions(cols), [cols]);
@@ -165,6 +164,9 @@ export function ExploreShelf(props: ExploreShelfProps) {
       <div className="hw-e7-w">
         <div className="hw-e7-head">
           <ExploreShelfSearchBar
+            phone={phone}
+            mobView={mobView}
+            onToggleMobView={() => setMobView((v) => (v === "list" ? "grid" : "list"))}
             searchValue={searchValue}
             searchPlaceholder={searchPlaceholder}
             chips={chips}
@@ -227,7 +229,7 @@ export function ExploreShelf(props: ExploreShelfProps) {
         {error ? <p className="hw-e7-status">{error}</p> : null}
 
         <div ref={measureRef} className="hw-e7-measure" aria-hidden="true" />
-        <div className={`hw-e7-grid${loading ? " hw-e7-loading" : ""}`}>
+        <div className={`hw-e7-grid${loading ? " hw-e7-loading" : ""}${phone && mobView === "grid" ? " is-mob-grid" : ""}`}>
           <HomeShelfCorners compact />
           {!loading && payload && realItems.length === 0 ? (
             <div className="hw-e7-empty">
@@ -244,32 +246,32 @@ export function ExploreShelf(props: ExploreShelfProps) {
               className={phone ? undefined : "hw-e7-shelf"}
               style={phone ? undefined : gridStyle}
             >
-              <div className={phone ? undefined : "hw-e7-shelf-rail"} role="list">
+              <div className={phone ? (mobView === "grid" ? "hw-e7-mob-grid" : "hw-e7-mob-list") : "hw-e7-shelf-rail"} role="list">
                 {row.map((item) => {
                   /* Rank tabs only for top-3 podium finishes in ranking/lane order — catalog sorts hide them. */
-                  const rank = !catalogOn && item.rank > 0 && item.rank <= 3 ? item.rank : undefined;
+                  const rank = !catalogOn && item.rank > 0 && item.rank <= 6 ? item.rank : undefined;
                   const card = bookCardFromItem(item);
+                  const isGrid = phone && mobView === "grid";
                   return (
                     <article
                       key={item.id}
-                      className={phone ? "hw-e7-book-row" : "hw-e7-card"}
+                      className={phone ? (isGrid ? "hw-e7-mob-card" : "hw-e7-book-row") : "hw-e7-card"}
                       role="listitem"
                     >
-                      <Book card={card} w={phone ? 72 : coverW} rank={rank} wtrPin={!phone} />
+                      <Book card={card} w={phone ? (isGrid ? 112 : 60) : coverW} rank={rank} wtrPin={!phone || isGrid} />
                       <Cap
                         className="hw-e7-cap"
                         card={card}
                         link
                         titlePlain={phone ? undefined : plain(item.card?.title || item.title)}
                       >
-                        {phone && (
+                        {phone && !isGrid && (
                           <>
-                            {card.author && <div className="au">{plain(card.author)}</div>}
                             {card.genre && <span className="hw-e7-genre">{plain(card.genre)}</span>}
                           </>
                         )}
                       </Cap>
-                      {phone && <WantToReadPin card={card} />}
+                      {phone && !isGrid && <WantToReadPin card={card} />}
                     </article>
                   );
                 })}

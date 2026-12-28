@@ -173,7 +173,7 @@
   box-shadow: var(--clay-highlight), 0 2px 5px var(--shade-clay);
 }
 
-@media (max-width: 720px), (max-width: 960px) and (max-height: 500px) {
+@media (max-width: 767px), (max-width: 960px) and (max-height: 500px) {
   .hw-sm-desk.is-phone .hw-sm-tree--outline .hw-sm-tree-chapter-main {
     flex-wrap: wrap !important;
     row-gap: 2px;

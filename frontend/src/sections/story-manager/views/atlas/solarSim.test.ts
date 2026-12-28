@@ -20,4 +20,17 @@ describe("Unified Solar System Simulation (2D/3D 1:1 parity)", () => {
     );
     expect(signatures.size).toBeGreaterThanOrEqual(4);
   });
+
+  it("supports standard, binary, singularity, and frontier styles deterministically", () => {
+    const bin = simulateSolarSystem("kepler-442", "binary");
+    expect(bin.isBinary).toBe(true);
+    expect(bin.secondaryStar).not.toBeNull();
+
+    const sing = simulateSolarSystem("kepler-442", "singularity");
+    expect(sing.isSingularity).toBe(true);
+    expect(sing.habitableMinFrac).toBeLessThan(0);
+
+    const front = simulateSolarSystem("kepler-442", "frontier");
+    expect(front.jumpGates.length).toBeGreaterThanOrEqual(3);
+  });
 });

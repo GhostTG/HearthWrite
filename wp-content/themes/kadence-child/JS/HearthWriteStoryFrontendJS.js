@@ -295,6 +295,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const storyId = root.dataset.storyId;
   let chapterSortValue = "asc";
   let activeDropdown = null;
+  let hasOpenMenu = false;
   let modalOpener = null;
 
   const labels = {
@@ -359,6 +360,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function closeDropdowns() {
+    hasOpenMenu = false;
     if (activeDropdown) {
       const homeSelector = activeDropdown.dataset.hwDropdownHome;
       const home = homeSelector ? root.querySelector(homeSelector) : null;
@@ -400,6 +402,7 @@ document.addEventListener("DOMContentLoaded", function () {
     menu.style.minWidth = `${width}px`;
 
     activeDropdown = menu;
+    hasOpenMenu = true;
   }
 
   function openModal(selector) {
@@ -537,6 +540,27 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  function reorderIfNeeded(container, orderedNodes) {
+    if (!orderedNodes.length) return;
+    let current = [];
+    for (let node = container.firstElementChild; node; node = node.nextElementSibling) {
+      if (!node.hidden && node.classList.contains("hw-chapter-item")) {
+        current.push(node);
+      }
+    }
+    let unchanged = current.length === orderedNodes.length;
+    if (unchanged) {
+      for (let i = 0; i < orderedNodes.length; i++) {
+        if (current[i] !== orderedNodes[i]) {
+          unchanged = false;
+          break;
+        }
+      }
+    }
+    if (unchanged) return;
+    orderedNodes.forEach(ch => container.appendChild(ch));
+  }
+
   function sortChapters() {
     const list = root.querySelector("[data-hw-chapter-list]");
     if (!list) return;
@@ -558,9 +582,9 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!grouped) {
       const chapters = Array.from(list.querySelectorAll(".hw-chapter-item"));
       chapters.forEach(ch => {
-        ch.hidden = query && !(ch.dataset.title || "").includes(query);
+        ch.hidden = !!(query && !(ch.dataset.title || "").includes(query));
       });
-      chapters.filter(ch => !ch.hidden).sort(sortFn).forEach(ch => list.appendChild(ch));
+      reorderIfNeeded(list, chapters.filter(ch => !ch.hidden).sort(sortFn));
       return;
     }
 
@@ -590,11 +614,11 @@ document.addEventListener("DOMContentLoaded", function () {
           if (!arcList) return;
           const chapters = Array.from(arcList.querySelectorAll(".hw-chapter-item"));
           chapters.forEach(ch => {
-            ch.hidden = query && !(ch.dataset.title || "").includes(query);
+            ch.hidden = !!(query && !(ch.dataset.title || "").includes(query));
           });
-          chapters.filter(ch => !ch.hidden).sort(sortFn).forEach(ch => arcList.appendChild(ch));
-          const visibleCount = chapters.filter(ch => !ch.hidden).length;
-          arcGroup.hidden = visibleCount === 0;
+          const visible = chapters.filter(ch => !ch.hidden).sort(sortFn);
+          reorderIfNeeded(arcList, visible);
+          arcGroup.hidden = visible.length === 0;
         });
         group.hidden = arcGroups.every(arcGroup => arcGroup.hidden);
         return;
@@ -602,13 +626,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const chapters = Array.from(chapterList.querySelectorAll(".hw-chapter-item"));
       chapters.forEach(ch => {
-        ch.hidden = query && !(ch.dataset.title || "").includes(query);
+        ch.hidden = !!(query && !(ch.dataset.title || "").includes(query));
       });
 
-      chapters.filter(ch => !ch.hidden).sort(sortFn).forEach(ch => chapterList.appendChild(ch));
-
-      const visibleCount = chapters.filter(ch => !ch.hidden).length;
-      group.hidden = visibleCount === 0;
+      const visible = chapters.filter(ch => !ch.hidden).sort(sortFn);
+      reorderIfNeeded(chapterList, visible);
+      group.hidden = visible.length === 0;
     });
   }
 
@@ -635,7 +658,13 @@ document.addEventListener("DOMContentLoaded", function () {
   initStars();
 
   const chapterSearch = root.querySelector("[data-hw-chapter-search]");
-  if (chapterSearch) chapterSearch.addEventListener("input", sortChapters);
+  let chapterSearchTimer = 0;
+  if (chapterSearch) {
+    chapterSearch.addEventListener("input", function () {
+      window.clearTimeout(chapterSearchTimer);
+      chapterSearchTimer = window.setTimeout(sortChapters, 150);
+    });
+  }
   setupTocVolumeTabs();
   sortChapters();
 
@@ -943,6 +972,7 @@ document.addEventListener("DOMContentLoaded", function () {
       closeDropdowns();
 
       wrap.classList.toggle("is-open", !wasOpen);
+      hasOpenMenu = !wasOpen;
       return;
     }
 
@@ -1208,8 +1238,9 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   document.addEventListener("scroll", function () {
+    if (!hasOpenMenu) return;
     closeDropdowns();
-  }, true);
+  }, { passive: true, capture: true });
 
   document.querySelectorAll("[data-hw-review-form]").forEach(form => {
     form.addEventListener("submit", async function (e) {
@@ -1468,6 +1499,7 @@ document.addEventListener("DOMContentLoaded", function () {
   post("hw_track_story_view").catch(() => {});
 });
 		  /* HARD RESCUE: Add to List + Reader Status body-level dropdowns */
+let hasRescueOpenMenu = false;
 document.addEventListener("DOMContentLoaded", function () {
   const root = document.querySelector("[data-hw-story-root]");
   if (!root) return;
@@ -1495,6 +1527,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function closeMenu() {
+    hasRescueOpenMenu = false;
     if (openMenu && openHome) {
       openMenu.classList.remove("hw-body-dropdown");
       openMenu.removeAttribute("style");
@@ -1523,6 +1556,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     openHome = wrapper;
     openMenu = menu;
+    hasRescueOpenMenu = true;
 
     document.body.appendChild(menu);
     menu.classList.add("hw-body-dropdown");
@@ -1595,6 +1629,8 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 window.addEventListener("scroll", function () {
+  if (!hasRescueOpenMenu) return;
+  hasRescueOpenMenu = false;
   document.querySelectorAll(".hw-body-dropdown").forEach(menu => {
     menu.classList.remove("hw-body-dropdown");
     menu.removeAttribute("style");
@@ -1603,25 +1639,7 @@ window.addEventListener("scroll", function () {
   document.querySelectorAll(".hw-reader-status.is-open, .hw-list-dropdown.is-open").forEach(el => {
     el.classList.remove("is-open");
   });
-}, true);
-
-/* Diagnosis: global capture — fires for any click if this script loaded */
-document.addEventListener("click", function (e) {
-  console.log("[HW GLOBAL CLICK]", {
-    target: e.target,
-    closestTab: e.target.closest("[data-tab]"),
-    x: e.clientX,
-    y: e.clientY,
-    topElement: document.elementFromPoint(e.clientX, e.clientY)
-  });
-}, true);
-
-/* Task 3 — prove tab clicks reach the document (remove after diagnosis) */
-document.addEventListener("click", function (e) {
-  const tab = e.target.closest("[data-tab]");
-  if (!tab) return;
-  console.log("[HW TAB TEST] clicked", tab.dataset.tab);
-}, true);
+}, { passive: true, capture: true });
 
 /* Task 4 — tab UI must work without HearthwriteCore (AJAX features still need Core) */
 document.addEventListener("click", function (e) {
@@ -1644,6 +1662,4 @@ document.addEventListener("click", function (e) {
     panel.classList.toggle("is-active", active);
     panel.hidden = !active;
   });
-
-  console.log("[HW Tabs] switched to", target);
 });

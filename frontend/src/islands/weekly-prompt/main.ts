@@ -5,6 +5,6 @@
  */
 import "../../sections/weekly-prompt/weekly-prompt.css";
 import "../../sections/weekly-prompt/weekly-prompt-views.css";
-import { bindCinematicViewport } from "../../shared/h3/cinematicViewport";
+import { bindCinematicViewport } from "../../shared/h3/cinematicViewportDom";
 
 bindCinematicViewport(".wp2 .page");

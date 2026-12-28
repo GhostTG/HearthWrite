@@ -181,13 +181,13 @@
   margin-top: 12px;
 }
 .hw-mono-field,
-.hw-mono-form label {
+.hw-mono-form label:not(.hw-mono-check) {
   display: grid;
   gap: 6px;
   color: var(--muted);
   font: 700 12px/1 var(--ui);
 }
-.hw-mono input,
+.hw-mono input:not([type="checkbox"]),
 .hw-mono select {
   width: 100%;
   box-sizing: border-box;
@@ -232,7 +232,7 @@
   .hw-mono-kpis--3 { grid-template-columns: 1fr 1fr; }
   .hw-mono-tabs .lt { font-size: 18px; }
 }
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-mono-kpis--3,
   .hw-mono .hw-studio-kpis { grid-template-columns: 1fr; }
   .hw-mono-charthead { flex-direction: column; }
@@ -249,7 +249,7 @@
   font: 500 14px/1.45 var(--ui);
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-mono { gap: 8px; }
   .hw-mono-support > span.hw-mono-cv { display: none; }
   .hw-mono-support:has(> span.hw-mono-cv) { grid-template-columns: minmax(0, 1fr) auto; }

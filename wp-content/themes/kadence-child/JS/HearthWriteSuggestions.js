@@ -9,7 +9,7 @@
 
   var composer = root.querySelector('[data-hw-suggestions-composer]') || root.querySelector('[data-hw-community-topic]');
   var focusBtn = root.querySelector('[data-hw-suggestions-focus-composer]');
-  var phone = window.matchMedia('(max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none)');
+  var phone = window.matchMedia('(max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none)');
   var composerToggle;
 
   function toggleComposer(open) {

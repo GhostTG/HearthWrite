@@ -1,6 +1,7 @@
 <?php
 /**
  * Studio Monetization data. Clay markup is HearthWriteAuthorDashboardMonetizationRender.php.
+* Studio Monetization data. Clay markup is HearthWriteStudioMembershipsRender.php.
  *
  * Ledger reads stay on the Embers table. Totals are SQL sums. The capped read
  * is only the tip and payout lists. Payout spends are entry_type spend with
@@ -221,7 +222,7 @@ if (!function_exists('hw_author_dashboard_monetization_sums')) {
                 WHERE account_id = %d
                   AND account_type = %s
                   AND amount_cents > 0
-                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund')
+                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund', 'advance_chapter_credit', 'membership_credit', 'ad_revshare_credit', 'arc_download_credit', 'author_cosmetic_credit')
              ) AS credited
              WHERE cls <> 'ads'
              GROUP BY cls",
@@ -253,7 +254,7 @@ if (!function_exists('hw_author_dashboard_monetization_sums')) {
                 WHERE account_id = %d
                   AND account_type = %s
                   AND amount_cents > 0
-                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund')
+                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund', 'advance_chapter_credit', 'membership_credit', 'ad_revshare_credit', 'arc_download_credit', 'author_cosmetic_credit')
              ) AS credited
              WHERE cls <> 'ads'
                AND created_at >= %s
@@ -661,6 +662,10 @@ if (!function_exists('hw_author_dashboard_monetization_bars')) {
 $hw_mono_render = __DIR__ . '/HearthWriteAuthorDashboardMonetizationRender.php';
 if (is_readable($hw_mono_render)) {
     require_once $hw_mono_render;
+}
+$hw_mem_render = __DIR__ . '/HearthWriteStudioMembershipsRender.php';
+if (is_readable($hw_mem_render)) {
+    require_once $hw_mem_render;
 }
 
 add_filter('hw_author_dashboard_total_revenue', static function ($total, $story_ids) {

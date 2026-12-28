@@ -1,13 +1,10 @@
 import { useId, useMemo } from "react";
-import {
-  resolveBadgeMeta,
-  type BadgeFxMode,
-  type BadgeShape,
-  type BadgeSymbolKey,
-  type BadgeTier,
+import type {
+  BadgeFxMode,
+  BadgeShape,
+  BadgeSymbolKey,
+  BadgeTier,
 } from "./badgeSymbols";
-import { renderBadgeSvg } from "./badgeSvgEngine";
-import "./badge-seal.css";
 
 export type BadgeSealProps = {
   symbol: BadgeSymbolKey;
@@ -19,12 +16,19 @@ export type BadgeSealProps = {
   fx?: BadgeFxMode;
 };
 
-/**
- * HearthWrite Gamification v5 — Unified Satin-Heirloom 3D SVG Badge Seal.
- * Pure inline SVG with geometrically exact angular outer frames, per-line
- * center-well engraving patterns, 4-tier structural progression (Bronze -> Ember),
- * and composable special-effects hooks.
- */
+interface HwBadgeWindow extends Window {
+  hwResolveBadgeMeta?: (symbol: BadgeSymbolKey) => { defaultShape: BadgeShape };
+  hwRenderBadgeSvg?: (opts: {
+    uid: string;
+    symbol: BadgeSymbolKey;
+    shape: BadgeShape;
+    tier: 1 | 2 | 3 | 4;
+    locked: boolean;
+    fx: BadgeFxMode;
+    size: number;
+  }) => string;
+}
+
 export function BadgeSeal({
   symbol,
   shape,
@@ -36,13 +40,13 @@ export function BadgeSeal({
 }: BadgeSealProps) {
   const reactId = useId();
   const safeUid = useMemo(() => `hw-b-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`, [reactId]);
-  const meta = resolveBadgeMeta(symbol);
-  const resolvedShape = shape ?? meta.defaultShape;
+  const hw = typeof window !== "undefined" ? (window as HwBadgeWindow) : null;
+  const resolvedShape: BadgeShape = shape ?? hw?.hwResolveBadgeMeta?.(symbol)?.defaultShape ?? "wax";
   const safeTier = Math.max(1, Math.min(4, tier || 1)) as 1 | 2 | 3 | 4;
 
   const svgMarkup = useMemo(
     () =>
-      renderBadgeSvg({
+      hw?.hwRenderBadgeSvg?.({
         uid: safeUid,
         symbol,
         shape: resolvedShape,
@@ -50,8 +54,8 @@ export function BadgeSeal({
         locked,
         fx,
         size,
-      }),
-    [safeUid, symbol, resolvedShape, safeTier, locked, fx, size]
+      }) ?? "",
+    [hw, safeUid, symbol, resolvedShape, safeTier, locked, fx, size]
   );
 
   return (

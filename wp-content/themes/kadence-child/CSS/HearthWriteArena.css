@@ -560,7 +560,7 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
 }
 
 /* ---------- Phone ---------- */
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   body.hw-arena-page #primary.content-area { margin-block-start: 0; }
   body.hw-arena-page .content-container.site-container { padding-inline: 0; }
   .wp2-hub .wp2-cols {
@@ -697,7 +697,7 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
   .wp2 .hw-arena-field input { min-height: 44px; padding: 8px 12px; }
   .wp2 .hw-arena-field textarea { height: clamp(6rem, 24vh, 12rem); min-height: 6rem; }
 
-  @media (min-width: 721px) {
+  @media (min-width: 768px) {
     .wp2-hub .wp2-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
     .wp2 .wp2-hero__title { margin-block: 4px; font-size: 30px; }
     .wp2 .wp2-hero__main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; }
@@ -735,7 +735,7 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
     .wp2 .hw-arena-write__toolbar { gap: 4px 8px; }
   }
 
-  @media (max-width: 720px) {
+  @media (max-width: 767px) {
     .wp2-hub .wp2-cols:has(.wp2-card--you) {
       grid-template-columns: minmax(0, 1fr);
       reading-flow: grid-rows;

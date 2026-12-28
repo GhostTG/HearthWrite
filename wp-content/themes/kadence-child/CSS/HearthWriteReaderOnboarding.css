@@ -442,7 +442,7 @@ body.hw-profile-page main.lib.md-onb {
   display: none;
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   body.hw-profile-page main.lib.md-onb {
     padding: 14px 16px calc(var(--hw-phone-tab-h, 4rem) + 1rem) !important;
   }

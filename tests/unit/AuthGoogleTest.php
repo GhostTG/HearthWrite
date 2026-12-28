@@ -117,7 +117,8 @@ final class AuthGoogleTest extends HearthwriteUnitTestCase {
 
         $_COOKIE['hw_gpending'] = 'not-valid-hex-token!';
         Functions\expect('get_transient')->never();
-        $this->assertNull(hw_auth_google_pending_get());
+        $empty = hw_auth_google_pending_get();
+        $this->assertNull($empty);
 
         $token = str_repeat('a', 48);
         $_COOKIE['hw_gpending'] = $token;
@@ -130,6 +131,7 @@ final class AuthGoogleTest extends HearthwriteUnitTestCase {
             'redirect_to' => '/studio/',
         ]);
         $pending = hw_auth_google_pending_get();
+        $this->assertIsArray($pending);
         $this->assertSame('sub-42', $pending['sub']);
         $this->assertSame('writer@gmail.com', $pending['email']);
     }

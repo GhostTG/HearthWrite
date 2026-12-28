@@ -5,7 +5,7 @@ import { Plank } from "../../shared/h3/icons";
 import { HwPackIcon } from "../../shared/hw-icons/HwPackIcon";
 import type { HwPackIconName } from "../../shared/hw-icons/packNames";
 import { fitShelfGap } from "../../shared/h3/shelfFit";
-import { fitStudioRow, STUDIO_COVER_MAX } from "./fitRow";
+import { fitStudioRow, studioCoverMax } from "./fitRow";
 
 /** top: one row fitted to the column. wall: Stories page (batch 2) — wrapped rows, one plank each. */
 export type StudioShelfMode = "top" | "wall";
@@ -26,18 +26,8 @@ export type StudioShelfStory = {
 type Fit = { cw: number; gap: number };
 
 /** Rail content box, minus the track's horizontal padding. That is the well the books sit in. */
-function measureRailInner(root: ParentNode): number {
-  const rail = root.querySelector<HTMLElement>(".rail");
-  if (!rail) return 0;
-  const railStyle = getComputedStyle(rail);
-  const railPad = (parseFloat(railStyle.paddingLeft) || 0) + (parseFloat(railStyle.paddingRight) || 0);
-  const track = rail.querySelector<HTMLElement>(".rail-track");
-  const trackStyle = track ? getComputedStyle(track) : null;
-  const trackPad = trackStyle
-    ? (parseFloat(trackStyle.paddingLeft) || 0) + (parseFloat(trackStyle.paddingRight) || 0)
-    : 0;
-  return Math.max(0, rail.clientWidth - railPad - trackPad);
-}
+const padX = (el: HTMLElement | null) => { if (!el) return 0; const st = getComputedStyle(el); return (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0); };
+function measureRailInner(root: ParentNode): number { const rail = root.querySelector<HTMLElement>(".rail"); return rail ? Math.max(0, rail.clientWidth - padX(rail) - padX(rail.querySelector<HTMLElement>(".rail-track"))) : 0; }
 
 function formatCount(n: number): string {
   const lang = document.documentElement.lang;
@@ -51,16 +41,8 @@ function storyChip(story: StudioShelfStory): { text: string; className: string }
   return momentumChip(story.momentum || "");
 }
 
-function momentumChip(label: string): { text: string; className: string } | null {
-  const text = label.trim();
-  const key = text.toLowerCase();
-  if (key === "surging") return { text, className: "md-chip ember" };
-  if (key === "strong") return { text, className: "md-chip t-strong" };
-  if (key === "rising") return { text, className: "md-chip t-rising" };
-  if (key === "quiet") return { text, className: "md-chip t-quiet" };
-  if (key === "building") return { text, className: "md-chip" };
-  return null;
-}
+const CHIP_CLS: Record<string, string> = { surging: "md-chip ember", strong: "md-chip t-strong", rising: "md-chip t-rising", quiet: "md-chip t-quiet", building: "md-chip" };
+function momentumChip(label: string) { const text = label.trim(); const className = CHIP_CLS[text.toLowerCase()]; return className ? { text, className } : null; }
 
 function storyCard(story: StudioShelfStory): CardDTO {
   return {
@@ -130,7 +112,7 @@ function ShelfRow({
   wall?: boolean;
 }) {
   const shelfRef = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState<Fit>({ cw: STUDIO_COVER_MAX, gap: 16 });
+  const [fit, setFit] = useState<Fit>(() => ({ cw: studioCoverMax(), gap: 16 }));
   const count = stories.length;
   const fitCount = Math.max(1, slots ?? count);
 
@@ -146,7 +128,11 @@ function ShelfRow({
     apply();
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
     ro?.observe(shelf);
-    return () => ro?.disconnect();
+    window.addEventListener("resize", apply, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", apply);
+    };
   }, [fitCount]);
 
   const coverW = Math.max(1, Math.round(fit.cw));
@@ -248,13 +234,17 @@ export function StudioShelf({
     const apply = () => {
       const width = measureRailInner(host);
       if (width < 40) return;
-      const next = Math.max(1, fitShelfGap({ trackWidth: width, coverW: STUDIO_COVER_MAX, minGap: 12 }).cols);
+      const next = Math.max(1, fitShelfGap({ trackWidth: width, coverW: studioCoverMax(), minGap: 12 }).cols);
       setCols((prev) => (prev === next ? prev : next));
     };
     apply();
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
     ro?.observe(host);
-    return () => ro?.disconnect();
+    window.addEventListener("resize", apply, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", apply);
+    };
   }, [mode, stories.length, order]);
 
   if (!stories.length) return null;

@@ -66,7 +66,9 @@ add_action('init', static function () {
     }
     // v4: force reseed after live sites bumped to 3 while genre taxonomy was missing.
     $target = 4;
-    $v = (int) get_option('hw_genre_core_seed_version', 0);
+    $v = function_exists('hw_boot_flag_get')
+        ? (int) hw_boot_flag_get('genre_core_seed_version', 'hw_genre_core_seed_version', 0)
+        : (int) get_option('hw_genre_core_seed_version', 0);
     if ($v >= $target) {
         return;
     }
@@ -74,7 +76,10 @@ add_action('init', static function () {
     if (!empty($report['errors']) && in_array('genre_taxonomy_missing', $report['errors'], true)) {
         return;
     }
-    update_option('hw_genre_core_seed_version', $target, false);
+    update_option('hw_genre_core_seed_version', $target, true);
+    if (function_exists('hw_boot_flag_set')) {
+        hw_boot_flag_set('genre_core_seed_version', $target);
+    }
     delete_transient('hw_explore_filter_schema_v1');
     delete_transient('hw_explore_filter_schema_v2');
 }, 25);
@@ -202,6 +207,13 @@ function hw_story_status_seed_default_terms() {
     if (!taxonomy_exists('story_status')) {
         return;
     }
+    $target = 1;
+    $seeded = function_exists('hw_boot_flag_get')
+        ? (int) hw_boot_flag_get('story_status_default_seed_v', 'hw_story_status_default_seed_v', 0)
+        : (int) get_option('hw_story_status_default_seed_v', 0);
+    if ($seeded >= $target) {
+        return;
+    }
     $defs = [
         'ongoing' => __('Ongoing', 'default'),
         'completed' => __('Completed', 'default'),
@@ -213,12 +225,24 @@ function hw_story_status_seed_default_terms() {
         }
         wp_insert_term($label, 'story_status', ['slug' => $slug]);
     }
+    if (function_exists('hw_boot_flag_set')) {
+        hw_boot_flag_set('story_status_default_seed_v', $target);
+    } else {
+        update_option('hw_story_status_default_seed_v', $target, true);
+    }
 }
 add_action('init', 'hw_story_status_seed_default_terms', 15);
 
 
 function hw_story_category_seed_default_terms() {
     if (!taxonomy_exists('story_category')) {
+        return;
+    }
+    $target = 1;
+    $seeded = function_exists('hw_boot_flag_get')
+        ? (int) hw_boot_flag_get('story_category_default_seed_v', 'hw_story_category_default_seed_v', 0)
+        : (int) get_option('hw_story_category_default_seed_v', 0);
+    if ($seeded >= $target) {
         return;
     }
     $defs = [
@@ -230,6 +254,11 @@ function hw_story_category_seed_default_terms() {
             continue;
         }
         wp_insert_term($label, 'story_category', ['slug' => $slug]);
+    }
+    if (function_exists('hw_boot_flag_set')) {
+        hw_boot_flag_set('story_category_default_seed_v', $target);
+    } else {
+        update_option('hw_story_category_default_seed_v', $target, true);
     }
 }
 add_action('init', 'hw_story_category_seed_default_terms', 15);
@@ -632,7 +661,10 @@ function hw_story_tag_audit_and_seed_categories() {
     }
     $report['assignment_methods_summary'] = $summary;
     unset($report['assignment_methods']);
-    update_option('hw_story_tag_taxonomy_version', $taxonomy_version, false);
+    update_option('hw_story_tag_taxonomy_version', $taxonomy_version, true);
+    if (function_exists('hw_boot_flag_set')) {
+        hw_boot_flag_set('story_tag_taxonomy_version', $taxonomy_version);
+    }
     update_option('hw_story_tag_category_report', $report, false);
     return $report;
 }
@@ -645,7 +677,9 @@ function hw_story_tag_assign_category_on_term_change($term_id, $tt_id = 0) {
     if ($term_id <= 0 || !taxonomy_exists('story_tag')) return;
     $term = get_term($term_id, 'story_tag');
     if (!$term instanceof WP_Term || is_wp_error($term)) return;
-    $taxonomy_version = (int) get_option('hw_story_tag_taxonomy_version', 3);
+    $taxonomy_version = function_exists('hw_boot_flag_get')
+        ? (int) hw_boot_flag_get('story_tag_taxonomy_version', 'hw_story_tag_taxonomy_version', 3)
+        : (int) get_option('hw_story_tag_taxonomy_version', 3);
     if ($taxonomy_version <= 0) $taxonomy_version = 4;
     $locked = (int) get_term_meta($term_id, 'hw_story_tag_category_locked', true) === 1;
     $cats = hw_story_tag_category_defs();
@@ -670,7 +704,9 @@ add_action('init', static function () {
     }
     // v4: force reseed after live sites stored version while story_tag taxonomy was missing.
     $target_version = 4;
-    $v = (int) get_option('hw_story_tag_taxonomy_version', 0);
+    $v = function_exists('hw_boot_flag_get')
+        ? (int) hw_boot_flag_get('story_tag_taxonomy_version', 'hw_story_tag_taxonomy_version', 0)
+        : (int) get_option('hw_story_tag_taxonomy_version', 0);
     if ($v >= $target_version) {
         return;
     }
@@ -678,7 +714,10 @@ add_action('init', static function () {
     if (!empty($report['taxonomy_missing'])) {
         return;
     }
-    update_option('hw_story_tag_category_seed_version', $target_version, false);
+    update_option('hw_story_tag_category_seed_version', $target_version, true);
+    if (function_exists('hw_boot_flag_set')) {
+        hw_boot_flag_set('story_tag_taxonomy_version', $target_version);
+    }
     delete_transient('hw_explore_filter_schema_v1');
     delete_transient('hw_explore_filter_schema_v2');
 }, 26);

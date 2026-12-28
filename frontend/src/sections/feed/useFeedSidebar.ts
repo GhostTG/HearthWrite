@@ -1,79 +1,75 @@
 import { useEffect, useState } from "react";
 import type { WpFeedBootstrap } from "../../islands/feed/bootstrap";
-import {
-  fetchCommunitiesDiscovery,
-  fetchCommunityRoom,
-} from "../../islands/communities/fetchCommunities";
 import type { HomePayload, RisingWriterDTO } from "../../types/home";
 import type { CommunityDTO, CommunityPromptDTO } from "../../types/social";
 
+export const slash = (s?: string, d = "/wp-json/") => (s || d).replace(/\/?$/, "/");
+
+export const getJson = <T,>(url: string, nonce?: string, signal?: AbortSignal): Promise<T> =>
+  fetch(url, {
+    credentials: "include",
+    headers: { Accept: "application/json", ...(nonce && { "X-WP-Nonce": nonce }) },
+    signal,
+  }).then((r) => {
+    if (!r.ok) throw r.status;
+    return r.json() as Promise<T>;
+  });
+
+export const cache = new Map<string, { d: unknown; t: number }>();
+
+export const cacheGet = <T,>(k: string) => {
+  const e = cache.get(k);
+  const age = e ? Date.now() - e.t : 60_000;
+  return age < 60_000 ? { d: e!.d as T, age } : undefined;
+};
+
+export const cacheSet = <T,>(k: string, d: T) => {
+  cache.set(k, { d, t: Date.now() });
+  return d;
+};
+
+export const withAbort = (fn: (s: AbortSignal) => void) => {
+  const ac = new AbortController();
+  fn(ac.signal);
+  return () => ac.abort();
+};
+
+export const loadSwr = <T,>(
+  key: string,
+  url: string,
+  nonce: string | undefined,
+  onData: (d: T) => void,
+  onErr?: (err: unknown) => void,
+) =>
+  withAbort((s) => {
+    const hit = cacheGet<T>(key);
+    const done = (d: T) => { if (!s.aborted) onData(d); };
+    if (hit) {
+      void Promise.resolve(hit.d).then(done);
+      if (hit.age < 30_000) return;
+    }
+    void getJson<T>(url, nonce, s)
+      .then((d) => done(cacheSet(key, d)))
+      .catch((err) => { if (!s.aborted && !hit) onErr?.(err); });
+  });
+
+type SidebarData = {
+  my_communities?: CommunityDTO[];
+  community_prompts?: Array<{ prompt: CommunityPromptDTO; community: CommunityDTO }>;
+  weekly_prompt?: HomePayload["prompt"] | null;
+  rising_writers?: RisingWriterDTO[];
+};
+
 export function useFeedSidebar(boot: WpFeedBootstrap) {
-  const [myCommunities, setMyCommunities] = useState<CommunityDTO[]>([]);
-  const [weeklyPrompt, setWeeklyPrompt] = useState<HomePayload["prompt"] | null>(null);
-  const [risingWriters, setRisingWriters] = useState<RisingWriterDTO[]>([]);
-  const [communityPrompts, setCommunityPrompts] = useState<
-    Array<{ prompt: CommunityPromptDTO; community: CommunityDTO }>
-  >([]);
-
+  const [data, setData] = useState<SidebarData>({});
   useEffect(() => {
-    if (!boot.loggedIn || !boot.restCommunities) return;
-    let cancelled = false;
-    void fetchCommunitiesDiscovery(boot.restCommunities, boot.restNonce)
-      .then(async (data) => {
-        const communities = data.my_communities || [];
-        if (cancelled) return;
-        setMyCommunities(communities);
-        const rooms = await Promise.all(
-          communities.slice(0, 3).map((community) =>
-            fetchCommunityRoom(boot.restCommunities!, String(community.id), boot.restNonce)
-              .then((room) => ({ room, community }))
-              .catch(() => null),
-          ),
-        );
-        if (!cancelled) {
-          setCommunityPrompts(
-            rooms
-              .flatMap((entry) =>
-                (entry?.room.prompts || [])
-                  .filter((prompt) => prompt.status === "open")
-                  .map((prompt) => ({ prompt, community: entry!.community })),
-              )
-              .slice(0, 3),
-          );
-        }
-      })
-      .catch(() => {
-        /* sidebar list is optional */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [boot.loggedIn, boot.restCommunities, boot.restNonce]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const endpoint = `${String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/home`;
-    void fetch(endpoint, { credentials: "include", headers: { Accept: "application/json" } })
-      .then((response) => {
-        if (!response.ok) throw new Error(`Home payload failed: ${response.status}`);
-        return response.json() as Promise<HomePayload>;
-      })
-      .then((data) => {
-        if (!cancelled) {
-          setWeeklyPrompt(data.prompt || null);
-          setRisingWriters((data.rising_writers || []).filter((writer) => writer.id > 0 && writer.name));
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setWeeklyPrompt(null);
-          setRisingWriters([]);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [boot.restUrl]);
-
-  return { myCommunities, weeklyPrompt, risingWriters, communityPrompts };
+    const base = slash(boot.restUrl);
+    return loadSwr<SidebarData>(
+      `${base}|${boot.loggedIn ? boot.userId || 1 : 0}`,
+      `${base}hw/v1/social/feed-sidebar`,
+      boot.loggedIn ? boot.restNonce : undefined,
+      setData,
+    );
+  }, [boot]);
+  return data;
 }

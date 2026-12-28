@@ -25,7 +25,7 @@ if (PHP_SAPI !== 'cli') {
 $repo_root = dirname(__DIR__, 2);
 $baseline_path = $repo_root . '/infra/baselines/phpcs-ratchet.json';
 
-$args = array_slice($argv, 1);
+$args = array_slice($argv ?? [], 1);
 $update = in_array('--update', $args, true);
 $as_json = in_array('--json', $args, true);
 

@@ -1,23 +1,17 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { createPortal } from "react-dom";
+import { Atlas3DWarnModal } from "./Atlas3DWarnModal";
+import { AtlasSurfaceBar } from "./AtlasSurfaceBar";
+import { AtlasSurfaceStudioHost } from "./AtlasSurfaceStudioHost";
+import { runAtlasEditKeyDown, runAtlasWheelAction } from "./atlasSurfaceInput";
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useCanvasFrame } from "../../../../shared/h3/useCanvasFrame";
 import { postManager } from "../../api";
 import { useDesk } from "../../deskContext";
+import { QuietBoundary } from "../../StoryManagerApp";
 import type { EntityRow } from "../../types";
 import { locationForPin, mapBreadcrumb } from "../mapLinks";
 import { mapMarkerAttrs, markerPoint, MARKER_NAMES, parseSketch, ROUTE_LINE_STYLES, type MapPoint, type RouteLineStyle } from "../mapMarkers";
 import { AtlasCanvas } from "./AtlasCanvas";
-import { AtlasStudio } from "./AtlasStudio";
-import { AtlasPackModal } from "./AtlasPackModal";
-import {
-  isPresetUnlocked,
-  isPrintExportUnlocked,
-  isSettingUnlocked,
-  normalizeAtlasEntitlements,
-  packIdForPreset,
-  packIdForSetting,
-  type AtlasEntitlements,
-} from "./atlasPacks";
+import { normalizeAtlasEntitlements, type AtlasEntitlements } from "./atlasPacks";
 import { lightingMoodOf, worldSettingOf } from "./mapModel";
 import {
   newSeed, PRESETS, presetOf, readFeatures, readLayers, styleOf, stylesForPreset,
@@ -28,7 +22,6 @@ import { roundAxis, timelineEvents } from "../storyMapMarkers";
 import { characterTrail, onionSkin, resolveMarkerAtTime, type TemporalDraft } from "./temporal";
 import { TemporalBar } from "./TemporalBar";
 
-import { ModeToggle } from "./atlasSurfaceShared";
 import { type Geometry, type Tool } from "./atlasSurfaceTypes";
 import { AtlasMarks } from "./AtlasMarks";
 import { useAtlasGestures } from "./useAtlasGestures";
@@ -44,7 +37,6 @@ import { AtlasAssetBrowser, AtlasInspectorPanel, AtlasToolRail, type EditMode } 
 import { getAllTier3VariantsForBrush } from "./tier3BrushMap";
 import { simulateWorld } from "./worldSim";
 import type { WorldStyle } from "./presets";
-import { exportAtlasPrintPng } from "./atlasExport";
 import type { AtlasViewMode } from "./atlas3dMath";
 
 const Atlas3DCanvas = lazy(() => import("./Atlas3DCanvas"));
@@ -55,12 +47,15 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 }) {
   const desk = useDesk();
   const stage = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
+  const stageRectRef = useRef<DOMRect | null>(null);
   const frame = useCanvasFrame({
     min: 1,
     max: 4,
     step: 0.25,
     bounds: () => viewport.current?.getBoundingClientRect() ?? null,
+    worldRef,
   });
   const { entities, links } = desk.payload;
   const [tool, setTool] = useState<Tool>("select");
@@ -203,38 +198,47 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const styleOptions = stylesForPreset(preset);
   const temporal = map.attrs.temporal_enabled === "1";
   const mapWidthKm = Math.max(1, Number(map.attrs.scale_km || map.attrs.width_km || 1000) || 1000);
-  const layers = readLayers(map.attrs.layers, preset);
-  const features = readFeatures(map.attrs.features);
+  const layers = useMemo(() => readLayers(map.attrs.layers, preset), [map.attrs.layers, preset]);
+  const features = useMemo(() => readFeatures(map.attrs.features), [map.attrs.features]);
   const image = map.media_url || map.attrs.image_url;
-  const sketches = parseSketch(map.attrs.sketch);
-  const breadcrumb = mapBreadcrumb(maps, map);
+  const sketches = useMemo(() => parseSketch(map.attrs.sketch), [map.attrs.sketch]);
+  const breadcrumb = useMemo(() => mapBreadcrumb(maps, map), [maps, map]);
   const mapMarkers = useMemo(
     () => entities.filter((row) => row.entity_type === "map_marker" && row.parent_id === map.id)
       .map((row) => ({ row, place: locationForPin(links, entities, row.id) })),
     [entities, links, map.id],
   );
-  const markers = mapMarkers.map(({ row, place }) => {
-    const state = temporal ? resolveMarkerAtTime(row, playhead, true, temporalDraft?.id === row.id ? temporalDraft.frame : undefined) : null;
-    const point = state ?? markerPoint(row);
-    const name = (state ? state.label : row.attrs.label) || row.name || place?.name || MARKER_NAMES[point.kind];
-    return { row, point, name, shown: state?.visible ?? true };
-  });
+  const markers = useMemo(
+    () => mapMarkers.map(({ row, place }) => {
+      const state = temporal ? resolveMarkerAtTime(row, playhead, true, temporalDraft?.id === row.id ? temporalDraft.frame : undefined) : null;
+      const point = state ?? markerPoint(row);
+      const name = (state ? state.label : row.attrs.label) || row.name || place?.name || MARKER_NAMES[point.kind];
+      return { row, point, name, shown: state?.visible ?? true };
+    }),
+    [mapMarkers, temporal, playhead, temporalDraft],
+  );
   const events = useMemo(() => temporal ? timelineEvents(entities) : [], [temporal, entities]);
   const ghosts = useMemo(() => temporal && compare !== null ? onionSkin(mapMarkers.map(({ row }) => row), compare) : [], [temporal, compare, mapMarkers]);
   const stops = useMemo(() => temporal && character
     ? characterTrail(character, mapMarkers.flatMap(({ row, place }) => place ? [{ row, locationId: place.id }] : []), events, links, 100)
     : [], [temporal, character, mapMarkers, events, links]);
-  const trail = stops.filter(({ t }) => t <= playhead);
-  const trailNumbers = new Map<string, string[]>();
-  trail.forEach(({ x, y }, i) => {
-    const key = `${x},${y}`;
-    const numbers = trailNumbers.get(key) ?? [];
-    numbers.push(String(i + 1));
-    trailNumbers.set(key, numbers);
-  });
+  const trail = useMemo(() => stops.filter(({ t }) => t <= playhead), [stops, playhead]);
+  const trailNumbers = useMemo(() => {
+    const mapNums = new Map<string, string[]>();
+    trail.forEach(({ x, y }, i) => {
+      const key = `${x},${y}`;
+      const numbers = mapNums.get(key) ?? [];
+      numbers.push(String(i + 1));
+      mapNums.set(key, numbers);
+    });
+    return mapNums;
+  }, [trail]);
   const pathTool = tool === "region" || tool === "route";
   const minimum = tool === "region" ? 3 : 2;
-  const preview = trace.length ? trace : hover && vertices.length ? [...vertices, hover] : vertices;
+  const preview = useMemo(
+    () => (trace.length ? trace : hover && vertices.length ? [...vertices, hover] : vertices),
+    [trace, hover, vertices],
+  );
 
   const advance = useEffectEvent(() => {
     if (!playing) return;
@@ -254,55 +258,27 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 
   const { zoomBy, reclamp } = frame;
   const wheelActionEvent = useEffectEvent((event: WheelEvent, rect: DOMRect) => {
-    if (!event.deltaY) return;
-    event.preventDefault();
-    const dir = event.deltaY < 0 ? 1 : -1;
-
-    // Mouse wheel controls in Edit mode:
-    // Shift/Alt + Wheel = Rotate active asset preview or selected object (15° steps, clamped 0°..360°)
-    // Ctrl + Wheel = Resize active asset/brush or selected object
-    if (sculptMode && canEditMap && (event.shiftKey || event.altKey)) {
-      const stepDeg = dir * 15;
-      if (editMode === "select_obj" && selectedOp) {
-        const nextRot = Math.max(0, Math.min(360, (selectedOp.rot || 0) + stepDeg));
-        updateSelectedOp({ rot: nextRot });
-      } else {
-        setSculptRotation((prev) => {
-          const next = Math.max(0, Math.min(360, prev + stepDeg));
-          setPreviewOp((p) => (p ? { ...p, rot: next } : p));
-          return next;
-        });
-      }
-      return;
-    }
-    if (sculptMode && canEditMap && (event.ctrlKey || event.metaKey)) {
-      const stepR = dir * 0.005;
-      if (editMode === "select_obj" && selectedOp) {
-        const nextR = Math.max(0.01, Math.min(0.16, selectedOp.r + stepR));
-        updateSelectedOp({ r: nextR });
-      } else {
-        setSculptRadius((prev) => {
-          const next = Math.max(0.008, Math.min(0.14, prev + stepR));
-          setPreviewOp((p) => (p ? { ...p, r: next } : p));
-          return next;
-        });
-      }
-      return;
-    }
-
-    zoomBy(dir, {
-      x: event.clientX - rect.left,
-      y: event.clientY - rect.top,
+    runAtlasWheelAction(event, rect, {
+      sculptMode, canEditMap, editMode, selectedOp, updateSelectedOp,
+      setSculptRotation, setSculptRadius, setPreviewOp, zoomBy,
     });
   });
+
+  useEffect(() => {
+    stageRectRef.current = null;
+  }, [frame.scale, frame.origin]);
 
   useEffect(() => {
     const el = viewport.current;
     if (!el) return;
     const onWheel = (event: WheelEvent) => {
+      stageRectRef.current = null;
       wheelActionEvent(event, el.getBoundingClientRect());
     };
-    const resize = new ResizeObserver(() => reclamp());
+    const resize = new ResizeObserver(() => {
+      stageRectRef.current = null;
+      reclamp();
+    });
     resize.observe(el);
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => {
@@ -313,104 +289,13 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 
   // Global creative-app keybinds while in Map Edit mode (Ctrl+Z/Y/C/X/V/D, Del, Q/E/R, [/], Space pan, Esc)
   const handleEditKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!sculptMode || !canEditMap || viewMode !== "2d") return;
-    const tag = (event.target as HTMLElement | null)?.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (event.target as HTMLElement | null)?.isContentEditable) {
-      return;
-    }
-    const mod = event.ctrlKey || event.metaKey;
-    const k = event.key.toLowerCase();
-
-    if (event.code === "Space") {
-      event.preventDefault();
-      spaceHeldRef.current = true;
-      setSpacePanning(true);
-      return;
-    }
-    if (mod && k === "z" && !event.shiftKey) {
-      event.preventDefault();
-      undoSculpt();
-      return;
-    }
-    if ((mod && k === "z" && event.shiftKey) || (mod && k === "y")) {
-      event.preventDefault();
-      redoSculpt();
-      return;
-    }
-    if (mod && k === "c" && selectedOp) {
-      event.preventDefault();
-      clipboardOpRef.current = { ...selectedOp, pts: selectedOp.pts ? selectedOp.pts.map(([px, py]) => [px, py]) : undefined };
-      return;
-    }
-    if (mod && k === "x" && selectedOp && selectedOpId) {
-      event.preventDefault();
-      clipboardOpRef.current = { ...selectedOp, pts: selectedOp.pts ? selectedOp.pts.map(([px, py]) => [px, py]) : undefined };
-      deleteOpById(selectedOpId);
-      return;
-    }
-    if (mod && k === "v" && clipboardOpRef.current) {
-      event.preventDefault();
-      const src = clipboardOpRef.current;
-      const target = snapCoord(lastCursorNormRef.current);
-      const dx = target.x - src.x;
-      const dy = target.y - src.y;
-      const pasted: SculptOp = {
-        ...src,
-        id: nextOpId("paste"),
-        x: target.x,
-        y: target.y,
-        pts: src.pts ? src.pts.map(([px, py]) => [Math.max(0, Math.min(1, px + dx)), Math.max(0, Math.min(1, py + dy))]) : undefined,
-      };
-      setEditMode("select_obj");
-      setSelectedOpId(pasted.id ?? null);
-      commitOps([...sculptOpsRef.current, pasted]);
-      return;
-    }
-    if (mod && k === "d" && selectedOp) {
-      event.preventDefault();
-      duplicateSelectedOp();
-      return;
-    }
-    if ((k === "delete" || k === "backspace") && selectedOpId) {
-      event.preventDefault();
-      deleteOpById(selectedOpId);
-      return;
-    }
-    if (k === "escape") {
-      setSelectedOpId(null);
-      setPreviewOp(null);
-      activePathRef.current = [];
-      roomAnchorRef.current = null;
-      return;
-    }
-    if (k === "r" || k === "e" || k === "q") {
-      event.preventDefault();
-      const step = k === "q" ? -15 : 15;
-      if (editMode === "select_obj" && selectedOp) {
-        const nextRot = Math.max(0, Math.min(360, (selectedOp.rot || 0) + step));
-        updateSelectedOp({ rot: nextRot });
-      } else {
-        setSculptRotation((prev) => {
-          const next = Math.max(0, Math.min(360, prev + step));
-          setPreviewOp((p) => (p ? { ...p, rot: next } : p));
-          return next;
-        });
-      }
-      return;
-    }
-    if (k === "[" || k === "]") {
-      event.preventDefault();
-      const step = k === "[" ? -0.006 : 0.006;
-      if (editMode === "select_obj" && selectedOp) {
-        updateSelectedOp({ r: Math.max(0.01, Math.min(0.16, selectedOp.r + step)) });
-      } else {
-        setSculptRadius((prev) => {
-          const next = Math.max(0.008, Math.min(0.14, prev + step));
-          setPreviewOp((p) => (p ? { ...p, r: next } : p));
-          return next;
-        });
-      }
-    }
+    runAtlasEditKeyDown(event, {
+      sculptMode, canEditMap, viewMode, editMode, selectedOp, selectedOpId,
+      spaceHeldRef, setSpacePanning, clipboardOpRef, lastCursorNormRef,
+      sculptOpsRef, activePathRef, roomAnchorRef, undoSculpt, redoSculpt,
+      deleteOpById, duplicateSelectedOp, snapCoord, setEditMode, setSelectedOpId,
+      setPreviewOp, setSculptRotation, setSculptRadius, commitOps, updateSelectedOp,
+    });
   });
 
   useEffect(() => {
@@ -447,10 +332,14 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     void persist(() => saveMap(attrs));
   }
 
-  function mapNormCoords(event: React.MouseEvent): { x: number; y: number } | null {
+  function mapNormCoords(event: React.MouseEvent, forceRefresh = false): { x: number; y: number } | null {
     const el = stage.current;
     if (!el) return null;
-    const rect = el.getBoundingClientRect();
+    let rect = forceRefresh ? null : stageRectRef.current;
+    if (!rect || !rect.width || !rect.height) {
+      rect = el.getBoundingClientRect();
+      stageRectRef.current = rect;
+    }
     if (!rect.width || !rect.height) return null;
     const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
     const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
@@ -741,6 +630,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     if (event.button === 1 || event.button === 2 || (event.button === 0 && spaceHeldRef.current)) {
       event.preventDefault();
       event.currentTarget.setPointerCapture(event.pointerId);
+      frame.invalidateBounds();
       panDragRef.current = { x: event.clientX, y: event.clientY };
       return;
     }
@@ -752,7 +642,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         return;
       }
 
-      const rawPt = mapNormCoords(event);
+      const rawPt = mapNormCoords(event, true);
       if (!rawPt) return;
       lastCursorNormRef.current = rawPt;
       const pt = snapCoord(rawPt);
@@ -784,6 +674,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         }
         setSelectedOpId(null);
         event.currentTarget.setPointerCapture(event.pointerId);
+        frame.invalidateBounds();
         panDragRef.current = { x: event.clientX, y: event.clientY };
         return;
       }
@@ -860,9 +751,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   }
 
   function onViewportPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    const normNow = mapNormCoords(event);
-    if (normNow) lastCursorNormRef.current = normNow;
-    // Active click-and-drag pan
+    // Active click-and-drag pan: imperative RAF DOM transform, zero getBoundingClientRect() or React re-renders
     if (panDragRef.current) {
       const dx = event.clientX - panDragRef.current.x;
       const dy = event.clientY - panDragRef.current.y;
@@ -870,7 +759,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         rightClickRef.current.moved = true;
       }
       panDragRef.current = { x: event.clientX, y: event.clientY };
-      frame.setOrigin((o) => ({ x: o.x + dx, y: o.y + dy }));
+      frame.panBy(dx, dy);
       return;
     }
 
@@ -1000,6 +889,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   function onViewportPointerUp(event: React.PointerEvent<HTMLDivElement>) {
     if (panDragRef.current) {
       panDragRef.current = null;
+      frame.commitPan();
+      stageRectRef.current = null;
       return;
     }
     if (sculptingRef.current) {
@@ -1168,69 +1059,90 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     snapPoint: preset === "world" && snapBorders ? (pt) => snapVertexToGeography(getLiveWorldSim(), pt[0], pt[1]) : undefined,
   });
 
-  const visible = (id: keyof typeof layers) => layers[id].visible && layers[id].opacity > 0;
+  const visible = useCallback((id: keyof typeof layers) => layers[id].visible && layers[id].opacity > 0, [layers]);
+  const pins3D = useMemo(
+    () =>
+      markers
+        .filter((m) => m.shown && m.point.kind === "pin")
+        .map((m) => ({
+          id: m.row.id,
+          name: m.name,
+          x: m.point.x,
+          y: m.point.y,
+          selected: desk.entityId === m.row.id,
+        })),
+    [markers, desk.entityId],
+  );
+  const onSelectPin3D = useCallback((id: number) => {
+    if (temporal) setPlayingEpoch(null);
+    desk.openRecord("map_marker", id);
+  }, [temporal, desk]);
+
+  const panelHandlersRef = useRef({
+    pickEditMode,
+    pickBrushDef,
+    resetDraft,
+    deleteOpById,
+    updateSelectedOp,
+    duplicateSelectedOp,
+    undoSculpt,
+    redoSculpt,
+    startBlankMap,
+    resetSculpt,
+    selectedOpId,
+  });
+  panelHandlersRef.current = {
+    pickEditMode,
+    pickBrushDef,
+    resetDraft,
+    deleteOpById,
+    updateSelectedOp,
+    duplicateSelectedOp,
+    undoSculpt,
+    redoSculpt,
+    startBlankMap,
+    resetSculpt,
+    selectedOpId,
+  };
+  const onSelectEditModeCb = useCallback((m: EditMode) => {
+    setPanelsOpen(true);
+    panelHandlersRef.current.pickEditMode(m);
+  }, []);
+  const onSelectAtlasToolCb = useCallback((t: Tool) => {
+    setActiveToolKind("atlas");
+    setPreviewOp(null);
+    setHoveredOpId(null);
+    setTool(t);
+    panelHandlersRef.current.resetDraft();
+  }, []);
+  const onPickBrushCb = useCallback((def: BuilderToolDef) => {
+    setSelectedVariantIdx(0);
+    panelHandlersRef.current.pickBrushDef(def);
+  }, []);
+  const onDeleteOpCb = useCallback((id: string) => panelHandlersRef.current.deleteOpById(id), []);
+  const onUpdateSelectedCb = useCallback((patch: Partial<SculptOp>) => panelHandlersRef.current.updateSelectedOp(patch), []);
+  const onDuplicateSelectedCb = useCallback(() => panelHandlersRef.current.duplicateSelectedOp(), []);
+  const onDeleteSelectedCb = useCallback(() => {
+    const id = panelHandlersRef.current.selectedOpId;
+    if (id) panelHandlersRef.current.deleteOpById(id);
+  }, []);
+  const onUndoCb = useCallback(() => panelHandlersRef.current.undoSculpt(), []);
+  const onRedoCb = useCallback(() => panelHandlersRef.current.redoSculpt(), []);
+  const onStartBlankCb = useCallback(() => panelHandlersRef.current.startBlankMap(), []);
+  const onResetSeedCb = useCallback(() => panelHandlersRef.current.resetSculpt(), []);
   return (
     <>
-      <div className="canvas-bar atlas-bar">
-        <select aria-label="Map" value={map.id} onChange={(event) => desk.openRecord("map", Number(event.target.value))}>
-          {maps.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
-        </select>
-        {breadcrumb.length > 1 ? <nav aria-label="Map breadcrumb" className="atlas-crumbs">
-          {breadcrumb.map((row, i) => i === breadcrumb.length - 1 ? <span key={row.id} aria-current="page">{row.name}</span>
-            : <button type="button" key={row.id} className="btn sm" onClick={() => desk.openRecord("map", row.id)}>{row.name} ›</button>)}
-        </nav> : null}
-        {preset !== "image" && preset !== "sketch" ? (
-          <button type="button" className="btn sm" disabled={busy} onClick={() => {
-            setSculptOps([]);
-            setSculptRedo([]);
-            editMap({ seed: newSeed(), sculpt_ops: "" });
-          }}>New seed</button>
-        ) : null}
-        <div className="seg atlas-view-switch" role="group" aria-label="Map perspective">
-          {([["2d", "2D"], ["3d", "3D"]] as const).map(([mode, modeLabel]) => (
-            <button
-              key={mode}
-              type="button"
-              className={viewMode === mode ? "on" : undefined}
-              aria-pressed={viewMode === mode}
-              onClick={() => {
-                if (mode !== "2d" && viewMode === "2d" && preset !== "world" && preset !== "orbital" && preset !== "planet") {
-                  setWarn3dOpen(true);
-                  return;
-                }
-                setViewMode(mode);
-                if (mode !== "2d") {
-                  setSculptMode(false);
-                  setList(false);
-                }
-              }}
-            >
-              {modeLabel}
-            </button>
-          ))}
-        </div>
-        <div className="seg atlas-modes" role="group" aria-label="Atlas modes">
-          {canEditMap ? (
-            <ModeToggle label={preset === "world" ? "Sculpt" : "Edit"} pressed={sculptMode} disabled={busy} onClick={() => {
-              if (!sculptMode) {
-                if (viewMode !== "2d") setViewMode("2d");
-                setActiveToolKind("builder");
-                setPanelsOpen(true);
-              }
-              setSculptMode(!sculptMode);
-              setPreviewOp(null);
-              setHoveredOpId(null);
-            }} />
-          ) : null}
-          <ModeToggle label="Settings" pressed={studio} onClick={() => setStudio(!studio)} />
-        </div>
-        <button type="button" className="btn sm pri" onClick={() => desk.patch({ atlasDraft: {} })}>+ New map</button>
-        <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Map image" onChange={(event) => {
-          const uploaded = event.target.files?.[0];
-          event.target.value = "";
-          if (uploaded) void persist(() => upload(uploaded));
-        }} />
-      </div>
+      <AtlasSurfaceBar
+        mapId={map.id} maps={maps} breadcrumb={breadcrumb} preset={preset} busy={busy} viewMode={viewMode}
+        canEditMap={canEditMap} sculptMode={sculptMode} studio={studio} fileRef={file}
+        onOpenMap={(id) => desk.openRecord("map", id)}
+        onNewSeed={() => { setSculptOps([]); setSculptRedo([]); editMap({ seed: newSeed(), sculpt_ops: "" }); }}
+        onSwitchViewMode={(mode) => { if (mode !== "2d" && viewMode === "2d" && preset !== "world" && preset !== "orbital" && preset !== "planet") { setWarn3dOpen(true); return; } setViewMode(mode); if (mode !== "2d") { setSculptMode(false); setList(false); } }}
+        onToggleSculpt={() => { if (!sculptMode) { if (viewMode !== "2d") setViewMode("2d"); setActiveToolKind("builder"); setPanelsOpen(true); } setSculptMode(!sculptMode); setPreviewOp(null); setHoveredOpId(null); }}
+        onToggleStudio={() => setStudio(!studio)}
+        onNewMap={() => desk.patch({ atlasDraft: {} })}
+        onUploadFile={(uploaded) => { void persist(() => upload(uploaded)); }}
+      />
       <div className="atlas-body">
         {list ? <ul className="map-pin-list" aria-label="Map markers">
           {markers.map(({ row, point, name, shown }) => (
@@ -1242,37 +1154,28 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             </li>
           ))}
         </ul> : viewMode !== "2d" ? <div className="atlas-board atlas-board--3d">
-          <Suspense fallback={<div className="atlas-3d-loading">Loading 3D view…</div>}>
-            <Atlas3DCanvas
-              viewMode={viewMode}
-              preset={preset}
-              seed={seed}
-              style={mapStyle}
-              setting={mapSetting}
-              lighting={lightingMood}
-              theme={worldTheme}
-              climate={worldClimate}
-              seaLevel={worldSeaLevel}
-              floor={Number(map.attrs.floor || 0)}
-              layers={map.attrs.layers}
-              features={map.attrs.features}
-              sculptOps={sculptOps}
-              imageUrl={image}
-              pins={markers
-                .filter((m) => m.shown && m.point.kind === "pin")
-                .map((m) => ({
-                  id: m.row.id,
-                  name: m.name,
-                  x: m.point.x,
-                  y: m.point.y,
-                  selected: desk.entityId === m.row.id,
-                }))}
-              onSelectPin={(id) => {
-                if (temporal) setPlaying(false);
-                desk.openRecord("map_marker", id);
-              }}
-            />
-          </Suspense>
+          <QuietBoundary fallback={<div className="atlas-3d-fallback"><p>3D view could not be loaded.</p><button type="button" className="btn sm" onClick={() => setViewMode("2d")}>Return to 2D</button></div>}>
+            <Suspense fallback={<div className="atlas-3d-loading">Loading 3D view…</div>}>
+              <Atlas3DCanvas
+                viewMode={viewMode}
+                preset={preset}
+                seed={seed}
+                style={mapStyle}
+                setting={mapSetting}
+                lighting={lightingMood}
+                theme={worldTheme}
+                climate={worldClimate}
+                seaLevel={worldSeaLevel}
+                floor={Number(map.attrs.floor || 0)}
+                layers={map.attrs.layers}
+                features={map.attrs.features}
+                sculptOps={sculptOps}
+                imageUrl={image}
+                pins={pins3D}
+                onSelectPin={onSelectPin3D}
+              />
+            </Suspense>
+          </QuietBoundary>
         </div> : <div className={`atlas-workstation${sculptMode && canEditMap && panelsOpen ? " has-panels" : ""}`}>
           <AtlasToolRail
             canEditMap={canEditMap}
@@ -1280,18 +1183,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             activeToolKind={activeToolKind}
             editMode={editMode}
             tool={tool}
-            onSelectEditMode={(m) => {
-              setPanelsOpen(true);
-              pickEditMode(m);
-            }}
-            onSelectAtlasTool={(t) => {
-              // Keep Edit mode & workstation panels open when using Pin / Region / Route / Label / Measure!
-              setActiveToolKind("atlas");
-              setPreviewOp(null);
-              setHoveredOpId(null);
-              setTool(t);
-              resetDraft();
-            }}
+            onSelectEditMode={onSelectEditModeCb}
+            onSelectAtlasTool={onSelectAtlasToolCb}
           />
           {canEditMap && sculptMode && panelsOpen ? (
             <AtlasAssetBrowser
@@ -1303,14 +1196,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               autoCycleVariants={autoCycleVariants}
               sculptOps={canvasOps}
               selectedOpId={selectedOpId}
-              onPickBrush={(def) => {
-                setSelectedVariantIdx(0);
-                pickBrushDef(def);
-              }}
-              onPickVariant={(idx) => setSelectedVariantIdx(idx)}
+              onPickBrush={onPickBrushCb}
+              onPickVariant={setSelectedVariantIdx}
               onToggleAutoCycle={setAutoCycleVariants}
-              onSelectOp={(id) => setSelectedOpId(id)}
-              onDeleteOp={deleteOpById}
+              onSelectOp={setSelectedOpId}
+              onDeleteOp={onDeleteOpCb}
             />
           ) : null}
           <div className="atlas-board">
@@ -1337,7 +1227,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             }}
             onPointerLeave={() => { setHover(null); setHoveredOpId(null); if (!sculptingRef.current) setPreviewOp(null); }}
             onDragOver={(event) => { if (event.dataTransfer.types.includes("application/x-hw-location")) event.preventDefault(); }} onDrop={drop}>
-            <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
+            <div ref={worldRef} className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
               <div
                 className="map-stage"
                 ref={stage}
@@ -1436,97 +1326,25 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             onSculptRaiseBiome={setSculptRaiseBiome}
             onSculptPicking={setSculptPicking}
             onSculptStamp={setSculptStamp}
-            onUpdateSelected={updateSelectedOp}
-            onDuplicateSelected={duplicateSelectedOp}
-            onDeleteSelected={() => { if (selectedOpId) deleteOpById(selectedOpId); }}
-            onUndo={undoSculpt}
-            onRedo={redoSculpt}
-            onStartBlank={startBlankMap}
-            onResetSeed={resetSculpt}
+            onUpdateSelected={onUpdateSelectedCb}
+            onDuplicateSelected={onDuplicateSelectedCb}
+            onDeleteSelected={onDeleteSelectedCb}
+            onUndo={onUndoCb}
+            onRedo={onRedoCb}
+            onStartBlank={onStartBlankCb}
+            onResetSeed={onResetSeedCb}
           />
         ) : null}
         </div>}
-        {studio ? <AtlasStudio preset={preset} seed={seed} style={mapStyle} styleOptions={styleOptions} setting={mapSetting} floor={Number(map.attrs.floor || 0)} lighting={lightingMood} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} layers={layers} features={features} busy={busy}
-          readerVisible={map.attrs.reader_visible === "1"}
-          temporal={temporal}
-          listView={list}
-          mapWidthKm={Math.max(10, Number.parseInt(map.attrs.width_km || "1000", 10) || 1000)}
-          pins={markers.filter((m) => m.point.kind === "pin").map((m) => ({ id: m.row.id, name: m.name, x: m.point.x, y: m.point.y }))}
-          sculptOps={sculptOps}
-          entitlements={entitlements}
-          onLayer={(id, patch) => editMap({ layers: JSON.stringify({ ...layers, [id]: { ...layers[id], ...patch } }) })}
-          onFeature={(id, enabled) => editMap({ features: JSON.stringify({ ...features, [id]: enabled }) })}
-          onPreset={(nextPreset) => {
-            if (!isPresetUnlocked(entitlements, nextPreset)) {
-              const pid = packIdForPreset(nextPreset);
-              if (pid) {
-                setUnlockModal({ packId: pid, onAfter: () => choosePreset(nextPreset) });
-                return;
-              }
-            }
-            choosePreset(nextPreset);
-          }}
-          onStyle={(nextStyle) => {
-            setSculptOps([]);
-            setSculptRedo([]);
-            editMap({ map_style: nextStyle, sculpt_ops: "" });
-          }}
-          onSetting={(nextSetting) => {
-            if (!isSettingUnlocked(entitlements, nextSetting)) {
-              const pid = packIdForSetting(nextSetting);
-              if (pid) {
-                setUnlockModal({ packId: pid, onAfter: () => editMap({ map_setting: nextSetting }) });
-                return;
-              }
-            }
-            editMap({ map_setting: nextSetting });
-          }}
-          onFloor={(nextFloor) => editMap({ floor: String(nextFloor) })}
-          onLighting={(next) => editMap({ map_lighting: next })}
-          onTheme={(next) => editMap({ map_theme: next })}
-          onClimate={(next) => editMap({ climate: next })}
-          onSeaLevel={(next) => editMap({ sea_level: next })}
-          onSeed={(next) => editMap({ seed: next })}
-          onToggleTemporal={() => {
-            setPlaying(false); setCompare(null); onDraft(null);
-            editMap({ temporal_enabled: temporal ? "0" : "1" });
-          }}
-          onToggleMarkers={() => setList(!list)}
-          onNewSubmap={() => desk.patch({ atlasDraft: { parentId: map.id } })}
-          onUpload={() => file.current?.click()}
-          onReaderVisible={(visible) => editMap({ reader_visible: visible ? "1" : "0" })}
-          onExportPrint={(opts) => {
-            const runExport = () => {
-              const canvas = stage.current?.querySelector("canvas.atlas-raster") as HTMLCanvasElement | null;
-              if (!canvas) return;
-              exportAtlasPrintPng({
-                sourceCanvas: canvas,
-                title: map.name || "HearthWrite Atlas",
-                mapWidthKm: Math.max(10, Number.parseInt(map.attrs.width_km || "1000", 10) || 1000),
-                ...opts,
-              });
-            };
-            if (!isPrintExportUnlocked(entitlements)) {
-              setUnlockModal({ packId: "atlas-print-lore", onAfter: runExport });
-              return;
-            }
-            runExport();
-          }} /> : null}
-      {unlockModal ? (
-        <AtlasPackModal
-          boot={desk.boot}
-          entitlements={entitlements}
-          packId={unlockModal.packId}
-          onUnlocked={(next) => {
-            setEntitlements(next);
-            desk.boot.atlasEntitlements = next;
-            const cb = unlockModal.onAfter;
-            setUnlockModal(null);
-            cb?.();
-          }}
-          onClose={() => setUnlockModal(null)}
-        />
-      ) : null}
+      <AtlasSurfaceStudioHost
+        studio={studio} map={map} desk={desk} preset={preset} seed={seed} mapStyle={mapStyle} styleOptions={styleOptions}
+        mapSetting={mapSetting} lightingMood={lightingMood} worldTheme={worldTheme} worldClimate={worldClimate}
+        worldSeaLevel={worldSeaLevel} layers={layers} features={features} busy={busy} temporal={temporal} list={list}
+        markers={markers} sculptOps={sculptOps} entitlements={entitlements} unlockModal={unlockModal}
+        stageRef={stage} fileRef={file} editMap={editMap} choosePreset={choosePreset} onDraft={onDraft}
+        setSculptOps={setSculptOps} setSculptRedo={setSculptRedo} setPlaying={setPlaying} setCompare={setCompare}
+        setList={setList} setEntitlements={setEntitlements} setUnlockModal={setUnlockModal}
+      />
       </div>
       {temporal ? <TemporalBar events={events} playhead={playhead} playing={playing} character={character} compare={compare}
         onSeek={(t) => { setPlaying(false); onPlayhead(t); }}
@@ -1539,52 +1357,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         }}
         onCharacter={setCharacter}
         onCompare={() => { setPlaying(false); setCompare(compare === null ? playhead : null); }} /> : null}
-      {warn3dOpen && typeof document !== "undefined" ? createPortal(
-        <div
-          className="atlas-3d-warn-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="atlas-3d-warn-title"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setWarn3dOpen(false);
-          }}
-        >
-          <div className="atlas-3d-warn-modal">
-            <div className="atlas-3d-warn-head">
-              <h3 id="atlas-3d-warn-title">Experimental 3D View</h3>
-              <button
-                type="button"
-                className="atlas-3d-warn-close"
-                aria-label="Dismiss warning"
-                onClick={() => setWarn3dOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            <p className="atlas-3d-warn-copy">
-              3D view is currently experimental and has not yet been optimized for maps other than World and Solar System maps. Layouts, lighting, and performance may vary.
-            </p>
-            <div className="atlas-3d-warn-actions">
-              <button type="button" className="atlas-3d-warn-btn" onClick={() => setWarn3dOpen(false)}>
-                Stay in 2D
-              </button>
-              <button
-                type="button"
-                className="atlas-3d-warn-btn is-primary"
-                onClick={() => {
-                  setWarn3dOpen(false);
-                  setViewMode("3d");
-                  setSculptMode(false);
-                  setList(false);
-                }}
-              >
-                Continue to 3D
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body,
-      ) : null}
+      <Atlas3DWarnModal open={warn3dOpen} onStay2D={() => setWarn3dOpen(false)} onContinue3D={() => { setWarn3dOpen(false); setViewMode("3d"); setSculptMode(false); setList(false); }} />
     </>
   );
 }

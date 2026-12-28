@@ -246,7 +246,9 @@
       "sovereign-imperial-laurel": "laurel",
       "obsidian": "obsidian",
       "alabaster": "alabaster",
-      "midnight-slate": "midnight"
+      "midnight-slate": "midnight",
+      "crimson": "crimson",
+      "crimson-archive": "crimson"
     };
     var cands = [item && item.pack_id, item && item.asset_key, item && item.slug];
     for (var i = 0; i < cands.length; i++) {
@@ -262,7 +264,8 @@
       ["astrolabe", "celestial"], ["botanical", "botanical"], ["outrun", "neon"],
       ["neon", "neon"], ["gothic", "gothic"], ["archive", "archive"],
       ["cathedral", "cathedral"], ["solstice", "solstice"], ["laurel", "laurel"],
-      ["obsidian", "obsidian"], ["alabaster", "alabaster"], ["midnight", "midnight"]
+      ["obsidian", "obsidian"], ["alabaster", "alabaster"], ["midnight", "midnight"],
+      ["crimson", "crimson"]
     ];
     for (var j = 0; j < subs.length; j++) {
       if (hay.indexOf(subs[j][0]) !== -1) return subs[j][1];
@@ -502,9 +505,18 @@
     return items.map(function (item) { return renderClayCard(item, "inventory"); }).join("");
   }
 
+  function requireLoginIfGuest() {
+    if (root.getAttribute("data-hw-guest") === "1") {
+      window.location.href = root.getAttribute("data-hw-login-url") || "/login/";
+      return true;
+    }
+    return false;
+  }
+
   function bindCardActions(scope) {
     (scope || root).querySelectorAll("[data-hw-buy]").forEach(function (btn) {
       btn.addEventListener("click", function () {
+        if (requireLoginIfGuest()) return;
         var id = btn.getAttribute("data-hw-buy");
         btn.disabled = true;
         post("hw_cosmetics_purchase", { item_id: id }).then(function (res) {
@@ -523,6 +535,7 @@
     });
     (scope || root).querySelectorAll("[data-hw-equip]").forEach(function (btn) {
       btn.addEventListener("click", function () {
+        if (requireLoginIfGuest()) return;
         post("hw_cosmetics_equip", { item_id: btn.getAttribute("data-hw-equip") }).then(function (res) {
           if (!res || !res.success) {
             showMsg((res && res.data && res.data.message) || cfg.i18n.error, false);
@@ -535,6 +548,7 @@
     });
     (scope || root).querySelectorAll("[data-hw-equip-pack]").forEach(function (btn) {
       btn.addEventListener("click", function () {
+        if (requireLoginIfGuest()) return;
         post("hw_cosmetics_equip_pack", { pack_id: btn.getAttribute("data-hw-equip-pack") }).then(function (res) {
           if (!res || !res.success) {
             showMsg((res && res.data && res.data.message) || cfg.i18n.error, false);

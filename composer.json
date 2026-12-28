@@ -27,8 +27,8 @@
         "test:integration": "phpunit --testsuite integration",
         "lint": "phpcs",
         "lint:fix": "phpcbf",
-        "analyse": "phpstan analyse --memory-limit=1G",
-        "analyse:baseline": "phpstan analyse --memory-limit=1G --generate-baseline=phpstan-baseline.neon"
+        "analyse": "phpstan analyse --memory-limit=2G",
+        "analyse:baseline": "phpstan analyse --memory-limit=2G --generate-baseline=phpstan-baseline.neon"
     },
     "scripts-descriptions": {
         "test": "Run all PHPUnit suites (unit + integration).",

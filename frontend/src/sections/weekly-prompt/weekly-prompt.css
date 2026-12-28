@@ -10,7 +10,6 @@
 /* ---------- Page canvas ---------- */
 html body.hw-arena-page {
   background: var(--room) !important;
-  background-image: none !important;
   color: var(--text);
   overflow-x: clip;
 }
@@ -665,7 +664,7 @@ a.wp2-pill--link:hover {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .wp2 .page { zoom: 1; }
   .wp2 .W { width: 100%; max-width: none; padding: 4px 16px 40px; }
   .wp2-head { flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }

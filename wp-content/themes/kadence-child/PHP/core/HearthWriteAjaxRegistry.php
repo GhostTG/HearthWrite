@@ -362,8 +362,11 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_profile_save_layout' => ['limit' => 30],
             'hw_profile_save_selected_stats' => ['nonce' => 'hw_story_nonce', 'limit' => 30],
 
-            /* Partner pages & studio/calling helpers */
-            'hw_affiliate_apply' => ['auth' => 'guest', 'nonce' => 'hw_affiliate_apply_nonce', 'limit' => 5, 'window' => 300],
+            /* Partner pages, self-serve affiliates & studio/calling helpers */
+            'hw_affiliate_create_link' => ['auth' => 'login', 'nonce' => 'hw_affiliate_self_nonce', 'limit' => 10, 'window' => 300],
+            'hw_affiliate_update_profile' => ['auth' => 'login', 'nonce' => 'hw_affiliate_self_nonce', 'limit' => 20, 'window' => 300],
+            'hw_affiliate_connect_stripe' => ['auth' => 'login', 'nonce' => 'hw_affiliate_self_nonce', 'limit' => 10, 'window' => 300],
+            'hw_affiliate_request_payout' => ['auth' => 'login', 'nonce' => 'hw_affiliate_self_nonce', 'limit' => 5, 'window' => 300],
             'hw_calling_story_sample' => ['mutating' => false, 'nonce' => 'hw_quest_board', 'limit' => 60],
             'hw_studio_story_excerpt' => ['mutating' => false, 'limit' => 60],
 
@@ -371,17 +374,29 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_chapter_set_advance_gate' => ['limit' => 30],
             'hw_unlock_advance_chapter' => ['limit' => 30],
             'hw_author_membership_save_tiers' => ['limit' => 20],
+            'hw_arc_save_product' => ['limit' => 20],
+            'hw_arc_purchase_embers' => ['limit' => 15],
+            'hw_arc_download_epub' => ['limit' => 30],
+            'hw_story_set_volume_stub' => ['auth' => 'login', 'nonce' => 'hw_author_dash_nonce', 'module' => 'HearthWriteCreatorLastMile.php'],
+            'hw_reader_set_digest_cadence' => ['auth' => 'login', 'nonce' => 'hw_settings_nonce', 'module' => 'HearthWriteCreatorLastMile.php'],
+            'hw_author_export_subscribers_csv' => ['auth' => 'login', 'nonce' => 'hw_author_dash_nonce', 'module' => 'HearthWriteCreatorLastMile.php'],
+            'hw_author_send_announcement' => ['auth' => 'login', 'nonce' => 'hw_author_dash_nonce', 'module' => 'HearthWriteCreatorLastMile.php'],
+            'hw_chapter_set_atlas_map' => ['auth' => 'login', 'nonce' => 'hw_author_dash_nonce', 'module' => 'HearthWriteCreatorLastMile.php'],
+            'hw_author_cosmetic_submit' => ['limit' => 10],
+            'hw_author_membership_story_chapters' => ['limit' => 20],
             'hw_author_membership_subscribe' => ['limit' => 15],
             'hw_checkout_create' => ['limit' => 10, 'window' => 300],
             'hw_checkout_confirm' => ['limit' => 15],
 
             /* Discovery recs, stubbed volumes & chapter digest */
+            'hw_story_rec_search' => ['limit' => 60],
             'hw_story_rec_save' => ['limit' => 30],
             'hw_story_rec_remove' => ['limit' => 30],
             'hw_story_rec_respond_swap' => ['limit' => 30],
             'hw_story_volume_set_stub' => ['limit' => 20],
             'hw_save_chapter_digest_pref' => ['limit' => 30],
             'hw_author_announcement_publish' => ['limit' => 10, 'window' => 300],
+            'hw_support_submit' => ['auth' => 'public', 'nonce' => 'hw_support_nonce', 'limit' => 5, 'window' => 600],
         ];
 
         /**

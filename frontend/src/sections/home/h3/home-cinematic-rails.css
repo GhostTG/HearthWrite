@@ -1,68 +1,6 @@
 /* ---- Cinematic below-fold rails (Locked 44 / 41) ---- */
-html.hw-h3-home .hw-h3 .sec.first { margin-top: 28px; }
-html.hw-h3-home .hw-h3 .sec { margin-top: 44px; }
-.hw-h3 .st { font-size: var(--section-title, 34px); letter-spacing: -0.015em; }
+@import './home-cinematic-rails-base.css';
 
-html.hw-h3-home .hw-h3 .sh .st,
-html.hw-h3-home .hw-h3 .csh > .cst {
-  font: 600 var(--section-title, 34px) / 1.15 var(--disp, var(--h3-disp));
-}
-
-/* Unified Mockup 39 architectural controls, clean single-frame rails, and 3D perspective shelves */
-html.hw-h3-home .hw-h3 .W .sh .lnk {
-  border-radius: var(--h44-btn-radius, 8px);
-  background: var(--control);
-  box-shadow: var(--h44-btn-shadow);
-  padding: 7px 14px;
-}
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail {
-  margin-inline: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail .rail {
-  border-radius: var(--h44-radius, 10px);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 26%, var(--well)) 0%, var(--well) 42%, var(--well) 100%);
-  box-shadow: var(--h44-well-shadow);
-}
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail .snav {
-  border-radius: var(--h44-btn-radius, 8px);
-  background: var(--control);
-  box-shadow: var(--h44-btn-shadow);
-  border: 0;
-}
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .shelf-band {
-  --cw: calc((100cqw - 28px - 6 * 16px) / 7);
-}
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin {
-  gap: 16px;
-  justify-content: flex-start;
-  perspective: 1100px;
-}
-html.hw-h3-home .hw-h3 .books--cin .bk {
-  transition: transform 220ms ease;
-  transform-style: preserve-3d;
-}
-html.hw-h3-home .hw-h3 .books--cin .bk .cov {
-  box-shadow:
-    inset 5px 0 8px color-mix(in srgb, var(--ledge-drop) 42%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--paper) 18%, transparent),
-    -5px 9px 16px color-mix(in srgb, var(--shade-clay) 68%, transparent),
-    -1px 3px 4px color-mix(in srgb, var(--ledge-drop) 88%, transparent);
-}
-html.hw-h3-home .hw-h3 .books--cin .bk:hover { transform: translateY(-6px) rotateY(-4deg); }
-html.hw-h3-home .hw-h3 .W .shelf.clay-rail .cplank .top,
-html.hw-h3-home .hw-h3 .cplank .top {
-  position: relative;
-  z-index: 2;
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--ledge-edge) 8%, transparent), color-mix(in srgb, var(--ledge-edge) 24%, transparent) 50%, color-mix(in srgb, var(--ledge-edge) 8%, transparent)),
-    linear-gradient(180deg, var(--ledge-shade), color-mix(in srgb, var(--ledge) 82%, var(--ledge-edge)));
-  border-bottom: 1px solid color-mix(in srgb, var(--ledge-edge) 74%, transparent);
-  clip-path: none;
-}
 html.hw-h3-home .hw-h3 .W .shelf.clay-rail .cplank .lip,
 html.hw-h3-home .hw-h3 .cplank .lip {
   z-index: 2;
@@ -799,107 +737,21 @@ html.hw-h3-home .hw-h3 #upd .urlater:focus-visible { outline: 2px solid var(--cl
   html.hw-h3-home .hw-h3 .ugrid2 { grid-template-columns: 1fr; grid-template-rows: auto; }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  /* Dedicated HomeMobile owns ≤767px; keep compact fallback rules for shared shelf rails (Collections). */
   html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .shelf-band {
-    --cw: 128px;
+    --cw: var(--mob-rail-cov, 106px);
   }
-  html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin { gap: 12px; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(button, .cbtn, .lnk, .bg-tab, .bg-tab-go, .tr1-lead-btn, .pbtn, .plk) {
-    min-width: 44px;
-    min-height: 44px;
-  }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .seg { height: auto; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.seg button, .W .sh .lnk, .W #upd .lnk) { height: auto; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.tr1-m b a, .tr1-lead-copy h3 a, .cap .t a, .ugrid2 .ut, .ugrid2 .uc.c, .uth) {
-    min-width: 44px;
-    min-height: 36px;
-  }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.tr1-m b a, .tr1-lead-copy h3 a, .cap .t a) {
-    display: block;
-  }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-lead-copy h3 {
-    display: block;
-    overflow: visible;
-  }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-lead-copy h3 a > span {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-  }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .tr1-m b a {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] #upd .urlater { width: 44px; height: 44px; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] :is(.W .shelf.clay-rail, .cr-band) .snav { display: none !important; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail:not(.ssh) .rail-track { padding: 12px 12px 14px; }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .W .shelf.clay-rail .books--cin .bk .wtr-pin {
-    width: 30px;
-    height: 30px;
-    min-width: 30px;
-    min-height: 30px;
+  html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin { gap: 10px; }
+  html.hw-h3-home .hw-h3 :is(.W .shelf.clay-rail, .cr-band) .snav { display: none !important; }
+  html.hw-h3-home .hw-h3 .W .shelf.clay-rail:not(.ssh) .rail-track { padding: 4px 0 6px; }
+  html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books--cin .bk .wtr-pin {
+    width: var(--mob-pin-h, 24px);
+    height: var(--mob-pin-h, 24px);
+    min-width: 24px;
+    min-height: 24px;
     top: auto;
-    bottom: 6px;
-    right: 6px;
+    bottom: 5px;
+    right: 5px;
   }
-  html.hw-h3-home .hw-h3[data-hw-homepage="react-h3"] .cr-well { padding-inline: 12px; }
-  .hw-h3 .cr-track { grid-auto-columns: 84%; }
-  .hw-h3 .bg-tabs-row { flex-direction: column; align-items: stretch; gap: 10px; }
-  .hw-h3 .bg-tabs {
-    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
-    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
-  }
-  .hw-h3 .bg-strip-row { grid-template-columns: 1fr; }
-  /* Trending mobile: clean #1 lead card + scannable #2-#5 ranked list (no detached cover/title plank split) */
-  .hw-h3 .tr1-well { padding: 16px 14px; }
-  .hw-h3 .tr1-stage { margin-bottom: 0; gap: 0; }
-  .hw-h3 .tr1-lead { grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: start; }
-  .hw-h3 .tr1-lead-cov { width: 112px; transform: none; }
-  .hw-h3 .tr1-lead-copy { padding-bottom: 0; }
-  .hw-h3 .tr1-lead-copy h3 { font-size: 24px; }
-  .hw-h3 .tr1-rest,
-  .hw-h3 .tr1-plank,
-  .hw-h3 .tr1-lead-under { display: none !important; }
-  .hw-h3 .tr1-under { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cline-soft); gap: 0; }
-  .hw-h3 .tr1-rest-meta { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .hw-h3 .tr1-m {
-    grid-template-columns: 24px minmax(0, 1fr);
-    align-items: center;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--cline-soft);
-  }
-  .hw-h3 .tr1-m:last-child { border-bottom: 0; padding-bottom: 0; }
-  .hw-h3 .tr1-m .num { font-size: 22px; }
-  .hw-h3 .tr1-m b a { min-height: 0 !important; display: block; }
-  .hw-h3 .books { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; }
-  .hw-h3 .shelf.clay-rail .books.books--cin { overflow: visible; max-height: none; height: auto; padding-bottom: 0; }
-  .hw-h3 .pcol { padding: 20px; }
-  .hw-h3 .pcol .pb3,
-  .hw-h3 .pcol .pbtn { width: 100%; justify-content: center; }
-}
-
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
-  html.hw-h3-home .hw-h3 .sec:has(> .ssh) > .sh { flex-wrap: wrap; }
-  html.hw-h3-home .hw-h3 .sec:has(> .ssh) :is(.shc, .seg) { min-width: 0; }
-  html.hw-h3-home .hw-h3 .sec:has(> .ssh) .shc { max-width: 100%; gap: 8px; }
-  html.hw-h3-home .hw-h3 .sec:has(> .ssh) .seg {
-    height: auto;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-  }
-  html.hw-h3-home .hw-h3 .sec:has(> .ssh) :is(.seg button, .lnk) {
-    flex: none;
-    min-height: 44px;
-    white-space: nowrap;
-  }
-  html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .cspr {
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-padding-inline: 14px;
-  }
-  html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .ssrow { padding-inline: 14px; }
-  html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .snav { display: none; }
 }

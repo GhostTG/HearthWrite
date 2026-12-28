@@ -177,6 +177,20 @@ html[data-hw-scheme="dark"] {
   --hw-fh-hero-wash: radial-gradient(ellipse 52% 88% at 15% 46%, rgba(184, 92, 58, 0.22), transparent 72%), radial-gradient(ellipse 40% 62% at 88% 18%, rgba(232, 188, 114, 0.11), transparent 70%);
   --hw-fh-spine-border: rgba(232, 188, 114, 0.48);
   --hw-fh-spine-shadow: inset 0 6px 0 -4px rgba(243, 203, 129, 0.55), inset 0 -6px 0 -4px rgba(243, 203, 129, 0.55), 0 8px 18px rgba(8, 4, 2, 0.36);
+
+  /* Cover frosted micro-badges & cover-sampled hero glow (Dark) */
+  --hw-cov-badge-r: 7px;
+  --hw-cov-badge-bg: rgba(20, 13, 10, 0.76);
+  --hw-cov-badge-border: rgba(255, 244, 230, 0.18);
+  --hw-cov-badge-ink: #fff4e6;
+  --hw-cov-badge-shadow: 0 4px 10px -2px rgba(8, 4, 2, 0.52);
+  --hw-cov-glow-pct: 24%;
+  --hw-cov-glow-soft-pct: 10%;
+  --hw-cov-glow-halo-pct: 46%;
+  --hw-status-updated-ink: #9ef0b8;
+  --hw-status-ongoing-ink: #96e6b0;
+  --hw-status-completed-ink: #9ce4f5;
+  --hw-status-hiatus-ink: #fae094;
 }
 
 /* Light clay (locked W1c light). */
@@ -248,6 +262,19 @@ html[data-hw-scheme="light"] {
   --seal-well: #2c1b14;
   --seal-locked-hi: #8c7b71;
   --seal-locked-lo: #5c4e46;
+
+  /* Cover frosted micro-badges & cover-sampled hero glow (Light) */
+  --hw-cov-badge-bg: rgba(28, 18, 14, 0.78);
+  --hw-cov-badge-border: rgba(255, 244, 230, 0.24);
+  --hw-cov-badge-ink: #fff4e6;
+  --hw-cov-badge-shadow: 0 4px 10px -2px rgba(53, 32, 24, 0.34);
+  --hw-cov-glow-pct: 16%;
+  --hw-cov-glow-soft-pct: 6%;
+  --hw-cov-glow-halo-pct: 28%;
+  --hw-status-updated-ink: #2c6e44;
+  --hw-status-ongoing-ink: #2c6e44;
+  --hw-status-completed-ink: #235d73;
+  --hw-status-hiatus-ink: #8a5c14;
   --seal-t1-hi: #b5aaa2;
   --seal-t1-lo: #6f665f;
   --seal-t1-core: #c49266;
@@ -290,12 +317,12 @@ html[data-theme]:not([data-hw-reader-scheme="dark"]):not([data-hw-reader-scheme=
 /*
  * Free Starter Site-Wide Room Theme Packs (v2)
  * Controlled by html[data-hw-theme] + per-part toggles:
- *   data-hw-theme-palette="1|0"
- *   data-hw-theme-pattern="1|0"
- *   data-hw-theme-shelf="1|0"
+ *   data-hw-theme-palette="<theme>|ember|0"
+ *   data-hw-theme-pattern="<theme>|ember|0"
+ *   data-hw-theme-shelf="<theme>|ember|0"
  */
 
-/* --- 1. Obsidian (True Dark) --- */
+/* --- 1. Obsidian (True Dark) — Honed Volcanic Basalt Slab & Molten Copper Rail --- */
 html[data-hw-theme-palette="obsidian"]:not([data-theme="light"]):not([data-hw-palette="light"]),
 html[data-hw-theme="obsidian"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
   --room: #060608;
@@ -304,7 +331,7 @@ html[data-hw-theme="obsidian"]:not([data-hw-theme-palette]):not([data-theme="lig
   --well: #040406;
   --control: #1a1a20;
   --ledge: #1b1b21;
-  --ledge-edge: #7c7771;
+  --ledge-edge: #e07b4a;
   --ledge-shade: #0f0f13;
   --ledge-drop: #000000;
   --text: #f3eee8;
@@ -338,24 +365,49 @@ html[data-hw-theme="obsidian"]:not([data-hw-theme-pattern]):not([data-theme="lig
 html[data-hw-theme="obsidian"]:not([data-hw-theme-pattern]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 {
   background-image:
     radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.03), transparent 55%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 0 L48 24 L24 48 L0 24 Z' fill='none' stroke='%23ffffff' stroke-opacity='0.032' stroke-width='0.8'/%3E%3C/svg%3E");
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 0 L48 24 L24 48 L0 24 Z' fill='none' stroke='%23ffffff' stroke-opacity='0.038' stroke-width='0.8'/%3E%3C/svg%3E");
 }
 
-html[data-hw-theme-shelf="obsidian"] .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme-shelf="obsidian"] .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme-shelf="obsidian"] .hw-h3 .ledge,
-html[data-hw-theme-shelf="obsidian"] .hw-h3 .s-ledge,
-html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .ledge,
-html[data-hw-theme="obsidian"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
+html:is([data-hw-theme-shelf="obsidian"], [data-hw-theme="obsidian"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
   background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 18px, transparent 18px 42px),
-    linear-gradient(180deg, #2b2b33 0%, #19191f 36%, #0c0c10 100%);
-  border-top-color: rgba(255, 255, 255, 0.18);
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 64px),
+    linear-gradient(180deg, #09090d 0%, #1d1d24 100%);
+  border-bottom: 2px solid #e07b4a;
 }
 
-/* --- 1b. Alabaster (True White) --- */
+html:is([data-hw-theme-shelf="obsidian"], [data-hw-theme="obsidian"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.62) 0 2px, rgba(255, 255, 255, 0.06) 2px 3px, transparent 3px 64px),
+    linear-gradient(180deg, #25252e 0%, #14141a 42%, #08080b 84%, #020204 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 198, 162, 0.45),
+    inset 0 -1.5px 0 rgba(224, 123, 74, 0.34),
+    0 5px 10px -2px rgba(0, 0, 0, 0.86),
+    0 12px 22px -6px rgba(0, 0, 0, 0.72);
+}
+
+html:is([data-hw-theme-shelf="obsidian"], [data-hw-theme="obsidian"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 36, 34, 0.14) 0 1px, transparent 1px 64px),
+    linear-gradient(180deg, #a69f98 0%, #d4cec8 100%);
+  border-bottom: 2px solid #c45e38;
+}
+
+html:is([data-hw-theme-shelf="obsidian"], [data-hw-theme="obsidian"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 36, 34, 0.22) 0 2px, rgba(255, 255, 255, 0.32) 2px 3px, transparent 3px 64px),
+    linear-gradient(180deg, #dcd6d0 0%, #beb7b0 42%, #9f9891 82%, #827b74 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 238, 0.78),
+    inset 0 -1.5px 0 rgba(62, 54, 48, 0.45),
+    0 4px 8px -2px rgba(48, 42, 38, 0.28);
+}
+
+html:is([data-hw-theme-shelf="obsidian"], [data-hw-theme="obsidian"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip)::after {
+  opacity: 0;
+}
+
+/* --- 1b. Alabaster (True White) — Honed Carrara Marble & Brushed Gold Trim --- */
 html[data-hw-theme-palette="alabaster"],
 html[data-hw-theme="alabaster"]:not([data-hw-theme-palette]) {
   --room: #ffffff;
@@ -411,24 +463,32 @@ html[data-hw-theme="alabaster"]:not([data-hw-theme-pattern]) body,
 html[data-hw-theme="alabaster"]:not([data-hw-theme-pattern]) .hw-h3 {
   background-image:
     radial-gradient(ellipse 75% 45% at 50% 0%, rgba(184, 92, 58, 0.025), transparent 58%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M0 20 H40 M20 0 V40' fill='none' stroke='%23161412' stroke-opacity='0.024' stroke-width='0.6'/%3E%3C/svg%3E");
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M0 20 H40 M20 0 V40' fill='none' stroke='%23161412' stroke-opacity='0.028' stroke-width='0.6'/%3E%3C/svg%3E");
 }
 
-html[data-hw-theme-shelf="alabaster"] .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme-shelf="alabaster"] .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme-shelf="alabaster"] .hw-h3 .ledge,
-html[data-hw-theme-shelf="alabaster"] .hw-h3 .s-ledge,
-html[data-hw-theme="alabaster"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme="alabaster"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme="alabaster"]:not([data-hw-theme-shelf]) .hw-h3 .ledge,
-html[data-hw-theme="alabaster"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
+html:is([data-hw-theme-shelf="alabaster"], [data-hw-theme="alabaster"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
   background:
-    repeating-linear-gradient(108deg, rgba(22, 20, 18, 0.022) 0 18px, transparent 18px 54px),
-    linear-gradient(180deg, #ffffff 0%, #f1f1f4 46%, #dcdce2 100%);
-  border-top-color: rgba(255, 255, 255, 0.96);
+    repeating-linear-gradient(126deg, rgba(110, 114, 128, 0.10) 0 2px, transparent 2px 34px, rgba(110, 114, 128, 0.06) 34px 37px, transparent 37px 68px),
+    linear-gradient(180deg, #e8e9ef 0%, #ffffff 100%);
+  border-bottom: 2px solid #cfa256;
 }
 
-/* --- 2. Midnight Slate --- */
+html:is([data-hw-theme-shelf="alabaster"], [data-hw-theme="alabaster"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    repeating-linear-gradient(126deg, rgba(96, 100, 114, 0.13) 0 1.5px, transparent 1.5px 28px, rgba(96, 100, 114, 0.07) 28px 31px, transparent 31px 58px),
+    linear-gradient(180deg, #ffffff 0%, #f3f3f7 38%, #e2e2ea 82%, #cbcbd6 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1.5px 0 rgba(132, 130, 144, 0.52),
+    0 5px 12px -2px rgba(22, 20, 18, 0.18),
+    0 11px 22px -6px rgba(22, 20, 18, 0.12);
+}
+
+html:is([data-hw-theme-shelf="alabaster"], [data-hw-theme="alabaster"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip)::after {
+  opacity: 0;
+}
+
+/* --- 2. Midnight Slate — Brushed Gunmetal Steel Beam --- */
 html[data-hw-theme-palette="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]),
 html[data-hw-theme="midnight"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
   --room: #0e131b;
@@ -437,7 +497,7 @@ html[data-hw-theme="midnight"]:not([data-hw-theme-palette]):not([data-theme="lig
   --well: #090d14;
   --control: #202c40;
   --ledge: #253348;
-  --ledge-edge: #8ca7d1;
+  --ledge-edge: #8fc0ff;
   --ledge-shade: #172030;
   --ledge-drop: #04070c;
   --text: #eef2f8;
@@ -509,24 +569,49 @@ html[data-hw-theme="midnight"]:not([data-hw-theme-pattern]):not([data-theme="lig
 html[data-hw-theme="midnight"]:not([data-hw-theme-pattern]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 {
   background-image:
     radial-gradient(ellipse 70% 45% at 80% 0%, rgba(97, 143, 209, 0.08), transparent 60%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M0 32 V0 H32' fill='none' stroke='%238cb0e6' stroke-opacity='0.042' stroke-width='0.8'/%3E%3C/svg%3E");
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M0 32 V0 H32' fill='none' stroke='%238cb0e6' stroke-opacity='0.048' stroke-width='0.8'/%3E%3C/svg%3E");
 }
 
-html[data-hw-theme-shelf="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme-shelf="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme-shelf="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .ledge,
-html[data-hw-theme-shelf="midnight"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .s-ledge,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .ledge,
-html[data-hw-theme="midnight"]:not([data-hw-theme-shelf]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 .s-ledge {
+html:is([data-hw-theme-shelf="midnight"], [data-hw-theme="midnight"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
   background:
-    linear-gradient(90deg, rgba(160, 196, 255, 0.07), transparent 35%, rgba(160, 196, 255, 0.06) 70%, transparent),
-    linear-gradient(180deg, #334561 0%, #1e2a3d 34%, #101724 100%);
-  border-top-color: rgba(173, 204, 252, 0.36);
+    linear-gradient(90deg, #21324a 0%, #52739e 26%, #2a405e 52%, #5d82b3 78%, #21324a 100%);
+  border-bottom: 2px solid #96c5ff;
 }
 
-/* --- 3. Botanical Study (Moss & Brass) --- */
+html:is([data-hw-theme-shelf="midnight"], [data-hw-theme="midnight"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    repeating-linear-gradient(0deg, rgba(220, 238, 255, 0.08) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, rgba(168, 206, 255, 0.04) 0%, rgba(210, 232, 255, 0.24) 24%, rgba(168, 206, 255, 0.05) 48%, rgba(210, 232, 255, 0.22) 76%, rgba(168, 206, 255, 0.04) 100%),
+    linear-gradient(180deg, #4b6891 0%, #2d4261 36%, #19263b 80%, #0d1524 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(226, 240, 255, 0.52),
+    inset 0 -1.5px 0 rgba(8, 14, 26, 0.92),
+    0 5px 10px -2px rgba(3, 6, 12, 0.78),
+    0 12px 22px -6px rgba(3, 6, 12, 0.64);
+}
+
+html:is([data-hw-theme-shelf="midnight"], [data-hw-theme="midnight"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
+  background:
+    linear-gradient(90deg, #a7bdd8 0%, #e4effb 28%, #b3c8e2 56%, #ebf3fc 82%, #a7bdd8 100%);
+  border-bottom: 2px solid #4d78b8;
+}
+
+html:is([data-hw-theme-shelf="midnight"], [data-hw-theme="midnight"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.24) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.56) 28%, rgba(160, 190, 226, 0.14) 56%, rgba(255, 255, 255, 0.48) 82%, rgba(255, 255, 255, 0.12) 100%),
+    linear-gradient(180deg, #dce8f6 0%, #b5cbe4 38%, #8eaad0 80%, #6d8ab5 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.90),
+    inset 0 -1.5px 0 rgba(54, 75, 104, 0.48),
+    0 4px 8px -2px rgba(40, 65, 102, 0.26);
+}
+
+html:is([data-hw-theme-shelf="midnight"], [data-hw-theme="midnight"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip)::after {
+  opacity: 0;
+}
+
+/* --- 3. Botanical Study (Verdigris Timber & Double Antique Brass Rails) --- */
 html[data-hw-theme-palette="botanical"]:not([data-theme="light"]):not([data-hw-palette="light"]),
 html[data-hw-theme="botanical"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
   --room: #0e1713;
@@ -535,7 +620,7 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-palette]):not([data-theme="li
   --well: #0a110e;
   --control: #1f322a;
   --ledge: #283d32;
-  --ledge-edge: #cfa666;
+  --ledge-edge: #e6c278;
   --ledge-shade: #17261f;
   --ledge-drop: #050a08;
   --text: #f0ece2;
@@ -601,21 +686,201 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-pattern]):not([data-theme="li
 html[data-hw-theme="botanical"]:not([data-hw-theme-pattern]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 {
   background-image:
     radial-gradient(ellipse 65% 45% at 25% 0%, rgba(207, 166, 102, 0.06), transparent 58%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 4 Q40 16 28 28 Q16 16 28 4 Z M28 28 Q40 40 28 52 Q16 40 28 28 Z' fill='none' stroke='%23cfa666' stroke-opacity='0.05' stroke-width='0.9'/%3E%3C/svg%3E");
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 4 Q40 16 28 28 Q16 16 28 4 Z M28 28 Q40 40 28 52 Q16 40 28 28 Z' fill='none' stroke='%23cfa666' stroke-opacity='0.055' stroke-width='0.9'/%3E%3C/svg%3E");
 }
 
-html[data-hw-theme-shelf="botanical"] .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme-shelf="botanical"] .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme-shelf="botanical"] .hw-h3 .ledge,
-html[data-hw-theme-shelf="botanical"] .hw-h3 .s-ledge,
-html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .alcove-shelf-deck,
-html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .hero.cin .shelf-deck,
-html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .ledge,
-html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
+html:is([data-hw-theme-shelf="botanical"], [data-hw-theme="botanical"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
   background:
-    repeating-linear-gradient(90deg, rgba(207, 166, 102, 0.045) 0 24px, transparent 24px 56px),
-    linear-gradient(180deg, #3c2a1c 0%, #2a1d13 38%, #160f0a 100%);
-  border-top-color: rgba(207, 166, 102, 0.62);
+    repeating-linear-gradient(90deg, rgba(230, 194, 120, 0.16) 0 2px, transparent 2px 72px),
+    linear-gradient(180deg, #163022 0%, #2c5740 100%);
+  border-bottom: 2px solid #e6c278;
+}
+
+html:is([data-hw-theme-shelf="botanical"], [data-hw-theme="botanical"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    repeating-linear-gradient(90deg, rgba(230, 194, 120, 0.22) 0 1.5px, transparent 1.5px 72px),
+    linear-gradient(180deg, #326148 0%, #1f4230 38%, #13291e 80%, #0b1811 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 236, 178, 0.62),
+    inset 0 -2px 0 rgba(207, 166, 102, 0.68),
+    0 5px 10px -2px rgba(5, 11, 8, 0.76),
+    0 12px 22px -6px rgba(5, 11, 8, 0.64);
+}
+
+html:is([data-hw-theme-shelf="botanical"], [data-hw-theme="botanical"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
+  background:
+    repeating-linear-gradient(90deg, rgba(168, 126, 56, 0.18) 0 2px, transparent 2px 72px),
+    linear-gradient(180deg, #a6bfaa 0%, #d4e3d4 100%);
+  border-bottom: 2px solid #b88c3e;
+}
+
+html:is([data-hw-theme-shelf="botanical"], [data-hw-theme="botanical"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background:
+    repeating-linear-gradient(90deg, rgba(168, 126, 56, 0.22) 0 1.5px, transparent 1.5px 72px),
+    linear-gradient(180deg, #cde0cc 0%, #a5c2a6 38%, #83a386 80%, #66856a 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 248, 224, 0.85),
+    inset 0 -2px 0 rgba(168, 126, 56, 0.65),
+    0 4px 8px -2px rgba(42, 66, 48, 0.26);
+}
+
+html:is([data-hw-theme-shelf="botanical"], [data-hw-theme="botanical"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip)::after {
+  opacity: 0.08;
+}
+
+/* --- 4. Crimson Archive (Deep Velvet Crimson & Gloss Lacquer Shelves) --- */
+html[data-hw-theme-palette="crimson"]:not([data-theme="light"]):not([data-hw-palette="light"]),
+html[data-hw-theme="crimson"]:not([data-hw-theme-palette]):not([data-theme="light"]):not([data-hw-palette="light"]) {
+  --room: #1f060b;
+  --nav-bg: #26080e;
+  --surface: #2d0a11;
+  --well: #150407;
+  --control: #3a0e17;
+  --ledge: #4a0e19;
+  --ledge-edge: #f0bfb4;
+  --ledge-shade: #2b070e;
+  --ledge-drop: #0e0204;
+  --text: #fbf0ef;
+  --muted: #d6aeb4;
+  --faint: #a87b83;
+  --clink: #ed7b86;
+  --cline: #ffaab529;
+  --lit-clay: #ffaeb820;
+  --shade-clay: #0a0103e8;
+  --cbtn: #b82032;
+  --pri-top: #cc2b3e;
+  --pri-bot: #941524;
+  --hw-clay-room: var(--room);
+  --hw-clay-surface: var(--surface);
+  --hw-clay-well: var(--well);
+  --hw-clay-control: var(--control);
+  --hw-clay-ledge: var(--ledge);
+  --hw-clay-ledge-edge: var(--ledge-edge);
+  --hw-clay-text: var(--text);
+  --hw-clay-muted: var(--muted);
+  --hw-clay-faint: var(--faint);
+  --hw-clay-link: var(--clink);
+  --hw-clay-line: var(--cline);
+  --hw-clay-lit: var(--lit-clay);
+  --hw-clay-shade: var(--shade-clay);
+}
+
+html[data-hw-theme-palette="crimson"][data-theme="light"],
+html[data-hw-theme-palette="crimson"][data-hw-palette="light"],
+html[data-hw-theme="crimson"]:not([data-hw-theme-palette])[data-theme="light"],
+html[data-hw-theme="crimson"]:not([data-hw-theme-palette])[data-hw-palette="light"] {
+  --room: #f8dfe2;
+  --nav-bg: #f3d2d6;
+  --surface: #fdf0f1;
+  --well: #ecccd1;
+  --control: #fff6f7;
+  --ledge: #b8293a;
+  --ledge-edge: #ffcfd4;
+  --ledge-shade: #8c1a28;
+  --ledge-drop: #5e0f19;
+  --text: #2e0a10;
+  --muted: #6e2d38;
+  --faint: #8c4854;
+  --clink: #b81a2c;
+  --hw-stat-star: #a8641e;
+  --cline: #781a282e;
+  --lit-clay: #fff7f7e0;
+  --shade-clay: #781a282e;
+  --cbtn: #c91e30;
+  --pri-top: #e02e40;
+  --pri-bot: #9e1423;
+  --hw-clay-room: var(--room);
+  --hw-clay-surface: var(--surface);
+  --hw-clay-well: var(--well);
+  --hw-clay-control: var(--control);
+  --hw-clay-ledge: var(--ledge);
+  --hw-clay-ledge-edge: var(--ledge-edge);
+  --hw-clay-text: var(--text);
+  --hw-clay-muted: var(--muted);
+  --hw-clay-faint: var(--faint);
+  --hw-clay-link: var(--clink);
+  --hw-clay-line: var(--cline);
+  --hw-clay-lit: var(--lit-clay);
+  --hw-clay-shade: var(--shade-clay);
+}
+
+html[data-hw-theme-pattern="crimson"]:not([data-theme="light"]):not([data-hw-palette="light"]) body,
+html[data-hw-theme-pattern="crimson"]:not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3,
+html[data-hw-theme="crimson"]:not([data-hw-theme-pattern]):not([data-theme="light"]):not([data-hw-palette="light"]) body,
+html[data-hw-theme="crimson"]:not([data-hw-theme-pattern]):not([data-theme="light"]):not([data-hw-palette="light"]) .hw-h3 {
+  background-image:
+    radial-gradient(ellipse 74% 52% at 50% 0%, rgba(184, 32, 50, 0.11), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52' viewBox='0 0 52 52'%3E%3Cpath d='M26 3 C34 12 42 18 49 26 C42 34 34 40 26 49 C18 40 10 34 3 26 C10 18 18 12 26 3 Z M26 16 L36 26 L26 36 L16 26 Z' fill='none' stroke='%23ff9aa8' stroke-opacity='0.05' stroke-width='0.9'/%3E%3C/svg%3E");
+}
+
+html[data-hw-theme-pattern="crimson"][data-theme="light"] body,
+html[data-hw-theme-pattern="crimson"][data-theme="light"] .hw-h3,
+html[data-hw-theme-pattern="crimson"][data-hw-palette="light"] body,
+html[data-hw-theme-pattern="crimson"][data-hw-palette="light"] .hw-h3,
+html[data-hw-theme="crimson"]:not([data-hw-theme-pattern])[data-theme="light"] body,
+html[data-hw-theme="crimson"]:not([data-hw-theme-pattern])[data-theme="light"] .hw-h3,
+html[data-hw-theme="crimson"]:not([data-hw-theme-pattern])[data-hw-palette="light"] body,
+html[data-hw-theme="crimson"]:not([data-hw-theme-pattern])[data-hw-palette="light"] .hw-h3 {
+  background-image:
+    radial-gradient(ellipse 72% 48% at 50% 0%, rgba(201, 30, 48, 0.08), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52' viewBox='0 0 52 52'%3E%3Cpath d='M26 3 C34 12 42 18 49 26 C42 34 34 40 26 49 C18 40 10 34 3 26 C10 18 18 12 26 3 Z M26 16 L36 26 L26 36 L16 26 Z' fill='none' stroke='%238c1a28' stroke-opacity='0.055' stroke-width='0.9'/%3E%3C/svg%3E");
+}
+
+html:is([data-hw-theme-shelf="crimson"], [data-hw-theme="crimson"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
+  background:
+    linear-gradient(90deg, rgba(240, 191, 180, 0.08), rgba(240, 191, 180, 0.22) 50%, rgba(240, 191, 180, 0.08)),
+    linear-gradient(180deg, #3b0710 0%, #680f1d 100%);
+  border-bottom: 1px solid #e6b4a8;
+}
+
+html:is([data-hw-theme-shelf="crimson"], [data-hw-theme="crimson"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):not([data-theme="light"]):not([data-hw-palette="light"]):not([data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 880 12' preserveAspectRatio='xMidYMid meet' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%23f2c4b4' stop-opacity='0'/%3E%3Cstop offset='14%25' stop-color='%23f2c4b4' stop-opacity='0.58'/%3E%3Cstop offset='50%25' stop-color='%23fff4ee' stop-opacity='0.96'/%3E%3Cstop offset='86%25' stop-color='%23f2c4b4' stop-opacity='0.58'/%3E%3Cstop offset='100%25' stop-color='%23f2c4b4' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cline x1='24' y1='4.2' x2='404' y2='4.2' stroke='url(%23g)' stroke-width='0.8'/%3E%3Cline x1='476' y1='4.2' x2='856' y2='4.2' stroke='url(%23g)' stroke-width='0.8'/%3E%3Cline x1='64' y1='7.8' x2='394' y2='7.8' stroke='url(%23g)' stroke-opacity='0.48' stroke-width='0.6'/%3E%3Cline x1='486' y1='7.8' x2='816' y2='7.8' stroke='url(%23g)' stroke-opacity='0.48' stroke-width='0.6'/%3E%3Cpath d='M180 6L183 4.2L186 6L183 7.8ZM296 6L299 4.2L302 6L299 7.8ZM578 6L581 4.2L584 6L581 7.8ZM694 6L697 4.2L700 6L697 7.8Z' fill='%23f5cfc0' opacity='0.72'/%3E%3Cpath d='M406 6L422 2.4L436 6L422 9.6ZM474 6L458 2.4L444 6L458 9.6Z' stroke='url(%23g)' stroke-width='0.85'/%3E%3Cpath d='M440 1.4L445.5 6L440 10.6L434.5 6Z' fill='%23a81a2e' stroke='%23ffe8de' stroke-width='0.95'/%3E%3Ccircle cx='440' cy='6' r='1.35' fill='%23fff6f0'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(255, 224, 218, 0.16) 0%, rgba(255, 224, 218, 0.03) 26%, transparent 30%),
+    linear-gradient(180deg, #72101f 0%, #4d0914 40%, #2b040a 82%, #160205 100%);
+  background-position: center, 0 0, 0 0;
+  background-size: min(84%, 880px) 12px, 100% 100%, 100% 100%;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  box-shadow:
+    inset 0 1px 0 rgba(245, 206, 196, 0.42),
+    inset 0 -1.5px 0 rgba(10, 1, 3, 0.92),
+    0 5px 10px -2px rgba(10, 1, 3, 0.86),
+    0 12px 22px -6px rgba(10, 1, 3, 0.72);
+}
+
+html:is([data-hw-theme-shelf="crimson"], [data-hw-theme="crimson"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .W .shelf.clay-rail .cplank .top, .hw-h3 .cplank .top, .hw-library-app .cplank .top) {
+  background:
+    linear-gradient(90deg, rgba(255, 236, 234, 0.18), rgba(255, 242, 240, 0.36) 50%, rgba(255, 236, 234, 0.18)),
+    linear-gradient(180deg, #8f1424 0%, #c22236 100%);
+  border-bottom: 1px solid #f7d2ca;
+}
+
+html:is([data-hw-theme-shelf="crimson"], [data-hw-theme="crimson"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])):is([data-theme="light"], [data-hw-palette="light"], [data-hw-scheme="light"]) :is(.hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip) {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 880 12' preserveAspectRatio='xMidYMid meet' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%23ffe6de' stop-opacity='0'/%3E%3Cstop offset='14%25' stop-color='%23ffe6de' stop-opacity='0.64'/%3E%3Cstop offset='50%25' stop-color='%23ffffff' stop-opacity='0.96'/%3E%3Cstop offset='86%25' stop-color='%23ffe6de' stop-opacity='0.64'/%3E%3Cstop offset='100%25' stop-color='%23ffe6de' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cline x1='24' y1='4.2' x2='404' y2='4.2' stroke='url(%23g)' stroke-width='0.8'/%3E%3Cline x1='476' y1='4.2' x2='856' y2='4.2' stroke='url(%23g)' stroke-width='0.8'/%3E%3Cline x1='64' y1='7.8' x2='394' y2='7.8' stroke='url(%23g)' stroke-opacity='0.52' stroke-width='0.6'/%3E%3Cline x1='486' y1='7.8' x2='816' y2='7.8' stroke='url(%23g)' stroke-opacity='0.52' stroke-width='0.6'/%3E%3Cpath d='M180 6L183 4.2L186 6L183 7.8ZM296 6L299 4.2L302 6L299 7.8ZM578 6L581 4.2L584 6L581 7.8ZM694 6L697 4.2L700 6L697 7.8Z' fill='%23ffeae4' opacity='0.8'/%3E%3Cpath d='M406 6L422 2.4L436 6L422 9.6ZM474 6L458 2.4L444 6L458 9.6Z' stroke='url(%23g)' stroke-width='0.85'/%3E%3Cpath d='M440 1.4L445.5 6L440 10.6L434.5 6Z' fill='%238c1222' stroke='%23ffffff' stroke-width='0.95'/%3E%3Ccircle cx='440' cy='6' r='1.35' fill='%23ffffff'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(255, 238, 236, 0.24) 0%, rgba(255, 238, 236, 0.06) 26%, transparent 30%),
+    linear-gradient(180deg, #c62438 0%, #961425 42%, #660c18 82%, #44060f 100%);
+  background-position: center, 0 0, 0 0;
+  background-size: min(84%, 880px) 12px, 100% 100%, 100% 100%;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 230, 0.56),
+    inset 0 -1.5px 0 rgba(58, 8, 15, 0.72),
+    0 5px 10px -2px rgba(94, 15, 25, 0.34),
+    0 11px 20px -6px rgba(94, 15, 25, 0.24);
+}
+
+/* Scrolling rails: tile the crimson emblem once per visible viewport width (100cqw),
+   starting at x=0 so emblem #1 sits dead-center on load (50cqw) and subsequent emblems
+   repeat at regular 100cqw intervals and scroll naturally with the shelf. */
+html:is([data-hw-theme-shelf="crimson"], [data-hw-theme="crimson"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) .hw-h3 .W .shelf.clay-rail:not(.ssh) .shelf-band .rail .rail-track .cplank .lip {
+  background-position: 0 50%, 0 0, 0 0;
+  background-size: 100cqw 12px, 100% 100%, 100% 100%;
+  background-repeat: repeat-x, no-repeat, no-repeat;
+}
+
+html:is([data-hw-theme-shelf="crimson"], [data-hw-theme="crimson"]:is(:not([data-hw-theme-shelf]), [data-hw-theme-shelf=""], [data-hw-theme-shelf="1"])) :is(.hw-h3 .hero.cin .alcove-shelf .deck, .hw-h3 .hero.cin .alcove-shelf .fascia, .hw-h3 .W .shelf.clay-rail .cplank .lip, .hw-h3 .cplank .lip, .hw-library-app .cplank .lip)::after {
+  opacity: 0;
 }
 
 /* Unified Editorial Nib & Wash inline icon rules */
@@ -633,6 +898,60 @@ html[data-hw-theme="botanical"]:not([data-hw-theme-shelf]) .hw-h3 .s-ledge {
 }
 .hw-pack-icon--stat-rating {
   color: var(--hw-stat-star, var(--gold));
+}
+
+/* Mobile design token ladder (≤767px portrait & short touch landscape).
+ * Separates compact visual proportions (30–40px controls, 18–22px titles) from
+ * ergonomic ≥44px touch aprons. Zero desktop impact. */
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  html {
+    --mob-gx: max(14px, env(safe-area-inset-left, 0px));
+    --mob-gx-r: max(14px, env(safe-area-inset-right, 0px));
+    --mob-top-h: 48px;
+    --mob-tab-h: calc(52px + env(safe-area-inset-bottom, 0px));
+    --mob-clear-h: calc(64px + env(safe-area-inset-bottom, 0px));
+    --mob-sec-gap: 20px;
+    --mob-t-h1: 22px;
+    --mob-t-hero: clamp(20px, 5.4vw, 23px);
+    --mob-t-sec: 18px;
+    --mob-t-card: 13px;
+    --mob-t-tab: 13px;
+    --mob-t-body: 13.5px;
+    --mob-t-meta: 11.5px;
+    --mob-t-bar: 10px;
+    --mob-btn-pri-h: 40px;
+    --mob-btn-h: 34px;
+    --mob-chip-h: 30px;
+    --mob-ico-h: 34px;
+    --mob-pin-h: 24px;
+    --mob-rail-cov: 106px;
+
+    --gx: var(--mob-gx);
+    --nav-h: var(--mob-top-h);
+    --hw-global-nav-h: var(--mob-top-h);
+    --hw-phone-top-h: var(--mob-top-h);
+    --hw-phone-tab-h: var(--mob-tab-h);
+    --hw-phone-clear-h: var(--mob-clear-h);
+    --hw-phone-pad: var(--mob-gx);
+    --section-title: var(--mob-t-sec);
+    --hero-title: var(--mob-t-hero);
+    --hero-gap: 12px;
+    --hw-btn-h: var(--mob-btn-h);
+    --hw-btn-h-pri: var(--mob-btn-pri-h);
+    --hw-btn-h-sm: 28px;
+    --hw-btn-h-fol: 32px;
+    --hw-btn-pad-x: 12px;
+    --hw-btn-pad-x-pri: 16px;
+    --hw-section-gap: var(--mob-sec-gap);
+  }
+}
+
+@media (max-height: 500px) and (max-width: 960px) and (hover: none) {
+  html {
+    --mob-top-h: 44px;
+    --mob-tab-h: calc(44px + env(safe-area-inset-bottom, 0px));
+    --mob-clear-h: calc(52px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /*

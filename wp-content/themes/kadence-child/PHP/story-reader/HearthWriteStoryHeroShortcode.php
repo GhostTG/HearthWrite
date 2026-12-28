@@ -352,44 +352,100 @@ function hw_hero_get_chapters($story_id) {
 }
 }
 
+if (!function_exists('hw_story_get_chapter_meta_rows')) {
+/**
+ * Per-request static-cached lightweight chapter metadata rows (no post_content).
+ *
+ * @param int  $story_id
+ * @param bool $refresh
+ * @return list<array<string,mixed>>
+ */
+function hw_story_get_chapter_meta_rows(int $story_id, bool $refresh = false): array {
+    static $cache = [];
+    if ($story_id <= 0) return [];
+    if (!$refresh && isset($cache[$story_id])) return $cache[$story_id];
+    global $wpdb;
+    $rows = [];
+    $raw_ids = get_post_meta($story_id, 'hw_story_chapter_ids', true);
+    if (is_string($raw_ids) && $raw_ids !== '') {
+        $decoded = json_decode($raw_ids, true);
+        if (is_array($decoded)) $raw_ids = $decoded;
+    }
+    $cached_ids = is_array($raw_ids) ? array_values(array_unique(array_filter(array_map('absint', $raw_ids)))) : [];
+    if (!empty($cached_ids)) {
+        $by_id = [];
+        foreach (array_chunk($cached_ids, 250) as $chunk) {
+            $ph = implode(',', array_fill(0, count($chunk), '%d'));
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- IN placeholders bound via $chunk.
+            $fetched = $wpdb->get_results($wpdb->prepare("SELECT ID, post_title, post_name, post_date_gmt, post_date, post_modified_gmt, menu_order, post_parent FROM {$wpdb->posts} WHERE post_type = 'chapter' AND post_status = 'publish' AND ID IN ({$ph})", $chunk), ARRAY_A);
+            foreach ($fetched ?: [] as $r) $by_id[(int) $r['ID']] = $r;
+        }
+        foreach ($cached_ids as $cid) {
+            if (isset($by_id[$cid])) $rows[] = $by_id[$cid];
+        }
+    }
+    if (empty($rows)) {
+        $rows = (array) $wpdb->get_results($wpdb->prepare(
+            "SELECT DISTINCT p.ID, p.post_title, p.post_name, p.post_date_gmt, p.post_date, p.post_modified_gmt, p.menu_order, p.post_parent
+             FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = 'story'
+             WHERE p.post_type = 'chapter' AND p.post_status = 'publish' AND (pm.meta_value = %s OR pm.meta_value LIKE %s)
+             ORDER BY p.post_date ASC, p.ID ASC",
+            (string) $story_id,
+            '%"' . $wpdb->esc_like((string) $story_id) . '"%'
+        ), ARRAY_A);
+        if (empty($rows)) {
+            $rows = (array) $wpdb->get_results($wpdb->prepare(
+                "SELECT ID, post_title, post_name, post_date_gmt, post_date, post_modified_gmt, menu_order, post_parent FROM {$wpdb->posts} WHERE post_type = 'chapter' AND post_status = 'publish' AND post_parent = %d ORDER BY menu_order ASC, post_date ASC, ID ASC",
+                $story_id
+            ), ARRAY_A);
+        }
+    }
+    $normalized = [];
+    $chapter_ids = [];
+    foreach ($rows as $r) {
+        $cid = (int) ($r['ID'] ?? 0);
+        if ($cid <= 0) continue;
+        $chapter_ids[] = $cid;
+        $r['ID'] = $cid;
+        $r['menu_order'] = (int) ($r['menu_order'] ?? 0);
+        $r['post_parent'] = (int) ($r['post_parent'] ?? 0);
+        $r['post_obj'] = new WP_Post((object) [
+            'ID' => $cid, 'post_title' => (string) ($r['post_title'] ?? ''), 'post_name' => (string) ($r['post_name'] ?? ''),
+            'post_date_gmt' => (string) ($r['post_date_gmt'] ?? ''), 'post_date' => (string) ($r['post_date'] ?? ''),
+            'post_modified_gmt' => (string) ($r['post_modified_gmt'] ?? ''), 'menu_order' => $r['menu_order'],
+            'post_parent' => $r['post_parent'], 'post_type' => 'chapter', 'post_status' => 'publish', 'filter' => 'raw',
+        ]);
+        $normalized[] = $r;
+    }
+    if (!empty($chapter_ids) && function_exists('update_meta_cache')) {
+        foreach (array_chunk($chapter_ids, 250) as $chunk) update_meta_cache('post', $chunk);
+    }
+    return $cache[$story_id] = $normalized;
+}
+}
+
 if (!function_exists('hw_hero_get_latest_chapter')) {
 function hw_hero_get_latest_chapter($story_id) {
-    $query = new WP_Query([
-        'post_type' => 'chapter',
-        'post_status' => 'publish',
-        'posts_per_page' => 1,
-        'orderby' => 'date',
-        'order' => 'DESC',
-        'meta_query' => [
-            [
-                'key' => 'story',
-                'value' => $story_id,
-                'compare' => '='
-            ]
-        ]
-    ]);
-
-    return !empty($query->posts) ? $query->posts[0] : null;
+    $rows = hw_story_get_chapter_meta_rows((int) $story_id);
+    if (empty($rows)) return null;
+    $best = end($rows);
+    $best_ts = -1;
+    foreach ($rows as $r) {
+        $ts = !empty($r['post_date_gmt']) && $r['post_date_gmt'] !== '0000-00-00 00:00:00'
+            ? (int) strtotime($r['post_date_gmt'] . ' UTC')
+            : (int) strtotime((string) ($r['post_date'] ?? ''));
+        if ($ts >= $best_ts) {
+            $best_ts = $ts;
+            $best = $r;
+        }
+    }
+    return $best['post_obj'] ?? null;
 }
 }
 if (!function_exists('hw_hero_get_first_chapter')) {
 function hw_hero_get_first_chapter($story_id) {
-    $query = new WP_Query([
-        'post_type' => 'chapter',
-        'post_status' => 'publish',
-        'posts_per_page' => 1,
-        'orderby' => 'date',
-        'order' => 'ASC',
-        'meta_query' => [
-            [
-                'key' => 'story',
-                'value' => $story_id,
-                'compare' => '='
-            ]
-        ]
-    ]);
-
-    return !empty($query->posts) ? $query->posts[0] : null;
+    $rows = hw_story_get_chapter_meta_rows((int) $story_id);
+    return !empty($rows) ? ($rows[0]['post_obj'] ?? null) : null;
 }
 }
 
@@ -496,70 +552,23 @@ function hw_hero_user_chapters_read_for_story($story_id, $user_id) {
     $story_id = (int) $story_id;
     $user_id = (int) $user_id;
     if ($story_id <= 0 || $user_id <= 0) return 0;
-
     $cache_key = $story_id . ':' . $user_id;
     if (isset($cache[$cache_key])) return $cache[$cache_key];
-
-    $progress_query = new WP_Query([
-        'post_type' => 'story_interaction',
-        'post_status' => 'publish',
-        'posts_per_page' => 1,
-        'fields' => 'ids',
-        'meta_query' => [
-            [
-                'key' => 'interaction_story',
-                'value' => $story_id,
-                'compare' => '='
-            ],
-            [
-                'key' => 'interaction_type',
-                'value' => 'chapter_progress',
-                'compare' => '='
-            ],
-            [
-                'key' => 'hw_user_id',
-                'value' => $user_id,
-                'compare' => '='
-            ]
-        ]
-    ]);
-
-    if (empty($progress_query->posts)) {
-        $cache[$cache_key] = 0;
-        return 0;
-    }
-
-    $progress_id = (int) $progress_query->posts[0];
-    $last_chapter_id = (int) get_post_meta($progress_id, 'last_read_chapter_id', true);
-    if ($last_chapter_id <= 0) {
-        $cache[$cache_key] = 0;
-        return 0;
-    }
-
-    static $story_chapter_order_cache = [];
-    if (!isset($story_chapter_order_cache[$story_id])) {
-        $ordered = hw_hero_get_chapters($story_id);
-        $map = [];
-        $idx = 0;
-        while ($ordered->have_posts()) {
-            $ordered->the_post();
-            $idx++;
-            $map[get_the_ID()] = $idx;
-        }
-        wp_reset_postdata();
-        $story_chapter_order_cache[$story_id] = $map;
-    }
-
-    $chapter_count = (int) ($story_chapter_order_cache[$story_id][$last_chapter_id] ?? 0);
-    $cache[$cache_key] = $chapter_count;
-    return $chapter_count;
+    global $wpdb;
+    $tbl = $wpdb->prefix . 'hw_tracking_state';
+    $cnt = (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(DISTINCT chapter_id) FROM %i WHERE story_id = %d AND reader_key = %s AND chapter_id > 0 AND (opened_at IS NOT NULL OR completed = 1)",
+        $tbl,
+        $story_id,
+        'user_' . $user_id
+    ));
+    return $cache[$cache_key] = max(0, $cnt);
 }
 }
 
 if (!function_exists('hw_hero_update_frequency_days')) {
 function hw_hero_update_frequency_days($story_id) {
     $status_terms = get_the_terms($story_id, 'story_status');
-
     if (!empty($status_terms) && !is_wp_error($status_terms)) {
         foreach ($status_terms as $term) {
             if (in_array($term->slug, ['completed', 'hiatus', 'stubbed', 'dropped'], true)) {
@@ -567,42 +576,22 @@ function hw_hero_update_frequency_days($story_id) {
             }
         }
     }
-
-    $chapters = new WP_Query([
-        'post_type' => 'chapter',
-        'post_status' => 'publish',
-        'posts_per_page' => -1,
-        'orderby' => 'date',
-        'order' => 'ASC',
-        'fields' => 'ids',
-        'meta_query' => [
-            [
-                'key' => 'story',
-                'value' => $story_id,
-                'compare' => '='
-            ]
-        ]
-    ]);
-
-    if ($chapters->post_count < 2) return 0;
-
+    $rows = hw_story_get_chapter_meta_rows((int) $story_id);
+    if (count($rows) < 2) return 0;
     $timestamps = [];
-
-    foreach ($chapters->posts as $chapter_id) {
-        $timestamps[] = get_post_time('U', true, $chapter_id);
+    foreach ($rows as $r) {
+        $ts = !empty($r['post_date_gmt']) && $r['post_date_gmt'] !== '0000-00-00 00:00:00'
+            ? (int) strtotime($r['post_date_gmt'] . ' UTC')
+            : (int) strtotime((string) ($r['post_date'] ?? ''));
+        if ($ts > 0) $timestamps[] = $ts;
     }
-
+    if (count($timestamps) < 2) return 0;
     sort($timestamps);
-
     $total_diff = 0;
-
     for ($i = 1; $i < count($timestamps); $i++) {
         $total_diff += ($timestamps[$i] - $timestamps[$i - 1]);
     }
-
-    $avg_seconds = $total_diff / (count($timestamps) - 1);
-
-    return round($avg_seconds / 86400, 1);
+    return round(($total_diff / (count($timestamps) - 1)) / 86400, 1);
 }
 }
 
@@ -618,7 +607,7 @@ function hw_hero_update_frequency_label($story_id, $days) {
                 case 'hiatus':
                     return 'On Hiatus';
                 case 'stubbed':
-                    return 'Stubbed';
+                    return 'In stores';
                 case 'dropped':
                     return 'Dropped';
             }
@@ -654,41 +643,29 @@ function hw_hero_reader_completed_chapters_for_story($story_id) {
         ? (string) hw_tracking_reader_key()
         : hw_hero_get_reader_key_safe();
     if ($reader_key === '') return 0;
+    $chapter_ids = array_values(array_unique(array_filter(array_map('absint', array_column(hw_story_get_chapter_meta_rows($story_id), 'ID')))));
+    if (empty($chapter_ids)) return 0;
     $marks_table = $wpdb->prefix . 'hw_tracking_marks';
     $type = 'hw_chapter_completed_reader_keys';
-    $chapter_ids = get_posts([
-        'post_type' => 'chapter',
-        'post_status' => 'publish',
-        'fields' => 'ids',
-        'numberposts' => -1,
-        'no_found_rows' => true,
-        'meta_query' => [[
-            'key' => 'story',
-            'value' => $story_id,
-            'compare' => '='
-        ]]
-    ]);
-    if (empty($chapter_ids)) return 0;
-    $chapter_ids = array_values(array_unique(array_map('absint', $chapter_ids)));
-    $chapter_ids = array_filter($chapter_ids);
-    if (empty($chapter_ids)) return 0;
     $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
-    $params = array_merge(
-        [$marks_table],
-        $chapter_ids,
-        [sanitize_text_field($reader_key), $type]
-    );
+    $params = array_merge([$marks_table], $chapter_ids, [sanitize_text_field($reader_key), $type]);
     $sql = "SELECT COUNT(DISTINCT chapter_id) FROM %i WHERE chapter_id IN ({$placeholders}) AND reader_key = %s AND mark_type = %s";
     // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders bound via $params.
     $count = $wpdb->get_var($wpdb->prepare($sql, $params));
     if ($count !== null) return (int) $count;
-
     $progress_id = hw_hero_find_interaction_safe($story_id, 'chapter_progress');
     if (!$progress_id) return 0;
     $completed = get_post_meta($progress_id, 'completed_chapters', true);
-    if (!is_array($completed)) return 0;
-    $completed = array_values(array_unique(array_map('absint', $completed)));
-    return count(array_filter($completed));
+    return is_array($completed) ? count(array_filter(array_unique(array_map('absint', $completed)))) : 0;
+}
+}
+
+if (!function_exists('hw_story_is_passive_get_request')) {
+function hw_story_is_passive_get_request() {
+    return isset($_SERVER['REQUEST_METHOD'])
+        && strtoupper((string) $_SERVER['REQUEST_METHOD']) === 'GET'
+        && (!defined('WP_CLI') || !WP_CLI)
+        && (!function_exists('wp_doing_cron') || !wp_doing_cron());
 }
 }
 
@@ -706,7 +683,9 @@ function hw_chapter_word_count($chapter_id, $content = null) {
         $content = (string) get_post_field('post_content', $chapter_id);
     }
     $n = str_word_count(wp_strip_all_tags((string) $content));
-    update_post_meta($chapter_id, 'hw_chapter_word_count', $n);
+    if (!hw_story_is_passive_get_request()) {
+        update_post_meta($chapter_id, 'hw_chapter_word_count', $n);
+    }
     return $n;
 }
 }
@@ -762,6 +741,8 @@ function hw_story_query_published_chapter_ids($story_id) {
         $ids = array_values(array_filter(array_map('absint', $q2->posts ?: [])));
     }
     if (count($ids) > 1) {
+        if (function_exists('_prime_post_caches')) _prime_post_caches($ids, false, true);
+        if (function_exists('update_meta_cache')) update_meta_cache('post', $ids);
         usort($ids, static function ($a, $b) {
             $na = get_post_meta($a, 'chapter_number', true);
             $nb = get_post_meta($b, 'chapter_number', true);
@@ -789,11 +770,18 @@ function hw_story_query_published_chapter_ids($story_id) {
 
 if (!function_exists('hw_story_refresh_chapter_catalog')) {
 function hw_story_refresh_chapter_catalog($story_id) {
+    static $refreshed = [];
     $story_id = (int) $story_id;
     if ($story_id <= 0 || get_post_type($story_id) !== 'story') {
         return ['ids' => [], 'count' => 0, 'word_total' => 0, 'latest_id' => 0, 'first_id' => 0];
     }
+    if (isset($refreshed[$story_id])) {
+        return $refreshed[$story_id];
+    }
     $ids = hw_story_query_published_chapter_ids($story_id);
+    if (!empty($ids) && function_exists('update_meta_cache')) {
+        update_meta_cache('post', $ids);
+    }
     $total = 0;
     $latest_id = 0;
     $latest_ts = 0;
@@ -806,12 +794,14 @@ function hw_story_refresh_chapter_catalog($story_id) {
         }
     }
     $first_id = !empty($ids) ? (int) $ids[0] : 0;
-    update_post_meta($story_id, 'hw_story_chapter_ids', $ids);
-    update_post_meta($story_id, 'hw_story_published_chapter_count', count($ids));
-    update_post_meta($story_id, 'hw_story_word_count_cached', (int) $total);
-    update_post_meta($story_id, 'hw_latest_chapter_id', (int) $latest_id);
-    update_post_meta($story_id, 'hw_first_chapter_id', (int) $first_id);
-    return [
+    if (!hw_story_is_passive_get_request()) {
+        update_post_meta($story_id, 'hw_story_chapter_ids', $ids);
+        update_post_meta($story_id, 'hw_story_published_chapter_count', count($ids));
+        update_post_meta($story_id, 'hw_story_word_count_cached', (int) $total);
+        update_post_meta($story_id, 'hw_latest_chapter_id', (int) $latest_id);
+        update_post_meta($story_id, 'hw_first_chapter_id', (int) $first_id);
+    }
+    return $refreshed[$story_id] = [
         'ids' => $ids,
         'count' => count($ids),
         'word_total' => (int) $total,

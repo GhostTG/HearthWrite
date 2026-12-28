@@ -138,7 +138,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-explore-app {
     --hw-stage-usable: 100%;
     --hw-explore-section-gap: 1rem;

@@ -120,6 +120,5 @@ add_action('wp_head', static function () {
         ];
     }
 
-    $graph = array_values(array_filter($graph));
     hw_structured_data_print($graph);
 }, 20);

@@ -37,7 +37,7 @@ if (PHP_SAPI !== 'cli') {
 $repo = dirname(__DIR__, 2);
 require $repo . '/wp-load.php';
 
-$args = array_slice($argv, 1);
+$args = array_slice($argv ?? [], 1);
 $migrate = in_array('--migrate', $args, true);
 $disable = in_array('--disable-cpt-writes', $args, true);
 $enable = in_array('--enable-cpt-writes', $args, true);

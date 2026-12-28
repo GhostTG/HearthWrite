@@ -1,4 +1,4 @@
-import { Fragment, memo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { Fragment, memo, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { useDesk } from "../../deskContext";
 import type { EntityRow } from "../../types";
 import {
@@ -44,6 +44,41 @@ export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, gh
 }) {
   const desk = useDesk();
   const [hoveredRouteId, setHoveredRouteId] = useState<number | null>(null);
+
+  const markerGeomCache = useMemo(() => {
+    const cache = new Map<number, string>();
+    for (const { row, point } of markers) {
+      if (point.kind === "region") {
+        cache.set(row.id, pointString(point.points));
+      } else if (point.kind === "route") {
+        cache.set(row.id, point.curve ? smoothRoutePath(point.points) : straightRoutePath(point.points));
+      }
+    }
+    return cache;
+  }, [markers]);
+
+  const ghostGeomCache = useMemo(() => {
+    const cache = new Map<number, string>();
+    for (const { row, point } of ghosts) {
+      if (point.kind === "region") {
+        cache.set(row.id, pointString(point.points));
+      } else if (point.kind === "route") {
+        cache.set(row.id, point.curve ? smoothRoutePath(point.points) : straightRoutePath(point.points));
+      }
+    }
+    return cache;
+  }, [ghosts]);
+
+  const labelSketches = useMemo(
+    () => sketches.filter((shape) => shape.type === "label"),
+    [sketches],
+  );
+
+  const trailPoints = useMemo(
+    () => trail.map(({ x, y }) => `${x},${y}`).join(" "),
+    [trail],
+  );
+
   return (
     <>
       <svg className="marks" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -55,14 +90,16 @@ export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, gh
           const layer = point.kind === "region" ? "realms" : "routes";
           if (!visible(layer)) return null;
           const className = `atlas-ghost-vector sw-${point.swatch}`;
+          const geom = ghostGeomCache.get(row.id) ?? "";
           return <g key={row.id} opacity={layers[layer].opacity} aria-hidden="true">
-            {point.kind === "region" ? <polygon className={className} points={pointString(point.points)} />
-              : <path className={className} d={point.curve ? smoothRoutePath(point.points) : straightRoutePath(point.points)} />}
+            {point.kind === "region" ? <polygon className={className} points={geom} />
+              : <path className={className} d={geom} />}
           </g>;
         })}
         {markers.map(({ row, point, name, shown }) => {
           if (!shown || point.kind === "pin" || point.kind === "label" || !visible(point.kind === "region" ? "realms" : "routes")) return null;
-          const shape = live?.id === row.id ? live.geometry : point;
+          const isLive = live?.id === row.id;
+          const shape = isLive ? live.geometry : point;
           const region = point.kind === "region";
           const customHex = validHexColor(row.attrs.custom_color || row.attrs.color);
           const style = {
@@ -78,10 +115,13 @@ export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, gh
               if (event.key === "Enter" || event.key === " ") { event.preventDefault(); desk.openRecord("map_marker", row.id); }
             },
           };
-          return <g key={row.id} style={style}>{region ? <polygon {...interaction} points={pointString(shape.points)} />
+          const geom = isLive
+            ? (region ? pointString(shape.points) : (point.curve ? smoothRoutePath(shape.points) : straightRoutePath(shape.points)))
+            : (markerGeomCache.get(row.id) ?? "");
+          return <g key={row.id} style={style}>{region ? <polygon {...interaction} points={geom} />
             : <path
                 {...interaction}
-                d={point.curve ? smoothRoutePath(shape.points) : straightRoutePath(shape.points)}
+                d={geom}
                 strokeDasharray={routeDashArray(point.lineStyle)}
                 onPointerEnter={() => setHoveredRouteId(row.id)}
                 onPointerLeave={() => setHoveredRouteId((prev) => (prev === row.id ? null : prev))}
@@ -154,7 +194,7 @@ export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, gh
           />
         );
       }) : null}
-      {visible("labels") ? sketches.filter((shape) => shape.type === "label").map((shape, i) => (
+      {visible("labels") ? labelSketches.map((shape, i) => (
         <span className={`atlas-label sw-${shape.swatch}`} key={i} style={{ left: `${shape.x}%`, top: `${shape.y}%`, opacity: layers.labels.opacity }}>{shape.text}</span>
       )) : null}
       {ghosts.map(({ row, point }) => {
@@ -249,7 +289,7 @@ export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, gh
       })}
       {trail.length ? <svg className="atlas-trail" viewBox="0 0 100 100" preserveAspectRatio="none"
         role="img" aria-label={trail.map(({ label }, i) => `${i + 1}. ${label}`).join("; ")}>
-        <polyline points={trail.map(({ x, y }) => `${x},${y}`).join(" ")} />
+        <polyline points={trailPoints} />
         {[...trailNumbers].map(([position, numbers]) => {
           const [x, y] = position.split(",").map(Number);
           return <text key={position} x={x} y={y} dy="-0.75" textAnchor="middle">{numbers.join(", ")}</text>;

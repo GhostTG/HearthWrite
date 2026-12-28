@@ -312,8 +312,25 @@ if (!function_exists('hw_home_r14_most_boosted')) {
         if (!function_exists('hw_marketplace_table') || !function_exists('hw_home_get_story_card_data')) {
             return [];
         }
+        $ver = function_exists('hw_discovery_guest_cache_version')
+            ? hw_discovery_guest_cache_version()
+            : max(1, (int) get_option('hw_discovery_guest_cache_ver', 1));
+        $cache_key = 'hw_home_r14_boosted_v1_' . $ver . '_' . $limit;
+        $found = false;
+        $mem = wp_cache_get($cache_key, 'hw_home', false, $found);
+        if ($found && is_array($mem)) {
+            return $mem;
+        }
+        $cached = get_transient($cache_key);
+        if (is_array($cached)) {
+            wp_cache_set($cache_key, $cached, 'hw_home', 120);
+            return $cached;
+        }
         $pools = hw_marketplace_table('hw_ad_sponsor_pools');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $pools)) !== $pools) {
+        $pools_exists = function_exists('hw_table_exists')
+            ? hw_table_exists($pools)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $pools)) === $pools);
+        if (!$pools_exists) {
             return [];
         }
         // Boost total per story = sum over all of its pools of max(budget, spent).
@@ -336,6 +353,47 @@ if (!function_exists('hw_home_r14_most_boosted')) {
         );
         if (!is_array($rows)) {
             return [];
+        }
+        $story_ids = [];
+        foreach ($rows as $row) {
+            $sid = absint($row['story_id'] ?? 0);
+            $embers = (int) ($row['total_embers'] ?? 0);
+            if ($sid > 0 && $embers > 0) {
+                $story_ids[] = $sid;
+            }
+        }
+        if ($story_ids) {
+            if (function_exists('hw_discovery_prime_story_caches')) {
+                hw_discovery_prime_story_caches($story_ids, 'story');
+            } else {
+                if (function_exists('_prime_post_caches')) {
+                    _prime_post_caches($story_ids, true, true);
+                }
+                update_postmeta_cache($story_ids);
+                update_object_term_cache($story_ids, 'story');
+                $thumb_ids = [];
+                $author_ids = [];
+                foreach ($story_ids as $sid) {
+                    $tid = absint(get_post_meta($sid, '_thumbnail_id', true));
+                    if ($tid > 0) {
+                        $thumb_ids[$tid] = $tid;
+                    }
+                    $aid = (int) get_post_field('post_author', $sid);
+                    if ($aid > 0) {
+                        $author_ids[$aid] = $aid;
+                    }
+                }
+                if ($thumb_ids) {
+                    $thumb_list = array_values($thumb_ids);
+                    if (function_exists('_prime_post_caches')) {
+                        _prime_post_caches($thumb_list, false, true);
+                    }
+                    update_meta_cache('post', $thumb_list);
+                }
+                if ($author_ids && function_exists('cache_users')) {
+                    cache_users(array_values($author_ids));
+                }
+            }
         }
         $out = [];
         foreach ($rows as $row) {
@@ -365,6 +423,9 @@ if (!function_exists('hw_home_r14_most_boosted')) {
         usort($out, static function ($a, $b) {
             return $b['embers'] <=> $a['embers'];
         });
-        return array_slice($out, 0, $limit);
+        $result = array_slice($out, 0, $limit);
+        set_transient($cache_key, $result, 120);
+        wp_cache_set($cache_key, $result, 'hw_home', 120);
+        return $result;
     }
 }

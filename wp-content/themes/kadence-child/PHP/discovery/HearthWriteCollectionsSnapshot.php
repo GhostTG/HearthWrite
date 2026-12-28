@@ -71,7 +71,7 @@ function hw_collections_build_dummy_story_row($slot) {
         'id' => 0,
         'title' => sprintf(/* translators: %d: preview slot number */ __('Preview Story %d', 'default'), $slot),
         'url' => '#',
-        'cover' => 'https://via.placeholder.com/480x720/2a1810/fbbf24?text=' . rawurlencode('Preview ' . $slot),
+        'cover' => '',
         'excerpt' => __('Visual layout preview — not a live listing.', 'default'),
         'author' => __('Preview Author', 'default'),
         'genre' => hw_collections_genre_label($g),

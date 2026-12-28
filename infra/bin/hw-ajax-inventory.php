@@ -27,7 +27,7 @@ if (PHP_SAPI !== 'cli') {
 require dirname(__DIR__) . '/lib/PhpFunctions.php';
 require dirname(__DIR__) . '/lib/AjaxInventory.php';
 
-$args = array_slice($argv, 1);
+$args = array_slice($argv ?? [], 1);
 $as_json = in_array('--json', $args, true);
 $as_markdown = in_array('--markdown', $args, true);
 $write_docs = in_array('--write-docs', $args, true);

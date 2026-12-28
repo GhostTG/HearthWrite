@@ -181,7 +181,15 @@ if (!function_exists('hw_progression_svg_poly_points')) {
 }
 
 if (!function_exists('hw_progression_svg_wax_path')) {
-    function hw_progression_svg_wax_path($cx, $cy, $r_base, $lobes, $amp) {
+    /**
+ * @param float $cx
+ * @param float $cy
+ * @param float $r_base
+ * @param int   $lobes
+ * @param float $amp
+ * @return string
+ */
+function hw_progression_svg_wax_path($cx, $cy, $r_base, $lobes, $amp) {
         $d = '';
         $steps = 140;
         for ($i = 0; $i <= $steps; $i++) {
@@ -194,7 +202,12 @@ if (!function_exists('hw_progression_svg_wax_path')) {
 }
 
 if (!function_exists('hw_progression_svg_v2_shape')) {
-    function hw_progression_svg_v2_shape($shape, $line) {
+    /**
+ * @param string $shape
+ * @param string $line
+ * @return string
+ */
+function hw_progression_svg_v2_shape($shape, $line) {
         if (in_array($shape, ['wax', 'shield', 'hex', 'lozenge', 'oct'], true)) {
             return $shape;
         }
@@ -207,7 +220,11 @@ if (!function_exists('hw_progression_svg_v2_shape')) {
 }
 
 if (!function_exists('hw_progression_svg_v2_geom')) {
-    function hw_progression_svg_v2_geom($shape) {
+    /**
+ * @param string $shape
+ * @return array<string, mixed>
+ */
+function hw_progression_svg_v2_geom($shape) {
         $cx = 180;
         $cy = 180;
         if ($shape === 'wax') {

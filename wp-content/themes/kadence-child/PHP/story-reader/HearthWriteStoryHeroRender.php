@@ -47,11 +47,12 @@ function hw_story_hero_shortcode_html($atts = []) {
     $summary_full = trim(wp_strip_all_tags($excerpt));
     $summary_is_long = mb_strlen($summary_full) > 160;
 
-    $cover_url = get_the_post_thumbnail_url($story_id, 'large');
-    $has_cover = (bool) $cover_url;
-    if (!$has_cover) {
-        $cover_url = 'https://via.placeholder.com/520x780?text=Hearthwrite';
-    }
+    $thumb_id = (int) get_post_thumbnail_id($story_id);
+    $cover_src = $thumb_id > 0 ? wp_get_attachment_image_src($thumb_id, 'large') : false;
+    $cover_url = is_array($cover_src) && !empty($cover_src[0]) ? (string) $cover_src[0] : '';
+    $has_cover = ($cover_url !== '');
+    $cover_w = (is_array($cover_src) && !empty($cover_src[1])) ? (int) $cover_src[1] : 520;
+    $cover_h = (is_array($cover_src) && !empty($cover_src[2])) ? (int) $cover_src[2] : 780;
     $latest_chapter = hw_hero_get_latest_chapter($story_id);
     $first_chapter = hw_hero_get_first_chapter($story_id);
 
@@ -64,8 +65,10 @@ function hw_story_hero_shortcode_html($atts = []) {
         ? (int) hw_get_last_read_chapter_id($story_id)
         : 0;
 
-    $chapters = hw_hero_get_chapters($story_id);
-    $chapter_count = (int) $chapters->found_posts;
+    $chapter_meta_rows = function_exists('hw_story_get_chapter_meta_rows')
+        ? hw_story_get_chapter_meta_rows((int) $story_id)
+        : [];
+    $chapter_count = count($chapter_meta_rows);
 
     $is_following = function_exists('hw_reader_follows_story')
         ? hw_reader_follows_story($story_id)
@@ -215,6 +218,37 @@ function hw_story_hero_shortcode_html($atts = []) {
         $hw_sentence($story_type_label),
     ]));
     $status_line = implode(' · ', $status_bits);
+    $story_status_slug = function_exists('hw_home_pack_story_status')
+        ? hw_home_pack_story_status((int) $story_id)
+        : sanitize_key((string) $story_status_label);
+    $status_icon_key = in_array($story_status_slug, ['ongoing', 'completed', 'hiatus'], true)
+        ? ('status-' . $story_status_slug)
+        : '';
+    $status_icon_html = ($status_icon_key !== '' && function_exists('hw_pack_icon_html'))
+        ? hw_pack_icon_html($status_icon_key, 'hw-story-status__icon', 16)
+        : '';
+    $updated_7d_label = '';
+    $updated_7d_icon = '';
+    $now_u = (int) current_time('timestamp', true);
+    $mod_u = (int) get_post_modified_time('U', true, $story_id);
+    foreach (['hw_last_chapter_at', 'last_chapter_date'] as $meta_k) {
+        $mv = get_post_meta($story_id, $meta_k, true);
+        if ($mv !== '' && $mv !== null) {
+            $ts_m = is_numeric($mv) ? (int) $mv : (int) strtotime((string) $mv);
+            if ($ts_m > $mod_u && $ts_m <= $now_u + DAY_IN_SECONDS) {
+                $mod_u = $ts_m;
+            }
+        }
+    }
+    if ($mod_u > 0 && ($now_u - $mod_u) <= (7 * DAY_IN_SECONDS) && $mod_u <= $now_u + DAY_IN_SECONDS) {
+        $days_ago = max(0, (int) floor(($now_u - $mod_u) / DAY_IN_SECONDS));
+        $updated_7d_label = $days_ago === 0
+            ? __('Updated today', 'default')
+            : sprintf(__('Updated %dd ago', 'default'), $days_ago);
+        $updated_7d_icon = function_exists('hw_pack_icon_html')
+            ? hw_pack_icon_html('status-updated-7d', 'hw-story-updated__icon', 15)
+            : '';
+    }
 
     $tip_bps = function_exists('hw_monetization_fee_bps_tips') ? (int) hw_monetization_fee_bps_tips() : 1000;
     $tip_author_pct = (int) round((10000 - max(0, min(10000, $tip_bps))) / 100);
@@ -245,6 +279,7 @@ function hw_story_hero_shortcode_html($atts = []) {
 >
     <header class="hw-story-hero lib-slab<?php echo $has_cover ? '' : ' hw-story-hero--coverless'; ?>">
         <div class="hw-story-hero__side">
+            <?php if ($has_cover) : ?>
             <div class="hw-story-hero__cover md-well">
                 <button
                     type="button"
@@ -256,12 +291,15 @@ function hw_story_hero_shortcode_html($atts = []) {
                         class="hw-cover"
                         src="<?php echo esc_url($cover_url); ?>"
                         alt="<?php echo esc_attr($title); ?> cover"
+                        width="<?php echo esc_attr((string) $cover_w); ?>"
+                        height="<?php echo esc_attr((string) $cover_h); ?>"
                         loading="eager"
                         fetchpriority="high"
                         decoding="async"
                     >
                 </button>
             </div>
+            <?php endif; ?>
             <?php echo hw_story_clay_capstats_html($rating_weighted, (int) $clay_m['total_views'], $chapter_count, 'hw-story-capstats hw-story-hero__stats', 'hero'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         </div>
 
@@ -274,7 +312,10 @@ function hw_story_hero_shortcode_html($atts = []) {
             <div class="hw-story-hero__meta">
                 <?php echo $genre_chips; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php if ($status_line !== '') : ?>
-                    <span class="hw-story-status"><?php echo esc_html($status_line); ?></span>
+                    <span class="hw-story-status<?php echo $story_status_slug !== '' ? ' hw-story-status--' . esc_attr($story_status_slug) : ''; ?>"><?php echo $status_icon_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html($status_line); ?></span>
+                <?php endif; ?>
+                <?php if ($updated_7d_label !== '') : ?>
+                    <span class="hw-story-updated"><?php echo $updated_7d_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html($updated_7d_label); ?></span>
                 <?php endif; ?>
             </div>
 
@@ -307,6 +348,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                         <?php echo hw_story_clay_icon('bookmark'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         <span class="hw-action-label"><?php echo $is_following ? 'Following' : 'Follow'; ?></span>
                     </button>
+                    <?php if (function_exists('hw_creator_ui_follow_digest_popover')) { echo hw_creator_ui_follow_digest_popover((int) $story_id, (bool) $is_following); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
                 <?php else : ?>
                     <a class="cbtn pri" href="<?php echo esc_url($read_url); ?>">
                         <?php echo hw_story_clay_icon('book'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -475,6 +517,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                     >
                         <span class="hw-action-label"><?php echo $is_following ? 'Following' : 'Follow'; ?></span>
                     </button>
+                    <?php if (function_exists('hw_creator_ui_follow_digest_popover')) { echo hw_creator_ui_follow_digest_popover((int) $story_id, (bool) $is_following); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
                 <?php endif; ?>
                 <?php
                 if (is_user_logged_in()) :
@@ -531,6 +574,15 @@ function hw_story_hero_shortcode_html($atts = []) {
     </header>
 
     <section class="hw-story-support" aria-label="<?php echo esc_attr__('Support this story', 'default'); ?>">
+        <?php
+        $hw_story_author_id = (int) get_post_field('post_author', (int) $story_id);
+        if ($hw_story_author_id > 0 && function_exists('hw_render_author_membership_widget')) {
+            echo hw_render_author_membership_widget($hw_story_author_id, (int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
+        }
+        if (function_exists('hw_render_story_arc_card')) {
+            echo hw_render_story_arc_card((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
+        }
+        ?>
         <?php
         $hw_boost_html = function_exists('hw_ad_campaign_boost_panel_html')
             ? hw_ad_campaign_boost_panel_html((int) $story_id)
@@ -634,6 +686,7 @@ function hw_story_hero_shortcode_html($atts = []) {
         </div>
     </section>
 
+    <?php if ($has_cover) : ?>
     <div class="hw-cover-modal" data-hw-cover-modal aria-hidden="true">
         <div class="hw-cover-modal-backdrop" data-hw-action="close-cover-modal"></div>
 
@@ -642,9 +695,10 @@ function hw_story_hero_shortcode_html($atts = []) {
                 <?php echo hw_story_hero_safe_icon('close'); ?>
             </button>
 
-            <img src="<?php echo esc_url($cover_url); ?>" alt="<?php echo esc_attr($title); ?> cover enlarged">
+            <img src="<?php echo esc_url($cover_url); ?>" alt="<?php echo esc_attr($title); ?> cover enlarged" width="<?php echo esc_attr((string) $cover_w); ?>" height="<?php echo esc_attr((string) $cover_h); ?>" loading="lazy" decoding="async">
         </div>
     </div>
+    <?php endif; ?>
 
     <?php $hw_has_lore_map = function_exists('hw_story_has_reader_atlas') && hw_story_has_reader_atlas((int) $story_id); ?>
     <div class="hw-story-stage lib-slab">
@@ -671,6 +725,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                 <div class="hw-story-contents__head">
                     <div class="hw-story-contents__title-row">
                         <h2 class="hw-story-panel__title"><?php esc_html_e('Contents', 'default'); ?></h2>
+                        <?php if (function_exists('hw_story_toc_stub_badge_html')) { echo hw_story_toc_stub_badge_html((int) $story_id, 0); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
                         <?php if ($hw_next_sched) : ?>
                             <span
                                 class="hw-story-contents__sched"
@@ -770,6 +825,7 @@ function hw_story_hero_shortcode_html($atts = []) {
                                         <h3 class="hw-volume-head">
                                             <?php if ($vn > 0) : ?><span class="hw-volume-part"><?php echo esc_html(sprintf(__('Part %s', 'default'), hw_story_clay_roman($vn))); ?></span><?php endif; ?>
                                             <strong><?php echo esc_html(hw_story_volume_public_name((string) ($volume['title'] ?? ''), $vn > 0 ? $vn : 1)); ?></strong>
+                                            <?php if (function_exists('hw_story_toc_stub_badge_html')) { echo hw_story_toc_stub_badge_html((int) $story_id, $vn > 0 ? $vn : (int) ($volume['id'] ?? 1)); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
                                         </h3>
                                         <?php if (!empty($volume['description'])) : ?>
                                             <p class="hw-volume-description"><?php echo esc_html($volume['description']); ?></p>
@@ -832,108 +888,16 @@ function hw_story_hero_shortcode_html($atts = []) {
             </div>
         </section>
 
-        <!-- REVIEWS -->
-        <section class="hw-tab-panel" data-panel="reviews">
-            <?php echo hw_story_clay_reviews_panel($story_id, $clay_m); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-        </section>
-
-        <!-- ABOUT -->
-        <section class="hw-tab-panel is-active" data-panel="overview">
-            <?php echo hw_story_clay_about_panel($story_id, $clay_m); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-        </section>
-
-        <!-- STATS -->
-        <section class="hw-tab-panel" data-panel="stats">
-            <?php echo hw_story_clay_stats_panel($story_id, $clay_m); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-        </section>
-
-        <!-- ART -->
-        <?php if (function_exists('hw_story_art_tab_enabled') ? hw_story_art_tab_enabled() : apply_filters('hw_story_art_tab_enabled', true)) : ?>
-        <section class="hw-tab-panel" data-panel="art">
-            <?php
-            if (function_exists('hw_story_art_render_tab')) {
-                echo hw_story_art_render_tab((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            }
-            ?>
-        </section>
-        <?php endif; ?>
-
-        <!-- LORE (Optional: only rendered when author enables a reader-visible map) -->
-        <?php if ($hw_has_lore_map) :
-            $hw_atlas_progress = function_exists('hw_reader_atlas_story_progress')
-                ? hw_reader_atlas_story_progress((int) $story_id)
-                : ['max_published' => (int) $chapter_count, 'reader_progress' => 0];
-            if (function_exists('hw_frontend_enqueue_island') && !wp_script_is('hw-island-reader-atlas', 'enqueued')) {
-                hw_frontend_enqueue_island('reader-atlas');
-            }
-            ?>
-        <section class="hw-tab-panel" data-panel="lore">
-            <section
-                class="hw-reader-atlas-section"
-                data-hw-island="reader-atlas"
-                data-story-id="<?php echo esc_attr((string) (int) $story_id); ?>"
-                data-ajax-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
-                data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>"
-                data-max-published="<?php echo esc_attr((string) (int) $hw_atlas_progress['max_published']); ?>"
-                data-reader-progress="<?php echo esc_attr((string) (int) $hw_atlas_progress['reader_progress']); ?>"
-            ></section>
-        </section>
-        <?php endif; ?>
-
-        <!-- COMMUNITY -->
-        <section class="hw-tab-panel" data-panel="community">
-
-            <div class="hw-community-host">
-                <?php
-                if (function_exists('hw_story_clay_community_panel')) {
-                    echo hw_story_clay_community_panel((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                } else {
-                    echo '<h2 class="hw-story-panel__title">' . esc_html__('Community', 'default') . '</h2>';
-                    echo '<p class="hw-empty">' . esc_html__('Community discussion will appear here.', 'default') . '</p>';
-                }
-                ?>
-            </div>
-
-        </section>
-
-    </div><!-- .hw-tab-panels -->
-    </div><!-- .hw-story-stage -->
-
-    <?php echo hw_story_clay_related_html($story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-
-</section>
-
-<script id="hw-inline-polish-v2-script">
-<?php echo <<<'HWINLINE_POLISH_SCRIPT'
-document.addEventListener("DOMContentLoaded",function(){
-  const root=document.querySelector("[data-hw-story-root]"); if(!root) return;
-  function pulse(el,msg){ if(!el) return; el.classList.remove("hw-action-pulse-inline"); void el.offsetWidth; el.classList.add("hw-action-pulse-inline"); setTimeout(()=>el.classList.remove("hw-action-pulse-inline"),220); if(msg){ const old=el.parentElement&&el.parentElement.querySelector(".hw-inline-feedback"); if(old) old.remove(); const n=document.createElement("span"); n.className="hw-inline-feedback"; n.textContent=msg; el.insertAdjacentElement("afterend",n); setTimeout(()=>n.remove(),1200);} }
-  root.addEventListener("click",function(e){
-    const btn=e.target.closest("[data-hw-action]"); if(!btn) return;
-    const a=btn.dataset.hwAction;
-    if(["set-reader-status","toggle-interaction","toggle-chapter-like","vote-review","toggle-custom-list-story"].includes(a)){ setTimeout(()=>pulse(btn),60); }
-  });
-  const list=root.querySelector(".hw-tab-panel[data-panel='reviews'] .hw-review-list");
-  const filter=root.querySelector("[data-hw-review-filter]");
-  const sort=root.querySelector("[data-hw-review-sort]");
-  function applyReviewControls(){
-    if(!list) return;
-    const cards=[...list.querySelectorAll(".hw-review-card")];
-    const fv=filter?filter.value:"all"; const sv=sort?sort.value:"helpful";
-    cards.forEach(c=>{const score=Number(c.dataset.reviewScore||0);const written=c.dataset.reviewWritten==="1"; let vis=true; if(fv==="written") vis=written; if(fv==="positive") vis=score>=4; c.hidden=!vis;});
-    const visible=cards.filter(c=>!c.hidden);
-    visible.sort((a,b)=>{if(sv==="recent") return Number(b.dataset.reviewDate||0)-Number(a.dataset.reviewDate||0); if(sv==="rating") return Number(b.dataset.reviewScore||0)-Number(a.dataset.reviewScore||0); return Number(b.dataset.reviewHelpful||0)-Number(a.dataset.reviewHelpful||0);});
-    visible.forEach(c=>list.appendChild(c));
-  }
-  if(filter) filter.addEventListener("change",applyReviewControls);
-  if(sort) sort.addEventListener("change",applyReviewControls);
-  applyReviewControls();
-});
-HWINLINE_POLISH_SCRIPT;
-?>
-</script>
+        <?php
+        if (function_exists('hw_story_hero_render_secondary_tabs_and_script')) {
+            hw_story_hero_render_secondary_tabs_and_script((int) $story_id, $clay_m, (bool) $hw_has_lore_map, (int) $chapter_count);
+        }
+        ?>
 
 <?php
     return ob_get_clean();
 }
 }
+
+
+require_once __DIR__ . '/HearthWriteStoryHeroParts.php';

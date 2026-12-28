@@ -1,14 +1,11 @@
+import { SoloStudioCutRoom } from "./SoloStudioCutRoom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BadgeSeal } from "../../shared/h3/BadgeSeal";
-import type { BadgeSymbolKey, BadgeTier } from "../../shared/h3/badgeSymbols";
 import { playStudioCue } from "../../shared/h3/studioCueEngine";
 import type { LeaderboardBundle, StudioRecords } from "../craft-studies/StatsLeaderboardTab";
 import { FlowSprintCanvas, type SprintResult } from "./FlowSprintCanvas";
-import { StudioInstrument, type StudioInstrumentSlug } from "./StudioInstruments";
+import { StudioInstrument } from "./StudioInstruments";
 import {
-  CRUCIBLE_PRESSURES,
-  CUT_ROOM_PASSAGES,
-  DISTILLER_AXES,
   REMIX_CONSTRAINTS,
   dealFourTerms,
   type CutRoomPassage,
@@ -39,85 +36,12 @@ export interface SoloStudioBootstrap {
   records?: StudioRecords;
   leaderboards?: Record<string, LeaderboardBundle>;
   initialTab?: "craft" | "studio" | "stats";
+  assetBase?: string;
+  lexicon?: { distillerAxes?: import('./lexicon').LexiconAxis[]; cruciblePressures?: Array<{ id: string; title: string; constraint: string }>; cutRoomPassages?: import('./lexicon').CutRoomPassage[]; toolTiles?: import('./soloStudioHelpers').ToolTileDef[] };
   craftStudies?: unknown;
 }
 
-type ActivitySlug = StudioInstrumentSlug;
-
-interface ToolTileDef {
-  slug: ActivitySlug;
-  name: string;
-  ctaLabel: string;
-  sealSymbol: BadgeSymbolKey;
-  goalCount: number;
-}
-
-const TOOL_TILES: ToolTileDef[] = [
-  { slug: "piece_distiller", name: "Word Match", ctaLabel: "Begin Word Match →", sealSymbol: "lds_continuity", goalCount: 6 },
-  { slug: "remix_room", name: "Scene Remix", ctaLabel: "Begin Scene Remix →", sealSymbol: "lds_form", goalCount: 5 },
-  { slug: "character_crucible", name: "Tough Spot", ctaLabel: "Begin Tough Spot →", sealSymbol: "lds_pov", goalCount: 8 },
-  { slug: "cut_room", name: "Tighten Up", ctaLabel: "Begin Tighten Up →", sealSymbol: "lds_revision", goalCount: 3 },
-  { slug: "epistolary_desk", name: "Back & Forth", ctaLabel: "Begin Back & Forth →", sealSymbol: "lds_dialogue", goalCount: 5 },
-  { slug: "flow_sprint", name: "Writing Sprint", ctaLabel: "Begin Sprint →", sealSymbol: "author_writing_streak", goalCount: 10 },
-];
-
-const TIER_LABELS = ["Unranked", "Bronze", "Silver", "Gold", "Ember"] as const;
-
-function resolveProgressTier(count: number, goal: number): { tier: BadgeTier; tierName: string; locked: boolean; pct: number } {
-  const pct = Math.min(100, Math.round((count / Math.max(1, goal)) * 100));
-  if (count <= 0) return { tier: 1, tierName: TIER_LABELS[0], locked: true, pct: 0 };
-  if (pct >= 100) return { tier: 4, tierName: TIER_LABELS[4], locked: false, pct: 100 };
-  if (pct >= 65) return { tier: 3, tierName: TIER_LABELS[3], locked: false, pct };
-  if (pct >= 35) return { tier: 2, tierName: TIER_LABELS[2], locked: false, pct };
-  return { tier: 1, tierName: TIER_LABELS[1], locked: false, pct };
-}
-
-function randomItem<T>(arr: T[], exclude?: T): T {
-  const pool = exclude && arr.length > 1 ? arr.filter((x) => x !== exclude) : arr;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
-function countWords(text: string): number {
-  const t = text.trim();
-  return t ? t.split(/\s+/).length : 0;
-}
-
-function splitSentences(text: string): string[] {
-  return text
-    .split(/(?<=[.!?])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
-function computeSimpleDiff(original: string, edited: string): Array<{ text: string; removed: boolean }> {
-  const origWords = original.trim().split(/\s+/).filter(Boolean);
-  const editedSet = new Map<string, number>();
-  for (const w of edited.trim().split(/\s+/).filter(Boolean)) {
-    const key = w.toLowerCase().replace(/[^a-z0-9]/g, "");
-    editedSet.set(key, (editedSet.get(key) ?? 0) + 1);
-  }
-  return origWords.map((w) => {
-    const key = w.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const rem = editedSet.get(key) ?? 0;
-    if (rem > 0) {
-      editedSet.set(key, rem - 1);
-      return { text: w, removed: false };
-    }
-    return { text: w, removed: true };
-  });
-}
-
-function AudioWaveIcon() {
-  return (
-    <svg className="hw-ss__wave" viewBox="0 0 36 16" width="32" height="14" fill="none" aria-hidden="true">
-      <rect x="2" y="6" width="2.5" height="4" rx="1.2" fill="currentColor" opacity="0.5" />
-      <rect x="8" y="3" width="2.5" height="10" rx="1.2" fill="currentColor" opacity="0.85" />
-      <rect x="14" y="1" width="2.5" height="14" rx="1.2" fill="currentColor" />
-      <rect x="20" y="4" width="2.5" height="8" rx="1.2" fill="currentColor" opacity="0.8" />
-      <rect x="26" y="6" width="2.5" height="4" rx="1.2" fill="currentColor" opacity="0.45" />
-    </svg>
-  );
-}
+import { countWords, randomItem, resolveProgressTier, type ActivitySlug } from "./soloStudioHelpers";
 
 interface SoloStudioAppProps {
   boot: SoloStudioBootstrap;
@@ -132,19 +56,16 @@ export function SoloStudioApp({
   onSelectStoryId,
   onSessionActiveChange,
 }: SoloStudioAppProps) {
+  const distillerAxes = boot.lexicon?.distillerAxes ?? [];
+  const cruciblePressures = boot.lexicon?.cruciblePressures ?? [];
+  const cutRoomPassages = boot.lexicon?.cutRoomPassages ?? [];
+  const toolTiles = boot.lexicon?.toolTiles ?? [];
   const [localStoryId, setLocalStoryId] = useState<number>(boot.stories[0]?.id ?? 0);
   const selectedStoryId = controlledStoryId ?? localStoryId;
   const setSelectedStoryId = onSelectStoryId ?? setLocalStoryId;
 
   const [counts, setCounts] = useState<Record<string, number>>(
-    boot.records?.counts ?? {
-      piece_distiller: 0,
-      remix_room: 0,
-      character_crucible: 0,
-      cut_room: 0,
-      epistolary_desk: 0,
-      flow_sprint: 0,
-    },
+    boot.records?.counts ?? {},
   );
   const [toast, setToast] = useState("");
   const [selectedTool, setSelectedTool] = useState<ActivitySlug>("remix_room");
@@ -168,7 +89,7 @@ export function SoloStudioApp({
   const [axisIndex, setAxisIndex] = useState(0);
   const [distilled, setDistilled] = useState<Array<{ axis: string; term: string }>>([]);
   const [currentOptions, setCurrentOptions] = useState<string[]>(() =>
-    dealFourTerms(DISTILLER_AXES[0], new Set()),
+    dealFourTerms(distillerAxes[0], new Set()),
   );
   const [distillEnded, setDistillEnded] = useState(false);
 
@@ -179,12 +100,12 @@ export function SoloStudioApp({
   const remixWasOkRef = useRef(false);
 
   // 3. Tough Spot
-  const [crucibleCard, setCrucibleCard] = useState(() => randomItem(CRUCIBLE_PRESSURES));
+  const [crucibleCard, setCrucibleCard] = useState(() => randomItem(cruciblePressures));
   const [crucibleRerolled, setCrucibleRerolled] = useState(false);
   const [crucibleDraft, setCrucibleDraft] = useState("");
 
   // 4. Tighten Up (Cut Room)
-  const [cutPassage, setCutPassage] = useState<CutRoomPassage>(() => randomItem(CUT_ROOM_PASSAGES));
+  const [cutPassage, setCutPassage] = useState<CutRoomPassage>(() => randomItem(cutRoomPassages));
   const [cutDraft, setCutDraft] = useState(cutPassage.text);
   const [cutViewMode, setCutViewMode] = useState<"edit" | "diff">("edit");
   const [importingExcerpt, setImportingExcerpt] = useState(false);
@@ -240,88 +161,41 @@ export function SoloStudioApp({
     cutWasLockedRef.current = locked;
   }, [activeActivity, cutDraft, cutPassage.targetWords]);
 
-  function notify(msg: string) {
-    setToast(msg);
-    window.setTimeout(() => setToast(""), 3400);
-  }
+  function notify(msg: string) { setToast(msg); setTimeout(() => setToast(""), 3200); }
 
-  async function saveOutput(
-    slug: ActivitySlug,
-    title: string,
-    payload: Record<string, unknown>,
-    exportTarget?: "note" | "chapter",
-  ) {
+  async function postStudio<T>(action: string, fields: Record<string, string>) {
+    const fd = new FormData();
+    fd.append("action", action); fd.append("nonce", boot.nonce);
+    for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+    const res = await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd });
+    return (await res.json()) as { success?: boolean; data?: T };
+  }
+  async function saveOutput(slug: ActivitySlug, title: string, payload: Record<string, unknown>, exportTarget?: "note" | "chapter") {
     try {
-      const fd = new FormData();
-      fd.append("action", "hw_studio_activity_save");
-      fd.append("activity_slug", slug);
-      fd.append("title", title);
-      fd.append("payload", JSON.stringify(payload));
-      fd.append("nonce", boot.nonce);
-      const res = await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd });
-      const json = (await res.json()) as { success?: boolean; data?: { id?: number; output_id?: number; xp_granted?: number } };
-      if (!json.success || !json.data) {
-        playStudioCue("bad");
-        notify("Could not save output.");
-        return;
-      }
+      const json = await postStudio<{ id?: number; output_id?: number; xp_granted?: number }>("hw_studio_activity_save", { activity_slug: slug, title, payload: JSON.stringify(payload) });
+      if (!json.success || !json.data) { playStudioCue("bad"); notify("Could not save output."); return; }
       playStudioCue("complete");
-      setCounts((prev) => ({ ...prev, [slug]: (prev[slug] ?? 0) + 1 }));
+      setCounts((p) => ({ ...p, [slug]: (p[slug] ?? 0) + 1 }));
       const outId = Number(json.data.id ?? json.data.output_id ?? 0);
       if (exportTarget && outId > 0 && selectedStoryId > 0) {
-        const efd = new FormData();
-        efd.append("action", "hw_studio_activity_export");
-        efd.append("output_id", String(outId));
-        efd.append("story_id", String(selectedStoryId));
-        efd.append("mode", exportTarget);
-        efd.append("nonce", boot.nonce);
-        await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body: efd });
+        await postStudio("hw_studio_activity_export", { output_id: String(outId), story_id: String(selectedStoryId), mode: exportTarget });
         notify(exportTarget === "chapter" ? "Exported as draft chapter." : "Saved to Story Manager.");
       } else {
         const xp = Number(json.data.xp_granted ?? 0);
         notify(xp > 0 ? `Saved · +${xp} XP` : "Saved to studio.");
       }
-    } catch {
-      playStudioCue("bad");
-      notify("Save failed.");
-    }
+    } catch { playStudioCue("bad"); notify("Save failed."); }
   }
-
   async function importStoryExcerpt() {
     if (selectedStoryId <= 0 || importingExcerpt) return;
     setImportingExcerpt(true);
     try {
-      const fd = new FormData();
-      fd.append("action", "hw_studio_story_excerpt");
-      fd.append("story_id", String(selectedStoryId));
-      fd.append("nonce", boot.nonce);
-      const res = await fetch(boot.ajaxUrl, { method: "POST", credentials: "same-origin", body: fd });
-      const json = (await res.json()) as {
-        success?: boolean;
-        data?: { id?: string; title?: string; text?: string; targetWords?: number; message?: string };
-      };
+      const json = await postStudio<{ id?: string; title?: string; text?: string; targetWords?: number; message?: string }>("hw_studio_story_excerpt", { story_id: String(selectedStoryId) });
       if (json.success && json.data?.text) {
-        const nextP: CutRoomPassage = {
-          id: json.data.id ?? `story_${selectedStoryId}`,
-          title: json.data.title ?? "Story Excerpt",
-          text: json.data.text,
-          targetWords: Number(json.data.targetWords ?? 65),
-        };
-        setCutPassage(nextP);
-        setCutDraft(nextP.text);
-        setCutViewMode("edit");
-        playStudioCue("deal");
-        notify(`Loaded “${nextP.title}”`);
-      } else {
-        playStudioCue("bad");
-        notify(json.data?.message ?? "No chapter prose found.");
-      }
-    } catch {
-      playStudioCue("bad");
-      notify("Import failed.");
-    } finally {
-      setImportingExcerpt(false);
-    }
+        const nextP: CutRoomPassage = { id: json.data.id ?? `story_${selectedStoryId}`, title: json.data.title ?? "Story Excerpt", text: json.data.text, targetWords: Number(json.data.targetWords ?? 65) };
+        setCutPassage(nextP); setCutDraft(nextP.text); setCutViewMode("edit"); playStudioCue("deal"); notify(`Loaded “${nextP.title}”`);
+      } else { playStudioCue("bad"); notify(json.data?.message ?? "No chapter prose found."); }
+    } catch { playStudioCue("bad"); notify("Import failed."); } finally { setImportingExcerpt(false); }
   }
 
   function launchActivity(slug: ActivitySlug) {
@@ -330,7 +204,7 @@ export function SoloStudioApp({
       setDistilled([]);
       setAxisIndex(0);
       setDistillEnded(false);
-      setCurrentOptions(dealFourTerms(DISTILLER_AXES[0], new Set()));
+      setCurrentOptions(dealFourTerms(distillerAxes[0], new Set()));
     } else if (slug === "remix_room") {
       setRemixDraft("");
     } else if (slug === "character_crucible") {
@@ -353,17 +227,17 @@ export function SoloStudioApp({
   ============================================================ */
   if (activeActivity === "piece_distiller") {
     const comp = components[compIndex % components.length];
-    const axis = DISTILLER_AXES[axisIndex % DISTILLER_AXES.length];
+    const axis = distillerAxes[axisIndex % distillerAxes.length];
     const usedSet = new Set(distilled.map((d) => d.term));
 
     const pickTerm = (term: string) => {
       playStudioCue("ok");
       const nextDistilled = [...distilled, { axis: axis.axis, term }];
-      const nextAxisIdx = (axisIndex + 1) % DISTILLER_AXES.length;
+      const nextAxisIdx = (axisIndex + 1) % distillerAxes.length;
       const nextUsed = new Set(nextDistilled.map((d) => d.term));
       setDistilled(nextDistilled);
       setAxisIndex(nextAxisIdx);
-      setCurrentOptions(dealFourTerms(DISTILLER_AXES[nextAxisIdx], nextUsed));
+      setCurrentOptions(dealFourTerms(distillerAxes[nextAxisIdx], nextUsed));
     };
 
     if (distillEnded) {
@@ -488,9 +362,9 @@ export function SoloStudioApp({
                   className="hw-ss__btn-clay"
                   onClick={() => {
                     playStudioCue("tick");
-                    const nextIdx = (axisIndex + 1) % DISTILLER_AXES.length;
+                    const nextIdx = (axisIndex + 1) % distillerAxes.length;
                     setAxisIndex(nextIdx);
-                    setCurrentOptions(dealFourTerms(DISTILLER_AXES[nextIdx], usedSet));
+                    setCurrentOptions(dealFourTerms(distillerAxes[nextIdx], usedSet));
                   }}
                 >
                   Skip Category
@@ -638,212 +512,22 @@ export function SoloStudioApp({
      4. TIGHTEN UP — DYNAMIC SPLIT FOLIO + INSTRUMENT RAIL (v2-05)
   ============================================================ */
   if (activeActivity === "cut_room") {
-    const origWc = countWords(cutPassage.text);
-    const wc = countWords(cutDraft);
-    const minFloor = Math.max(15, Math.round(cutPassage.targetWords * 0.55));
-    const isLocked = wc >= minFloor && wc <= cutPassage.targetWords;
-    const wordsCut = Math.max(0, origWc - wc);
-    const trimPct = origWc > 0 ? Math.round((wordsCut / origWc) * 100) : 0;
-
-    const dialCirc = 2 * Math.PI * 76;
-    const ratio = Math.min(1, wc / Math.max(1, cutPassage.targetWords));
-    const dialDash = Math.max(14, dialCirc * ratio);
-
-    const sentences = splitSentences(cutDraft);
-    const maxSentW = Math.max(24, ...sentences.map((s) => countWords(s)));
-    const diffTokens = cutViewMode === "diff" ? computeSimpleDiff(cutPassage.text, cutDraft) : [];
-
     return (
-      <section className="hw-ss" aria-label="Tighten Up">
-        <div className="hw-ss-stage__bar">
-          <div className="hw-ss__row-actions">
-            <button type="button" className="hw-ss__btn-clay" onClick={() => setActiveActivity(null)}>
-              ← Solo Studio
-            </button>
-            {boot.stories.length > 0 && (
-              <select
-                className="hw-ss__select"
-                value={selectedStoryId}
-                onChange={(e) => setSelectedStoryId(Number(e.target.value))}
-                aria-label="Target story"
-              >
-                {boot.stories.map((s) => (
-                  <option key={s.id} value={s.id}>{s.title}</option>
-                ))}
-              </select>
-            )}
-          </div>
-          <div className="hw-ss__row-actions">
-            {toast && <span className="hw-ss__toast">{toast}</span>}
-            <button
-              type="button"
-              className="hw-ss__btn-pri"
-              disabled={!isLocked}
-              onClick={() =>
-                void saveOutput(
-                  "cut_room",
-                  `Tighten Up — ${cutPassage.title}`,
-                  {
-                    target: cutPassage.targetWords,
-                    originalWords: origWc,
-                    finalWords: wc,
-                    text: cutDraft,
-                  },
-                  selectedStoryId > 0 ? "chapter" : undefined,
-                )
-              }
-            >
-              Save Trim →
-            </button>
-          </div>
-        </div>
-
-        <div className="hw-ss-wb">
-          <div className="hw-ss-wb__folio">
-            <div className="hw-ss-wb__head">
-              <h2 className="hw-ss-wb__title">{cutPassage.title}</h2>
-              <div className="hw-ss__row-actions">
-                <div className="hw-ss-wb__seg" role="tablist" aria-label="Editor view">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={cutViewMode === "edit"}
-                    className={cutViewMode === "edit" ? "is-active" : ""}
-                    onClick={() => {
-                      playStudioCue("tick");
-                      setCutViewMode("edit");
-                    }}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={cutViewMode === "diff"}
-                    className={cutViewMode === "diff" ? "is-active" : ""}
-                    onClick={() => {
-                      playStudioCue("tick");
-                      setCutViewMode("diff");
-                    }}
-                  >
-                    Diff
-                  </button>
-                </div>
-                {selectedStoryId > 0 && (
-                  <button
-                    type="button"
-                    className="hw-ss__btn-clay"
-                    disabled={importingExcerpt}
-                    onClick={() => void importStoryExcerpt()}
-                  >
-                    {importingExcerpt ? "Loading…" : "Import From Story ▾"}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {cutViewMode === "edit" ? (
-              <textarea
-                className="hw-ss-stage__editor hw-ss-wb__editor"
-                value={cutDraft}
-                onChange={(e) => setCutDraft(e.target.value)}
-                spellCheck
-              />
-            ) : (
-              <div className="hw-ss-wb__diff" aria-label="Trim diff preview">
-                {diffTokens.map((tok, i) =>
-                  tok.removed ? (
-                    <span key={i}>
-                      <del>{tok.text}</del>{" "}
-                    </span>
-                  ) : (
-                    <span key={i}>{tok.text} </span>
-                  ),
-                )}
-              </div>
-            )}
-
-            <div className="hw-ss-wb__foot">
-              <span>
-                Tighten Up · Target {minFloor}–{cutPassage.targetWords} words
-              </span>
-              <span>
-                {boot.stories.find((s) => s.id === selectedStoryId)?.title
-                  ? `Exports to ${boot.stories.find((s) => s.id === selectedStoryId)?.title}`
-                  : "Saves to Studio"}
-              </span>
-            </div>
-          </div>
-
-          <aside className="hw-ss-wb__rail">
-            <div className="hw-ss-wb__dial">
-              {isLocked && <div className="hw-ss-wb__dial-glow" />}
-              <svg className="hw-ss-wb__dial-svg" viewBox="0 0 196 196" width="196" height="196" fill="none" aria-hidden="true">
-                <circle cx="98" cy="98" r="88" stroke="var(--cline)" strokeWidth="1" strokeDasharray="3 7" />
-                <circle cx="98" cy="98" r="76" stroke="var(--surface)" strokeWidth="8" />
-                <circle
-                  cx="98"
-                  cy="98"
-                  r="76"
-                  stroke={isLocked ? "var(--ok)" : wc > cutPassage.targetWords ? "var(--cbtn-hi)" : "var(--gold)"}
-                  strokeWidth="8"
-                  strokeDasharray={`${dialDash.toFixed(1)} ${dialCirc.toFixed(1)}`}
-                  strokeLinecap="round"
-                  transform="rotate(-90 98 98)"
-                />
-              </svg>
-              <div className="hw-ss-wb__dial-center">
-                <span className={`hw-ss-wb__dial-num ${isLocked ? "is-ok" : ""}`}>{wc}</span>
-                <span className="hw-ss-wb__dial-sub">of {cutPassage.targetWords} words</span>
-              </div>
-            </div>
-
-            <div className={`hw-ss-wb__lock ${isLocked ? "is-ok" : ""}`}>
-              <span>
-                {isLocked
-                  ? "✓ Target Locked"
-                  : wc > cutPassage.targetWords
-                    ? `Cut ${wc - cutPassage.targetWords} more words`
-                    : `Keep at least ${minFloor} words`}
-              </span>
-              {isLocked && <AudioWaveIcon />}
-            </div>
-
-            <div className="hw-ss-wb__deltas">
-              <div className="hw-ss-wb__delta">
-                <span className="hw-ss-wb__delta-val">-{wordsCut}</span>
-                <span className="hw-ss-wb__delta-lbl">Words Cut</span>
-              </div>
-              <div className="hw-ss-wb__delta">
-                <span className={`hw-ss-wb__delta-val ${isLocked ? "is-ok" : ""}`}>-{trimPct}%</span>
-                <span className="hw-ss-wb__delta-lbl">Trim Ratio</span>
-              </div>
-            </div>
-
-            <div className="hw-ss-wb__cadence">
-              <div className="hw-ss-wb__cad-head">
-                <span>Sentence Cadence</span>
-                <span>{sentences.length} lines</span>
-              </div>
-              <div className="hw-ss-wb__cad-bars">
-                {sentences.slice(0, 6).map((s, idx) => {
-                  const sw = countWords(s);
-                  const wPct = Math.min(100, Math.round((sw / maxSentW) * 100));
-                  return (
-                    <div key={idx} className="hw-ss-wb__cad-row">
-                      <span>S{idx + 1}</span>
-                      <div className="hw-ss-wb__cad-track">
-                        <div className={`hw-ss-wb__cad-fill ${sw <= 18 ? "is-ok" : ""}`} style={{ width: `${wPct}%` }} />
-                      </div>
-                      <span>{sw}w</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </aside>
-        </div>
-      </section>
+      <SoloStudioCutRoom
+        stories={boot.stories}
+        selectedStoryId={selectedStoryId}
+        onSelectStoryId={setSelectedStoryId}
+        onBack={() => setActiveActivity(null)}
+        toast={toast}
+        cutPassage={cutPassage}
+        cutDraft={cutDraft}
+        onCutDraftChange={setCutDraft}
+        cutViewMode={cutViewMode}
+        onCutViewModeChange={setCutViewMode}
+        importingExcerpt={importingExcerpt}
+        onImportStoryExcerpt={importStoryExcerpt}
+        onSaveOutput={saveOutput}
+      />
     );
   }
 
@@ -1052,14 +736,14 @@ export function SoloStudioApp({
      SOLO STUDIO DASHBOARD HUB (v8 / v10 LOCKED)
      Clean top focal container + 6 bottom tiles with Satin-Heirloom Seals & progress bars
   ============================================================ */
-  const activeDef = TOOL_TILES.find((t) => t.slug === selectedTool) ?? TOOL_TILES[0];
+  const activeDef = toolTiles.find((t) => t.slug === selectedTool) ?? toolTiles[0];
   const currentComp = components[compIndex % components.length];
 
   return (
     <section className="hw-ss" aria-label="Solo Studio">
       <div className="hw-ss__focal">
         <div className="hw-ss__instrument">
-          <StudioInstrument slug={selectedTool} sprintMinutes={sprintMinutes} />
+          <StudioInstrument slug={selectedTool} sprintMinutes={sprintMinutes} assetBase={boot.assetBase} />
         </div>
 
         <div className="hw-ss__focal-body">
@@ -1191,7 +875,7 @@ export function SoloStudioApp({
                   className="hw-ss__btn-clay"
                   onClick={() => {
                     playStudioCue("deal");
-                    setCrucibleCard((prev) => randomItem(CRUCIBLE_PRESSURES, prev));
+                    setCrucibleCard((prev) => randomItem(cruciblePressures, prev));
                     setCrucibleRerolled(true);
                   }}
                 >
@@ -1204,7 +888,7 @@ export function SoloStudioApp({
                   className="hw-ss__btn-clay"
                   onClick={() => {
                     playStudioCue("deal");
-                    const p = randomItem(CUT_ROOM_PASSAGES, cutPassage);
+                    const p = randomItem(cutRoomPassages, cutPassage);
                     setCutPassage(p);
                     setCutDraft(p.text);
                   }}
@@ -1222,7 +906,7 @@ export function SoloStudioApp({
       </div>
 
       <div className="hw-ss__tool-strip">
-        {TOOL_TILES.map((tile) => {
+        {toolTiles.map((tile) => {
           const cnt = counts[tile.slug] ?? 0;
           const prog = resolveProgressTier(cnt, tile.goalCount);
           const isSel = tile.slug === selectedTool;

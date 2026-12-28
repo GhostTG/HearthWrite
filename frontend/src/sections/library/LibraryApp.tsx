@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WpLibraryBootstrap } from "../../islands/library/bootstrap";
-import { PhoneSheet } from "../../phone";
-import { useMediaMax } from "../../lib/useSwipeNav";
+import { PhoneSheet, usePhone } from "../../phone";
 import { useCinematicViewport } from "../../shared/h3/cinematicViewport";
 import { Button } from "../../primitives/Button";
 import { Text } from "../../primitives/Text";
@@ -47,7 +46,7 @@ type LibraryAppProps = {
 };
 
 export function LibraryApp({ payload, boot = null, forcePhone = false }: LibraryAppProps) {
-  const phoneHook = useMediaMax("(max-width: 720px), (max-height: 500px) and (max-width: 960px)");
+  const phoneHook = usePhone();
   const phone = forcePhone || phoneHook;
   const [tab, setTab] = useState<LibraryTabId>(() => tabFromQuery(phone));
   const [panelPhase, setPanelPhase] = useState<"in" | "out">("in");
@@ -110,6 +109,7 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
   const phoneTabs = TAB_META.filter((def) => PHONE_TAB_IDS.includes(def.id));
 
   useEffect(() => {
+    if (!phone) return;
     const scroller = phoneTabsRef.current;
     if (!scroller) return;
     const sync = () => {
@@ -123,7 +123,7 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
       observer?.disconnect();
       window.removeEventListener("resize", sync);
     };
-  }, []);
+  }, [phone]);
 
   const phoneStories = useMemo(
     () => sortedStories.filter((s) => s.id > 0 && !s.is_dummy),
@@ -205,200 +205,204 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
           </span>
         </header>
 
-        <div className="hw-library-app__desk hw-library-app__desktop-only">
-          <LibraryWeeklyDash
-            stats={payload.weekly_stats}
-            onOpenStats={() => setStatsModalOpen(true)}
-            onOpenActivity={() => setActivityModalOpen(true)}
-            onOpenReadingHistory={() => setReadingHistoryOpen(true)}
-          />
-          <LibraryReadingSlab entries={readingEntries} exploreUrl={exploreUrl} />
-          {desktopShelves.map((shelfRow) => (
-            <section
-              key={shelfRow.id}
-              className="lib-slab"
-              data-hw-section={`library.shelf.${shelfRow.id}`}
-              aria-label={shelfRow.title}
+        {phone ? (
+          <section
+            className="hw-library-app__gallery hw-library-app__phone-only"
+            data-hw-section="library.shelves"
+          >
+            <div className="hw-library-app__phone-tabs-wrap">
+              <div
+                ref={phoneTabsRef}
+                className="hw-library-app__phone-tabs"
+                role="tablist"
+                aria-label="Library lists"
+                onScroll={(event) => {
+                  const scroller = event.currentTarget;
+                  setMorePhoneTabs(scroller.scrollLeft < scroller.scrollWidth - scroller.clientWidth - 1);
+                }}
+              >
+                {phoneTabs.map((def) => {
+                  const selected = tab === def.id;
+                  const label = PHONE_LABELS[def.id] || def.label;
+                  return (
+                    <button
+                      key={def.id}
+                      type="button"
+                      role="tab"
+                      id={`hw-lib-phone-tab-${def.id}`}
+                      aria-selected={selected}
+                      aria-controls={`hw-lib-phone-panel-${def.id}`}
+                      className={`hw-library-app__phone-tab${selected ? " is-active" : ""}`}
+                      onClick={() => selectTab(def.id)}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                className="hw-library-app__phone-tabs-next"
+                aria-label="Scroll to more library lists"
+                disabled={!morePhoneTabs}
+                onClick={() => phoneTabsRef.current?.scrollBy({
+                  left: phoneTabsRef.current.clientWidth,
+                  behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                })}
+              >
+                <ArrowRightIcon />
+              </button>
+            </div>
+
+            <div
+              key={`phone-${tab}`}
+              className={`hw-library-app__panel hw-library-app__panel--${panelPhase}`}
+              role="tabpanel"
+              id={`hw-lib-phone-panel-${tab}`}
+              aria-labelledby={`hw-lib-phone-tab-${tab}`}
+              data-hw-section={tab === "history" ? "library.history" : "library.shelves"}
             >
-              <header className="csh">
-                <h2 className="cst">{shelfRow.title}</h2>
-                <div className="cshr">
-                  <span className="clay-pill lib-count">
-                    {shelfRow.stories.length} {shelfRow.stories.length === 1 ? "story" : "stories"}
-                  </span>
+              <header className="hw-library-app__section-head">
+                <div className="hw-library-app__section-head-row">
+                  <div className="hw-library-app__section-copy">
+                    <h2 className="hw-library-app__section-title">{phoneSectionTitle}</h2>
+                    <p className="hw-library-app__section-count">
+                      {phoneCount} {phoneCount === 1 ? "story" : "stories"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="hw-library-app__section-filter"
+                    aria-label="Sort this list"
+                    onClick={() => setSortOpen(true)}
+                  >
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                      <path
+                        d="M4 7h10M4 12h16M4 17h7"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                      />
+                      <circle cx="17.5" cy="7" r="1.5" fill="currentColor" />
+                      <circle cx="10.5" cy="17" r="1.5" fill="currentColor" />
+                    </svg>
+                  </button>
                 </div>
               </header>
-              <Ledge
-                label={shelfRow.title}
-                stories={shelfRow.stories}
-                removable
-                onRemove={(story) => void removeStory(story)}
-              />
-            </section>
-          ))}
-          <LibraryListsSlab
-            lists={lists}
-            boot={boot}
-            loggedIn={loggedIn}
-            onCreated={(list) => setLists((prev) => [list, ...prev])}
-            onOpenLists={openLists}
-            onToast={showToast}
-          />
-        </div>
 
-        <section
-          className="hw-library-app__gallery hw-library-app__phone-only"
-          data-hw-section="library.shelves"
-        >
-          <div className="hw-library-app__phone-tabs-wrap">
-            <div
-              ref={phoneTabsRef}
-              className="hw-library-app__phone-tabs"
-              role="tablist"
-              aria-label="Library lists"
-              onScroll={(event) => {
-                const scroller = event.currentTarget;
-                setMorePhoneTabs(scroller.scrollLeft < scroller.scrollWidth - scroller.clientWidth - 1);
-              }}
-            >
-              {phoneTabs.map((def) => {
-                const selected = tab === def.id;
-                const label = PHONE_LABELS[def.id] || def.label;
-                return (
-                  <button
-                    key={def.id}
-                    type="button"
-                    role="tab"
-                    id={`hw-lib-phone-tab-${def.id}`}
-                    aria-selected={selected}
-                    aria-controls={`hw-lib-phone-panel-${def.id}`}
-                    className={`hw-library-app__phone-tab${selected ? " is-active" : ""}`}
-                    onClick={() => selectTab(def.id)}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-            <button
-              type="button"
-              className="hw-library-app__phone-tabs-next"
-              aria-label="Scroll to more library lists"
-              disabled={!morePhoneTabs}
-              onClick={() => phoneTabsRef.current?.scrollBy({
-                left: phoneTabsRef.current.clientWidth,
-                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-              })}
-            >
-              <ArrowRightIcon />
-            </button>
-          </div>
-
-          <div
-            key={`phone-${tab}`}
-            className={`hw-library-app__panel hw-library-app__panel--${panelPhase}`}
-            role="tabpanel"
-            id={`hw-lib-phone-panel-${tab}`}
-            aria-labelledby={`hw-lib-phone-tab-${tab}`}
-            data-hw-section={tab === "history" ? "library.history" : "library.shelves"}
-          >
-            <header className="hw-library-app__section-head">
-              <div className="hw-library-app__section-head-row">
-                <div className="hw-library-app__section-copy">
-                  <h2 className="hw-library-app__section-title">{phoneSectionTitle}</h2>
-                  <p className="hw-library-app__section-count">
-                    {phoneCount} {phoneCount === 1 ? "story" : "stories"}
-                  </p>
+              {phoneStories.length ? (
+                <ul className="hw-library-progress-list">
+                  {phoneStories.map((story) => (
+                    <li key={story.id}>
+                      <LibraryProgressCard
+                        story={story}
+                        progress={progressOf(story)}
+                        menuOpen={menuStoryId === story.id}
+                        onOpenMenu={() => setMenuStoryId(story.id)}
+                        onCloseMenu={() => setMenuStoryId(null)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="hw-library-app__empty">
+                  <Text variant="meta" as="p">
+                    {activeMeta.empty}
+                  </Text>
+                  <Button href={exploreUrl} variant="ghost">
+                    Browse stories
+                  </Button>
                 </div>
-                <button
-                  type="button"
-                  className="hw-library-app__section-filter"
-                  aria-label="Sort this list"
-                  onClick={() => setSortOpen(true)}
-                >
-                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                    <path
-                      d="M4 7h10M4 12h16M4 17h7"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="17.5" cy="7" r="1.5" fill="currentColor" />
-                    <circle cx="10.5" cy="17" r="1.5" fill="currentColor" />
-                  </svg>
-                </button>
-              </div>
-            </header>
+              )}
+            </div>
 
-            {phoneStories.length ? (
-              <ul className="hw-library-progress-list">
-                {phoneStories.map((story) => (
-                  <li key={story.id}>
-                    <LibraryProgressCard
-                      story={story}
-                      progress={progressOf(story)}
-                      menuOpen={menuStoryId === story.id}
-                      onOpenMenu={() => setMenuStoryId(story.id)}
-                      onCloseMenu={() => setMenuStoryId(null)}
-                    />
-                  </li>
+            <LibraryListCta
+              boot={boot}
+              loggedIn={loggedIn}
+              onCreated={(list) => setLists((prev) => [list, ...prev])}
+              onToast={showToast}
+            />
+
+            {lists.length ? (
+              <div className="hw-library-app__custom-lists" aria-label="Your custom lists">
+                {lists.map((list) => (
+                  <div key={list.id} className="hw-library-app__custom-list-row">
+                    <strong>{list.title || "Untitled list"}</strong>
+                    <span>
+                      {(list.stories ?? []).length}{" "}
+                      {(list.stories ?? []).length === 1 ? "story" : "stories"}
+                    </span>
+                  </div>
                 ))}
-              </ul>
-            ) : (
-              <div className="hw-library-app__empty">
-                <Text variant="meta" as="p">
-                  {activeMeta.empty}
-                </Text>
-                <Button href={exploreUrl} variant="ghost">
-                  Browse stories
-                </Button>
               </div>
-            )}
+            ) : null}
+          </section>
+        ) : (
+          <div className="hw-library-app__desk hw-library-app__desktop-only">
+            <LibraryWeeklyDash
+              stats={payload.weekly_stats}
+              onOpenStats={() => setStatsModalOpen(true)}
+              onOpenActivity={() => setActivityModalOpen(true)}
+              onOpenReadingHistory={() => setReadingHistoryOpen(true)}
+            />
+            <LibraryReadingSlab entries={readingEntries} exploreUrl={exploreUrl} />
+            {desktopShelves.map((shelfRow) => (
+              <section
+                key={shelfRow.id}
+                className="lib-slab"
+                data-hw-section={`library.shelf.${shelfRow.id}`}
+                aria-label={shelfRow.title}
+              >
+                <header className="csh">
+                  <h2 className="cst">{shelfRow.title}</h2>
+                  <div className="cshr">
+                    <span className="clay-pill lib-count">
+                      {shelfRow.stories.length} {shelfRow.stories.length === 1 ? "story" : "stories"}
+                    </span>
+                  </div>
+                </header>
+                <Ledge
+                  label={shelfRow.title}
+                  stories={shelfRow.stories}
+                  removable
+                  onRemove={(story) => void removeStory(story)}
+                />
+              </section>
+            ))}
+            <LibraryListsSlab
+              lists={lists}
+              boot={boot}
+              loggedIn={loggedIn}
+              onCreated={(list) => setLists((prev) => [list, ...prev])}
+              onOpenLists={openLists}
+              onToast={showToast}
+            />
           </div>
-
-          <LibraryListCta
-            boot={boot}
-            loggedIn={loggedIn}
-            onCreated={(list) => setLists((prev) => [list, ...prev])}
-            onToast={showToast}
-          />
-
-          {lists.length ? (
-            <div className="hw-library-app__custom-lists" aria-label="Your custom lists">
-              {lists.map((list) => (
-                <div key={list.id} className="hw-library-app__custom-list-row">
-                  <strong>{list.title || "Untitled list"}</strong>
-                  <span>
-                    {(list.stories ?? []).length}{" "}
-                    {(list.stories ?? []).length === 1 ? "story" : "stories"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </section>
+        )}
       </div>
 
-      <PhoneSheet open={sortOpen} title="Sort" onClose={() => setSortOpen(false)}>
-        <div className="hw-library-app__sort-options" role="listbox" aria-label="Sort stories">
-          {SORT_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              role="option"
-              aria-selected={sort === opt.id}
-              className={`hw-library-app__sort-option${sort === opt.id ? " is-active" : ""}`}
-              onClick={() => {
-                setSort(opt.id);
-                setSortOpen(false);
-              }}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </PhoneSheet>
+      {phone ? (
+        <PhoneSheet open={sortOpen} title="Sort" onClose={() => setSortOpen(false)}>
+          <div className="hw-library-app__sort-options" role="listbox" aria-label="Sort stories">
+            {SORT_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                role="option"
+                aria-selected={sort === opt.id}
+                className={`hw-library-app__sort-option${sort === opt.id ? " is-active" : ""}`}
+                onClick={() => {
+                  setSort(opt.id);
+                  setSortOpen(false);
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </PhoneSheet>
+      ) : null}
 
       {statsModalOpen ? (
         <LibraryFullStatsModal

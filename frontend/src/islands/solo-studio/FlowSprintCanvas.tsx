@@ -1,3 +1,4 @@
+import { countWords } from "./soloStudioHelpers";
 import { SPRAY_COLORS } from "../../tokens/palettes/flowSprint";
 import { useEffect, useRef, useState } from "react";
 
@@ -37,13 +38,10 @@ function cursorFxEnabled(): boolean {
   return scope !== "off" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function countWords(text: string): number {
-  const t = text.trim();
-  return t ? t.split(/\s+/).length : 0;
-}
+
 
 function formatClock(secs: number): string {
-  const s = Math.max(0, Math.floor(secs));
+  const s = Math.max(0, secs | 0);
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
@@ -53,38 +51,11 @@ function formatClock(secs: number): string {
 function getCaretOffset(textarea: HTMLTextAreaElement, container: HTMLElement): { x: number; y: number; h: number } {
   const style = window.getComputedStyle(textarea);
   const mirror = document.createElement("div");
-  const props = [
-    "boxSizing",
-    "width",
-    "fontFamily",
-    "fontSize",
-    "fontWeight",
-    "fontStyle",
-    "letterSpacing",
-    "lineHeight",
-    "textTransform",
-    "wordSpacing",
-    "paddingTop",
-    "paddingRight",
-    "paddingBottom",
-    "paddingLeft",
-    "borderTopWidth",
-    "borderRightWidth",
-    "borderBottomWidth",
-    "borderLeftWidth",
-    "whiteSpace",
-    "wordWrap",
-    "overflowWrap",
-  ] as const;
+  const props = "boxSizing width fontFamily fontSize fontWeight fontStyle letterSpacing lineHeight textTransform wordSpacing paddingTop paddingRight paddingBottom paddingLeft borderTopWidth borderRightWidth borderBottomWidth borderLeftWidth whiteSpace wordWrap overflowWrap".split(" ") as Array<keyof CSSStyleDeclaration>;
 
-  mirror.style.position = "fixed";
-  mirror.style.visibility = "hidden";
-  mirror.style.top = "0";
-  mirror.style.left = "-9999px";
-  mirror.style.whiteSpace = "pre-wrap";
-  mirror.style.wordWrap = "break-word";
+  Object.assign(mirror.style, { position: "fixed", visibility: "hidden", top: "0", left: "-9999px", whiteSpace: "pre-wrap", wordWrap: "break-word" });
   for (const p of props) {
-    mirror.style[p] = style[p];
+    (mirror.style as unknown as Record<string, string>)[p as string] = String(style[p]);
   }
 
   const selEnd = textarea.selectionEnd ?? textarea.value.length;
@@ -139,7 +110,7 @@ export function FlowSprintCanvas({ durationMinutes, forwardOnly, onExit, onFinis
 
   // Countdown + WPM sampling every 10s
   useEffect(() => {
-    const id = window.setInterval(() => {
+    const id = setInterval(() => {
       setSecondsLeft((prev) => {
         const next = prev - 1;
         const el = totalSeconds - next;
@@ -154,14 +125,14 @@ export function FlowSprintCanvas({ durationMinutes, forwardOnly, onExit, onFinis
           setStreak(0);
         }
         if (next <= 0) {
-          window.clearInterval(id);
+          clearInterval(id);
           finishNow(totalSeconds);
           return 0;
         }
         return next;
       });
     }, 1000);
-    return () => window.clearInterval(id);
+    return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [totalSeconds]);
 
@@ -174,13 +145,13 @@ export function FlowSprintCanvas({ durationMinutes, forwardOnly, onExit, onFinis
     const resize = () => {
       const rect = well.getBoundingClientRect();
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      canvas.width = Math.max(1, (rect.width * dpr) | 0);
+      canvas.height = Math.max(1, (rect.height * dpr) | 0);
       const ctx = canvas.getContext("2d");
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
-    window.addEventListener("resize", resize);
+    addEventListener("resize", resize);
 
     const ctx = canvas.getContext("2d");
     const tick = () => {
@@ -244,12 +215,12 @@ export function FlowSprintCanvas({ durationMinutes, forwardOnly, onExit, onFinis
     };
 
     startParticlesRef.current = () => {
-      if (ctx && rafRef.current === null) rafRef.current = window.requestAnimationFrame(tick);
+      if (ctx && rafRef.current === null) rafRef.current = requestAnimationFrame(tick);
     };
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const clearParticles = () => {
       particlesRef.current = [];
-      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
       const rect = well.getBoundingClientRect();
       ctx?.clearRect(0, 0, rect.width, rect.height);
@@ -259,11 +230,11 @@ export function FlowSprintCanvas({ durationMinutes, forwardOnly, onExit, onFinis
       clearParticles();
       setShakeClass("");
     };
-    window.addEventListener("hw:cursor-fx-change", syncCursorFx);
+    addEventListener("hw:cursor-fx-change", syncCursorFx);
     motion.addEventListener("change", syncCursorFx);
     return () => {
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("hw:cursor-fx-change", syncCursorFx);
+      removeEventListener("resize", resize);
+      removeEventListener("hw:cursor-fx-change", syncCursorFx);
       motion.removeEventListener("change", syncCursorFx);
       startParticlesRef.current = null;
       clearParticles();
@@ -302,7 +273,7 @@ export function FlowSprintCanvas({ durationMinutes, forwardOnly, onExit, onFinis
   function triggerShake(level: "is-jolt" | "is-impact") {
     if (!cursorFxEnabled()) return;
     setShakeClass("");
-    window.requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
       if (cursorFxEnabled()) setShakeClass(level);
     });
   }

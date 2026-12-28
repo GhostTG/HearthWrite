@@ -419,7 +419,7 @@ if (!function_exists('hw_stripe_create_premium_checkout_session')) {
     /**
      * @return array{ok:bool,url:string,id:string,error:string,coming_soon?:bool}
      */
-    function hw_stripe_create_premium_checkout_session($user_id, $plan_slug, $interval = 'month') {
+    function hw_stripe_create_premium_checkout_session($user_id, $plan_slug, string $interval = 'month') {
         $user_id = absint($user_id);
         $plan_slug = sanitize_key((string) $plan_slug);
         if ($plan_slug === 'premium') {
@@ -676,9 +676,11 @@ if (!function_exists('hw_stripe_connect_status_summary')) {
 
 if (!function_exists('hw_stripe_connect_onboard_link')) {
     /**
+     * @param int    $user_id
+     * @param string $return_base Optional return URL override (defaults to Studio payouts tab).
      * @return array{ok:bool,url:string,error:string}
      */
-    function hw_stripe_connect_onboard_link($user_id) {
+    function hw_stripe_connect_onboard_link($user_id, $return_base = '') {
         $user_id = absint($user_id);
         if (!hw_stripe_connect_configured()) {
             return ['ok' => false, 'url' => '', 'error' => 'connect_disabled'];
@@ -702,9 +704,12 @@ if (!function_exists('hw_stripe_connect_onboard_link')) {
             $account_id = (string) $create['data']['id'];
             update_user_meta($user_id, 'hw_stripe_connect_account_id', $account_id);
         }
-        $payout_return_base = function_exists('hw_author_dashboard_panel_url')
-            ? add_query_arg('mono_tab', 'payouts', hw_author_dashboard_panel_url('monetization'))
-            : home_url('/wallet/#payouts');
+        $custom_return = is_string($return_base) && $return_base !== '' ? esc_url_raw($return_base) : '';
+        $payout_return_base = $custom_return !== ''
+            ? $custom_return
+            : (function_exists('hw_author_dashboard_panel_url')
+                ? add_query_arg('mono_tab', 'payouts', hw_author_dashboard_panel_url('monetization'))
+                : home_url('/wallet/#payouts'));
         $link = hw_stripe_api_request('POST', 'account_links', [
             'account' => $account_id,
             'refresh_url' => add_query_arg('payout', 'refresh', $payout_return_base),
@@ -718,13 +723,100 @@ if (!function_exists('hw_stripe_connect_onboard_link')) {
     }
 }
 
+if (!function_exists('hw_stripe_withdrawable_entry_types')) {
+    /**
+     * Creator-earned ledger credit entry types eligible for cash-out.
+     * Purchased Ember packs and monthly Premium stipends are deliberately excluded.
+     *
+     * @return string[]
+     */
+    function hw_stripe_withdrawable_entry_types() {
+        return [
+            'tip_credit',
+            'advance_chapter_credit',
+            'membership_credit',
+            'calling_payout',
+            'ad_revshare_credit',
+            'arc_download_credit',
+            'author_cosmetic_credit',
+            'payout_reverse',
+        ];
+    }
+}
+
+if (!function_exists('hw_stripe_compute_withdrawable_from_rows')) {
+    /**
+     * Pure calculation of withdrawable Embers from ledger rows.
+     *
+     * @param array<int,array<string,mixed>> $rows
+     */
+    function hw_stripe_compute_withdrawable_from_rows(array $rows): int {
+        $credit_types = hw_stripe_withdrawable_entry_types();
+        $total = 0;
+        foreach ($rows as $row) {
+            $type = (string) ($row['entry_type'] ?? '');
+            $amt = max(0, (int) ($row['amount_cents'] ?? 0));
+            if ($amt <= 0) {
+                continue;
+            }
+            if (in_array($type, $credit_types, true)) {
+                $total += $amt;
+                continue;
+            }
+            if ($type === 'grant') {
+                $meta_raw = (string) ($row['meta_json'] ?? '');
+                if ($meta_raw !== '' && strpos($meta_raw, 'payout_reverse') !== false) {
+                    $meta = json_decode($meta_raw, true);
+                    if (is_array($meta) && ($meta['reason'] ?? '') === 'payout_reverse') {
+                        $total += $amt;
+                    }
+                }
+                continue;
+            }
+            if ($type === 'payout' || $type === 'escrow_hold') {
+                $total -= $amt;
+            }
+        }
+        return max(0, $total);
+    }
+}
+
 if (!function_exists('hw_stripe_withdrawable_embers')) {
     /**
-     * Embers available to withdraw (hard balance). Filters can reserve escrow.
+     * Embers available to withdraw: ONLY creator-earned ledger credits minus
+     * payout debits and active holds. Purchased packs and Premium stipends
+     * are never withdrawable.
      */
     function hw_stripe_withdrawable_embers($user_id) {
-        $bal = function_exists('hw_embers_balance') ? (int) hw_embers_balance($user_id) : 0;
-        return max(0, (int) apply_filters('hw_stripe_withdrawable_embers', $bal, absint($user_id)));
+        global $wpdb;
+        $user_id = absint($user_id);
+        if ($user_id <= 0) {
+            return 0;
+        }
+        $tbl = function_exists('hw_embers_ledger_table')
+            ? hw_embers_ledger_table()
+            : (function_exists('hw_ledger_table') ? hw_ledger_table() : ($wpdb->prefix . 'hw_monetization_ledger'));
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
+            return 0;
+        }
+        $credit_types = hw_stripe_withdrawable_entry_types();
+        $query_types = array_merge($credit_types, ['grant', 'payout', 'escrow_hold']);
+        $type_placeholders = implode(',', array_fill(0, count($query_types), '%s'));
+        $params = array_merge([$tbl, $user_id], $query_types);
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders match $query_types.
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT entry_type, amount_cents, meta_json
+                 FROM %i
+                 WHERE account_id = %d
+                   AND entry_type IN ({$type_placeholders})",
+                $params
+            ),
+            ARRAY_A
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        $bal = hw_stripe_compute_withdrawable_from_rows(is_array($rows) ? $rows : []);
+        return max(0, (int) apply_filters('hw_stripe_withdrawable_embers', $bal, $user_id));
     }
 }
 
@@ -732,14 +824,17 @@ if (!function_exists('hw_stripe_request_payout')) {
     /**
      * Debit Embers and create a Stripe Transfer to the connected account.
      *
+     * @param array<string,mixed> $opts
      * @return array{ok:bool,error:string,transfer_id:string,balance:int}
      */
-    function hw_stripe_request_payout($user_id, $amount_embers) {
+    function hw_stripe_request_payout($user_id, $amount_embers, array $opts = []) {
         $user_id = absint($user_id);
         $amount_embers = max(0, (int) $amount_embers);
-        $min = function_exists('hw_stripe_payout_min_embers')
-            ? hw_stripe_payout_min_embers($user_id)
-            : max(1, (int) apply_filters('hw_stripe_payout_min_embers', 2000, $user_id));
+        $min = isset($opts['min_embers_override'])
+            ? max(1, (int) $opts['min_embers_override'])
+            : (function_exists('hw_stripe_payout_min_embers')
+                ? hw_stripe_payout_min_embers($user_id)
+                : max(1, (int) apply_filters('hw_stripe_payout_min_embers', 2000, $user_id)));
         if ($user_id <= 0 || $amount_embers < $min) {
             return ['ok' => false, 'error' => 'below_minimum', 'transfer_id' => '', 'balance' => 0];
         }
@@ -754,10 +849,15 @@ if (!function_exists('hw_stripe_request_payout')) {
         // 1 Ember ≈ $0.01 USD for transfer (filterable).
         $cents_per_ember = max(1, (int) apply_filters('hw_stripe_cents_per_ember', 1, $user_id));
         $gross_cents = $amount_embers * $cents_per_ember;
-        $bps = function_exists('hw_monetization_fee_bps_payout')
-            ? (int) hw_monetization_fee_bps_payout()
-            : 0;
-        if (function_exists('hw_monetization_payout_net_cents')) {
+        $bps = isset($opts['fee_bps_override'])
+            ? max(0, (int) $opts['fee_bps_override'])
+            : (function_exists('hw_monetization_fee_bps_payout')
+                ? (int) hw_monetization_fee_bps_payout()
+                : 0);
+        if (!empty($opts['zero_fee'])) {
+            $transfer_cents = max(1, $gross_cents);
+            $early_fee_cents = 0;
+        } elseif (function_exists('hw_monetization_payout_net_cents')) {
             $payout_calc = hw_monetization_payout_net_cents($gross_cents, $amount_embers, $user_id);
             $transfer_cents = max(1, (int) $payout_calc['creator']);
             $early_fee_cents = (int) $payout_calc['early_fee_cents'];
@@ -768,7 +868,9 @@ if (!function_exists('hw_stripe_request_payout')) {
             $transfer_cents = max(1, (int) ($split['creator'] ?? $gross_cents));
             $early_fee_cents = 0;
         }
-        $ref = 'payout:' . $user_id . ':' . time() . ':' . wp_generate_password(8, false);
+        $ref = !empty($opts['idempotency_key'])
+            ? sanitize_text_field((string) $opts['idempotency_key'])
+            : ('payout:' . $user_id . ':' . time() . ':' . wp_generate_password(8, false));
         $debit = function_exists('hw_embers_spend')
             ? hw_embers_spend($user_id, $amount_embers, 'payout', $ref)
             : ['ok' => false, 'message' => 'no_spend'];
@@ -813,6 +915,87 @@ if (!function_exists('hw_stripe_request_payout')) {
     }
 }
 
+if (!function_exists('hw_stripe_run_monthly_creator_payouts')) {
+    /**
+     * Monthly automatic Stripe Connect Express payout cron for onboarded creators
+     * with >= 5,000 withdrawable Embers ($50+, 0% fee).
+     *
+     * Guarded behind site option hw_auto_payouts_enabled (defaults OFF) so no
+     * real transfers run until explicitly enabled by the site owner.
+     *
+     * @return array{ok:bool,skipped?:string,processed:int,succeeded:int,failed:int,period:string}
+     */
+    function hw_stripe_run_monthly_creator_payouts(string $period_ym = '') {
+        $ym = preg_match('/^\d{4}-\d{2}$/', $period_ym)
+            ? $period_ym
+            : gmdate('Y-m');
+        if (!get_option('hw_auto_payouts_enabled', false)) {
+            return ['ok' => true, 'skipped' => 'disabled', 'processed' => 0, 'succeeded' => 0, 'failed' => 0, 'period' => $ym];
+        }
+        if (!function_exists('hw_monetization_stripe_configured') || !hw_monetization_stripe_configured()) {
+            return ['ok' => false, 'skipped' => 'stripe_unconfigured', 'processed' => 0, 'succeeded' => 0, 'failed' => 0, 'period' => $ym];
+        }
+        global $wpdb;
+        $threshold = max(5000, (int) apply_filters('hw_monthly_auto_payout_min_embers', 5000));
+        $user_ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT user_id FROM %i WHERE meta_key = %s AND meta_value <> ''",
+            $wpdb->usermeta,
+            'hw_stripe_connect_account_id'
+        ));
+        $processed = 0;
+        $succeeded = 0;
+        $failed = 0;
+        foreach ((array) $user_ids as $uid_raw) {
+            $uid = absint($uid_raw);
+            if ($uid <= 0) {
+                continue;
+            }
+            $idem = 'auto_payout:' . $ym . ':' . $uid;
+            $last_ym = (string) get_user_meta($uid, 'hw_auto_payout_last_ym', true);
+            if ($last_ym === $ym) {
+                continue;
+            }
+            $avail = hw_stripe_withdrawable_embers($uid);
+            if ($avail < $threshold) {
+                continue;
+            }
+            $status = hw_stripe_connect_status_summary($uid);
+            if (empty($status['onboarded']) || $status['account_id'] === '') {
+                continue;
+            }
+            $processed++;
+            $res = hw_stripe_request_payout($uid, $avail, [
+                'idempotency_key' => $idem,
+                'min_embers_override' => $threshold,
+                'fee_bps_override' => 0,
+                'zero_fee' => true,
+            ]);
+            if (!empty($res['ok'])) {
+                update_user_meta($uid, 'hw_auto_payout_last_ym', $ym);
+                $succeeded++;
+            } else {
+                $failed++;
+                if (function_exists('hw_log')) {
+                    hw_log('error', 'stripe', 'Monthly auto-payout failed', [
+                        'user_id' => $uid,
+                        'period' => $ym,
+                        'embers' => $avail,
+                        'error' => (string) ($res['error'] ?? 'unknown'),
+                    ]);
+                }
+            }
+        }
+        return ['ok' => $failed === 0, 'processed' => $processed, 'succeeded' => $succeeded, 'failed' => $failed, 'period' => $ym];
+    }
+}
+add_action('hw_monthly_creator_payout_cron', static function (): void { hw_stripe_run_monthly_creator_payouts(); });
+
+add_action('init', static function () {
+    if (!wp_next_scheduled('hw_monthly_creator_payout_cron')) {
+        wp_schedule_event(strtotime('first day of next month 06:00:00 UTC') ?: (time() + DAY_IN_SECONDS), 'monthly', 'hw_monthly_creator_payout_cron');
+    }
+}, 90);
+
 /* -------------------------------------------------------------------------
  * Webhook fulfillment
  * ---------------------------------------------------------------------- */
@@ -827,365 +1010,4 @@ if (!function_exists('hw_stripe_period_end_mysql')) {
     }
 }
 
-if (!function_exists('hw_stripe_handle_checkout_session_completed')) {
-    /**
-     * @param array<string,mixed> $session
-     */
-    function hw_stripe_handle_checkout_session_completed(array $session, $event_id) {
-        $meta = isset($session['metadata']) && is_array($session['metadata']) ? $session['metadata'] : [];
-        $kind = sanitize_key((string) ($meta['hw_kind'] ?? ''));
-        $user_id = absint($meta['user_id'] ?? 0);
-        if ($user_id <= 0) {
-            return false;
-        }
-        $mode = (string) ($session['mode'] ?? '');
-        $payment_status = strtolower((string) ($session['payment_status'] ?? ''));
-        $currency = strtolower((string) ($session['currency'] ?? ''));
-        if ($currency !== '' && $currency !== 'usd') {
-            return false;
-        }
-        if ($kind === 'ember_pack' || ($mode === 'payment' && isset($meta['ember_amount']))) {
-            if ($payment_status !== 'paid') {
-                return false;
-            }
-            $amount = absint($meta['ember_amount'] ?? 0);
-            if ($amount <= 0) {
-                return false;
-            }
-            $pack_id = sanitize_key((string) ($meta['pack_id'] ?? ''));
-            if ($pack_id !== '' && function_exists('hw_checkout_ember_quote')) {
-                $quote = hw_checkout_ember_quote($pack_id);
-                if (is_array($quote) && isset($session['amount_total']) && absint($session['amount_total']) < (int) ($quote['listed_cents'] ?? 0)) {
-                    return false;
-                }
-            }
-            $pi_id = sanitize_text_field((string) ($session['payment_intent'] ?? ''));
-            $ref = $pi_id !== '' ? ('stripe:pi:' . $pi_id) : ('stripe:' . sanitize_text_field((string) $event_id));
-            $result = hw_embers_credit_purchase($user_id, $amount, $ref, [
-                'pack_id' => $pack_id,
-                'session_id' => sanitize_text_field((string) ($session['id'] ?? '')),
-            ]);
-            return !empty($result['ok']) || !empty($result['duplicate']);
-        }
-        if ($kind === 'premium_subscription' || $mode === 'subscription') {
-            if (!in_array($payment_status, ['paid', 'no_payment_required'], true)) {
-                return false;
-            }
-            $plan_slug = sanitize_key((string) ($meta['plan_slug'] ?? 'reader_premium'));
-            if ($plan_slug === 'premium') {
-                $plan_slug = 'reader_premium';
-            }
-            $customer = sanitize_text_field((string) ($session['customer'] ?? ''));
-            $sub_id = sanitize_text_field((string) ($session['subscription'] ?? ''));
-            if ($customer !== '') {
-                update_user_meta($user_id, 'hw_stripe_customer_id', $customer);
-            }
-            return hw_subscription_upsert($user_id, $plan_slug, 'active', [
-                'stripe_customer_id' => $customer,
-                'stripe_subscription_id' => $sub_id,
-            ]);
-        }
-        return false;
-    }
-}
-
-if (!function_exists('hw_stripe_subscription_row_by_id')) {
-    /**
-     * @return array{user_id?:int|string,plan_slug?:string}
-     */
-    function hw_stripe_subscription_row_by_id($sub_id) {
-        global $wpdb;
-        $sub_id = sanitize_text_field((string) $sub_id);
-        $t = hw_monetization_table('hw_subscriptions');
-        if ($sub_id === '' || $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) {
-            return [];
-        }
-        $row = $wpdb->get_row($wpdb->prepare(
-            'SELECT user_id, plan_slug FROM %i WHERE stripe_subscription_id=%s LIMIT 1',
-            $t,
-            $sub_id
-        ), ARRAY_A);
-        return is_array($row) ? $row : [];
-    }
-}
-
-if (!function_exists('hw_stripe_handle_subscription_object')) {
-    /**
-     * @param array<string,mixed> $sub
-     */
-    function hw_stripe_handle_subscription_object(array $sub, $deleted = false) {
-        $meta = isset($sub['metadata']) && is_array($sub['metadata']) ? $sub['metadata'] : [];
-        $user_id = absint($meta['user_id'] ?? 0);
-        $plan_slug = sanitize_key((string) ($meta['plan_slug'] ?? 'reader_premium'));
-        if ($plan_slug === 'premium') {
-            $plan_slug = 'reader_premium';
-        }
-        if ($user_id <= 0) {
-            // Fallback: look up by stripe_subscription_id.
-            global $wpdb;
-            $t = hw_monetization_table('hw_subscriptions');
-            $sub_id = sanitize_text_field((string) ($sub['id'] ?? ''));
-            if ($sub_id !== '' && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t) {
-                $row = $wpdb->get_row($wpdb->prepare(
-                    "SELECT user_id, plan_slug FROM %i WHERE stripe_subscription_id=%s LIMIT 1",
-                    $t,
-                    $sub_id
-                ), ARRAY_A);
-                if ($row) {
-                    $user_id = absint($row['user_id'] ?? 0);
-                    $plan_slug = sanitize_key((string) ($row['plan_slug'] ?? $plan_slug));
-                }
-            }
-        }
-        if ($user_id <= 0 || $plan_slug === '') {
-            return false;
-        }
-        $status_raw = $deleted ? 'canceled' : sanitize_key((string) ($sub['status'] ?? 'inactive'));
-        $active_statuses = ['active', 'trialing'];
-        $status = in_array($status_raw, $active_statuses, true) ? 'active' : 'inactive';
-        if (in_array($status_raw, ['canceled', 'unpaid', 'incomplete_expired'], true)) {
-            $status = 'inactive';
-        }
-        $period_end = hw_stripe_period_end_mysql((int) ($sub['current_period_end'] ?? ($sub['items']['data'][0]['current_period_end'] ?? 0)));
-        return hw_subscription_upsert($user_id, $plan_slug, $status, [
-            'stripe_customer_id' => sanitize_text_field((string) ($sub['customer'] ?? '')),
-            'stripe_subscription_id' => sanitize_text_field((string) ($sub['id'] ?? '')),
-            'current_period_end' => $period_end,
-        ]);
-    }
-}
-
-if (!function_exists('hw_stripe_payment_webhook_event')) {
-    /**
-     * @param bool                $handled
-     * @param array<string,mixed> $payload
-     * @param string              $event_type
-     */
-    function hw_stripe_payment_webhook_event($handled, $payload, $event_type) {
-        if ($handled) {
-            return true;
-        }
-        if (!is_array($payload)) {
-            return false;
-        }
-        if (array_key_exists('livemode', $payload) && function_exists('hw_checkout_stripe_mode')) {
-            $expected_live = hw_checkout_stripe_mode() === 'live';
-            if ((bool) $payload['livemode'] !== $expected_live) {
-                return false;
-            }
-        }
-        $event_id = sanitize_text_field((string) ($payload['id'] ?? ''));
-        $type = sanitize_text_field((string) $event_type);
-        $object = [];
-        if (isset($payload['data']['object']) && is_array($payload['data']['object'])) {
-            $object = $payload['data']['object'];
-        }
-
-        if ($type === 'checkout.session.completed' || $type === 'checkout.session.async_payment_succeeded') {
-            return hw_stripe_handle_checkout_session_completed($object, $event_id);
-        }
-        if ($type === 'invoice.paid') {
-            // Newer API versions moved the subscription link under parent.subscription_details.
-            $details = isset($object['parent']['subscription_details']) && is_array($object['parent']['subscription_details'])
-                ? $object['parent']['subscription_details']
-                : [];
-            $sub_id = sanitize_text_field((string) ($object['subscription'] ?? ($details['subscription'] ?? '')));
-            if ($sub_id === '') {
-                return true; // One-off invoice; nothing to fulfill here.
-            }
-            $meta = isset($details['metadata']) && is_array($details['metadata']) ? $details['metadata'] : [];
-            if ($meta === [] && isset($object['lines']['data'][0]['metadata']) && is_array($object['lines']['data'][0]['metadata'])) {
-                $meta = $object['lines']['data'][0]['metadata'];
-            }
-            $period_end = (int) ($object['lines']['data'][0]['period']['end'] ?? 0);
-            $ok = hw_stripe_handle_subscription_object([
-                'id' => $sub_id,
-                'status' => 'active',
-                'customer' => (string) ($object['customer'] ?? ''),
-                'current_period_end' => $period_end,
-                'metadata' => $meta,
-            ]);
-            $user_id = absint($meta['user_id'] ?? 0);
-            $plan_slug = sanitize_key((string) ($meta['plan_slug'] ?? ''));
-            if ($user_id <= 0 || $plan_slug === '') {
-                $row = hw_stripe_subscription_row_by_id($sub_id);
-                $user_id = $user_id > 0 ? $user_id : absint($row['user_id'] ?? 0);
-                $plan_slug = $plan_slug !== '' ? $plan_slug : sanitize_key((string) ($row['plan_slug'] ?? ''));
-            }
-            if ($plan_slug === 'premium') {
-                $plan_slug = 'reader_premium';
-            }
-            // Monthly Premium Ember stipend (200 EMB Reader / 300 EMB Author), once per paid invoice.
-            if ($ok && in_array($plan_slug, ['reader_premium', 'author_premium'], true) && $user_id > 0 && function_exists('hw_checkout_credit_reader_stipend')) {
-                hw_checkout_credit_reader_stipend($user_id, (string) ($object['id'] ?? $event_id), $sub_id, $plan_slug);
-            }
-            return $ok;
-        }
-        if ($type === 'customer.subscription.updated') {
-            return hw_stripe_handle_subscription_object($object, false);
-        }
-        if ($type === 'customer.subscription.deleted') {
-            return hw_stripe_handle_subscription_object($object, true);
-        }
-        if ($type === 'transfer.created' || $type === 'transfer.updated') {
-            return true;
-        }
-        if ($type === 'transfer.reversed' || $type === 'transfer.failed' || $type === 'charge.refunded' || $type === 'charge.dispute.created') {
-            if (function_exists('hw_log')) {
-                hw_log('error', 'stripe_risk_event', [
-                    'event_type' => $type,
-                    'event_id' => $event_id,
-                    'object_id' => sanitize_text_field((string) ($object['id'] ?? '')),
-                ]);
-            }
-            do_action('hw_stripe_risk_event', $type, $object, $event_id);
-            return true;
-        }
-        return false;
-    }
-}
-add_filter('hw_payment_webhook_event_stripe', 'hw_stripe_payment_webhook_event', 10, 3);
-
-/* -------------------------------------------------------------------------
- * AJAX
- * ---------------------------------------------------------------------- */
-
-add_action('wp_ajax_hw_create_premium_checkout', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => __('Login required', 'default')], 401);
-    }
-    $plan_slug = isset($_POST['plan_slug']) ? sanitize_key(wp_unslash((string) $_POST['plan_slug'])) : 'reader_premium';
-    $interval = isset($_POST['billing_interval']) ? sanitize_key(wp_unslash((string) $_POST['billing_interval'])) : 'month';
-    $result = hw_stripe_create_premium_checkout_session(get_current_user_id(), $plan_slug, $interval);
-    if (!empty($result['coming_soon']) || ($result['error'] ?? '') === 'coming_soon') {
-        wp_send_json_error([
-            'message' => __('Premium checkout is coming soon. External author support links are available today.', 'default'),
-            'coming_soon' => true,
-            'plan_slug' => $plan_slug,
-        ], 503);
-    }
-    if (empty($result['ok']) || empty($result['url'])) {
-        $msg = __('Could not start checkout.', 'default');
-        if (($result['error'] ?? '') === 'price_unconfigured') {
-            $msg = __('Stripe Price IDs are not configured for this plan.', 'default');
-        }
-        wp_send_json_error(['message' => $msg, 'error' => (string) ($result['error'] ?? ''), 'plan_slug' => $plan_slug], 501);
-    }
-    wp_send_json_success(['url' => $result['url'], 'session_id' => $result['id']]);
-}, 5);
-
-add_action('wp_ajax_hw_create_embers_checkout', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => __('Login required', 'default')], 401);
-    }
-    $pack_id = isset($_POST['pack_id']) ? sanitize_key(wp_unslash((string) $_POST['pack_id'])) : '';
-    $result = hw_stripe_create_embers_checkout_session(get_current_user_id(), $pack_id);
-    if (!empty($result['fulfilled'])) {
-        wp_send_json_success([
-            'fulfilled' => true,
-            'message' => (string) ($result['message'] ?? __('Test purchase credited — no card charged.', 'default')),
-            'wallet' => $result['wallet'] ?? null,
-            'balance' => (int) ($result['balance'] ?? 0),
-        ]);
-    }
-    if (!empty($result['coming_soon']) || ($result['error'] ?? '') === 'coming_soon') {
-        wp_send_json_error([
-            'message' => __('Ember purchases need Stripe keys in wp-config.php (or HW_EMBERS_TEST_CHECKOUT for local QA).', 'default'),
-            'coming_soon' => true,
-        ], 503);
-    }
-    if (empty($result['ok']) || empty($result['url'])) {
-        wp_send_json_error([
-            'message' => __('Could not start Ember checkout.', 'default'),
-            'error' => (string) ($result['error'] ?? ''),
-        ], 501);
-    }
-    wp_send_json_success(['url' => $result['url'], 'session_id' => $result['id']]);
-});
-
-add_action('wp_ajax_hw_create_billing_portal', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => __('Login required', 'default')], 401);
-    }
-    $result = hw_stripe_create_billing_portal_session(get_current_user_id());
-    if (empty($result['ok']) || empty($result['url'])) {
-        wp_send_json_error([
-            'message' => __('Billing portal unavailable.', 'default'),
-            'error' => (string) ($result['error'] ?? ''),
-        ], 501);
-    }
-    wp_send_json_success(['url' => $result['url']]);
-});
-
-add_action('wp_ajax_hw_connect_onboard', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => __('Login required', 'default')], 401);
-    }
-    $result = hw_stripe_connect_onboard_link(get_current_user_id());
-    if (empty($result['ok']) || empty($result['url'])) {
-        wp_send_json_error([
-            'message' => __('Could not start Stripe Connect onboarding.', 'default'),
-            'error' => (string) ($result['error'] ?? ''),
-        ], 501);
-    }
-    wp_send_json_success(['url' => $result['url']]);
-});
-
-add_action('wp_ajax_hw_connect_status', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => __('Login required', 'default')], 401);
-    }
-    wp_send_json_success([
-        'status' => hw_stripe_connect_status_summary(get_current_user_id()),
-        'withdrawable' => hw_stripe_withdrawable_embers(get_current_user_id()),
-    ]);
-});
-
-add_action('wp_ajax_hw_request_payout', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => __('Login required', 'default')], 401);
-    }
-    $amount = isset($_POST['amount']) ? absint($_POST['amount']) : 0;
-    $result = hw_stripe_request_payout(get_current_user_id(), $amount);
-    if (empty($result['ok'])) {
-        wp_send_json_error([
-            'message' => __('Payout failed.', 'default'),
-            'error' => (string) ($result['error'] ?? ''),
-            'balance' => (int) ($result['balance'] ?? 0),
-        ], 400);
-    }
-    wp_send_json_success([
-        'transfer_id' => $result['transfer_id'],
-        'balance' => $result['balance'],
-        'wallet' => function_exists('hw_embers_wallet_summary')
-            ? hw_embers_wallet_summary(get_current_user_id())
-            : null,
-    ]);
-});
-
-add_action('wp_ajax_hw_wallet_ledger', static function () {
-    check_ajax_referer('hw_story_nonce', 'nonce');
-    if (!is_user_logged_in()) {
-        wp_send_json_error(['message' => __('Login required', 'default')], 401);
-    }
-    $page = max(1, isset($_POST['page']) ? absint($_POST['page']) : 1);
-    $per = 20;
-    $uid = get_current_user_id();
-    $summary = function_exists('hw_embers_wallet_summary') ? hw_embers_wallet_summary($uid) : [];
-    $recent = isset($summary['recent']) && is_array($summary['recent']) ? $summary['recent'] : [];
-    // Summary already returns a short recent list; paginate client-side for v1.
-    $offset = ($page - 1) * $per;
-    $slice = array_slice($recent, $offset, $per);
-    wp_send_json_success([
-        'entries' => array_values($slice),
-        'page' => $page,
-        'has_more' => count($recent) > ($offset + $per),
-        'wallet' => $summary,
-    ]);
-});
+require_once __DIR__ . '/HearthWriteStripeCheckoutPayouts.php';

@@ -4,89 +4,8 @@
  */
 
 /* Cross-page smooth View Transitions across WordPress PHP templates & React islands */
-@view-transition {
-  navigation: auto;
-}
+@import url('./hw-clay-components-base.css');
 
-@keyframes hw-clay-vt-out {
-  from {
-    opacity: 1;
-    filter: blur(0);
-  }
-  to {
-    opacity: 0;
-    filter: blur(3px);
-  }
-}
-
-@keyframes hw-clay-vt-in {
-  from {
-    opacity: 0;
-    filter: blur(3px);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-  }
-}
-
-::view-transition-old(root) {
-  animation: hw-clay-vt-out 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-::view-transition-new(root) {
-  animation: hw-clay-vt-in 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Unified Clay scrollbars & crisp warm focus rings */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--control) transparent;
-}
-
-:is(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--clink);
-  outline-offset: 2px;
-}
-
-/* Raised slab / recessed well */
-.lib-slab,
-.md-slab {
-  background: var(--surface);
-  border-radius: var(--r-tray);
-  box-shadow: var(--raised);
-  color: var(--text);
-}
-.md-well,
-.lib-well {
-  background: var(--well);
-  border-radius: var(--r-well);
-  box-shadow: var(--recess);
-  color: var(--text);
-}
-
-/* Title row + tab slabs (Library / Studio header chrome) */
-.lib-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 22px 0 14px;
-}
-.lib-top-r {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.lib-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 5px;
-  border-radius: var(--r-tray);
-  background: var(--well);
-  box-shadow: var(--recess);
-}
 .lib-tab {
   display: inline-flex;
   align-items: center;
@@ -356,21 +275,96 @@ a.clink:hover {
   white-space: nowrap;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .foot,
   .cfoot {
     flex-wrap: wrap;
-    gap: 12px;
-    margin-inline: 16px;
+    gap: 10px;
+    margin-inline: var(--mob-gx, 14px);
+    padding: 14px 4px 18px;
+    font-size: 12px;
   }
   .foot nav,
   .cfoot nav {
     flex-basis: 100%;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 10px 14px;
   }
   .lib-top {
-    margin: 14px 0 10px;
+    margin: 10px 0 8px;
+  }
+  .lib-h1 {
+    font-size: var(--mob-t-h1, 22px);
+    line-height: 1.12;
+  }
+  .lib-tab {
+    position: relative;
+    min-height: 36px;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .lib-tab::before {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+  .lib-tab .lt {
+    font: 600 var(--mob-t-tab, 13px)/1 var(--ui);
+  }
+  .lib-tab .ln {
+    min-width: 20px;
+    padding: 3px 6px;
+    font-size: 10.5px;
+  }
+  .lib-seg button,
+  .lib-seg a,
+  .lib-seg [role="tab"],
+  .seg.clay > * {
+    position: relative;
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+  .lib-seg button::before,
+  .lib-seg a::before,
+  .seg.clay > *::before {
+    content: "";
+    position: absolute;
+    inset: -7px 0;
+  }
+  .md-chip,
+  .lib-chip {
+    position: relative;
+    min-height: var(--mob-chip-h, 30px);
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+  .cbtn,
+  .cfol {
+    position: relative;
+    min-height: var(--mob-btn-h, 34px);
+    padding: 0 12px;
+    font-size: 12.5px;
+    gap: 6px;
+  }
+  .cbtn::before,
+  .cfol::before {
+    content: "";
+    position: absolute;
+    inset: -5px -2px;
+  }
+  .cbtn.pri {
+    min-height: var(--mob-btn-pri-h, 40px);
+    padding: 0 16px;
+    font-size: 13px;
+  }
+  .cbtn svg,
+  .cfol svg {
+    width: 15px;
+    height: 15px;
+  }
+  .lib-slab {
+    padding: 12px;
   }
 }
 
@@ -432,13 +426,14 @@ a.clink:hover {
    Sitewide Modern Polish: Frosted Glass Navbar + Specular Primary CTA Shine
    Applied globally across every WordPress & React page (zero page left out).
    ========================================================================== */
-.wnav,
-.wnav-bar {
-  background: color-mix(in srgb, var(--room) 78%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
-  backdrop-filter: blur(18px) saturate(135%);
+.wnav {
+  background: color-mix(in srgb, var(--room) 86%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(120%); backdrop-filter: blur(8px) saturate(120%);
   border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
   box-shadow: 0 8px 28px color-mix(in srgb, var(--shade-clay) 48%, transparent);
+}
+@media (max-width: 767px), (hover: none) {
+  .wnav { background: var(--surface, var(--room)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 :is(.cbtn.pri, .h3-btn-pri, .ch-btn.pri, .hw-btn--primary, .hw-messages-app__action--primary, .hw-qb__btn--pri, .hw-studio-btn--pri, .hw-gb-search button) {

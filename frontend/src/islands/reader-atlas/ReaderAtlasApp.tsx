@@ -1,5 +1,7 @@
 import {
   Fragment,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -7,8 +9,13 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { AtlasCanvas } from "../../sections/story-manager/views/atlas/AtlasCanvas";
 import { validHexColor } from "../../sections/story-manager/views/atlas/atlasMeasure";
+
+const LazyAtlasCanvas = lazy(() =>
+  import("../../sections/story-manager/views/atlas/AtlasCanvas").then((m) => ({
+    default: m.AtlasCanvas,
+  })),
+);
 import { PinGlyph } from "../../sections/story-manager/views/atlas/atlasSurfaceShared";
 import {
   presetOf,
@@ -18,7 +25,7 @@ import {
   worldSeaLevelOf,
   worldThemeOf,
 } from "../../sections/story-manager/views/atlas/presets";
-import { parseSculptOps } from "../../sections/story-manager/views/atlas/worldSculpt";
+import { parseSculptOps } from "../../sections/story-manager/views/atlas/sculptParse";
 import {
   labelFontSizeOf,
   labelFontStyleOf,
@@ -183,13 +190,16 @@ export function ReaderAtlasApp({ boot }: { boot: ReaderAtlasBootstrap }) {
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
   const viewportRef = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
   const hasLoadedRef = useRef<boolean>(false);
   const frame = useCanvasFrame({
     min: 1,
     max: 4,
     step: 0.25,
     bounds: () => viewportRef.current?.getBoundingClientRect() ?? null,
+    worldRef,
   });
+  const { reclamp, zoomBy } = frame;
 
   const fetchAtlas = useCallback(
     async (maxChapter: number, signal: AbortSignal) => {
@@ -256,10 +266,10 @@ export function ReaderAtlasApp({ boot }: { boot: ReaderAtlasBootstrap }) {
   useEffect(() => {
     const el = viewportRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => frame.reclamp());
+    const observer = new ResizeObserver(() => reclamp());
     observer.observe(el);
     return () => observer.disconnect();
-  }, [frame]);
+  }, [reclamp]);
 
   // Support ctrl/pinch wheel zoom without hijacking normal page scroll
   useEffect(() => {
@@ -273,11 +283,11 @@ export function ReaderAtlasApp({ boot }: { boot: ReaderAtlasBootstrap }) {
         x: event.clientX - rect.left,
         y: event.clientY - rect.top,
       };
-      frame.zoomBy(event.deltaY < 0 ? 1 : -1, anchor);
+      zoomBy(event.deltaY < 0 ? 1 : -1, anchor);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [frame]);
+  }, [zoomBy]);
 
   const maps = useMemo(() => payload?.maps ?? [], [payload]);
   const activeMap = useMemo(
@@ -290,13 +300,15 @@ export function ReaderAtlasApp({ boot }: { boot: ReaderAtlasBootstrap }) {
     [activeMap, selectedMarkerId],
   );
 
+  const sculptJson = activeMap ? toJsonString(activeMap.attrs?.sculpt_ops) : undefined;
+  const sculptOps = useMemo(() => parseSculptOps(sculptJson), [sculptJson]);
+
   const mapConfig = useMemo(() => {
     if (!activeMap) return null;
     const strAttrs = toStringRecord(activeMap.attrs);
     const preset = presetOf(strAttrs);
     const layersJson = toJsonString(activeMap.attrs?.layers);
     const featuresJson = toJsonString(activeMap.attrs?.features);
-    const sculptJson = toJsonString(activeMap.attrs?.sculpt_ops);
     const sketchJson = toJsonString(activeMap.attrs?.sketch);
     const floorRaw = Number(activeMap.attrs?.floor_level ?? 0);
 
@@ -311,11 +323,11 @@ export function ReaderAtlasApp({ boot }: { boot: ReaderAtlasBootstrap }) {
       layersJson,
       featuresJson,
       layers: readLayers(layersJson, preset),
-      sculptOps: parseSculptOps(sculptJson),
+      sculptOps,
       sketches: parseSketch(sketchJson),
       imageUrl: activeMap.media_url || activeMap.attrs?.image_url || "",
     };
-  }, [activeMap]);
+  }, [activeMap, sculptOps]);
 
   const handleSelectMap = (mapId: number) => {
     if (mapId === activeMapId) return;
@@ -446,6 +458,7 @@ export function ReaderAtlasApp({ boot }: { boot: ReaderAtlasBootstrap }) {
             }}
           >
             <div
+              ref={worldRef}
               className="hw-ra-world"
               style={{
                 transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})`,
@@ -460,18 +473,20 @@ export function ReaderAtlasApp({ boot }: { boot: ReaderAtlasBootstrap }) {
                     draggable={false}
                   />
                 ) : (
-                  <AtlasCanvas
-                    preset={mapConfig.preset}
-                    seed={mapConfig.seed}
-                    style={mapConfig.style}
-                    theme={mapConfig.theme}
-                    climate={mapConfig.climate}
-                    seaLevel={mapConfig.seaLevel}
-                    floor={mapConfig.floor}
-                    layers={mapConfig.layersJson}
-                    features={mapConfig.featuresJson}
-                    sculptOps={mapConfig.sculptOps}
-                  />
+                  <Suspense fallback={<div className="hw-ra-skeleton" />}>
+                    <LazyAtlasCanvas
+                      preset={mapConfig.preset}
+                      seed={mapConfig.seed}
+                      style={mapConfig.style}
+                      theme={mapConfig.theme}
+                      climate={mapConfig.climate}
+                      seaLevel={mapConfig.seaLevel}
+                      floor={mapConfig.floor}
+                      layers={mapConfig.layersJson}
+                      features={mapConfig.featuresJson}
+                      sculptOps={mapConfig.sculptOps}
+                    />
+                  </Suspense>
                 )}
 
                 <svg className="hw-ra-marks" viewBox="0 0 100 100" preserveAspectRatio="none">

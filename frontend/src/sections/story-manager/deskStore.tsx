@@ -6,7 +6,7 @@ import { deskReducer, initDeskState } from "./deskState";
 import { deskShellExit, paneKey, readPanes, writeDeskLocation } from "./deskUrl";
 import type { StoryManagerPayload } from "./types";
 
-const PHONE_QUERY = "(max-width: 720px), (max-width: 960px) and (max-height: 500px)";
+const PHONE_QUERY = "(max-width: 767px), (max-width: 960px) and (max-height: 500px)";
 
 function usePhone() {
   const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE_QUERY).matches);
@@ -115,8 +115,13 @@ export function DeskProvider({
     void api.openInitialChapter().catch(api.fail);
   }, [api]);
 
+  const contextValue = useMemo(
+    () => ({ ...state, ...api, phone, boot }),
+    [state, api, phone, boot],
+  );
+
   return (
-    <DeskContext.Provider value={{ ...state, ...api, phone, boot }}>
+    <DeskContext.Provider value={contextValue}>
       {children}
     </DeskContext.Provider>
   );

@@ -232,10 +232,12 @@ if (!function_exists('hw_security_rest_is_ours')) {
 
 if (!function_exists('hw_security_rest_pre_dispatch')) {
     /**
-     * Rate-limit Hearthwrite REST namespaces (per guest cookie / user).
-     * Default 480/min; public browse routes 600/min; social 240/min;
-     * explore diagnostic 30/min. Webhooks and the AJAX REST bridge keep
-     * their own tighter buckets.
+     * Rate-limit Hearthwrite REST namespaces using a read-only subject key
+     * (never mints Set-Cookie: hw_guest_key). Default 480/min; public browse
+     * routes 600/min; social 240/min; explore diagnostic 30/min. Public
+     * cacheable GET discovery routes skip wp_options transient writes when no
+     * external object cache is active; mutating/sensitive routes always enforce
+     * rate limits. Webhooks and the AJAX REST bridge keep their own tighter buckets.
      *
      * @param mixed           $result
      * @param WP_REST_Server  $server
@@ -254,6 +256,20 @@ if (!function_exists('hw_security_rest_pre_dispatch')) {
             return $result;
         }
         if (!function_exists('hw_rate_limit_allow')) {
+            return $result;
+        }
+        $method = strtoupper((string) $request->get_method());
+        $is_public_discovery_get = in_array($method, ['GET', 'HEAD'], true)
+            && strpos($route, '/explore/diagnostic') === false
+            && (
+                $route === '/hw/v1/home'
+                || strpos($route, '/hw/v1/home/') === 0
+                || $route === '/hw/v1/explore'
+                || strpos($route, '/hw/v1/explore/') === 0
+                || $route === '/hw/v1/collections'
+                || strpos($route, '/hw/v1/collections/') === 0
+            );
+        if ($is_public_discovery_get && !(function_exists('wp_using_ext_object_cache') && wp_using_ext_object_cache())) {
             return $result;
         }
         // Browse/smoke was tripping 120/min on live (same guest cookie): homepage

@@ -9,35 +9,35 @@ export type WpFeedBootstrap = WpSocialBootCommon & {
 };
 
 declare global {
-  interface Window {
-    HearthwriteFeed?: Partial<WpFeedBootstrap>;
-  }
+  interface Window { HearthwriteFeed?: Partial<WpFeedBootstrap>; }
 }
 
+const opt = (v: unknown) => (v ? String(v) : undefined);
+
 export function getWpFeedBootstrap(): WpFeedBootstrap {
-  const boot = window.HearthwriteFeed || {};
-  const core = window.HearthwriteCore || {};
-  const restUrl = String(boot.restUrl || "/wp-json/");
-  const base = restUrl.replace(/\/?$/, "/");
+  const b = window.HearthwriteFeed || {};
+  const c = window.HearthwriteCore || {};
+  const restUrl = String(b.restUrl || "/wp-json/");
+  const base = `${restUrl.replace(/\/?$/, "/")}hw/v1/social/`;
   return {
-    restFeed: String(boot.restFeed || `${base}hw/v1/social/feed`),
-    restCommunities: String(boot.restCommunities || `${base}hw/v1/social/communities`),
-    restPosts: String(boot.restPosts || `${base}hw/v1/social/posts`),
-    postId: boot.postId ? Number(boot.postId) : 0,
-    displayName: boot.displayName ? String(boot.displayName) : "",
+    restFeed: String(b.restFeed || `${base}feed`),
+    restCommunities: String(b.restCommunities || `${base}communities`),
+    restPosts: String(b.restPosts || `${base}posts`),
+    postId: b.postId ? Number(b.postId) : 0,
+    displayName: b.displayName ? String(b.displayName) : "",
     restUrl,
-    ajaxUrl: String(boot.ajaxUrl || core.ajaxUrl || "/wp-admin/admin-ajax.php"),
-    nonce: String(boot.nonce || core.nonce || ""),
-    restNonce: boot.restNonce ? String(boot.restNonce) : undefined,
-    assetBase: boot.assetBase ? String(boot.assetBase) : undefined,
-    loggedIn: boot.loggedIn ? Number(boot.loggedIn) : 0,
-    userId: boot.userId ? Number(boot.userId) : 0,
-    loginUrl: boot.loginUrl ? String(boot.loginUrl) : undefined,
-    homeUrl: boot.homeUrl ? String(boot.homeUrl) : undefined,
-    profileUrl: boot.profileUrl ? String(boot.profileUrl) : undefined,
-    communitiesUrl: boot.communitiesUrl ? String(boot.communitiesUrl) : undefined,
-    feedUrl: boot.feedUrl ? String(boot.feedUrl) : undefined,
-    messagesUrl: boot.messagesUrl ? String(boot.messagesUrl) : undefined,
-    notificationsUrl: boot.notificationsUrl ? String(boot.notificationsUrl) : undefined,
+    ajaxUrl: String(b.ajaxUrl || c.ajaxUrl || "/wp-admin/admin-ajax.php"),
+    nonce: String(b.nonce || c.nonce || ""),
+    restNonce: opt(b.restNonce),
+    assetBase: opt(b.assetBase),
+    loggedIn: b.loggedIn ? Number(b.loggedIn) : 0,
+    userId: b.userId ? Number(b.userId) : 0,
+    loginUrl: opt(b.loginUrl),
+    homeUrl: opt(b.homeUrl),
+    profileUrl: opt(b.profileUrl),
+    communitiesUrl: opt(b.communitiesUrl),
+    feedUrl: opt(b.feedUrl),
+    messagesUrl: opt(b.messagesUrl),
+    notificationsUrl: opt(b.notificationsUrl),
   };
 }

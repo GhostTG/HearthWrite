@@ -25,7 +25,7 @@ if (!function_exists('hw_library_continue_items')) {
         // Prefer chapter_progress interactions (same signal as homepage continue card).
         if (function_exists('hw_table_name')) {
             $tbl = hw_table_name('hw_reader_interactions');
-            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl) {
+            if (function_exists('hw_table_exists') ? hw_table_exists($tbl) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl)) {
                 $rows = $wpdb->get_results($wpdb->prepare(
                     "SELECT story_id, updated_at FROM %i
                      WHERE reader_key=%s AND interaction_type='chapter_progress' AND story_id>0
@@ -34,6 +34,10 @@ if (!function_exists('hw_library_continue_items')) {
                     $reader_key,
                     $limit
                 ), ARRAY_A);
+                $row_sids = array_values(array_filter(array_map('absint', array_column($rows ?: [], 'story_id'))));
+                if ($row_sids !== [] && function_exists('hw_discovery_prime_story_caches')) {
+                    hw_discovery_prime_story_caches($row_sids, 'story');
+                }
                 foreach ($rows ?: [] as $row) {
                     $sid = (int) $row['story_id'];
                     if ($sid <= 0 || isset($seen[$sid]) || get_post_type($sid) !== 'story') {
@@ -60,7 +64,7 @@ if (!function_exists('hw_library_continue_items')) {
             return $items;
         }
         $tbl = hw_tracking_table('hw_tracking_state');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
+        if (!(function_exists('hw_table_exists') ? hw_table_exists($tbl) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl))) {
             return $items;
         }
         $rows = $wpdb->get_results($wpdb->prepare(
@@ -100,7 +104,7 @@ if (!function_exists('hw_library_history_items')) {
         }
         global $wpdb;
         $tbl = hw_tracking_table('hw_tracking_events');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
+        if (!(function_exists('hw_table_exists') ? hw_table_exists($tbl) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl))) {
             return [];
         }
         $rows = $wpdb->get_results($wpdb->prepare(
@@ -141,7 +145,7 @@ if (!function_exists('hw_library_shelf_groups')) {
         }
         global $wpdb;
         $tbl = hw_table_name('hw_reader_interactions');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
+        if (!(function_exists('hw_table_exists') ? hw_table_exists($tbl) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl))) {
             return $groups;
         }
         $rows = $wpdb->get_results($wpdb->prepare(
@@ -152,6 +156,10 @@ if (!function_exists('hw_library_shelf_groups')) {
             $tbl,
             $reader_key
         ), ARRAY_A);
+        $shelf_sids = array_values(array_filter(array_map('absint', array_column($rows ?: [], 'story_id'))));
+        if ($shelf_sids !== [] && function_exists('hw_discovery_prime_story_caches')) {
+            hw_discovery_prime_story_caches($shelf_sids, 'story');
+        }
         foreach ($rows ?: [] as $row) {
             $st = sanitize_key((string) $row['interaction_value']);
             $sid = (int) $row['story_id'];
@@ -386,29 +394,37 @@ add_filter('body_class', static function ($classes) {
     return $classes;
 });
 
-function hw_library_load_php_render() {
-    static $loaded = false;
-    if ($loaded || function_exists('hw_library_shortcode_php')) {
-        $loaded = true;
-        return;
+if (!function_exists('hw_library_cover_is_generic')) {
+    /**
+     * Treat empty URLs and platform stock book icons as missing covers.
+     */
+    function hw_library_cover_is_generic(mixed $url): bool {
+        $url = strtolower((string) $url);
+        if ($url === '') {
+            return true;
+        }
+        $needles = [
+            'generic-book-placeholder',
+            'generic-book',
+            'book-placeholder',
+            'via.placeholder.com',
+            'placehold.co',
+            'placekitten.com',
+            'picsum.photos',
+        ];
+        foreach ($needles as $needle) {
+            if (strpos($url, $needle) !== false) {
+                return true;
+            }
+        }
+        return false;
     }
-    $path = __DIR__ . '/HearthWriteLibraryRender.php';
-    if (is_readable($path)) {
-        require_once $path;
-    }
-    $loaded = true;
 }
 
 if (!function_exists('hw_library_shortcode')) {
     function hw_library_shortcode() {
-        if (function_exists('hw_library_react_enabled') && hw_library_react_enabled()
-            && function_exists('hw_library_render_react_island')
-        ) {
+        if (function_exists('hw_library_render_react_island')) {
             return hw_library_render_react_island();
-        }
-        hw_library_load_php_render();
-        if (function_exists('hw_library_shortcode_php')) {
-            return hw_library_shortcode_php();
         }
         return '';
     }
@@ -417,10 +433,15 @@ add_shortcode('hearthwrite_library', 'hw_library_shortcode');
 
 if (!function_exists('hw_library_ensure_page')) {
     function hw_library_ensure_page() {
-        if (is_admin() && !wp_doing_ajax()) {
+        if (wp_doing_ajax()) {
             return;
         }
-        $stored_id = (int) get_option('hw_library_page_id', 0);
+        $stored_id = function_exists('hw_boot_flag_get')
+            ? (int) hw_boot_flag_get('library_page_id', 'hw_library_page_id', 0)
+            : (int) get_option('hw_library_page_id', 0);
+        if ($stored_id > 0 && !is_admin()) {
+            return;
+        }
         if ($stored_id > 0) {
             $stored = get_post($stored_id);
             if ($stored instanceof WP_Post && $stored->post_status === 'publish') {
@@ -435,7 +456,10 @@ if (!function_exists('hw_library_ensure_page')) {
             if (!has_shortcode((string) $existing->post_content, 'hearthwrite_library')) {
                 wp_update_post(['ID' => $existing->ID, 'post_content' => '[hearthwrite_library]']);
             }
-            update_option('hw_library_page_id', $existing->ID);
+            update_option('hw_library_page_id', (int) $existing->ID, true);
+            if (function_exists('hw_boot_flag_set')) {
+                hw_boot_flag_set('library_page_id', (int) $existing->ID);
+            }
             return;
         }
         $page_id = wp_insert_post([
@@ -446,7 +470,10 @@ if (!function_exists('hw_library_ensure_page')) {
             'post_content' => '[hearthwrite_library]',
         ], true);
         if (!is_wp_error($page_id) && $page_id) {
-            update_option('hw_library_page_id', (int) $page_id);
+            update_option('hw_library_page_id', (int) $page_id, true);
+            if (function_exists('hw_boot_flag_set')) {
+                hw_boot_flag_set('library_page_id', (int) $page_id);
+            }
         }
     }
 }

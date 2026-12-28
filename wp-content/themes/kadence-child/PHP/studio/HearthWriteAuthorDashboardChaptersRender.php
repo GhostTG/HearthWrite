@@ -191,6 +191,7 @@ if (!function_exists('hw_author_dashboard_render_chapters')) {
                         <button type="button" class="hw-ad-chapters__reorder" data-hw-ad-chapter-reorder hidden><?php esc_html_e('Save list order', 'default'); ?></button>
                     </aside>
 
+                    <div class="hw-ad-chapters__main-col">
                     <form class="hw-ad-chapters__form" data-hw-ad-chapter-form>
                         <div class="hw-ad-chapters__form-head">
                             <div class="hw-ad-chapters__form-current">
@@ -272,6 +273,8 @@ if (!function_exists('hw_author_dashboard_render_chapters')) {
                         </div>
                         <p class="hw-ad-chapters__msg" data-hw-ad-chapter-msg hidden></p>
                     </form>
+                    <?php if (function_exists('hw_creator_ui_chapter_tools_panel')) { echo hw_creator_ui_chapter_tools_panel((int) $story_id, (int) $user_id); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
+                    </div>
                 </div>
 
                 <div class="hw-ad-chapters__import" data-hw-ad-chapter-import hidden>

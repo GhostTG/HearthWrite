@@ -67,7 +67,7 @@
   pointer-events: none;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-genre-seal {
     width: 3.6rem;
     height: 3.6rem;

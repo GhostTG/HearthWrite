@@ -63,6 +63,15 @@ function hw_explore_resolve_tag_term_ids($category_slug, $selected_slugs) {
 function hw_explore_get_story_post_type() {
     static $resolved = null;
     if ($resolved !== null) return $resolved;
+    if (post_type_exists('story')) {
+        $resolved = 'story';
+        return $resolved;
+    }
+    $cached = get_transient('hw_explore_story_post_type_v1');
+    if (is_string($cached) && $cached !== '' && post_type_exists($cached)) {
+        $resolved = $cached;
+        return $resolved;
+    }
     global $wpdb;
     $candidates = ['story', 'hw_story', 'hearthwrite_story', 'fiction', 'work'];
     foreach ($candidates as $pt) {
@@ -73,6 +82,7 @@ function hw_explore_get_story_post_type() {
         ));
         if ($published > 0) {
             $resolved = $pt;
+            set_transient('hw_explore_story_post_type_v1', $resolved, DAY_IN_SECONDS);
             return $resolved;
         }
     }
@@ -84,10 +94,12 @@ function hw_explore_get_story_post_type() {
         ));
         if ($published > 0) {
             $resolved = $pt;
+            set_transient('hw_explore_story_post_type_v1', $resolved, DAY_IN_SECONDS);
             return $resolved;
         }
     }
     $resolved = post_type_exists('story') ? 'story' : 'post';
+    set_transient('hw_explore_story_post_type_v1', $resolved, DAY_IN_SECONDS);
     return $resolved;
 }
 
@@ -294,6 +306,9 @@ function hw_explore_meta_sort_clauses($clauses, $query) {
     }
     global $wpdb;
     $parts = [];
+    $joined_aliases = [];
+    $join_idx = 0;
+    $added_meta_join = false;
     foreach ($order as $item) {
         if (!is_array($item) || count($item) < 3) {
             continue;
@@ -304,18 +319,29 @@ function hw_explore_meta_sort_clauses($clauses, $query) {
             if ($key === '') {
                 continue;
             }
-            $value = $wpdb->prepare(
-                "(SELECT MAX(CAST(hw_pm.meta_value AS DECIMAL(30,10))) FROM {$wpdb->postmeta} hw_pm WHERE hw_pm.post_id = {$wpdb->posts}.ID AND hw_pm.meta_key = %s)",
-                $key
-            );
-            $parts[] = "({$value} IS NULL) ASC";
-            $parts[] = "{$value} {$dir}";
+            if (!isset($joined_aliases[$key])) {
+                $alias = 'hw_sort_pm_' . $join_idx;
+                $join_idx++;
+                $joined_aliases[$key] = $alias;
+                $clauses['join'] = (isset($clauses['join']) ? (string) $clauses['join'] : '') . $wpdb->prepare(
+                    " LEFT JOIN {$wpdb->postmeta} {$alias} ON ({$alias}.post_id = {$wpdb->posts}.ID AND {$alias}.meta_key = %s)",
+                    $key
+                );
+                $added_meta_join = true;
+            }
+            $alias = $joined_aliases[$key];
+            $expr = "MAX(CAST({$alias}.meta_value AS DECIMAL(30,10)))";
+            $parts[] = "({$expr} IS NULL) ASC";
+            $parts[] = "{$expr} {$dir}";
         } elseif ($item[0] === 'col') {
             $col = hw_explore_sort_column((string) $item[1]);
             if ($col !== '') {
                 $parts[] = "{$wpdb->posts}.{$col} {$dir}";
             }
         }
+    }
+    if ($added_meta_join && empty($clauses['groupby'])) {
+        $clauses['groupby'] = "{$wpdb->posts}.ID";
     }
     if (!empty($parts)) {
         $parts[] = "{$wpdb->posts}.ID DESC";
@@ -623,7 +649,7 @@ function hw_explore_count_published_chapters($story_id) {
     $cached = metadata_exists('post', $story_id, 'hw_story_published_chapter_count')
         ? max(0, (int) get_post_meta($story_id, 'hw_story_published_chapter_count', true))
         : null;
-    if ($cached !== null && $cached > 0) {
+    if ($cached !== null && $cached >= 0) {
         return $cached;
     }
     if (function_exists('hw_story_refresh_chapter_catalog')) {

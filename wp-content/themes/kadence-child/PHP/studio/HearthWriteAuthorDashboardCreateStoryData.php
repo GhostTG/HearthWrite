@@ -345,6 +345,9 @@ if (!function_exists('hw_cs_ajax_save_draft')) {
         if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
             wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
         }
+        if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned(get_current_user_id())) {
+            wp_send_json_error(['message' => __('Your account is restricted from creating or publishing stories.', 'default')], 403);
+        }
 
         $payload = [
             'mode' => isset($_POST['mode']) ? sanitize_key((string) wp_unslash($_POST['mode'])) : 'fresh',
@@ -650,6 +653,9 @@ if (!function_exists('hw_cs_ajax_identity_autosave')) {
         if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
             wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
         }
+        if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned(get_current_user_id())) {
+            wp_send_json_error(['message' => __('Your account is restricted from creating or publishing stories.', 'default')], 403);
+        }
         $payload = [
             'story_id' => isset($_POST['story_id']) ? absint($_POST['story_id']) : 0,
             'title' => isset($_POST['title']) ? sanitize_text_field((string) wp_unslash($_POST['title'])) : '',
@@ -680,6 +686,9 @@ if (!function_exists('hw_cs_ajax_identity_save_draft')) {
         check_ajax_referer('hw_create_story', 'nonce');
         if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
             wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
+        }
+        if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned(get_current_user_id())) {
+            wp_send_json_error(['message' => __('Your account is restricted from creating or publishing stories.', 'default')], 403);
         }
         $payload = [
             'story_id' => isset($_POST['story_id']) ? absint($_POST['story_id']) : 0,
@@ -857,6 +866,9 @@ if (!function_exists('hw_cs_ajax_identity_next_step')) {
         if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
             wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
         }
+        if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned(get_current_user_id())) {
+            wp_send_json_error(['message' => __('Your account is restricted from creating or publishing stories.', 'default')], 403);
+        }
         $target_step = isset($_POST['target_step']) ? sanitize_key((string) wp_unslash($_POST['target_step'])) : 'genre-discovery';
         if (!function_exists('hw_cs_normalize_wizard_step')) {
             $target_step = 'genre-discovery';
@@ -988,6 +1000,9 @@ if (!function_exists('hw_cs_ajax_genre_next_step')) {
         if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
             wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
         }
+        if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned(get_current_user_id())) {
+            wp_send_json_error(['message' => __('Your account is restricted from creating or publishing stories.', 'default')], 403);
+        }
         $user_id = get_current_user_id();
         $story_id = absint($_POST['story_id'] ?? 0);
         $target_step = isset($_POST['target_step']) ? sanitize_key((string) wp_unslash($_POST['target_step'])) : 'branding';
@@ -1058,6 +1073,9 @@ if (!function_exists('hw_cs_ajax_branding_next_step')) {
         if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
             wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
         }
+        if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned(get_current_user_id())) {
+            wp_send_json_error(['message' => __('Your account is restricted from creating or publishing stories.', 'default')], 403);
+        }
         $user_id = get_current_user_id();
         $story_id = absint($_POST['story_id'] ?? 0);
         if ($story_id <= 0) {
@@ -1105,6 +1123,9 @@ if (!function_exists('hw_cs_ajax_reader_experience_save')) {
         if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
             wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
         }
+        if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned(get_current_user_id())) {
+            wp_send_json_error(['message' => __('Your account is restricted from creating or publishing stories.', 'default')], 403);
+        }
         $user_id = get_current_user_id();
         $story_id = absint($_POST['story_id'] ?? 0);
         if (!hw_cs_user_owns_story($user_id, $story_id)) {
@@ -1134,6 +1155,9 @@ if (!function_exists('hw_cs_ajax_monetization_save')) {
         check_ajax_referer('hw_create_story', 'nonce');
         if (!is_user_logged_in() || !function_exists('hw_user_is_creator') || !hw_user_is_creator()) {
             wp_send_json_error(['message' => __('You must be signed in as a creator.', 'default')], 403);
+        }
+        if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned(get_current_user_id())) {
+            wp_send_json_error(['message' => __('Your account is restricted from creating or publishing stories.', 'default')], 403);
         }
         $user_id = get_current_user_id();
         $story_id = absint($_POST['story_id'] ?? 0);

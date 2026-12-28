@@ -6,7 +6,7 @@
  */
 import { useMemo, useState, type MouseEvent } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
-import { useMediaMax } from "../../../lib/useSwipeNav";
+import { usePhone } from "../../../phone";
 import type { CardDTO } from "../../../types/card";
 import type { CollectionsH3HeroBoard } from "../../../types/collections";
 import { FollowButton } from "../../../components/FollowButton";
@@ -14,7 +14,7 @@ import { decode } from "../../home/h3/h3data";
 import { overlayBlurb } from "../../../lib/storyFormat";
 import { Arrow, Plank } from "../../../shared/h3/icons";
 import { CrownIcon, OpenBookIcon } from "../../../shared/h3/discoveryIcons";
-import { CapStats, CoverFace, EmberLayer, formatCompact as compact } from "../../../shared/h3/shelf";
+import { CapStats, CoverFace, EmberLayer } from "../../../shared/h3/shelf";
 import { WantToReadPin } from "../../../shared/h3/wantToReadKit";
 import { openStoryPreview, useStoryModal } from "../../../shared/story-modal";
 import { HomeShelfCorners, HomeShelfLedgeDecor } from "../../home/h3/HomeShelfSceneOverlay";
@@ -29,28 +29,15 @@ export type CollectionsHeroCard = CardDTO & {
   fandom_score?: number;
 };
 
-function leadBoardStat(card: CollectionsHeroCard, statKind?: string): string {
-  const kind = card.stat_kind || statKind || "";
-  if (kind === "fandom_score") {
-    const score = Number(card.stat || card.fandom_score || 0);
-    if (score > 0) return `Fan ${Math.round(score)}`;
-  }
-  if (kind === "rating" && card.rating > 0) return `★ ${card.rating.toFixed(1)}`;
-  if (kind === "embers" && (card.stat ?? 0) > 0) return `${compact(card.stat!)} Embers`;
-  if (kind === "follow_count") {
-    const n = Number(card.follow_count ?? card.stat ?? 0);
-    if (n > 0) return `${compact(n)} followers`;
-  }
-  return "";
-}
-
 function MiniTier({
   items,
   startRank,
+  statKind,
   onOpen,
 }: {
   items: CollectionsHeroCard[];
   startRank: number;
+  statKind?: string;
   onOpen: (card: CollectionsHeroCard, el: HTMLElement, e: MouseEvent) => void;
 }) {
   if (!items.length) return null;
@@ -84,7 +71,7 @@ function MiniTier({
                 <i className="rk">{rank}</i>
                 {title}
               </a>
-              <CapStats card={s} />
+              <CapStats card={s} statKind={statKind} />
             </div>
           );
         })}
@@ -103,7 +90,7 @@ export function CollectionsTrending({
   href?: string;
 }) {
   const modal = useStoryModal();
-  const phone = useMediaMax("(max-width: 720px), (max-height: 500px) and (max-width: 960px)");
+  const phone = usePhone();
   const boot = useMemo(() => getWpCollectionsBootstrap(), []);
 
   const list = useMemo<CollectionsH3HeroBoard[]>(() => {
@@ -136,10 +123,8 @@ export function CollectionsTrending({
   const row1 = stories.slice(1, 4);
   const row2 = stories.slice(4, 7);
   const leadTitle = decode(lead.title);
-  const leadAuthor = decode(lead.author);
   const leadGenre = decode(lead.genre || "");
   const leadBlurb = lead.excerpt ? overlayBlurb(lead.excerpt) : "";
-  const boardStat = leadBoardStat(lead, current.stat_kind);
 
   const openOrGo = (card: CollectionsHeroCard, el: HTMLElement, e: MouseEvent) => {
     if (!openStoryPreview(modal, card, el)) return;
@@ -206,7 +191,7 @@ export function CollectionsTrending({
                   aria-label={leadTitle}
                   onClick={(e) => openOrGo(lead, e.currentTarget, e)}
                 >
-                  <CoverFace s={lead} w={224} />
+                  <CoverFace s={lead} w={224} priority />
                 </a>
                 <WantToReadPin card={lead} />
               </div>
@@ -230,11 +215,9 @@ export function CollectionsTrending({
                   {leadTitle}
                 </a>
               </h2>
-              {leadAuthor ? <div className="ch-au">{leadAuthor}</div> : null}
               {leadBlurb ? <p className="ch-blurb">{leadBlurb}</p> : null}
               <div className="ch-stat-pill">
-                {boardStat ? <span className="ch-stat-hi">{boardStat}</span> : null}
-                <CapStats card={lead} />
+                <CapStats card={lead} statKind={current.stat_kind} />
               </div>
               <div className="ch-acts">
                 <a className="ch-btn pri" href={lead.chapter_url || lead.url || "#"}>
@@ -248,8 +231,8 @@ export function CollectionsTrending({
 
           {row1.length && !phone ? (
             <div className="ch-right-shelves">
-              <MiniTier items={row1} startRank={2} onOpen={openOrGo} />
-              <MiniTier items={row2} startRank={5} onOpen={openOrGo} />
+              <MiniTier items={row1} startRank={2} statKind={current.stat_kind} onOpen={openOrGo} />
+              <MiniTier items={row2} startRank={5} statKind={current.stat_kind} onOpen={openOrGo} />
             </div>
           ) : null}
 
@@ -270,7 +253,7 @@ export function CollectionsTrending({
                       <CoverFace s={s} w={128} />
                     </span>
                     <b className="ch-phone-title">{title}</b>
-                    <CapStats card={s} />
+                    <CapStats card={s} statKind={current.stat_kind} />
                   </a>
                 );
               })}

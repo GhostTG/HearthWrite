@@ -1,40 +1,43 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SocialPost } from "../../components/SocialPost";
 import { SocialSideNav } from "../../components/SocialSideNav";
 import type { TaggedStoryOption } from "../../components/StoryTagPicker";
 import { useToast } from "../../components/useToast";
 import type { WpFeedBootstrap } from "../../islands/feed/bootstrap";
-import { fetchFeed } from "../../islands/feed/fetchFeed";
-import { fetchSocialPost } from "../../islands/social/fetchSocialPost";
 import { postAjax } from "../../lib/socialAjax";
 import { PostFocusView } from "../social/PostFocusView";
 import { FeedComposer } from "./FeedComposer";
 import { FeedRightRail } from "./FeedRightRail";
 import { initials } from "./feedUtils";
-import { useFeedSidebar } from "./useFeedSidebar";
-import type {
-  FeedPayload,
-  FeedTab,
-  PostCommentDTO,
-  PostDTO,
-} from "../../types/social";
+import { cache, cacheGet, cacheSet, getJson, loadSwr, slash, useFeedSidebar, withAbort } from "./useFeedSidebar";
+import type { FeedPayload, FeedTab, PostCommentDTO, PostDTO } from "../../types/social";
 import "./feed-app.css";
 
-type FeedAppProps = {
-  boot: WpFeedBootstrap;
-};
+const EMPTY_LIST: never[] = [];
+const TABS: Array<[FeedTab, string]> = [
+  ["for_you", "For You"],
+  ["following", "Following"],
+  ["communities", "Communities"],
+];
 
-export function FeedApp({ boot }: FeedAppProps) {
+const mkFocus = (id: number) => ({ id, post: null as PostDTO | null, loading: id > 0, error: "" });
+const needLogin = (b: WpFeedBootstrap) => {
+  if (b.loggedIn) return false;
+  if (b.loginUrl) location.href = b.loginUrl;
+  return true;
+};
+const fetchPost = (b: WpFeedBootstrap, id: number, signal?: AbortSignal) =>
+  getJson<{ post?: PostDTO }>(`${slash(b.restPosts || `${slash(b.restUrl)}hw/v1/social/posts`)}${id}`, b.restNonce, signal).then((d) => {
+    if (!d.post) throw 0;
+    return d.post;
+  });
+
+export function FeedApp({ boot }: { boot: WpFeedBootstrap }) {
   const [tab, setTab] = useState<FeedTab>("for_you");
-  const [payload, setPayload] = useState<FeedPayload | null>(null);
-  const { myCommunities, weeklyPrompt, risingWriters, communityPrompts } = useFeedSidebar(boot);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [feed, setFeed] = useState<{ data: FeedPayload | null; loading: boolean; error: string }>({ data: null, loading: true, error: "" });
+  const sidebar = useFeedSidebar(boot);
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [postId, setPostId] = useState(() => Number(boot.postId || 0));
-  const [focusPost, setFocusPost] = useState<PostDTO | null>(null);
-  const [focusLoading, setFocusLoading] = useState(() => Number(boot.postId || 0) > 0);
-  const [focusError, setFocusError] = useState("");
+  const [focus, setFocus] = useState(() => mkFocus(Number(boot.postId || 0)));
   const [composerType, setComposerType] = useState("writing_update");
   const [composerBody, setComposerBody] = useState("");
   const [composerStory, setComposerStory] = useState<TaggedStoryOption | null>(null);
@@ -42,325 +45,221 @@ export function FeedApp({ boot }: FeedAppProps) {
   const composerFieldRef = useRef<HTMLTextAreaElement>(null);
   const { showToast, ToastSlot } = useToast();
 
-  useEffect(() => {
-    let cancelled = false;
-    void fetchFeed(boot.restFeed, tab, 1, boot.restNonce)
-      .then((data) => {
-        if (cancelled) return;
-        setPayload(data);
-        setError("");
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        console.error(err);
-        const message = String((err as Error)?.message || "");
-        const msg = /\b429\b/.test(message)
-          ? "Too many requests. Wait a moment, then retry."
-          : "Could not load feed.";
-        setError(msg);
-        showToast(msg, "err");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [boot.restFeed, boot.restNonce, showToast, tab]);
+  useEffect(() => loadSwr<FeedPayload>(
+    `${boot.restFeed}|${tab}`,
+    `${boot.restFeed}${boot.restFeed.includes("?") ? "&" : "?"}tab=${tab}&page=1`,
+    boot.restNonce,
+    (data) => setFeed({ data, loading: false, error: "" }),
+    (err) => {
+      const msg = err === 429 ? "Too many requests. Wait a moment, then retry." : "Could not load feed.";
+      setFeed((f) => ({ ...f, loading: false, error: msg }));
+      showToast(msg, "err");
+    },
+  ), [boot.restFeed, boot.restNonce, showToast, tab]);
+
+  const openFocus = (id: number, push?: boolean) => {
+    setFocus(mkFocus(id));
+    if (push) {
+      const p = new URLSearchParams(location.search);
+      if (id > 0) p.set("hw_post", `${id}`);
+      else p.delete("hw_post");
+      history.pushState({}, "", location.pathname + (p.size ? `?${p}` : ""));
+    }
+  };
 
   useEffect(() => {
-    const onPop = () => {
-      const n = Number(new URLSearchParams(window.location.search).get("hw_post") || 0);
-      const nextPostId = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
-      setFocusPost(null);
-      setFocusLoading(nextPostId > 0);
-      setFocusError("");
-      setPostId(nextPostId);
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    const onPop = () => openFocus(Math.max(0, Number(new URLSearchParams(location.search).get("hw_post")) | 0));
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
   }, []);
 
   useEffect(() => {
-    if (postId <= 0) return;
-    let cancelled = false;
-    const restPosts = boot.restPosts || `${String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/social/posts`;
-    void fetchSocialPost(restPosts, postId, boot.restNonce)
-      .then((post) => {
-        if (!cancelled) setFocusPost(post);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setFocusPost(null);
-          setFocusError("This post is unavailable.");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setFocusLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [boot.restNonce, boot.restPosts, boot.restUrl, postId]);
+    if (focus.id <= 0) return;
+    return withAbort((s) => {
+      void fetchPost(boot, focus.id, s)
+        .then((post) => { if (!s.aborted) setFocus((f) => ({ ...f, post, loading: false })); })
+        .catch(() => { if (!s.aborted) setFocus((f) => ({ ...f, post: null, loading: false, error: "This post is unavailable." })); });
+    });
+  }, [boot, focus.id]);
 
-  const syncFeedPostUrl = (id: number, mode: "push" | "replace" = "push") => {
-    const url = new URL(window.location.href);
-    if (id > 0) url.searchParams.set("hw_post", String(id));
-    else url.searchParams.delete("hw_post");
-    const qs = url.searchParams.toString();
-    const next = `${url.pathname}${qs ? `?${qs}` : ""}`;
-    if (mode === "push") window.history.pushState({}, "", next);
-    else window.history.replaceState({}, "", next);
-  };
+  async function runPostAction<T>(id: number, action: string, params: Record<string, string | number | undefined>) {
+    if (needLogin(boot)) return null;
+    setBusyId(id);
+    const res = await postAjax<T>(action, params, boot);
+    setBusyId(null);
+    return res;
+  }
 
-  const votePost = useCallback(
-    async (post: PostDTO, vote: 1 | -1) => {
-      if (!boot.loggedIn) {
-        if (boot.loginUrl) window.location.href = boot.loginUrl;
-        return;
-      }
-      setBusyId(post.id);
-      const result = await postAjax<{
-        mine: -1 | 0 | 1;
-        score: number;
-        up_count: number;
-        down_count: number;
-      }>("hw_social_vote", { target_type: "post", target_id: post.id, vote }, boot);
-      setBusyId(null);
-      if (!result.ok || !result.data) return;
-      const data = result.data;
-      setFocusPost((prev) =>
-        prev && prev.id === post.id
-          ? { ...prev, my_vote: data.mine, score: data.score, up_count: data.up_count, down_count: data.down_count }
-          : prev,
-      );
-      setPayload((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          items: prev.items.map((row) =>
-            row.id === post.id
-              ? {
-                  ...row,
-                  my_vote: data.mine,
-                  score: data.score,
-                  up_count: data.up_count,
-                  down_count: data.down_count,
-                }
-              : row,
-          ),
-        };
-      });
-    },
-    [boot],
-  );
+  const patchFocus = (id: number, fn: (p: PostDTO) => PostDTO) =>
+    setFocus((f) => (f.post?.id === id ? { ...f, post: fn(f.post) } : f));
 
-  const replyToPost = useCallback(
-    async (post: PostDTO, body: string, parentId?: number) => {
-      if (!boot.loggedIn) {
-        if (boot.loginUrl) window.location.href = boot.loginUrl;
-        return;
-      }
-      setBusyId(post.id);
-      const result = await postAjax<{ comment: PostCommentDTO }>(
-        "hw_social_post_comment",
-        { post_id: post.id, body, parent_id: parentId },
-        boot,
-      );
-      setBusyId(null);
-      if (!result.ok || !result.data?.comment) {
-        showToast(result.message || "Could not post reply.", "err");
-        return;
-      }
-      const comment = result.data.comment;
-      setFocusPost((prev) =>
-        prev && prev.id === post.id
-          ? {
-              ...prev,
-              comments: [...(prev.comments || []), comment],
-              comment_count: (prev.comment_count || 0) + 1,
-            }
-          : prev,
-      );
-    },
-    [boot, showToast],
-  );
+  const patchItems = (id: number, fn: (r: PostDTO) => PostDTO, save?: boolean) =>
+    setFeed((f) => {
+      if (!f.data) return f;
+      const data = { ...f.data, items: f.data.items.map((r) => (r.id === id ? fn(r) : r)) };
+      if (save) cacheSet(`${boot.restFeed}|${f.data.tab || tab}`, data);
+      return { ...f, data };
+    });
+
+  async function votePost(post: PostDTO, vote: 1 | -1) {
+    const res = await runPostAction<{ mine: -1 | 0 | 1; score: number; up_count: number; down_count: number }>(
+      post.id,
+      "hw_social_vote",
+      { target_type: "post", target_id: post.id, vote },
+    );
+    if (!res?.ok || !res.data) return;
+    const { mine: my_vote, score, up_count, down_count } = res.data;
+    const patch = (r: PostDTO) => ({ ...r, my_vote, score, up_count, down_count });
+    patchFocus(post.id, patch);
+    patchItems(post.id, patch, true);
+  }
+
+  async function replyToPost(post: PostDTO, body: string, parentId?: number) {
+    const res = await runPostAction<{ comment: PostCommentDTO }>(
+      post.id,
+      "hw_social_post_comment",
+      { post_id: post.id, body, parent_id: parentId },
+    );
+    if (!res) return;
+    if (!res.ok || !res.data?.comment) return showToast(res.message || "Could not post reply.", "err");
+    const comment = res.data.comment;
+    patchFocus(post.id, (p) => ({ ...p, comments: [...(p.comments || EMPTY_LIST), comment], comment_count: (p.comment_count || 0) + 1 }));
+  }
 
   async function submitPost() {
-    if (posting || !composerBody.trim()) return;
-    if (!boot.loggedIn) {
-      if (boot.loginUrl) window.location.href = boot.loginUrl;
-      return;
-    }
+    const body = composerBody.trim();
+    if (posting || !body || needLogin(boot)) return;
     setPosting(true);
-    const result = await postAjax<{ post?: PostDTO }>(
+    const res = await postAjax<{ post?: PostDTO }>(
       "hw_social_post_create",
-      {
-        body: composerBody.trim(),
-        post_type: composerType,
-        story_id: composerStory ? composerStory.id : undefined,
-      },
+      { body, post_type: composerType, story_id: composerStory?.id },
       boot,
     );
     setPosting(false);
-    if (!result.ok || !result.data?.post) {
-      showToast(result.message || "Could not publish your post.", "err");
-      return;
-    }
-    setPayload((previous) =>
-      previous ? { ...previous, items: [result.data!.post!, ...previous.items] } : previous,
-    );
+    if (!res.ok || !res.data?.post) return showToast(res.message || "Could not publish your post.", "err");
+    cache.clear();
+    setFeed((f) => ({
+      ...f,
+      data: f.data ? cacheSet(`${boot.restFeed}|${tab}`, { ...f.data, items: [res.data!.post!, ...f.data.items] }) : f.data,
+    }));
     setComposerBody("");
     setComposerStory(null);
   }
 
-  const mine = initials(boot.displayName || "");
-  const arenaHref = `${String(boot.homeUrl || "/").replace(/\/?$/, "/")}writing-arena/`;
+  const uid = Number(boot.userId || 0);
+  const myCommunities = sidebar.my_communities || EMPTY_LIST;
+  const communityPrompts = (sidebar.community_prompts || EMPTY_LIST).slice(0, 3);
+  const weeklyPrompt = sidebar.weekly_prompt || null;
+  const writers = (sidebar.rising_writers || EMPTY_LIST).filter((w) => w && w.id > 0 && w.id !== uid && w.name).slice(0, 3);
   const promptCount = (weeklyPrompt?.has_active ? 1 : 0) + communityPrompts.length;
-  const writers = risingWriters.filter((writer) => writer.id !== Number(boot.userId || 0)).slice(0, 3);
 
   return (
     <main className="hw-feed-app lib md md-m2 md-feed" data-hw-feed="react">
       <ToastSlot />
-        {postId > 0 ? (
-          <PostFocusView
-            boot={boot}
-            post={focusPost}
-            loading={focusLoading}
-            error={focusError}
-            navActive="activity"
-            myCommunities={myCommunities}
-            backLabel="Back to feed"
-            onBack={() => {
-              setPostId(0);
-              setFocusPost(null);
-              setFocusLoading(false);
-              setFocusError("");
-              syncFeedPostUrl(0, "push");
-            }}
-            currentUserId={Number(boot.userId || 0)}
-            loggedIn={!!boot.loggedIn}
-            busyId={busyId}
-            onVote={votePost}
-            onReply={replyToPost}
-          />
-        ) : (
-          <>
-          <div className="m2f-cols m2f-cols--shell">
-            <SocialSideNav boot={boot} active="activity" myCommunities={myCommunities} />
-            <div className="m2f-mid m2f-stream" data-hw-section="feed.stream">
-              <div className="m2f-stream-head">
-                <div className="m2f-stream-tabs" role="tablist" aria-label="Activity feed">
-                  {([
-                    ["for_you", "For You"],
-                    ["following", "Following"],
-                    ["communities", "Communities"],
-                  ] as Array<[FeedTab, string]>).map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      role="tab"
-                      className={tab === value ? "m2f-stream-tab is-active" : "m2f-stream-tab"}
-                      aria-selected={tab === value}
-                      onClick={() => {
-                        setLoading(true);
-                        setError("");
-                        setTab(value);
+      {focus.id > 0 ? (
+        <PostFocusView
+          boot={boot}
+          post={focus.post}
+          loading={focus.loading}
+          error={focus.error}
+          navActive="activity"
+          myCommunities={myCommunities}
+          backLabel="Back to feed"
+          onBack={() => openFocus(0, true)}
+          currentUserId={uid}
+          loggedIn={!!boot.loggedIn}
+          busyId={busyId}
+          onVote={votePost}
+          onReply={replyToPost}
+        />
+      ) : (
+        <div className="m2f-cols m2f-cols--shell">
+          <SocialSideNav boot={boot} active="activity" myCommunities={myCommunities} />
+          <div className="m2f-mid m2f-stream" data-hw-section="feed.stream">
+            <div className="m2f-stream-head">
+              <div className="m2f-stream-tabs" role="tablist" aria-label="Activity feed">
+                {TABS.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="tab"
+                    className={`m2f-stream-tab${tab === value ? " is-active" : ""}`}
+                    aria-selected={tab === value}
+                    onClick={() => {
+                      if (value === tab) return;
+                      setFeed((f) => ({ ...f, loading: !cacheGet(`${boot.restFeed}|${value}`), error: "" }));
+                      setTab(value);
+                    }}
+                  >
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="cbtn pri sm m2f-compose-jump"
+                onClick={() => composerFieldRef.current?.focus()}
+              >
+                New post
+              </button>
+            </div>
+            <FeedComposer
+              restUrl={boot.restUrl}
+              mine={initials(boot.displayName || "")}
+              fieldRef={composerFieldRef}
+              body={composerBody}
+              onBodyChange={setComposerBody}
+              type={composerType}
+              onTypeChange={setComposerType}
+              story={composerStory}
+              onStoryChange={setComposerStory}
+              posting={posting}
+              onSubmit={() => void submitPost()}
+            />
+
+            {feed.error && <p className="hw-feed-app__status" role="alert">{feed.error}</p>}
+            {feed.loading && <p className="hw-feed-app__status" role="status">Loading…</p>}
+
+            {!feed.loading && feed.data && (
+              feed.data.items.length === 0 ? (
+                <p className="hw-feed-app__status">
+                  {tab === "following"
+                    ? "Follow writers to see their posts here."
+                    : "Nothing here yet — explore communities to get started."}
+                </p>
+              ) : (
+                <div className="m2f-stream-list">
+                  {feed.data.items.map((post) => (
+                    <SocialPost
+                      key={post.id}
+                      className="m2f-post m2f-post--stream"
+                      post={post}
+                      showReason
+                      onVote={boot.loggedIn ? votePost : undefined}
+                      voting={busyId === post.id}
+                      onOpenPost={(p) => openFocus(p.id, true)}
+                      fetchComments={async (p) => {
+                        const full = await fetchPost(boot, p.id);
+                        const rows = full.comments || EMPTY_LIST;
+                        patchItems(p.id, (r) => ({ ...r, comments: rows, comment_count: full.comment_count ?? rows.length }));
+                        return rows;
                       }}
-                    >
-                      <span>{label}</span>
-                    </button>
+                    />
                   ))}
                 </div>
-                <button
-                  type="button"
-                  className="cbtn pri sm m2f-compose-jump"
-                  onClick={() => composerFieldRef.current?.focus()}
-                >
-                  New post
-                </button>
-              </div>
-              <FeedComposer
-                restUrl={boot.restUrl}
-                mine={mine}
-                fieldRef={composerFieldRef}
-                body={composerBody}
-                onBodyChange={setComposerBody}
-                type={composerType}
-                onTypeChange={setComposerType}
-                story={composerStory}
-                onStoryChange={setComposerStory}
-                posting={posting}
-                onSubmit={() => void submitPost()}
-              />
-
-              {error ? <p className="hw-feed-app__status" role="alert">{error}</p> : null}
-              {loading ? <p className="hw-feed-app__status" role="status">Loading…</p> : null}
-
-              {!loading && payload ? (
-                payload.items.length === 0 ? (
-                  <p className="hw-feed-app__status">
-                    {tab === "following"
-                      ? "Follow writers to see their posts here."
-                      : "Nothing here yet — explore communities to get started."}
-                  </p>
-                ) : (
-                  <div className="m2f-stream-list">
-                    {payload.items.map((post) => (
-                      <SocialPost
-                        key={post.id}
-                        className="m2f-post m2f-post--stream"
-                        post={post}
-                        showReason
-                        onVote={boot.loggedIn ? votePost : undefined}
-                        voting={busyId === post.id}
-                        onOpenPost={(p) => {
-                          setFocusPost(null);
-                          setFocusLoading(true);
-                          setFocusError("");
-                          setPostId(p.id);
-                          syncFeedPostUrl(p.id, "push");
-                        }}
-                        fetchComments={async (p) => {
-                          const restPosts =
-                            boot.restPosts ||
-                            `${String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/")}hw/v1/social/posts`;
-                          const full = await fetchSocialPost(restPosts, p.id, boot.restNonce);
-                          const rows = full.comments || [];
-                          setPayload((prev) => {
-                            if (!prev) return prev;
-                            return {
-                              ...prev,
-                              items: prev.items.map((row) =>
-                                row.id === p.id
-                                  ? {
-                                      ...row,
-                                      comments: rows,
-                                      comment_count: full.comment_count ?? rows.length,
-                                    }
-                                  : row,
-                              ),
-                            };
-                          });
-                          return rows;
-                        }}
-                      />
-                    ))}
-                  </div>
-                )
-              ) : null}
-            </div>
-            <FeedRightRail
-              boot={boot}
-              writers={writers}
-              weeklyPrompt={weeklyPrompt}
-              communityPrompts={communityPrompts}
-              promptCount={promptCount}
-              arenaHref={arenaHref}
-            />
+              )
+            )}
           </div>
-          </>
-        )}
+          <FeedRightRail
+            boot={boot}
+            writers={writers}
+            weeklyPrompt={weeklyPrompt}
+            communityPrompts={communityPrompts}
+            promptCount={promptCount}
+            arenaHref={`${slash(boot.homeUrl, "/")}writing-arena/`}
+          />
+        </div>
+      )}
     </main>
   );
 }

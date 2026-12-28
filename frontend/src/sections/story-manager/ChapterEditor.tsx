@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import HorizontalRule from "@tiptap/extension-horizontal-rule";
 import { mergeAttributes } from "@tiptap/core";
@@ -52,6 +52,60 @@ type ChapterEditorProps = {
   /** Expose Tiptap editor instance for read-only Writing Insights decorations. */
   onEditorReady?: (editor: Editor | null) => void;
 };
+
+function countPlainWords(text: string): number {
+  return text.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)?.length ?? 0;
+}
+
+const SubscribedFormatBar = memo(function SubscribedFormatBar({
+  editor,
+  onLink,
+  prosePrefs,
+  onProsePrefsChange,
+  onUploadImage,
+}: {
+  editor: Editor | null;
+  onLink: () => void;
+  prosePrefs: ProsePrefs;
+  onProsePrefsChange: (next: ProsePrefs) => void;
+  onUploadImage: (file: File) => Promise<void>;
+}) {
+  useEditorState({
+    editor,
+    selector: ({ editor: ed }) => {
+      if (!ed) return null;
+      return {
+        h1: ed.isActive("heading", { level: 1 }),
+        h2: ed.isActive("heading", { level: 2 }),
+        h3: ed.isActive("heading", { level: 3 }),
+        h4: ed.isActive("heading", { level: 4 }),
+        bold: ed.isActive("bold"),
+        italic: ed.isActive("italic"),
+        underline: ed.isActive("underline"),
+        strike: ed.isActive("strike"),
+        highlight: ed.isActive("highlight"),
+        bulletList: ed.isActive("bulletList"),
+        orderedList: ed.isActive("orderedList"),
+        blockquote: ed.isActive("blockquote"),
+        link: ed.isActive("link"),
+        align:
+          (ed.getAttributes("paragraph")?.textAlign as string | undefined) ||
+          (ed.getAttributes("heading")?.textAlign as string | undefined) ||
+          "left",
+      };
+    },
+  });
+
+  return (
+    <FormatBar
+      editor={editor}
+      onLink={onLink}
+      prosePrefs={prosePrefs}
+      onProsePrefsChange={onProsePrefsChange}
+      onUploadImage={onUploadImage}
+    />
+  );
+});
 
 export function ChapterEditor({
   boot,
@@ -109,11 +163,12 @@ export function ChapterEditor({
   const [href, setHref] = useState("https://");
   const syncRef = useRef<(ed: Editor) => void>(() => undefined);
   const onUpdateRef = useRef<(ed: Editor) => void>(() => undefined);
-  const [, setTick] = useState(0);
+  const wordTimerRef = useRef<number | null>(null);
   const quietRef = useRef(false);
   const onEditorKeyRef = useRef<(event: KeyboardEvent) => boolean>(() => false);
 
   const editor = useEditor({
+    shouldRerenderOnTransaction: false,
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3, 4] }, horizontalRule: false, link: { openOnClick: false } }),
       HorizontalRule.extend({
@@ -143,10 +198,8 @@ export function ChapterEditor({
     },
     content: content || "<p></p>",
     onSelectionUpdate: ({ editor: ed }) => {
-      setTick((n) => n + 1);
       syncRef.current(ed);
     },
-    onTransaction: () => setTick((n) => n + 1),
     onUpdate: ({ editor: ed }) => onUpdateRef.current(ed),
   });
 
@@ -220,17 +273,34 @@ export function ChapterEditor({
   });
 
   useEffect(() => {
+    return () => {
+      if (wordTimerRef.current) {
+        window.clearTimeout(wordTimerRef.current);
+        wordTimerRef.current = null;
+      }
+    };
+  }, [chapter.id]);
+
+  useEffect(() => {
     titleRef.current = title;
     onUpdateRef.current = (ed) => {
       if (!ready.current || quietRef.current) return;
-      const count = countWords(ed.getHTML());
-      setLiveWords(count);
-      if (reportedWords.current !== count) {
-        reportedWords.current = count;
-        onWordsRef.current?.(count);
+      if (!dirty.current) {
+        dirty.current = true;
+        onState("unsaved");
       }
-      dirty.current = true;
-      onState("unsaved");
+      if (wordTimerRef.current) window.clearTimeout(wordTimerRef.current);
+      wordTimerRef.current = window.setTimeout(() => {
+        wordTimerRef.current = null;
+        if (ed.isDestroyed || !ready.current) return;
+        const text = ed.state.doc.textBetween(0, ed.state.doc.content.size, " ", " ");
+        const count = countPlainWords(text);
+        setLiveWords(count);
+        if (reportedWords.current !== count) {
+          reportedWords.current = count;
+          onWordsRef.current?.(count);
+        }
+      }, 350);
       if (timer.current) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => {
         saveRef.current("autosave");
@@ -240,13 +310,13 @@ export function ChapterEditor({
       if (ed.isDestroyed) return;
       const { from, to } = ed.state.selection;
       if (from === to) {
-        setSelection(null);
+        setSelection((prev) => (prev ? null : prev));
         return;
       }
       const text = ed.state.doc.textBetween(from, to, " ").trim();
       const box = rootRef.current?.getBoundingClientRect();
       if (!text || !box) {
-        setSelection(null);
+        setSelection((prev) => (prev ? null : prev));
         return;
       }
       const coords = ed.view.coordsAtPos(from);
@@ -355,7 +425,7 @@ export function ChapterEditor({
     >
       {!zen ? (
         <div className="hw-sm-page-tools">
-          <FormatBar editor={editor} onLink={setLink} prosePrefs={prosePrefs} onProsePrefsChange={updateProsePrefs} onUploadImage={handleUploadImage} />
+          <SubscribedFormatBar editor={editor} onLink={setLink} prosePrefs={prosePrefs} onProsePrefsChange={updateProsePrefs} onUploadImage={handleUploadImage} />
           <div className="hw-sm-editor-toggles">
             <button
               type="button"
