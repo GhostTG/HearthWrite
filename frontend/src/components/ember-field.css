@@ -7,6 +7,7 @@
   pointer-events: none;
   overflow: hidden;
   border-radius: inherit;
+  contain: strict;
 }
 
 .hw-ember-field::before {
@@ -75,19 +76,14 @@
 }
 
 .hw-ember-field__ember--glow {
-  border-radius: 46% 54% 48% 52% / 50% 44% 56% 50%;
-  box-shadow:
-    0 0 6px rgba(196, 95, 56, 0.5),
-    0 0 14px rgba(184, 92, 58, 0.22),
-    0 0 24px rgba(184, 92, 58, 0.1);
+  border-radius: 50%;
+  box-shadow: 0 0 6px rgba(196, 95, 56, 0.45);
   animation-name: hw-ember-rise-glow;
 }
 
 .hw-ember-field__ember--ash {
   border-radius: 50%;
-  box-shadow: 0 0 2px rgba(120, 108, 96, 0.2);
   animation-name: hw-ember-rise-ash;
-  filter: blur(0.35px);
 }
 
 /*
