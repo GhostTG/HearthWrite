@@ -43,7 +43,6 @@
   let canvas, ctx, width, height, frame, lastFrame, pointer;
 
   function pageMatches() {
-    if (cosUrl) return true;
     switch (root.getAttribute('data-hw-cursor-fx') || 'activities') {
       case 'everywhere': return true;
       case 'studio': return location.pathname.indexOf('/studio') !== -1 || !!document.querySelector(studio);
@@ -56,7 +55,8 @@
     if (!ctx) return;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Cap particle canvas to 1x DPR so laptop integrated GPUs don't clear/paint 4x pixels per frame.
+    const dpr = 1;
     canvas.width = Math.max(1, Math.ceil(width * dpr));
     canvas.height = Math.max(1, Math.ceil(height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

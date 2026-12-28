@@ -5,19 +5,7 @@
    Pure CSS/SVG, GPU-composited only, zero raw hex/rgb literals.
    ========================================================================== */
 
-@view-transition {
-  navigation: auto;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 210ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.wnav {
-  view-transition-name: hw-global-nav;
-}
+/* View transitions disabled to prevent 210ms paint-blocking stalls on laptop GPUs. */
 
 .hw-page-loader {
   --hw-flame-scale: 0.36;

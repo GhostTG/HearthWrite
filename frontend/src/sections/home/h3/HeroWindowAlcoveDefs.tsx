@@ -488,24 +488,15 @@ export function HeroWindowAlcoveDefs({
             <stop offset="52%" stopColor={isLight ? HWA.c241 : HWA.c125} stopOpacity={isLight ? "0.24" : "0.18"} />
             <stop offset="100%" stopColor={isLight ? HWA.c241 : HWA.c125} stopOpacity="0" />
           </linearGradient>
-          <filter id={id("bs")} x="-80%" y="-60%" width="260%" height="220%">
-            <feGaussianBlur stdDeviation="2.4" />
+          <filter id={id("bs")} x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="1.6" />
           </filter>
-          <filter id={id("phongBrass")} x="-14%" y="-14%" width="128%" height="128%" colorInterpolationFilters="sRGB">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="1.05" result="blur" />
-            <feSpecularLighting in="blur" surfaceScale="2.6" specularConstant="0.95" specularExponent="22" lightingColor={HWA.c263} result="spec">
-              <fePointLight x="38" y="189" z="58" />
-            </feSpecularLighting>
-            <feComposite in="spec" in2="SourceAlpha" operator="in" result="specMask" />
-            <feComposite in="SourceGraphic" in2="specMask" operator="arithmetic" k1="0" k2="1" k3="0.50" k4="0" />
+          {/* Pass-through stubs: live feTurbulence/feSpecularLighting caused severe laptop GPU/CPU compositor stalls */}
+          <filter id={id("phongBrass")} x="0%" y="0%" width="100%" height="100%">
+            <feOffset dx="0" dy="0" />
           </filter>
-          <filter id={id("stonewareBump")} x="-8%" y="-8%" width="116%" height="116%" colorInterpolationFilters="sRGB">
-            <feTurbulence type="fractalNoise" baseFrequency="0.45 0.14" numOctaves="3" seed="4" result="noise" />
-            <feDiffuseLighting in="noise" lightingColor={HWA.c264} surfaceScale="1.1" diffuseConstant="1.12" result="diff">
-              <fePointLight x="38" y="188" z="46" />
-            </feDiffuseLighting>
-            <feComposite in="SourceGraphic" in2="diff" operator="arithmetic" k1="0.72" k2="0.52" k3="0.06" k4="0" result="shaded" />
-            <feComposite in="shaded" in2="SourceAlpha" operator="in" />
+          <filter id={id("stonewareBump")} x="0%" y="0%" width="100%" height="100%">
+            <feOffset dx="0" dy="0" />
           </filter>
         </>
       )}

@@ -60,12 +60,8 @@
 
     if (immediate) {
       loader.classList.add("is-active");
-    } else {
-      // Wait 110ms before raising the frosted veil so instant loads never flicker.
-      veilTimer = window.setTimeout(function () {
-        loader.classList.add("is-active");
-      }, 110);
     }
+    // Stay in lightweight top-bar-only mode on normal link clicks (avoids full-screen backdrop-filter freeze).
 
     if (!forcedStage) {
       // Grow from a small ember -> kindling -> wild roaring flame as the page loads.
