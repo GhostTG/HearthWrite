@@ -2,6 +2,7 @@ import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import { H, W } from "./engine";
 import { createTier3Rng } from "./tier3Cartography";
 import { createPixelGroundPattern, drawBuildingTransitionDecals, drawCrispPixelRoadTile, drawPixelAtlasSprite, getPixelAtlasTileCanvas, quantizeCompassDir, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import { drawPixelDirtTrailTile, renderTerrainMicroDetails } from "./atlasTerrainPatterns";
 import type { EnvironmentStyle } from "./environmentSim";
 import * as AT from "./pixelTileMapAutoTile";
 import * as PL from "./pixelTileMapPlacement";
@@ -162,71 +163,6 @@ function selectEnvironmentPalette(
     };
   }
   return FOREST_SUB_BIOMES[Math.floor(rng() * FOREST_SUB_BIOMES.length)];
-}
-
-/** Draws a crisp 32px pixel-art dirt footpath tile (packed earth + organic verge) for wilderness maps. */
-function drawPixelDirtTrailTile(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  mask: number,
-  palette: EnvBiomePalette,
-  isClearing = false,
-): void {
-  const hasN = (mask & BIT_N) !== 0;
-  const hasE = (mask & BIT_E) !== 0;
-  const hasS = (mask & BIT_S) !== 0;
-  const hasW = (mask & BIT_W) !== 0;
-  const m = isClearing ? 0 : 6; // 20px dirt trail width (slimmer & more natural than city streets)
-
-  const hLeft = hasW ? 0 : m;
-  const hRight = hasE ? size : size - m;
-  const vTop = hasN ? 0 : m;
-  const vBot = hasS ? size : size - m;
-
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-
-  // Clip to connected trail arms (or full tile for clearing floor)
-  ctx.beginPath();
-  if (isClearing) {
-    ctx.rect(x, y, size, size);
-  } else {
-    ctx.rect(x + hLeft, y + m, hRight - hLeft, size - m * 2);
-    ctx.rect(x + m, y + vTop, size - m * 2, vBot - vTop);
-  }
-  ctx.clip();
-
-  // Warm packed earth base
-  ctx.fillStyle = palette.trailBase;
-  ctx.fillRect(x, y, size, size);
-
-  // Subtle 2px pixel-dithered earth variation & tiny pebbles
-  const step = 4;
-  for (let ry = 0; ry < size; ry += step) {
-    for (let rx = 0; rx < size; rx += step) {
-      const h = ((Math.floor((x + rx) / step) * 73 + Math.floor((y + ry) / step) * 31) & 15);
-      if (h === 0 || h === 5 || h === 11) {
-        ctx.fillStyle = palette.trailAlt;
-        ctx.fillRect(x + rx, y + ry, step, step);
-      } else if (h === 14) {
-        ctx.fillStyle = palette.trailPebble;
-        ctx.fillRect(x + rx + 1, y + ry + 1, 2, 2);
-      }
-    }
-  }
-
-  // Soft 2px earthy verge along grass-facing borders
-  if (!isClearing) {
-    ctx.fillStyle = palette.trailEdge;
-    if (!hasN) ctx.fillRect(x + hLeft, y + m, hRight - hLeft, 2);
-    if (!hasS) ctx.fillRect(x + hLeft, y + size - m - 2, hRight - hLeft, 2);
-    if (!hasW) ctx.fillRect(x + m, y + vTop, 2, vBot - vTop);
-    if (!hasE) ctx.fillRect(x + size - m - 2, y + vTop, 2, vBot - vTop);
-  }
-
-  ctx.restore();
 }
 
 /** Deterministic smooth 2D value noise in [0, 1] for organic woodland massing. */
@@ -570,31 +506,56 @@ export function renderPixelEnvironmentMap(
     }
   }
 
-  // 6. BASE PIXEL GROUND -> SUBTLE CANOPY FLOOR SHADING -> CLEARING EARTH -> WATER -> CLIFFS -> DIRT TRAILS & BRIDGES
+  // 6. BASE PIXEL GROUND -> WORLD MICRO-DETAILS -> SUBTLE CANOPY FLOOR SHADING -> CLEARING EARTH -> WATER -> CLIFFS -> DIRT TRAILS & BRIDGES
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = groundPat;
   ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+  renderTerrainMicroDetails(ctx, genre, W, H, seed);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
 
-  // Ground dense woodland canopies with subtle moss-shadow floor tint so forest vs meadow reads instantly
+  // Ground dense woodland canopies with a single merged organic moss-shade silhouette (zero grid edges or overlap rings!)
   ctx.fillStyle = palette.canopyShade;
+  ctx.beginPath();
+  const shadeR = TILE * 0.74;
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       if (grid[r][c].water || grid[r][c].road || clearingMask[r][c]) continue;
       if (forestMask[r][c] >= 0.56) {
-        ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
+        const cx = c * TILE + TILE * 0.5;
+        const cy = r * TILE + TILE * 0.5;
+        ctx.moveTo(cx + shadeR, cy);
+        ctx.arc(cx, cy, shadeR, 0, Math.PI * 2);
       }
     }
   }
+  ctx.fill();
   ctx.restore();
 
-  // Paint worn-earth focal clearing tiles
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      if (clearingMask[r][c] && !grid[r][c].water) {
-        drawPixelDirtTrailTile(ctx, c * TILE, r * TILE, TILE, 15, palette, true);
+  // Paint soft organic worn-earth focal clearing ellipse (no hard square block edges!)
+  if (focalC >= 0 && focalR >= 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(
+      focalC * TILE + TILE * 0.5,
+      focalR * TILE + TILE * 0.5,
+      TILE * 1.48,
+      TILE * 1.28,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.clip();
+    for (let r = Math.max(0, focalR - 2); r <= Math.min(ROWS - 1, focalR + 2); r++) {
+      for (let c = Math.max(0, focalC - 2); c <= Math.min(COLS - 1, focalC + 2); c++) {
+        if (!grid[r][c].water) {
+          drawPixelDirtTrailTile(ctx, c * TILE, r * TILE, TILE, 15, palette, true);
+        }
       }
     }
+    ctx.restore();
   }
 
   renderAutoTiledWater(ctx, grid, genre);
@@ -771,7 +732,8 @@ export function renderPixelEnvironmentMap(
     }
   }
 
-  // Ground transition decals strictly beneath focal environment landmarks
+  // Ground transition decals strictly beneath focal environment landmarks (matched to biome trail surface!)
+  const isWildDirt = genre !== "scifi" && style !== "industrial";
   for (const sp of sprites) {
     if (sp.layer === "building") {
       drawBuildingTransitionDecals(
@@ -781,6 +743,17 @@ export function renderPixelEnvironmentMap(
         sp.y,
         TILE * 1.35 * sp.scaleMul,
         sp.facingDir ?? quantizeCompassDir(sp.rotRad ?? 0),
+        isWildDirt
+          ? {
+              roadSurface: "dirt",
+              dirtPalette: {
+                base: palette.trailBase,
+                alt: palette.trailAlt,
+                edge: palette.trailEdge,
+                pebble: palette.trailPebble,
+              },
+            }
+          : { roadSurface: "road" },
       );
     }
   }

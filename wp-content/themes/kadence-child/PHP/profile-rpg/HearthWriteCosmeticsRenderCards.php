@@ -53,6 +53,8 @@ if (!function_exists('hw_cosmetics_resolve_style_key')) {
             'obsidian' => 'obsidian',
             'alabaster' => 'alabaster',
             'midnight-slate' => 'midnight',
+            'crimson' => 'crimson',
+            'crimson-archive' => 'crimson',
         ];
         foreach ($candidates as $cand) {
             if ($cand !== '' && isset($exact_map[$cand])) {
@@ -85,6 +87,7 @@ if (!function_exists('hw_cosmetics_resolve_style_key')) {
             'obsidian' => 'obsidian',
             'alabaster' => 'alabaster',
             'midnight' => 'midnight',
+            'crimson' => 'crimson',
         ];
         foreach ($substr_map as $needle => $style) {
             if (strpos($hay, $needle) !== false) {

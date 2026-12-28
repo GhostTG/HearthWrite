@@ -9,7 +9,7 @@ function parseNonNegInt(raw: string | undefined): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-function mountReaderAtlasIslands() {
+export function mountReaderAtlasIslands() {
   const nodes = document.querySelectorAll<HTMLElement>('[data-hw-island="reader-atlas"]');
   nodes.forEach((node) => {
     if (node.dataset.hwMounted === "1") return;
@@ -34,6 +34,8 @@ function mountReaderAtlasIslands() {
     );
   });
 }
+
+(window as unknown as { __hwMountReaderAtlas?: () => void }).__hwMountReaderAtlas = mountReaderAtlasIslands;
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", mountReaderAtlasIslands, { once: true });

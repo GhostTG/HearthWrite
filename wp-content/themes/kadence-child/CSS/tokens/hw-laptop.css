@@ -1,0 +1,1042 @@
+/**
+ * Proportional Laptop Viewport Scaling (768px–1559px, min-height 501px).
+ *
+ * Enqueued at priority 99 with media="(min-width: 768px) and (max-width: 1559px) and (min-height: 501px)".
+ * Keeps 1920x1080+ desktop (>=1560px) and mobile (<=767px / short touch landscape) 100% untouched.
+ * Two proportional steps:
+ *   - Tier A (default, 1367px–1559px — e.g. 1440x900, 1536x864 @ 125% DPI)
+ *   - Tier B (<=1366px — e.g. 1366x768, 1280x800, 1280x720 @ 150% DPI, 1024x768)
+ * Tokens only — zero raw colours or non-locked fonts.
+ */
+
+/* =========================================================================
+   TIER A — 1367px–1559px (and baseline for 768px–1559px)
+   ========================================================================= */
+
+html,
+:root {
+  --gx: clamp(24px, 3vw, 42px);
+  --nav-h: 52px;
+  --hw-global-nav-h: 52px;
+  --hero-gap: 22px;
+  --hero-title: 50px;
+  --hero-top: 16px;
+  --section-title: 28px;
+  --ledge-height: 14px;
+  --hero-ledge-height: 22px;
+}
+
+/* Global Nav */
+.wnav,
+.wnav.wnav--c.hw-site-header {
+  --wnav-face: var(--nav-h, 52px);
+  --hw-global-nav-h: var(--nav-h, 52px);
+}
+.wnav-inner {
+  gap: 16px;
+}
+.wnav-logo {
+  gap: 7px;
+  font-size: 25px;
+}
+.wnav-logo svg {
+  width: 22px;
+  height: 22px;
+}
+.wnav-nav {
+  gap: 2px;
+  font-size: 13px;
+}
+.wnav-nav a {
+  padding: 7px 10px;
+}
+.wnav-tools {
+  gap: 6px;
+}
+.wnav--c .wnav-q {
+  height: 32px;
+  padding: 0 10px 0 30px;
+}
+.wnav--c .wnav-q svg {
+  left: 9px;
+  width: 14px;
+  height: 14px;
+}
+.wnav--c .wnav-q input {
+  font-size: 12.5px;
+}
+.wnav .btn.write {
+  height: 32px;
+  padding: 0 11px;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.wnav .btn.write svg {
+  width: 14px;
+  height: 14px;
+}
+.wnav-switch {
+  width: 54px;
+  height: 28px;
+  padding: 0 6px;
+}
+
+/* Shared clay chrome: title rows, tabs, segments, buttons, footer */
+.lib-top {
+  margin: 12px 0 10px;
+  gap: 10px;
+}
+.lib-top-r {
+  gap: 8px;
+}
+.lib-tabs {
+  padding: 4px;
+}
+.lib-tab {
+  min-height: 36px;
+  padding: 0 13px;
+  gap: 7px;
+}
+.lib-tab .lt {
+  font-size: 18px;
+}
+.lib-tab .ln {
+  min-width: 21px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+.lib-seg button,
+.lib-seg a,
+.lib-seg [role="tab"],
+.seg.clay > * {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
+.cbtn {
+  min-height: 30px;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.cbtn svg {
+  width: 14px;
+  height: 14px;
+}
+.foot,
+.cfoot,
+.foot.cfoot {
+  gap: 22px;
+  margin-top: 20px;
+  padding: 14px 10px 18px;
+  font-size: 12.5px;
+}
+.foot .flogo,
+.cfoot .flogo {
+  font-size: 19px;
+}
+.foot nav,
+.cfoot nav {
+  gap: 18px;
+}
+.foot nav a,
+.cfoot nav a {
+  font-size: 12.5px;
+}
+
+/* -------------------------------------------------------------------------
+   Author Studio — Shell, Overview, Stories, Analytics, Monetization, etc.
+   ------------------------------------------------------------------------- */
+.hw-author-dash,
+.hw-author-dashboard-shell {
+  --hw-dash-sidebar-w: 194px;
+  padding: 4px var(--gx, 36px) 28px;
+}
+.hw-author-dash__cols {
+  gap: 16px;
+}
+.hw-author-dash__sidebar {
+  padding: 9px 9px 12px;
+}
+.hw-author-dash__nav-link {
+  min-height: 37px;
+  padding: 0 10px;
+  gap: 9px;
+  font-size: 13px;
+}
+.hw-author-dash__nav-icon,
+.hw-author-dash__nav-icon svg,
+.hw-author-dash__icon {
+  width: 15px;
+  height: 15px;
+}
+.hw-author-dash__nav-count {
+  min-width: 19px;
+  height: 19px;
+  font-size: 10.5px;
+}
+
+.hw-studio-pagehead,
+.hw-ad-header,
+.hw-author-dash .lib-top {
+  margin: 4px 0 10px;
+  gap: 10px;
+}
+.hw-ad-header__title,
+.hw-author-dash .lib-h1 {
+  font-size: clamp(32px, 3vw, 42px);
+  line-height: 1.08;
+}
+.hw-author-dash .lib-top-r .cbtn {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+.hw-author-dash [data-hw-studio-actions] {
+  gap: 8px;
+}
+.hw-author-dash [data-hw-studio-actions] :is(button, a.hw-ad-btn, a.hw-analytics-btn) {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+.hw-author-dash [data-hw-studio-actions] select {
+  min-height: 32px;
+  padding: 0 30px 0 11px;
+  font-size: 12px;
+}
+.hw-author-dash .lib-tab,
+.hw-ad-tabs a,
+.hw-ad-tabs button,
+.hw-author-dash__tabs a,
+.hw-author-dash__tabs button {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 13.5px;
+}
+
+/* Studio Overview */
+.hw-studio-hero {
+  gap: 12px;
+}
+.hw-studio-kpis {
+  gap: 10px;
+}
+.hw-studio-kpi {
+  padding: 10px 12px;
+  column-gap: 10px;
+  row-gap: 2px;
+}
+.hw-studio-ico {
+  width: 33px;
+  height: 33px;
+}
+.hw-studio-ico svg {
+  width: 15px;
+  height: 15px;
+}
+.hw-studio-kpi__value {
+  font-size: 24px;
+}
+.hw-studio-kpi__label {
+  font-size: 12px;
+}
+.hw-studio-mom {
+  padding: 10px 13px;
+  gap: 5px;
+}
+.hw-studio-mom__label {
+  font-size: 10.5px;
+  margin-bottom: 2px;
+}
+.hw-studio-mom__score {
+  font-size: 26px;
+}
+.hw-studio-mom__score small {
+  font-size: 11px;
+}
+.hw-studio-chart,
+.hw-ad-chart.hw-studio-chart {
+  height: 92px;
+}
+.hw-studio-grid {
+  margin-top: 14px;
+  gap: 14px;
+}
+.hw-studio-col {
+  gap: 14px;
+}
+.hw-studio-slab {
+  padding: 4px 6px 10px;
+}
+.hw-studio-slab__head {
+  min-height: 38px;
+  padding: 2px 8px 0;
+}
+.hw-studio-slab__head h2 {
+  font-size: 22px;
+}
+.hw-studio-count {
+  min-width: 26px;
+  height: 24px;
+  font-size: 11px;
+}
+.hw-studio-slab__well {
+  padding: 3px 11px;
+}
+.hw-studio-row {
+  gap: 10px;
+  padding: 9px 0;
+}
+.hw-studio-row__copy h3 {
+  font-size: 17px;
+}
+.hw-studio-row__copy p {
+  font-size: 11.5px;
+}
+.hw-studio-date {
+  width: 42px;
+  height: 46px;
+}
+.hw-studio-date b {
+  font-size: 17px;
+}
+.hw-studio-earn__month {
+  padding: 5px 4px 4px;
+}
+.hw-studio-earn__n {
+  font-size: 28px;
+}
+.hw-studio-earn__row {
+  padding: 7px 4px;
+  font-size: 13px;
+}
+.hw-studio-ins {
+  gap: 8px;
+  padding: 3px 6px 6px;
+}
+.hw-studio-ins article {
+  padding: 9px 11px;
+}
+.hw-studio-ins b {
+  font-size: 17px;
+  margin-bottom: 2px;
+}
+.hw-studio-ins span {
+  font-size: 11.5px;
+}
+.hw-studio-ini {
+  width: 30px;
+  height: 30px;
+  font-size: 10.5px;
+}
+.hw-author-dash .hw-studio-act__line {
+  font-size: 12.5px;
+}
+
+/* Studio Shelf captions & spacing */
+.hw-author-dash .hw-studio-shelf .shelf {
+  margin: 0;
+}
+.hw-author-dash .hw-studio-shelf .books--cin .cap {
+  padding-top: 6px;
+}
+.hw-author-dash .hw-studio-shelf .books--cin .cap .t {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.hw-author-dash .hw-studio-shelf .md-chip {
+  min-height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+.hw-author-dash .hw-studio-shelf .cap-stats {
+  font-size: 11.5px;
+  gap: 8px;
+}
+.hw-author-dash .hw-studio-shelf .cap-stat__icon {
+  width: 13px;
+  height: 13px;
+}
+
+/* Studio Stories */
+.hw-stories {
+  gap: 14px;
+}
+.hw-stories-search {
+  width: 220px;
+  min-height: 34px;
+  padding: 0 12px;
+}
+.hw-stories-search input {
+  font-size: 13px;
+}
+.hw-stories-kpi-slab {
+  padding: 8px;
+}
+.hw-stories-kpi {
+  padding: 6px 10px;
+}
+.hw-stories-sort select {
+  min-height: 30px;
+  font-size: 12px;
+}
+
+/* Studio Analytics */
+.hw-author-dash .hw-an {
+  --ap-gap: 12px;
+}
+.hw-author-dash .hw-an-tabs .lt {
+  font-size: 18px;
+}
+.hw-an .ap-card > .md-well {
+  padding: 12px 14px;
+}
+.hw-an .ap-h {
+  margin-bottom: 9px;
+}
+.hw-an .ap-h h3 {
+  font-size: 20px;
+}
+.hw-an .v7-hero {
+  grid-template-columns: minmax(0, 1.35fr) minmax(270px, 1fr);
+  gap: 12px 16px;
+}
+.hw-an .v7-story {
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 10px 14px;
+}
+.hw-an .v7-cv {
+  width: 80px;
+}
+.hw-an .v7-story h2 {
+  font-size: 26px;
+}
+.hw-an .v7-copy {
+  gap: 5px;
+}
+.hw-an .v6-meta {
+  font-size: 12px;
+}
+.hw-an .v7-stats {
+  gap: 10px;
+}
+.hw-an .v7-stat {
+  gap: 10px;
+  padding: 10px 12px;
+}
+.hw-an .v7-ring {
+  width: 54px;
+  height: 54px;
+}
+.hw-an .v7-sd b {
+  font-size: 24px;
+}
+.hw-an .v7-sd .ap-lbl,
+.hw-an .v7-sd small {
+  font-size: 11px;
+}
+.hw-an .v7-sig {
+  gap: 8px 12px;
+  padding-top: 10px;
+}
+.hw-an .v7-lead {
+  padding: 8px 11px;
+}
+.hw-an .v7-lead span,
+.hw-an .v7-sig li {
+  font-size: 12px;
+}
+.hw-an .ap-k6 {
+  gap: 9px;
+}
+.hw-an .ap-kpi {
+  padding: 10px 11px 9px;
+  gap: 3px;
+}
+.hw-an .ap-kt {
+  gap: 6px;
+  font-size: 11.5px;
+}
+.hw-an .ap-ico {
+  width: 24px;
+  height: 24px;
+}
+.hw-an .ap-ico svg {
+  width: 13px;
+  height: 13px;
+}
+.hw-an .ap-kpi strong {
+  font-size: 21px;
+}
+.hw-an .ap-spark {
+  height: 22px;
+  margin-top: 4px;
+}
+.hw-an .ap-ch {
+  --ch-h: 174px;
+}
+.hw-an .ap-ch--readers {
+  --ch-h: 180px;
+}
+.hw-an .ap-ch--retention {
+  --ch-h: 168px;
+}
+.hw-an .ap-ch--growth,
+.hw-an .ap-ch--share {
+  --ch-h: 160px;
+}
+.hw-an .ap-rows li,
+.hw-an .ap-list3 li {
+  min-height: 34px;
+  font-size: 13px;
+}
+.hw-an .ap-donut-wrap,
+.hw-an .ap-donut {
+  max-width: 142px;
+}
+.hw-an .ap-dc strong {
+  font-size: 22px;
+}
+
+/* Studio Monetization, Community, Manage, Almanac */
+.hw-mono {
+  gap: 12px;
+}
+.hw-mono-tabs .lt {
+  font-size: 18px;
+}
+.hw-mono .ap-ch {
+  --ch-h: 172px;
+}
+.hw-mono-chart.is-compact .ap-ch {
+  --ch-h: 140px;
+}
+.hw-mono input:not([type="checkbox"]),
+.hw-mono select {
+  min-height: 36px;
+}
+
+.hw-ad-community {
+  gap: 14px;
+}
+.hw-ad-community__layout {
+  gap: 14px;
+}
+.hw-ad-community__main,
+.hw-ad-community__side {
+  gap: 14px;
+}
+.hw-ad-community__cover {
+  width: 36px;
+  height: 54px;
+}
+
+.hw-ad-manage__hero {
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+}
+.hw-ad-manage__cover img,
+.hw-ad-manage__cover-ph {
+  width: 132px;
+  height: 198px;
+}
+
+.hw-author-dash .hw-almanac {
+  gap: 12px;
+}
+.hw-author-dash .hw-almanac__title {
+  font-size: 32px;
+}
+.hw-author-dash .hw-almanac__term {
+  min-height: 52px;
+  font-size: 13px;
+}
+
+/* -------------------------------------------------------------------------
+   Explore (/explore/)
+   ------------------------------------------------------------------------- */
+.hw-explore-app .hw-h3.hw-e7-page {
+  padding-top: 10px;
+  padding-bottom: 40px;
+}
+.hw-e7-head {
+  padding-top: 10px;
+}
+.hw-e7-hero-row {
+  gap: 18px;
+}
+.hw-e7-h1 {
+  font-size: 33px;
+}
+.hw-e7-qbar {
+  --hw-btn-h: 36px;
+  --hw-btn-pad-x: 14px;
+}
+.hw-e7-ctl {
+  margin-top: 8px;
+  padding-bottom: 7px;
+}
+.hw-e7-seg button {
+  height: 29px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
+
+/* -------------------------------------------------------------------------
+   Settings (/settings/)
+   ------------------------------------------------------------------------- */
+.hw-settings {
+  padding: 12px var(--gx, 36px) 28px;
+}
+.hw-settings__header {
+  margin-bottom: 12px;
+}
+.hw-settings__title {
+  margin: 10px 0 6px;
+  font-size: clamp(32px, 3vw, 42px);
+}
+.hw-settings__lead {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.hw-settings__layout {
+  grid-template-columns: 256px minmax(0, 1fr);
+  gap: 18px;
+}
+.hw-settings__rail {
+  padding: 11px;
+}
+.hw-settings__who {
+  padding: 6px 6px 10px;
+  gap: 10px;
+}
+.hw-settings__avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
+}
+.hw-settings__rail-link {
+  padding: 8px 11px;
+}
+.hw-settings__panel {
+  padding: 20px 22px;
+}
+.hw-settings__panel-head {
+  margin-bottom: 12px;
+}
+.hw-settings__panel-head h2 {
+  margin: 0 0 12px;
+  font-size: 28px;
+}
+.hw-settings__theme-grid {
+  gap: 12px;
+}
+.hw-settings__theme-card {
+  gap: 9px;
+  padding: 9px;
+}
+.hw-settings__theme-preview {
+  height: 92px;
+  padding: 11px 12px;
+  gap: 6px;
+}
+.hw-settings__theme-meta strong {
+  font-size: 13px;
+}
+.hw-settings__themes-title h3,
+.hw-settings__cursor-fx h3 {
+  font-size: 23px;
+}
+
+/* -------------------------------------------------------------------------
+   Profile (/hearth/ & /profile/)
+   ------------------------------------------------------------------------- */
+body.hw-profile-page main.lib.md-p2d {
+  padding: 14px var(--gx, 36px) 24px !important;
+}
+.hw-profile-p2d .pf3-banner {
+  padding: 10px;
+}
+.hw-profile-p2d .pf-scene {
+  --bh: 256px;
+}
+.hw-profile-p2d .pf-cols2 {
+  grid-template-columns: 312px minmax(0, 1fr);
+  gap: 18px;
+}
+.hw-profile-p2d .pf3-cols {
+  margin-top: 16px;
+}
+.hw-profile-p2d .pf3-rail > .pf-av {
+  --av: 108px;
+  margin-top: -70px;
+}
+.hw-profile-p2d .pf-rail {
+  gap: 11px;
+  padding: 16px !important;
+}
+.hw-profile-p2d .lib-slab {
+  padding: 10px 16px 16px;
+}
+
+/* -------------------------------------------------------------------------
+   Cosmetics / Shop (/cosmetics/ & /shop/)
+   ------------------------------------------------------------------------- */
+.hw-cosmetics.lib.md {
+  padding: 12px var(--gx, 36px) 24px;
+}
+.hw-cosmetics .lib-h1 {
+  font-size: clamp(28px, 2.8vw, 36px);
+}
+.hw-cosmetics .lib-tab {
+  min-height: 36px;
+  padding: 0 13px;
+}
+.hw-cosmetics .lib-tab .lt {
+  font-size: 18px;
+}
+.hw-cosmetics .cbtn {
+  min-height: 36px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+.hw-cosmetics .cbtn.sm {
+  min-height: 31px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+.hw-cosmetics .m2-bal {
+  min-height: 34px;
+}
+.hw-cosmetics .cst {
+  font-size: 22px;
+}
+.hw-cosmetics .m2c-shop {
+  padding: 14px 18px 20px;
+}
+.hw-cosmetics .m2c-toolbar {
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+/* -------------------------------------------------------------------------
+   Jobs Board & Reader Onboarding
+   ------------------------------------------------------------------------- */
+.hw-qb {
+  padding: 0.5rem var(--gx, 36px) 2.5rem;
+}
+body.hw-profile-page main.lib.md-onb {
+  padding: 14px var(--gx, 36px) 24px;
+}
+.hw-reader-onb .m2o-tile {
+  min-height: 94px;
+  padding: 10px 8px;
+  gap: 7px;
+  font-size: 13px;
+}
+.hw-reader-onb .m2o-tile-ico .hw-icon {
+  width: 28px;
+  height: 28px;
+}
+.hw-reader-onb .m2o-covs .ccv {
+  --cw: 82px;
+  width: 82px;
+}
+
+/* =========================================================================
+   TIER B — <=1366px (1366x768, 1280x800, 1280x720 @ 150% DPI, 1024x768)
+   ========================================================================= */
+@media (max-width: 1366px) {
+  html,
+  :root {
+    --gx: clamp(18px, 2.4vw, 30px);
+    --nav-h: 48px;
+    --hw-global-nav-h: 48px;
+    --hero-gap: 18px;
+    --hero-title: 44px;
+    --hero-top: 12px;
+    --section-title: 24px;
+    --ledge-height: 12px;
+    --hero-ledge-height: 19px;
+  }
+
+  /* Global Nav */
+  .wnav,
+  .wnav.wnav--c.hw-site-header {
+    --wnav-face: var(--nav-h, 48px);
+    --hw-global-nav-h: var(--nav-h, 48px);
+  }
+  .wnav-inner {
+    gap: 12px;
+  }
+  .wnav-logo {
+    font-size: 23px;
+  }
+  .wnav-logo svg {
+    width: 20px;
+    height: 20px;
+  }
+  .wnav-nav {
+    font-size: 12.5px;
+  }
+  .wnav-nav a {
+    padding: 6px 8px;
+  }
+  .wnav--c .wnav-q {
+    width: clamp(102px, 11.5vw, 156px);
+    height: 30px;
+  }
+  .wnav .btn.write {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .wnav-switch {
+    width: 50px;
+    height: 26px;
+  }
+
+  /* Shared clay chrome */
+  .lib-top {
+    margin: 8px 0 8px;
+  }
+  .lib-tab {
+    min-height: 32px;
+    padding: 0 11px;
+  }
+  .lib-tab .lt {
+    font-size: 16.5px;
+  }
+  .lib-seg button,
+  .lib-seg a,
+  .lib-seg [role="tab"],
+  .seg.clay > * {
+    min-height: 25px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+  .cbtn {
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  /* Studio Shell & Overview */
+  .hw-author-dash,
+  .hw-author-dashboard-shell {
+    --hw-dash-sidebar-w: 174px;
+    padding: 2px var(--gx, 24px) 22px;
+  }
+  .hw-author-dash__cols {
+    gap: 13px;
+  }
+  .hw-author-dash__sidebar {
+    padding: 7px 7px 10px;
+  }
+  .hw-author-dash__nav-link {
+    min-height: 33px;
+    padding: 0 9px;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+  .hw-studio-pagehead,
+  .hw-ad-header,
+  .hw-author-dash .lib-top {
+    margin: 2px 0 8px;
+  }
+  .hw-ad-header__title,
+  .hw-author-dash .lib-h1 {
+    font-size: clamp(28px, 2.7vw, 36px);
+  }
+  .hw-author-dash .lib-top-r .cbtn {
+    min-height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .hw-studio-hero {
+    gap: 10px;
+  }
+  .hw-studio-kpis {
+    gap: 8px;
+  }
+  .hw-studio-kpi {
+    padding: 8px 10px;
+    column-gap: 8px;
+  }
+  .hw-studio-ico {
+    width: 29px;
+    height: 29px;
+  }
+  .hw-studio-ico svg {
+    width: 14px;
+    height: 14px;
+  }
+  .hw-studio-kpi__value {
+    font-size: 21px;
+  }
+  .hw-studio-kpi__label {
+    font-size: 11.5px;
+  }
+  .hw-studio-mom {
+    padding: 8px 11px;
+    gap: 4px;
+  }
+  .hw-studio-mom__score {
+    font-size: 23px;
+  }
+  .hw-studio-chart,
+  .hw-ad-chart.hw-studio-chart {
+    height: 76px;
+  }
+  .hw-studio-grid {
+    margin-top: 11px;
+    gap: 11px;
+  }
+  .hw-studio-col {
+    gap: 11px;
+  }
+  .hw-studio-slab {
+    padding: 3px 5px 8px;
+  }
+  .hw-studio-slab__head {
+    min-height: 33px;
+    padding: 2px 7px 0;
+  }
+  .hw-studio-slab__head h2 {
+    font-size: 20px;
+  }
+  .hw-studio-earn__n {
+    font-size: 24px;
+  }
+  .hw-studio-earn__row {
+    padding: 6px 4px;
+    font-size: 12.5px;
+  }
+  .hw-studio-ins article {
+    padding: 8px 9px;
+  }
+  .hw-studio-ins b {
+    font-size: 15.5px;
+  }
+  .hw-studio-ins span {
+    font-size: 11px;
+  }
+  .hw-author-dash .hw-studio-shelf .books--cin .cap .t {
+    font-size: 12px;
+  }
+
+  /* Studio Stories & Analytics */
+  .hw-stories {
+    gap: 11px;
+  }
+  .hw-stories-search {
+    width: 196px;
+    min-height: 31px;
+  }
+  .hw-author-dash .hw-an {
+    --ap-gap: 10px;
+  }
+  .hw-author-dash .hw-an-tabs .lt {
+    font-size: 16.5px;
+  }
+  .hw-an .v7-story {
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .hw-an .v7-cv {
+    width: 70px;
+  }
+  .hw-an .v7-story h2 {
+    font-size: 23px;
+  }
+  .hw-an .v7-ring {
+    width: 48px;
+    height: 48px;
+  }
+  .hw-an .v7-sd b {
+    font-size: 21px;
+  }
+  .hw-an .ap-kpi {
+    padding: 8px 9px;
+  }
+  .hw-an .ap-kpi strong {
+    font-size: 19px;
+  }
+  .hw-an .ap-ch {
+    --ch-h: 150px;
+  }
+  .hw-an .ap-ch--readers {
+    --ch-h: 154px;
+  }
+  .hw-an .ap-h h3 {
+    font-size: 18px;
+  }
+
+  /* Explore */
+  .hw-e7-h1 {
+    font-size: 29px;
+  }
+  .hw-e7-qbar {
+    --hw-btn-h: 33px;
+    --hw-btn-pad-x: 12px;
+  }
+  .hw-e7-seg button {
+    height: 27px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+
+  /* Settings */
+  .hw-settings__title {
+    font-size: clamp(28px, 2.7vw, 36px);
+  }
+  .hw-settings__layout {
+    grid-template-columns: 228px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .hw-settings__panel {
+    padding: 16px 18px;
+  }
+  .hw-settings__panel-head h2 {
+    font-size: 24px;
+  }
+  .hw-settings__theme-preview {
+    height: 80px;
+  }
+
+  /* Profile */
+  .hw-profile-p2d .pf-scene {
+    --bh: 220px;
+  }
+  .hw-profile-p2d .pf-cols2 {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .hw-profile-p2d .pf3-rail > .pf-av {
+    --av: 94px;
+    margin-top: -60px;
+  }
+
+  /* Cosmetics / Onboarding */
+  .hw-cosmetics .lib-h1 {
+    font-size: 28px;
+  }
+  .hw-cosmetics .lib-tab {
+    min-height: 32px;
+  }
+  .hw-cosmetics .lib-tab .lt {
+    font-size: 16px;
+  }
+  .hw-cosmetics .cbtn {
+    min-height: 32px;
+    font-size: 12px;
+  }
+  .hw-cosmetics .m2c-shop {
+    padding: 12px 14px 16px;
+  }
+  .hw-reader-onb .m2o-tile {
+    min-height: 82px;
+  }
+}

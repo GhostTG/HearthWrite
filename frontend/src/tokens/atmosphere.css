@@ -207,7 +207,7 @@ html[data-hw-scheme="light"] body::after {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   :root {
     --hw-texture-opacity: 0.018;
     --hw-motif-opacity: 0;

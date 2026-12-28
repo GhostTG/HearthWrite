@@ -3,9 +3,9 @@
   "pipeline": "v4.5-crisp-studio",
   "genre": "scifi",
   "title": "Sci-Fi / Alien Frontier Atlas",
-  "atlasImage": "scifi_atlas.png",
+  "atlasImage": "scifi_atlas.webp",
   "width": 4096,
-  "height": 1581,
+  "height": 1725,
   "pxPerTile": 64,
   "count": 579,
   "sprites": [
@@ -3687,12 +3687,12 @@
       "slug": "40-oak-tree",
       "category": "core",
       "shadowKind": "silhouette",
-      "x": 459,
-      "y": 1208,
-      "w": 84,
-      "h": 91,
-      "anchorX": 42,
-      "anchorY": 89
+      "x": 4,
+      "y": 1585,
+      "w": 128,
+      "h": 136,
+      "anchorX": 64,
+      "anchorY": 130
     },
     {
       "slug": "01-starfighter-se",
@@ -5898,12 +5898,12 @@
       "slug": "44-bush",
       "category": "core",
       "shadowKind": "silhouette",
-      "x": 3750,
-      "y": 1462,
-      "w": 68,
-      "h": 55,
-      "anchorX": 34,
-      "anchorY": 53
+      "x": 136,
+      "y": 1585,
+      "w": 96,
+      "h": 78,
+      "anchorX": 48,
+      "anchorY": 72
     },
     {
       "slug": "02-rover-w",

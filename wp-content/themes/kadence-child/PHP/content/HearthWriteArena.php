@@ -207,8 +207,7 @@ function hw_arena_install_tables() {
         created_at DATETIME NOT NULL,
         PRIMARY KEY (id),
         UNIQUE KEY uniq_submission_user (submission_id, user_id),
-        KEY idx_prompt_user (prompt_id, user_id),
-        KEY idx_submission (submission_id)
+        KEY idx_prompt_user (prompt_id, user_id)
     ) {$charset};");
 
     dbDelta("CREATE TABLE {$events} (
@@ -220,8 +219,7 @@ function hw_arena_install_tables() {
         created_at DATETIME NOT NULL,
         PRIMARY KEY (id),
         UNIQUE KEY uniq_user_event_ref (user_id, event_key, ref_key),
-        KEY idx_event (event_key),
-        KEY idx_user (user_id)
+        KEY idx_event (event_key)
     ) {$charset};");
 
     dbDelta("CREATE TABLE {$reports} (

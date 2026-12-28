@@ -331,7 +331,7 @@ body.hw-premium-page .content-area {
   .hw-premium .m2g-table { min-width: 460px; }
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-premium.md { padding: 14px var(--hw-phone-pad) 1rem; }
   .hw-premium .lib-top { flex-wrap: wrap; margin: 0 0 12px; }
   .hw-premium .lib-h1 { font-size: 32px; overflow-wrap: normal; }

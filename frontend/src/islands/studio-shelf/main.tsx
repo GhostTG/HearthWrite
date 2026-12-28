@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../../shared/h3/h3-tokens.css";
 import "../../shared/h3/h3-components.css";
+import "../../shared/h3/h3-components-responsive.css";
 import "./studio-shelf.css";
 import { StudioShelf, type StudioShelfMode, type StudioShelfStory } from "./StudioShelf";
 

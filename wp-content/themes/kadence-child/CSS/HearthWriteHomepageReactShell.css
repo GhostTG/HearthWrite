@@ -58,8 +58,10 @@ body.hw-homepage-react-shell .sidebar {
 }
 
 body.hw-homepage-react-shell .site-main.hw-home-react-shell,
-body.hw-homepage-react-shell #primary.hw-home-react-shell {
-  display: block;
+body.hw-homepage-react-shell #primary.hw-home-react-shell,
+body.hw-homepage-react-shell .site-main.hw-collections-react-shell,
+body.hw-homepage-react-shell #primary.hw-collections-react-shell {
+  display: flow-root;
   width: 100%;
   max-width: none;
   margin-inline: 0;
@@ -71,8 +73,10 @@ body.hw-homepage-react-shell #primary.hw-home-react-shell {
 }
 
 body.hw-homepage-react-shell #hw-home-root,
+body.hw-homepage-react-shell #hw-collections-root,
 body.hw-homepage-react-shell .hw-homepage-shell,
 body.hw-homepage-react-shell .hw-home-app {
+  display: flow-root;
   width: 100%;
   max-width: none;
   margin-inline: auto;
@@ -101,47 +105,6 @@ body.hw-homepage-react-shell.hw-homepage-react .hw-home-admin-footer-slot {
 }
 
 /* Clay footer lives in #colophon (.foot.cfoot). Do not hide the site footer. */
-
-/* ---- O3 / identity (S1 Deep Flame + D1 Espresso) ---- */
-@font-face{font-family:"DM Sans";src:url("./fonts/IBMPlexSans-var.woff2") format("woff2");font-weight:100 700;font-stretch:85% 100%;font-display:swap}
-
-body.hw-homepage-react-shell {
-  --hw-global-nav-h: 72px;
-  background: #ffffff;
-  background-color: #ffffff;
-  color: #1f1712;
-}
-html[data-hw-scheme="dark"] body.hw-homepage-react-shell,
-html[data-hw-theme="cinder"] body.hw-homepage-react-shell,
-html[data-hw-theme="midnight"] body.hw-homepage-react-shell {
-  background: #2a1710;
-  background-color: #2a1710;
-  color: #f6ede4;
-}
-
-/* Legacy flat header only — wood .wnav owns height/paint via GlobalNav-glue. */
-body.hw-homepage-react-shell .hw-site-header:not(.wnav),
-body.hw-homepage-react-shell .hw-site-header.hw-global-nav:not(.wnav) {
-  --hw-global-nav-h: 72px;
-  height: 72px;
-  min-height: 72px;
-  background: #ffffff;
-  border-bottom: 1px solid rgba(40, 28, 20, 0.10);
-  font-family: "DM Sans", sans-serif;
-  box-shadow: none;
-}
-html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-site-header:not(.wnav),
-html[data-hw-scheme="dark"] body.hw-homepage-react-shell .hw-site-header.hw-global-nav:not(.wnav),
-html[data-hw-theme="cinder"] body.hw-homepage-react-shell .hw-site-header:not(.wnav),
-html[data-hw-theme="midnight"] body.hw-homepage-react-shell .hw-site-header:not(.wnav) {
-  background: #2a1710;
-  border-bottom-color: rgba(244, 220, 190, 0.16);
-}
-
-body.hw-homepage-react-shell {
-  padding-top: 72px !important;
-  scroll-padding-top: 72px;
-}
 
 /* ===== O3 r2: S1 Deep Flame / D1 Espresso global nav + phone tab bar ===== */
 /* Targets both body.hw-homepage-react and body.hw-homepage-react-shell.
@@ -289,7 +252,7 @@ html[data-hw-palette] body.hw-collections-react-shell .hw-global-nav__link--writ
 }
 
 /* Flush Clay phone tab bar on Home & Collections (inherits global dock fill & active ink). */
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   html[data-hw-palette] body.hw-homepage-react .hw-phone-tabbar,
   html[data-hw-palette] body.hw-homepage-react-shell .hw-phone-tabbar,
   html[data-hw-palette] body.hw-collections-react-shell .hw-phone-tabbar {
@@ -343,7 +306,6 @@ html:root body.hw-homepage-react-shell {
   --hw-fe-bg: #ffffff;
   --hw-cosmetic-theme-fallback: #ffffff;
   background-color: var(--room) !important;
-  background-image: none !important;
 }
 html[data-hw-scheme="dark"]:root body.hw-homepage-react,
 html[data-hw-scheme="dark"]:root body.hw-homepage-react-shell,
@@ -356,7 +318,7 @@ html[data-hw-theme="dark"]:root body.hw-homepage-react-shell {
   background-color: var(--room) !important;
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   html.hw-h3-home .hw-h3:is([data-hw-collections], [data-hw-homepage="react-h3"])
   :is(.ch-tl a, .ch-mm a, .ch-acts .ch-btn, .lnk, .cap .t a) {
     display: inline-flex;

@@ -3,9 +3,9 @@
   "pipeline": "v4.5-crisp-studio",
   "genre": "fantasy",
   "title": "Fantasy / Medieval Atlas",
-  "atlasImage": "fantasy_atlas.png",
+  "atlasImage": "fantasy_atlas.webp",
   "width": 4096,
-  "height": 2212,
+  "height": 2361,
   "pxPerTile": 64,
   "count": 612,
   "sprites": [
@@ -3654,12 +3654,12 @@
       "slug": "n58-birch-thicket",
       "category": "nature",
       "shadowKind": "tree",
-      "x": 2329,
-      "y": 1709,
-      "w": 100,
-      "h": 104,
-      "anchorX": 50,
-      "anchorY": 100
+      "x": 1645,
+      "y": 2216,
+      "w": 158,
+      "h": 132,
+      "anchorX": 79,
+      "anchorY": 126
     },
     {
       "slug": "f77-gallows-pillory-e",
@@ -3731,23 +3731,23 @@
       "slug": "n55-oak-grove",
       "category": "nature",
       "shadowKind": "tree",
-      "x": 3060,
-      "y": 1709,
-      "w": 126,
-      "h": 103,
-      "anchorX": 63,
-      "anchorY": 99
+      "x": 1470,
+      "y": 2216,
+      "w": 171,
+      "h": 141,
+      "anchorX": 85,
+      "anchorY": 135
     },
     {
       "slug": "n59-autumn-grove",
       "category": "nature",
       "shadowKind": "tree",
-      "x": 3188,
-      "y": 1709,
-      "w": 126,
-      "h": 102,
-      "anchorX": 63,
-      "anchorY": 98
+      "x": 1807,
+      "y": 2216,
+      "w": 172,
+      "h": 141,
+      "anchorX": 86,
+      "anchorY": 135
     },
     {
       "slug": "f22-fountain",
@@ -3808,12 +3808,12 @@
       "slug": "n60-blossom-grove",
       "category": "nature",
       "shadowKind": "tree",
-      "x": 3848,
-      "y": 1709,
-      "w": 126,
-      "h": 101,
-      "anchorX": 63,
-      "anchorY": 97
+      "x": 1983,
+      "y": 2216,
+      "w": 172,
+      "h": 141,
+      "anchorX": 86,
+      "anchorY": 135
     },
     {
       "slug": "n61-mixed-woodland",
@@ -4149,12 +4149,12 @@
       "slug": "40-oak-tree",
       "category": "core",
       "shadowKind": "silhouette",
-      "x": 2709,
-      "y": 1824,
-      "w": 84,
-      "h": 91,
-      "anchorX": 42,
-      "anchorY": 89
+      "x": 4,
+      "y": 2216,
+      "w": 128,
+      "h": 136,
+      "anchorX": 64,
+      "anchorY": 130
     },
     {
       "slug": "f65-fishing-skiff-ne",
@@ -4512,12 +4512,12 @@
       "slug": "n06-swamp-willow",
       "category": "nature",
       "shadowKind": "silhouette",
-      "x": 1351,
-      "y": 1926,
-      "w": 86,
-      "h": 83,
-      "anchorX": 43,
-      "anchorY": 81
+      "x": 924,
+      "y": 2216,
+      "w": 152,
+      "h": 128,
+      "anchorX": 76,
+      "anchorY": 122
     },
     {
       "slug": "n13-deadwood-snag",
@@ -4556,12 +4556,12 @@
       "slug": "n01-ancient-oak",
       "category": "nature",
       "shadowKind": "silhouette",
-      "x": 1597,
-      "y": 1926,
-      "w": 88,
-      "h": 82,
-      "anchorX": 44,
-      "anchorY": 80
+      "x": 656,
+      "y": 2216,
+      "w": 136,
+      "h": 140,
+      "anchorX": 68,
+      "anchorY": 134
     },
     {
       "slug": "n17-wisteria-arbor",
@@ -4798,34 +4798,34 @@
       "slug": "n15-mangrove-roots",
       "category": "nature",
       "shadowKind": "silhouette",
-      "x": 3087,
-      "y": 1926,
-      "w": 68,
-      "h": 77,
-      "anchorX": 34,
-      "anchorY": 75
+      "x": 1340,
+      "y": 2216,
+      "w": 126,
+      "h": 134,
+      "anchorX": 63,
+      "anchorY": 128
     },
     {
       "slug": "n02-birch-grove",
       "category": "nature",
       "shadowKind": "silhouette",
-      "x": 3157,
-      "y": 1926,
-      "w": 58,
-      "h": 77,
-      "anchorX": 29,
-      "anchorY": 75
+      "x": 796,
+      "y": 2216,
+      "w": 124,
+      "h": 134,
+      "anchorX": 62,
+      "anchorY": 128
     },
     {
       "slug": "n12-autumn-maple",
       "category": "nature",
       "shadowKind": "silhouette",
-      "x": 3217,
-      "y": 1926,
-      "w": 84,
-      "h": 76,
-      "anchorX": 42,
-      "anchorY": 74
+      "x": 1208,
+      "y": 2216,
+      "w": 128,
+      "h": 136,
+      "anchorX": 64,
+      "anchorY": 130
     },
     {
       "slug": "n10-joshua-tree",
@@ -4897,12 +4897,12 @@
       "slug": "n11-orchard-apple",
       "category": "nature",
       "shadowKind": "silhouette",
-      "x": 3724,
-      "y": 1926,
-      "w": 78,
-      "h": 74,
-      "anchorX": 39,
-      "anchorY": 72
+      "x": 1080,
+      "y": 2216,
+      "w": 124,
+      "h": 132,
+      "anchorX": 62,
+      "anchorY": 126
     },
     {
       "slug": "f80-woodpile-shed",
@@ -5040,12 +5040,12 @@
       "slug": "f19-willow-tree",
       "category": "heroes",
       "shadowKind": "silhouette",
-      "x": 846,
-      "y": 2016,
-      "w": 86,
-      "h": 71,
-      "anchorX": 0.5,
-      "anchorY": 0.85
+      "x": 500,
+      "y": 2216,
+      "w": 152,
+      "h": 128,
+      "anchorX": 76,
+      "anchorY": 122
     },
     {
       "slug": "f81-forge-anvil-yard-e",
@@ -5117,23 +5117,23 @@
       "slug": "f17-autumn-oak",
       "category": "heroes",
       "shadowKind": "silhouette",
-      "x": 1397,
-      "y": 2016,
-      "w": 78,
-      "h": 69,
-      "anchorX": 0.5,
-      "anchorY": 0.85
+      "x": 236,
+      "y": 2216,
+      "w": 128,
+      "h": 136,
+      "anchorX": 64,
+      "anchorY": 130
     },
     {
       "slug": "f18-blossom-tree",
       "category": "heroes",
       "shadowKind": "silhouette",
-      "x": 1477,
-      "y": 2016,
-      "w": 78,
-      "h": 69,
-      "anchorX": 0.5,
-      "anchorY": 0.85
+      "x": 368,
+      "y": 2216,
+      "w": 128,
+      "h": 136,
+      "anchorX": 64,
+      "anchorY": 130
     },
     {
       "slug": "f23-market-stall",
@@ -6085,12 +6085,12 @@
       "slug": "44-bush",
       "category": "core",
       "shadowKind": "silhouette",
-      "x": 3689,
-      "y": 2091,
-      "w": 68,
-      "h": 55,
-      "anchorX": 34,
-      "anchorY": 53
+      "x": 136,
+      "y": 2216,
+      "w": 96,
+      "h": 78,
+      "anchorX": 48,
+      "anchorY": 72
     },
     {
       "slug": "f86-herb-garden-bed",
@@ -6316,12 +6316,12 @@
       "slug": "n63-woodland-thicket",
       "category": "nature",
       "shadowKind": "tree",
-      "x": 999,
-      "y": 2157,
-      "w": 90,
-      "h": 45,
-      "anchorX": 45,
-      "anchorY": 41
+      "x": 2159,
+      "y": 2216,
+      "w": 134,
+      "h": 61,
+      "anchorX": 67,
+      "anchorY": 55
     },
     {
       "slug": "n64-berry-bramble-cluster",

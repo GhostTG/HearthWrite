@@ -170,81 +170,207 @@ function hw_explore_render_promo_card_html(array $promo) {
 }
 
 if (!function_exists('hw_explore_skip_story')) {
-    function hw_explore_skip_story(int $story_id): bool {
+    function hw_explore_skip_story(int $story_id, ?array $card_data = null): bool {
         $story_id = absint($story_id);
         if ($story_id <= 0) return true;
         if (!function_exists('hw_home_o3_skip_story') && function_exists('hw_home_require_o3_module')) hw_home_require_o3_module();
         if (!function_exists('hw_home_o3_skip_story')) {
-            $t = (string) get_the_title($story_id);
+            $t = is_array($card_data) && isset($card_data['title'])
+                ? (string) $card_data['title']
+                : (string) get_the_title($story_id);
             return $t !== '' && (bool) preg_match('/\[LOCAL TEST\]|\bdelete me\b|\bProbe\b|Vivaria/i', $t);
         }
-        $card = function_exists('hw_home_get_story_card_data') ? hw_home_get_story_card_data($story_id) : null;
+        $card = $card_data !== null
+            ? $card_data
+            : (function_exists('hw_home_get_story_card_data') ? hw_home_get_story_card_data($story_id) : null);
         return hw_home_o3_skip_story(is_array($card) ? $card : ['id' => $story_id, 'title' => (string) get_the_title($story_id)]);
     }
 }
 
-if (!function_exists('hw_explore_is_cacheable_guest_rest_request')) {
+if (!function_exists('hw_explore_shared_rest_cache_key')) {
     /**
-     * Strict guard for short-TTL unauthenticated guest caching of default hw/v1/explore/stories.
+     * Build a bounded, deterministic transient key for cacheable Explore REST catalog queries
+     * shared across BOTH guests and logged-in users (per-user reader_status is overlaid after hit).
+     * Returns '' when the request should not be served from shared catalog cache.
      *
      * @param WP_REST_Request $request
-     * @return bool
+     * @return string
      */
-    function hw_explore_is_cacheable_guest_rest_request(WP_REST_Request $request) {
-        if (get_current_user_id() !== 0 || is_user_logged_in()) {
-            return false;
-        }
-        if (!empty($_COOKIE['hw_guest_key'])) {
-            return false;
-        }
+    function hw_explore_shared_rest_cache_key(WP_REST_Request $request): string {
         if (function_exists('hw_explore_diag_enabled') && hw_explore_diag_enabled()) {
-            return false;
+            return '';
         }
         if (function_exists('is_preview') && is_preview()) {
-            return false;
+            return '';
         }
         $params = $request->get_query_params();
         if (!is_array($params)) {
             $params = [];
         }
         unset($params['_wpnonce'], $params['rest_route']);
+        if (!empty($params['nocache']) || !empty($params['count_only'])) {
+            return '';
+        }
+        // Free-text search has unbounded cardinality; skip shared transient caching.
+        if (isset($params['search']) && trim((string) $params['search']) !== '') {
+            return '';
+        }
+
+        $page = isset($params['page']) && $params['page'] !== '' ? max(1, (int) $params['page']) : 1;
+        if ($page > 10) {
+            return '';
+        }
+        $per_page = isset($params['per_page']) && $params['per_page'] !== '' ? max(1, min(96, (int) $params['per_page'])) : 24;
+
+        $allowed_scalar = [
+            'page' => true,
+            'per_page' => true,
+            'sort_by' => true,
+            'sort_dir' => true,
+            'lane' => true,
+            'genre_match_mode' => true,
+            'tag_match_mode' => true,
+            'short_story' => true,
+            'rating_min' => true,
+            'length_words_min' => true,
+            'length_words_max' => true,
+            'updates_per_week_min' => true,
+            'updates_per_week_max' => true,
+            'updated_within' => true,
+        ];
+        $allowed_csv = [
+            'genre' => true,
+            'exclude_genre' => true,
+            'status' => true,
+            'story_category' => true,
+            'length' => true,
+            'content_rating' => true,
+            'language' => true,
+        ];
+        $tag_cats = function_exists('hw_story_tag_category_defs')
+            ? array_keys(hw_story_tag_category_defs())
+            : ['trope', 'setting', 'protagonist', 'theme', 'tone', 'narrative_style', 'content_flag', 'mechanic'];
+        foreach ($tag_cats as $cat) {
+            $allowed_csv[$cat] = true;
+            $allowed_csv['exclude_' . $cat] = true;
+        }
+
+        $normalized = [
+            'page' => $page,
+            'per_page' => $per_page,
+            'sort_by' => sanitize_key((string) ($params['sort_by'] ?? 'recently_updated')) ?: 'recently_updated',
+            'sort_dir' => sanitize_key((string) ($params['sort_dir'] ?? '')),
+            'lane' => sanitize_key((string) ($params['lane'] ?? '')),
+            'genre_match_mode' => sanitize_key((string) ($params['genre_match_mode'] ?? 'any')) ?: 'any',
+            'tag_match_mode' => sanitize_key((string) ($params['tag_match_mode'] ?? 'any')) ?: 'any',
+        ];
+
+        $active_filters = 0;
         foreach ($params as $key => $val) {
             if ($val === '' || $val === null) {
                 continue;
             }
-            if ($key === 'page') {
-                if ((int) $val !== 1) {
-                    return false;
+            if (isset($normalized[$key])) {
+                continue;
+            }
+            if (isset($allowed_csv[$key])) {
+                $tokens = function_exists('hw_explore_parse_csv_or_array')
+                    ? hw_explore_parse_csv_or_array($val)
+                    : array_values(array_filter(array_map('sanitize_title', explode(',', (string) $val))));
+                if (!empty($tokens)) {
+                    sort($tokens);
+                    $normalized[$key] = implode(',', $tokens);
+                    $active_filters++;
                 }
                 continue;
             }
-            if ($key === 'per_page') {
-                if ((int) $val !== 24) {
-                    return false;
-                }
+            if (isset($allowed_scalar[$key])) {
+                $normalized[$key] = sanitize_text_field((string) $val);
+                $active_filters++;
                 continue;
             }
-            if ($key === 'sort_by') {
-                if (sanitize_key((string) $val) !== 'recently_updated') {
-                    return false;
-                }
-                continue;
-            }
-            if ($key === 'sort_dir') {
-                if (sanitize_key((string) $val) !== 'desc') {
-                    return false;
-                }
-                continue;
-            }
-            if ($key === 'genre_match_mode' || $key === 'tag_match_mode') {
-                if (sanitize_key((string) $val) !== 'any') {
-                    return false;
-                }
-                continue;
-            }
-            return false;
+            // Unknown query parameter — bypass shared cache.
+            return '';
         }
-        return true;
+
+        // Guard wp_options transient cardinality against arbitrary combinatorial scraping.
+        if ($active_filters > 6) {
+            return '';
+        }
+
+        ksort($normalized);
+        $ver = function_exists('hw_discovery_guest_cache_version')
+            ? hw_discovery_guest_cache_version()
+            : max(1, (int) get_option('hw_discovery_guest_cache_ver', 1));
+        $react_flag = (function_exists('hw_explore_react_enabled') && hw_explore_react_enabled()) ? '1' : '0';
+        $hash = substr(md5((string) wp_json_encode($normalized)), 0, 16);
+        return 'hw_guest_exp_v' . $ver . '_r' . $react_flag . '_' . $hash;
+    }
+}
+
+if (!function_exists('hw_explore_guest_rest_cache_key')) {
+    /**
+     * Backwards-compatible wrapper returning the shared cache key only for anonymous requests.
+     *
+     * @param WP_REST_Request $request
+     * @return string
+     */
+    function hw_explore_guest_rest_cache_key(WP_REST_Request $request): string {
+        if (get_current_user_id() !== 0 || is_user_logged_in() || !empty($_COOKIE['hw_guest_key'])) {
+            return '';
+        }
+        return hw_explore_shared_rest_cache_key($request);
+    }
+}
+
+if (!function_exists('hw_explore_overlay_reader_statuses')) {
+    /**
+     * Overlay per-reader statuses onto a public Explore payload in 1 batched SQL query.
+     *
+     * @param array<string,mixed> $payload
+     * @param string              $reader_key
+     * @return array<string,mixed>
+     */
+    function hw_explore_overlay_reader_statuses(array $payload, string $reader_key): array {
+        if ($reader_key === '' || empty($payload['items']) || !is_array($payload['items'])) {
+            return $payload;
+        }
+        if (!function_exists('hw_db_get_reader_statuses_for_stories')) {
+            return $payload;
+        }
+        $story_ids = [];
+        foreach ($payload['items'] as $it) {
+            $sid = absint($it['id'] ?? 0);
+            if ($sid > 0) {
+                $story_ids[] = $sid;
+            }
+        }
+        if ($story_ids === []) {
+            return $payload;
+        }
+        $status_map = hw_db_get_reader_statuses_for_stories($story_ids, $reader_key, 'reader_status');
+        foreach ($payload['items'] as $idx => $it) {
+            $sid = absint($it['id'] ?? 0);
+            $st = sanitize_key((string) ($status_map[$sid] ?? 'none'));
+            if ($st === '') {
+                $st = 'none';
+            }
+            $payload['items'][$idx]['reader_status'] = $st;
+            $payload['items'][$idx]['is_want_to_read'] = $st === 'want_to_read' ? 1 : 0;
+        }
+        return $payload;
+    }
+}
+
+if (!function_exists('hw_explore_is_cacheable_guest_rest_request')) {
+    /**
+     * Guard for short-TTL unauthenticated guest caching of hw/v1/explore/stories.
+     *
+     * @param WP_REST_Request $request
+     * @return bool
+     */
+    function hw_explore_is_cacheable_guest_rest_request(WP_REST_Request $request) {
+        return hw_explore_guest_rest_cache_key($request) !== '';
     }
 }
 
@@ -255,18 +381,20 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
     if ((int) $request->get_param('count_only') === 1 && function_exists('hw_explore_rest_count_only_response')) {
         return hw_explore_rest_count_only_response($request);
     }
-    $guest_cacheable = hw_explore_is_cacheable_guest_rest_request($request);
-    $guest_cache_key = '';
-    if ($guest_cacheable) {
-        $ver = function_exists('hw_discovery_guest_cache_version')
-            ? hw_discovery_guest_cache_version()
-            : max(1, (int) get_option('hw_discovery_guest_cache_ver', 1));
-        $react_flag = (function_exists('hw_explore_react_enabled') && hw_explore_react_enabled()) ? '1' : '0';
-        $guest_cache_key = 'hw_guest_explore_v' . $ver . '_r' . $react_flag;
-        $cached = get_transient($guest_cache_key);
+    $is_anonymous = (get_current_user_id() === 0 && !is_user_logged_in() && empty($_COOKIE['hw_guest_key']));
+    $shared_cache_key = hw_explore_shared_rest_cache_key($request);
+    $reader_key = (!$is_anonymous && function_exists('hw_current_user_or_guest_key'))
+        ? sanitize_text_field((string) hw_current_user_or_guest_key())
+        : '';
+    if ($shared_cache_key !== '') {
+        $cached = get_transient($shared_cache_key);
         if (is_array($cached) && empty($cached['diagnostics'])) {
-            $rest_response = rest_ensure_response($cached);
-            $rest_response->header('X-HW-Cache', 'HIT');
+            $payload = $reader_key !== ''
+                ? hw_explore_overlay_reader_statuses($cached, $reader_key)
+                : $cached;
+            $rest_response = rest_ensure_response($payload);
+            $rest_response->header('X-HW-Cache', $is_anonymous ? 'HIT' : 'HIT-SHARED');
+            $rest_response->header('Cache-Control', $is_anonymous ? 'public, max-age=60, stale-while-revalidate=300' : 'private, no-store');
             return $rest_response;
         }
     }
@@ -280,9 +408,6 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
     if ($sort_by === '') {
         $sort_by = 'recently_updated';
     }
-    $reader_key = (!$guest_cacheable && function_exists('hw_current_user_or_guest_key'))
-        ? sanitize_text_field((string) hw_current_user_or_guest_key())
-        : '';
     $rank = max(0, ((max(1, (int) $request->get_param('page')) - 1) * max(1, (int) ($args['posts_per_page'] ?? 24))));
     $story_ids = [];
     foreach ((array) $q->posts as $post_obj) {
@@ -322,22 +447,15 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
             }
         }
     }
-    $status_map = [];
-    if ($reader_key !== '' && function_exists('hw_db_get_reader_statuses_for_stories')) {
-        $status_map = hw_db_get_reader_statuses_for_stories($story_ids, $reader_key, 'reader_status');
-    }
     foreach ((array) $q->posts as $post_obj) {
         if (!$post_obj instanceof WP_Post) continue;
         $sid = (int) $post_obj->ID;
-        if (function_exists('hw_explore_skip_story') && hw_explore_skip_story($sid)) {
+        $card_data = function_exists('hw_home_get_story_card_data') ? hw_home_get_story_card_data($sid) : null;
+        if (function_exists('hw_explore_skip_story') && hw_explore_skip_story($sid, is_array($card_data) ? $card_data : null)) {
             continue;
         }
         $rank++;
-        $reader_status = sanitize_key((string) ($status_map[$sid] ?? 'none'));
-        if ($reader_status === '') {
-            $reader_status = 'none';
-        }
-        $card_data = function_exists('hw_home_get_story_card_data') ? hw_home_get_story_card_data($sid) : null;
+        $reader_status = 'none';
         $card_html = '';
         $chapter_count = hw_explore_count_published_chapters($sid);
         $react = function_exists('hw_explore_react_enabled') && hw_explore_react_enabled();
@@ -465,19 +583,18 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
             $response['empty_message'] = sprintf(__('No published stories found for post type: %s', 'default'), $story_post_type);
         }
     }
+    if ($shared_cache_key !== '' && empty($response['diagnostics'])) {
+        set_transient($shared_cache_key, $response, 90);
+    }
+    if ($reader_key !== '') {
+        $response = hw_explore_overlay_reader_statuses($response, $reader_key);
+    }
     $rest_response = rest_ensure_response($response);
-    if ($guest_cacheable && $guest_cache_key !== '' && empty($response['diagnostics'])) {
-        $has_personal = false;
-        foreach ($items as $it) {
-            if (($it['reader_status'] ?? 'none') !== 'none' || !empty($it['is_want_to_read'])) {
-                $has_personal = true;
-                break;
-            }
-        }
-        if (!$has_personal) {
-            set_transient($guest_cache_key, $response, MINUTE_IN_SECONDS);
-        }
+    if ($shared_cache_key !== '' && empty($response['diagnostics'])) {
         $rest_response->header('X-HW-Cache', 'MISS');
+        $rest_response->header('Cache-Control', $is_anonymous ? 'public, max-age=60, stale-while-revalidate=300' : 'private, no-store');
+    } else {
+        $rest_response->header('Cache-Control', 'private, no-store');
     }
     return $rest_response;
 }
@@ -488,9 +605,11 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
 function hw_explore_rest_get_filter_schema(WP_REST_Request $request) {
     $cache_key = 'hw_explore_filter_schema_v2';
     $cached = get_transient($cache_key);
-    if (is_array($cached) && empty($cached['diagnostics'])) {
+    $diag_on = hw_explore_diag_enabled();
+    if (!$diag_on && is_array($cached) && empty($cached['diagnostics'])) {
         $response = rest_ensure_response($cached);
         $response->header('X-HW-Cache', 'HIT');
+        $response->header('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
         return $response;
     }
 
@@ -552,5 +671,10 @@ function hw_explore_rest_get_filter_schema(WP_REST_Request $request) {
 
     $response = rest_ensure_response($payload);
     $response->header('X-HW-Cache', 'MISS');
+    if (empty($payload['diagnostics'])) {
+        $response->header('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+    } else {
+        $response->header('Cache-Control', 'private, no-store');
+    }
     return $response;
 }

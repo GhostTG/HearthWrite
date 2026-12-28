@@ -35,6 +35,9 @@ add_action('wp_ajax_hw_profile_save', static function () {
         hw_rate_limit_fail_json('profile_save', 20, 300);
     }
     $uid = get_current_user_id();
+    if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned($uid)) {
+        wp_send_json_error(['message' => __('Your account is restricted from editing public profile fields.', 'default')], 403);
+    }
     $bio = isset($_POST['bio']) ? sanitize_textarea_field(wp_unslash((string) $_POST['bio'])) : '';
     if (strlen($bio) > 600) {
         $bio = substr($bio, 0, 600);
@@ -116,6 +119,9 @@ add_action('wp_ajax_hw_profile_save_featured', static function () {
         wp_send_json_error(['message' => 'Login required'], 401);
     }
     $uid = get_current_user_id();
+    if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned($uid)) {
+        wp_send_json_error(['message' => __('Your account is restricted from editing public profile fields.', 'default')], 403);
+    }
     $bio = isset($_POST['bio']) ? sanitize_textarea_field(wp_unslash((string) $_POST['bio'])) : '';
     $bio = mb_substr($bio, 0, 600);
     update_user_meta($uid, 'hw_profile_bio', $bio);

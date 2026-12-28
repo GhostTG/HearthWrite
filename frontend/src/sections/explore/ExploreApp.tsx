@@ -6,6 +6,7 @@ import {
   fetchExploreFilters,
   fetchExploreStories,
   isExploreCatalogSort,
+  peekExploreStoriesCache,
   placeTagSlugsInCategories,
   readExploreQueryFromUrl,
   readExploreUrlTagSlugs,
@@ -140,8 +141,9 @@ export function ExploreApp({
 
   useEffect(() => {
     if (fixture) return undefined;
+    const controller = new AbortController();
     let cancelled = false;
-    void fetchExploreFilters(boot.restFilters, boot.restNonce)
+    void fetchExploreFilters(boot.restFilters, boot.restNonce, controller.signal)
       .then((loadedSchema) => {
         if (cancelled) return;
         setSchema(loadedSchema);
@@ -163,9 +165,13 @@ export function ExploreApp({
         setQuery(apply);
         setDraft(apply);
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        if (cancelled || (err instanceof DOMException && err.name === "AbortError")) return;
+        console.error(err);
+      });
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [boot.restFilters, boot.restNonce, fixture]);
 
@@ -216,7 +222,6 @@ export function ExploreApp({
 
   useEffect(() => {
     if (fetchKey === null) return undefined;
-    let cancelled = false;
     const mode = urlHistoryRef.current;
     urlHistoryRef.current = "replace";
     if (skipUrlSyncRef.current) {
@@ -224,12 +229,39 @@ export function ExploreApp({
     } else {
       syncExploreQueryToUrl(query, mode);
     }
-    void fetchExploreStories(boot.restStories, query, boot.restNonce)
+
+    const cached = peekExploreStoriesCache(boot.restStories, query);
+    const controller = new AbortController();
+    let cancelled = false;
+
+    if (cached) {
+      void Promise.resolve(cached.data).then((d) => {
+        if (cancelled) return;
+        setPayload(d);
+        setError("");
+        setLoading(false);
+      });
+      if (!cached.stale) {
+        return () => {
+          cancelled = true;
+          controller.abort();
+        };
+      }
+    }
+
+    void fetchExploreStories(boot.restStories, query, boot.restNonce, {
+      signal: controller.signal,
+      forceRefresh: !!cached?.stale,
+    })
       .then((data) => {
-        if (!cancelled) setPayload(data);
+        if (!cancelled) {
+          setPayload(data);
+          setError("");
+        }
       })
       .catch((err) => {
-        if (!cancelled) {
+        if (cancelled || (err instanceof DOMException && err.name === "AbortError")) return;
+        if (!cached) {
           setError("Could not load stories.");
           console.error(err);
         }
@@ -239,6 +271,7 @@ export function ExploreApp({
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [boot.restNonce, boot.restStories, fetchKey, query]);
 

@@ -64,13 +64,14 @@ Living checklist for the market-launch improvement program. Update phase status 
 | Item | Acceptance | Status |
 |------|------------|--------|
 | Ledger schema | Documented in `database-schema.md` | shipped |
-| Scaffold port | `HearthWriteMonetizationScaffold.php` helpers + tables | shipped |
-| Content gates | `hw_can_read_chapter()` | shipped |
-| Premium nav | Coming soon until Stripe keys | shipped |
-| Wave 5b | Premium checkout scaffold | shipped |
-| Wave 5c | Tips scaffold | shipped |
-| Wave 5d | Paid chapter gates scaffold (disabled — `hw_paid_chapters_enabled` false) | shipped |
-| Wisps (soft currency) wallet | Earn/spend loop on profile Progress tab; Embers remain hard/cash | shipped |
+| Native Author Memberships (90/10), Card Tips, Advance Chapters | W2A (`HearthWriteAdvanceChapters.php`, `HearthWriteMembershipWidget.php`, Stripe Elements/Checkout) | shipped |
+| Chapter Ad Revshare (70% net) | W2B (`HearthWriteChapterAdRevshare.php`, migration 0017) | shipped |
+| Completed-Arc DRM-Free EPUB Downloads (90/10) | W2C (`HearthWriteArcDownloads.php`, migration 0018) | shipped |
+| Author-Tied Story Cosmetics (70/30) | W2D (`HearthWriteAuthorCosmetics.php`) | shipped |
+| Reader Premium 13/13 Perk Parity & Founding 100 | W3A/W3B (`HearthWritePremiumPerks.php`, `HearthWriteFoundingCohort.php`) | shipped |
+| Creator Last-Mile Kit & PWA Offline + TTS | W3C/W4A (KU stubbing, EPUB3, digest/CSV, Atlas embed, offline PWA + TTS) | shipped |
+| Wisps (soft currency) & Embers (hard currency) | Full wallet + ledger + Stripe Connect payout flow | shipped |
+| Moderation Hardening & `/support/` Center | UGC ban enforcement across all write endpoints, full queue `Remove` actions, `[hearthwrite_support]` | shipped |
 
 ---
 

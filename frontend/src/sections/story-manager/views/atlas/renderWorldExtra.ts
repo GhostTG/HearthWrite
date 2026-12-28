@@ -1,5 +1,5 @@
 import { AP } from "../../../../tokens/palettes/atlasPixelColors";
-import { H, mix, W, type RGB, type Scene } from "./engine";
+import { H, W, type RGB, type Scene } from "./engine";
 import type { WorldClimate, WorldSeaLevel, WorldStyle, WorldTheme } from "./presets";
 import { blur2D, sampleContinuousBiomeColor } from "./worldClimate";
 import { BIOME_COLORS, simulateWorld, type WorldSimulation } from "./worldSim";
@@ -8,6 +8,50 @@ import { drawBiomeDetailStamps, drawCartoStamp, stampPaletteForTheme } from "./w
 import { drawMapVignette, drawOrnateCompassRose, drawRhumbLines } from "./atlas2dCraft";
 import { drawAtlasDegreeFrame } from "./tier3Cartography";
 import { NIGHT_BIOME_WASH, PARCHMENT_BIOME_WASH, POLITICAL_REALM_FILLS, drawMountainRange, drawParchmentRhumbLines, drawWoodlandCanopies } from "./renderWorld";
+
+let pooledRasterCanvas: HTMLCanvasElement | null = null;
+let pooledRasterCtx: CanvasRenderingContext2D | null = null;
+let pooledRasterImg: ImageData | null = null;
+let pooledRasterCols = 0;
+let pooledRasterRows = 0;
+
+let pooledBufCount = 0;
+let pooledLocalR: Float32Array | null = null;
+let pooledLocalG: Float32Array | null = null;
+let pooledLocalB: Float32Array | null = null;
+let pooledLandW: Float32Array | null = null;
+
+function getPooledWorldRaster(cols: number, rows: number) {
+  if (!pooledRasterCanvas) {
+    pooledRasterCanvas = document.createElement("canvas");
+    pooledRasterCtx = pooledRasterCanvas.getContext("2d");
+  }
+  if (!pooledRasterCtx) throw new Error("Atlas terrain canvas unavailable");
+  if (pooledRasterCols !== cols || pooledRasterRows !== rows || !pooledRasterImg) {
+    pooledRasterCanvas.width = cols;
+    pooledRasterCanvas.height = rows;
+    pooledRasterImg = pooledRasterCtx.createImageData(cols, rows);
+    pooledRasterCols = cols;
+    pooledRasterRows = rows;
+  }
+  return { canvas: pooledRasterCanvas, ctx: pooledRasterCtx, img: pooledRasterImg };
+}
+
+function getPooledEcotoneBuffers(count: number) {
+  if (pooledBufCount !== count || !pooledLocalR || !pooledLocalG || !pooledLocalB || !pooledLandW) {
+    pooledLocalR = new Float32Array(count);
+    pooledLocalG = new Float32Array(count);
+    pooledLocalB = new Float32Array(count);
+    pooledLandW = new Float32Array(count);
+    pooledBufCount = count;
+  }
+  return {
+    localR: pooledLocalR,
+    localG: pooledLocalG,
+    localB: pooledLocalB,
+    landW: pooledLandW,
+  };
+}
 
 export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
   const { ctx, palette: p, layers, features, seed, style, theme = "biome", climate = "temperate", seaLevel = "balanced", sculptOps, preview } = scene;
@@ -19,17 +63,20 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
   const isPoliticalTheme = worldTheme === "political";
   const isNight = worldTheme === "night";
 
+  // When hi-res worker simulation is not yet ready, run a fast low-res preview (240x150, 0 droplets)
+  // instead of blocking the main thread with a synchronous 960x600 hydraulic erosion pass.
   const baseSim =
     simOverride ??
     simulateWorld(
       seed,
       worldStyle,
-      preview ? 240 : scene.interactive ? 360 : 960,
-      preview ? 150 : scene.interactive ? 225 : 600,
+      240,
+      150,
       W,
       H,
       worldClimate,
       worldSeaLevel,
+      0,
     );
   const cols = baseSim.cols;
   const rows = baseSim.rows;
@@ -37,12 +84,7 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
   const { heights, biome, temp, moisture, realms, seaDist, riverMask, lakeMask, riparian } = sim;
   const count = cols * rows;
 
-  const raster = document.createElement("canvas");
-  raster.width = cols;
-  raster.height = rows;
-  const rc = raster.getContext("2d");
-  if (!rc) throw new Error("Atlas terrain canvas unavailable");
-  const img = rc.createImageData(cols, rows);
+  const { canvas: raster, ctx: rc, img } = getPooledWorldRaster(cols, rows);
   const data = img.data;
 
   const opacity = (id: "terrain" | "water" | "grid" | "realms") =>
@@ -70,30 +112,49 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
   const ringInk: RGB = isNight ? [205, 138, 110] : parchment ? [96, 76, 52] : sunTint;
   const biomePalette = isNight ? NIGHT_BIOME_WASH : parchment || isPoliticalTheme ? PARCHMENT_BIOME_WASH : BIOME_COLORS;
 
+  const [groundR, groundG, groundB] = p.ground;
+  const [abyssR, abyssG, abyssB] = abyssSea;
+  const [deepR, deepG, deepB] = deepSea;
+  const [shelfR, shelfG, shelfB] = shelfSea;
+  const [shallowR, shallowG, shallowB] = shallowGlow;
+  const [riverWaterR, riverWaterG, riverWaterB] = riverWater;
+  const [riverBankR, riverBankG, riverBankB] = riverBank;
+  const [ripR, ripG, ripB] = riparianGreen;
+  const [coastR, coastG, coastB] = coastInk;
+  const [shadowR, shadowG, shadowB] = shadowInk;
+  const [sunR, sunG, sunB] = sunTint;
+  const [ringR, ringG, ringB] = ringInk;
+
   const ringScale = cols / 960;
 
   // Precompute continuous Whittaker land albedo + land-masked spatial ecotone feathering
   // so biome transitions look painterly, geographic, and seamless (never discrete polygon steps,
   // while still honoring manual Biome Brush / Raise Land edits cleanly without ocean bleed!).
-  const localR = new Float32Array(count);
-  const localG = new Float32Array(count);
-  const localB = new Float32Array(count);
-  const landW = new Float32Array(count);
+  const { localR, localG, localB, landW } = getPooledEcotoneBuffers(count);
+  const invColsM1 = 1 / Math.max(1, cols - 1);
+  const invRowsM1 = 1 / Math.max(1, rows - 1);
+  const hasSculptDiff = sim !== baseSim;
 
   for (let k = 0; k < count; k++) {
     const h = heights[k];
-    if (h < 0) continue;
+    if (h < 0) {
+      localR[k] = 0;
+      localG[k] = 0;
+      localB[k] = 0;
+      landW[k] = 0;
+      continue;
+    }
     const col = k % cols;
     const row = (k / cols) | 0;
-    const nx = col / Math.max(1, cols - 1);
-    const ny = row / Math.max(1, rows - 1);
+    const nx = col * invColsM1;
+    const ny = row * invRowsM1;
 
     // Subtle multi-frequency ecotone dither so vegetation boundaries feather organically
     const ecoWave =
       Math.sin(nx * 46 + ny * 31 + 1.3) * 0.020 +
       Math.cos(nx * 88 - ny * 74 + 2.9) * 0.014;
 
-    const userOverrodeBiome = sim !== baseSim && (biome[k] !== baseSim.biome[k] || baseSim.heights[k] < 0);
+    const userOverrodeBiome = hasSculptDiff && (biome[k] !== baseSim.biome[k] || baseSim.heights[k] < 0);
     const c: RGB = userOverrodeBiome
       ? (biomePalette[biome[k]] ?? biomePalette[6])
       : sampleContinuousBiomeColor(
@@ -118,6 +179,16 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
   const elevAt = (k: number) =>
     showRivers ? heights[k] - riparian[k] * 0.048 - riverMask[k] * 0.075 : heights[k];
 
+  const isLowRes = preview || cols <= 300;
+  const hillGain = (isLowRes ? 8 : 21) * (parchment ? 0.72 : 1.06);
+  const grainScale = parchment ? 0.046 : 0.022;
+  const seaGrainMult = parchment ? 1.1 : 0.6;
+  const seaContourAlpha = (parchment ? 0.14 : 0.09) * contours;
+  const riparianBlendMult = parchment ? 0.26 : 0.44;
+  const coastAlphaMult = parchment ? 0.80 : 0.68;
+  const politicalFillStrength = isPoliticalTheme ? 0.44 : 0.18;
+  const realmTintLen = realmTints.length;
+
   for (let k = 0; k < count; k++) {
     const h = heights[k];
     const col = k % cols;
@@ -126,19 +197,36 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
     const right = col + 1 < cols ? k + 1 : k;
     const top = row > 0 ? k - cols : k;
     const bottom = row + 1 < rows ? k + cols : k;
-    const sea = h < 0;
 
     const hash = (((col * 73856093) ^ (row * 19349663)) & 255) / 255;
-    const grain = (hash - 0.5) * (parchment ? 0.046 : 0.022);
+    const grain = (hash - 0.5) * grainScale;
 
-    let rgb: RGB;
-    if (sea) {
+    let outR: number;
+    let outG: number;
+    let outB: number;
+
+    if (h < 0) {
       const d = seaDist[k] / ringScale;
-      const depth = Math.min(1, -h);
-      let seaTone =
-        d < 22
-          ? mix(shallowGlow, shelfSea, d / 22)
-          : mix(shelfSea, mix(deepSea, abyssSea, depth), Math.min(1, (d - 22) / 96));
+      const depth = -h < 1 ? -h : 1;
+      let sr: number;
+      let sg: number;
+      let sb: number;
+
+      if (d < 22) {
+        const t = d / 22;
+        sr = shallowR + (shelfR - shallowR) * t;
+        sg = shallowG + (shelfG - shallowG) * t;
+        sb = shallowB + (shelfB - shallowB) * t;
+      } else {
+        const dR = deepR + (abyssR - deepR) * depth;
+        const dG = deepG + (abyssG - deepG) * depth;
+        const dB = deepB + (abyssB - deepB) * depth;
+        const t = (d - 22) / 96;
+        const tc = t < 1 ? t : 1;
+        sr = shelfR + (dR - shelfR) * tc;
+        sg = shelfG + (dG - shelfG) * tc;
+        sb = shelfB + (dB - shelfB) * tc;
+      }
 
       const onRing = parchment
         ? (d >= 3.2 && d <= 3.9) || (d >= 7.8 && d <= 8.5) || (d >= 13.5 && d <= 14.1) || (d >= 20.5 && d <= 21.1)
@@ -147,83 +235,174 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
         const ringAlpha = parchment
           ? (d < 6 ? 0.32 : d < 11 ? 0.20 : d < 16 ? 0.13 : 0.07)
           : (d < 7 ? 0.18 : d < 14 ? 0.11 : 0.05);
-        seaTone = mix(seaTone, ringInk, ringAlpha);
+        sr += (ringR - sr) * ringAlpha;
+        sg += (ringG - sg) * ringAlpha;
+        sb += (ringB - sb) * ringAlpha;
       }
 
       if (contours) {
         const band = 0.22;
-        const onBand =
-          Math.floor(h / band) !== Math.floor(heights[left] / band) ||
-          Math.floor(h / band) !== Math.floor(heights[top] / band);
-        if (onBand) seaTone = mix(seaTone, ringInk, (parchment ? 0.14 : 0.09) * contours);
+        const hb = Math.floor(h / band);
+        if (hb !== Math.floor(heights[left] / band) || hb !== Math.floor(heights[top] / band)) {
+          sr += (ringR - sr) * seaContourAlpha;
+          sg += (ringG - sg) * seaContourAlpha;
+          sb += (ringB - sb) * seaContourAlpha;
+        }
       }
-      seaTone = mix(seaTone, grain > 0 ? sunTint : shadowInk, Math.abs(grain) * (parchment ? 1.1 : 0.6));
-      rgb = mix(p.ground, seaTone, water);
+
+      const gAmt = (grain > 0 ? grain : -grain) * seaGrainMult;
+      if (grain > 0) {
+        sr += (sunR - sr) * gAmt;
+        sg += (sunG - sg) * gAmt;
+        sb += (sunB - sb) * gAmt;
+      } else {
+        sr += (shadowR - sr) * gAmt;
+        sg += (shadowG - sg) * gAmt;
+        sb += (shadowB - sb) * gAmt;
+      }
+
+      outR = groundR + (sr - groundR) * water;
+      outG = groundG + (sg - groundG) * water;
+      outB = groundB + (sb - groundB) * water;
     } else {
       const wNorm = blurW[k] > 1e-4 ? 1 / blurW[k] : 1;
-      const macroTone: RGB = [blurR[k] * wNorm, blurG[k] * wNorm, blurB[k] * wNorm];
-      const crispTone: RGB = [localR[k], localG[k], localB[k]];
-      let landTone: RGB = mix(crispTone, macroTone, 0.44);
+      const cR = localR[k];
+      const cG = localG[k];
+      const cB = localB[k];
+      let lr = cR + (blurR[k] * wNorm - cR) * 0.44;
+      let lg = cG + (blurG[k] * wNorm - cG) * 0.44;
+      let lb = cB + (blurB[k] * wNorm - cB) * 0.44;
 
       // Lush fertile riparian valley greening along carved watersheds
       if (showRivers && riparian[k] > 0.02) {
-        landTone = mix(landTone, riparianGreen, riparian[k] * (parchment ? 0.26 : 0.44));
+        const t = riparian[k] * riparianBlendMult;
+        lr += (ripR - lr) * t;
+        lg += (ripG - lg) * t;
+        lb += (ripB - lb) * t;
       }
 
       // Subtle wind-blown sand erg ripples blended smoothly by aridity (never clipped to a hard polygon)
-      const desertFactor = Math.max(0, Math.min(1, (0.20 - moisture[k]) * 7.5)) * Math.max(0, Math.min(1, (temp[k] - 0.58) * 5));
-      if (desertFactor > 0.02) {
-        const dune = Math.sin(col * 0.46 + Math.sin(row * 0.15) * 3.0) * 0.036 * desertFactor;
-        landTone = mix(landTone, dune > 0 ? sunTint : shadowInk, Math.abs(dune));
+      const aridM = (0.20 - moisture[k]) * 7.5;
+      const aridT = (temp[k] - 0.58) * 5;
+      if (aridM > 0 && aridT > 0) {
+        const desertFactor = (aridM < 1 ? aridM : 1) * (aridT < 1 ? aridT : 1);
+        if (desertFactor > 0.02) {
+          const dune = Math.sin(col * 0.46 + Math.sin(row * 0.15) * 3.0) * 0.036 * desertFactor;
+          const dAbs = dune > 0 ? dune : -dune;
+          if (dune > 0) {
+            lr += (sunR - lr) * dAbs;
+            lg += (sunG - lg) * dAbs;
+            lb += (sunB - lb) * dAbs;
+          } else {
+            lr += (shadowR - lr) * dAbs;
+            lg += (shadowG - lg) * dAbs;
+            lb += (shadowB - lb) * dAbs;
+          }
+        }
       }
 
       // Snow caps on the highest alpine peaks (> 0.78)
       if (h > 0.78 && !parchment) {
-        landTone = mix(landTone, sunTint, Math.min(0.68, (h - 0.78) * 3.8));
+        const snowT = (h - 0.78) * 3.8;
+        const st = snowT < 0.68 ? snowT : 0.68;
+        lr += (sunR - lr) * st;
+        lg += (sunG - lg) * st;
+        lb += (sunB - lb) * st;
       }
 
       // Crisp directional NW topographic hillshading
       const dx = elevAt(right) - elevAt(left);
       const dy = elevAt(bottom) - elevAt(top);
-      const gain = (preview ? 8 : 21) * (parchment ? 0.72 : 1.06);
-      const shade = Math.max(-0.38, Math.min(0.28, (-dx * 0.72 - dy * 0.72) * gain));
-      landTone = mix(landTone, shade < 0 ? shadowInk : sunTint, Math.abs(shade));
-      landTone = mix(landTone, grain > 0 ? sunTint : shadowInk, Math.abs(grain));
+      let shade = (-dx * 0.72 - dy * 0.72) * hillGain;
+      if (shade < -0.38) shade = -0.38;
+      else if (shade > 0.28) shade = 0.28;
+      if (shade < 0) {
+        const sAbs = -shade;
+        lr += (shadowR - lr) * sAbs;
+        lg += (shadowG - lg) * sAbs;
+        lb += (shadowB - lb) * sAbs;
+      } else {
+        lr += (sunR - lr) * shade;
+        lg += (sunG - lg) * shade;
+        lb += (sunB - lb) * shade;
+      }
+
+      const gAbs = grain > 0 ? grain : -grain;
+      if (grain > 0) {
+        lr += (sunR - lr) * gAbs;
+        lg += (sunG - lg) * gAbs;
+        lb += (sunB - lb) * gAbs;
+      } else {
+        lr += (shadowR - lr) * gAbs;
+        lg += (shadowG - lg) * gAbs;
+        lb += (shadowB - lb) * gAbs;
+      }
 
       // Priority-flood inland lakes blended cleanly into highland basins
       if (water > 0 && lakeMask[k] > 0.08) {
         const lDepth = lakeMask[k];
         const lakeEdge =
           lakeMask[left] <= 0.08 || lakeMask[right] <= 0.08 || lakeMask[top] <= 0.08 || lakeMask[bottom] <= 0.08;
-        const lakeTone = mix(shallowGlow, riverWater, Math.min(1, 0.35 + lDepth * 0.65));
-        landTone = mix(landTone, lakeEdge ? coastInk : lakeTone, (lakeEdge ? 0.52 : 0.88) * water);
+        if (lakeEdge) {
+          const lt = 0.52 * water;
+          lr += (coastR - lr) * lt;
+          lg += (coastG - lg) * lt;
+          lb += (coastB - lb) * lt;
+        } else {
+          const dMix = 0.35 + lDepth * 0.65;
+          const dm = dMix < 1 ? dMix : 1;
+          const lkR = shallowR + (riverWaterR - shallowR) * dm;
+          const lkG = shallowG + (riverWaterG - shallowG) * dm;
+          const lkB = shallowB + (riverWaterB - shallowB) * dm;
+          const lt = 0.88 * water;
+          lr += (lkR - lr) * lt;
+          lg += (lkG - lg) * lt;
+          lb += (lkB - lb) * lt;
+        }
       }
 
       // Carved river water blended directly into the shaded riverbank
       if (showRivers && riverMask[k] > 0.01) {
         const w = riverMask[k];
         if (w < 0.42) {
-          landTone = mix(landTone, riverBank, w * 0.62);
+          const rt = w * 0.62;
+          lr += (riverBankR - lr) * rt;
+          lg += (riverBankG - lg) * rt;
+          lb += (riverBankB - lb) * rt;
         } else {
-          const waterBlend = Math.min(1, (w - 0.20) / 0.68);
-          landTone = mix(landTone, riverWater, waterBlend * water);
+          const wb = (w - 0.20) / 0.68;
+          const rt = (wb < 1 ? wb : 1) * water;
+          lr += (riverWaterR - lr) * rt;
+          lg += (riverWaterG - lg) * rt;
+          lb += (riverWaterB - lb) * rt;
         }
       }
 
       if (contours) {
         const band = 0.2;
-        const onBand =
-          Math.floor(h / band) !== Math.floor(heights[left] / band) ||
-          Math.floor(h / band) !== Math.floor(heights[top] / band);
-        if (onBand) landTone = mix(landTone, shadowInk, 0.22 * contours);
+        const hb = Math.floor(h / band);
+        if (hb !== Math.floor(heights[left] / band) || hb !== Math.floor(heights[top] / band)) {
+          const ct = 0.22 * contours;
+          lr += (shadowR - lr) * ct;
+          lg += (shadowG - lg) * ct;
+          lb += (shadowB - lb) * ct;
+        }
       }
 
       // Smooth subpixel anti-aliased coastline stroke (eliminates stair-step pixel jaggies)
-      const minNeighborH = Math.min(heights[left], heights[right], heights[top], heights[bottom]);
+      let minNeighborH = heights[left];
+      if (heights[right] < minNeighborH) minNeighborH = heights[right];
+      if (heights[top] < minNeighborH) minNeighborH = heights[top];
+      if (heights[bottom] < minNeighborH) minNeighborH = heights[bottom];
       if (minNeighborH < 0) {
-        const edgeSpan = Math.max(0.008, h - minNeighborH);
-        const subpixelEdge = Math.max(0, Math.min(1, 1.15 - h / edgeSpan));
-        landTone = mix(landTone, coastInk, subpixelEdge * (parchment ? 0.80 : 0.68));
+        const edgeSpan = h - minNeighborH > 0.008 ? h - minNeighborH : 0.008;
+        let subpixelEdge = 1.15 - h / edgeSpan;
+        if (subpixelEdge < 0) subpixelEdge = 0;
+        else if (subpixelEdge > 1) subpixelEdge = 1;
+        const ct = subpixelEdge * coastAlphaMult;
+        lr += (coastR - lr) * ct;
+        lg += (coastG - lg) * ct;
+        lb += (coastB - lb) * ct;
       }
 
       if (political) {
@@ -231,22 +410,29 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
         const border =
           (heights[left] >= 0 && realms[left] !== r) ||
           (heights[top] >= 0 && realms[top] !== r);
-        const tint = realmTints[r % realmTints.length];
-        const fillStrength = isPoliticalTheme ? 0.44 : 0.18;
-        landTone = mix(landTone, tint, (border ? 0.88 : fillStrength) * political);
+        const tint = realmTints[r % realmTintLen];
+        const pt = (border ? 0.88 : politicalFillStrength) * political;
+        lr += (tint[0] - lr) * pt;
+        lg += (tint[1] - lg) * pt;
+        lb += (tint[2] - lb) * pt;
       }
 
       if (parchment && h < 0.042) {
-        landTone = mix(landTone, shadowInk, (0.042 - h) * 2.0);
+        const pt = (0.042 - h) * 2.0;
+        lr += (shadowR - lr) * pt;
+        lg += (shadowG - lg) * pt;
+        lb += (shadowB - lb) * pt;
       }
 
-      rgb = mix(p.ground, landTone, base);
+      outR = groundR + (lr - groundR) * base;
+      outG = groundG + (lg - groundG) * base;
+      outB = groundB + (lb - groundB) * base;
     }
 
     const idx = k * 4;
-    data[idx] = rgb[0];
-    data[idx + 1] = rgb[1];
-    data[idx + 2] = rgb[2];
+    data[idx] = outR;
+    data[idx + 1] = outG;
+    data[idx + 2] = outB;
     data[idx + 3] = 255;
   }
 

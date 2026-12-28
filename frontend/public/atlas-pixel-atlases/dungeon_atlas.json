@@ -3,7 +3,7 @@
   "pipeline": "v4.5-crisp-studio",
   "genre": "dungeon",
   "title": "Dungeon & Crypt Atlas (v4.5 Crisp Studio)",
-  "atlasImage": "dungeon_atlas.png",
+  "atlasImage": "dungeon_atlas.webp",
   "width": 1024,
   "height": 1616,
   "pxPerTile": 64,

@@ -9,7 +9,7 @@ import type { CityStyle } from "./presets";
 import { l4BroadleafTree, l4ContactShadow, l4GlowBloom, l4PineTree } from "./tier3Assets/level4Primitives";
 import { createTier3Rng, drawAtlasDegreeFrame } from "./tier3Cartography";
 import { renderBuilderOps2D } from "./atlasBuilderOps";
-import { createPixelAtlasPattern, createPixelGroundPattern, drawBuildingTransitionDecals, drawPixelAtlasSprite, drawPixelBridge, drawPixelRoadPolyline, drawPixelTiledSegment, quantizeCompassDir, settingToPixelGenre, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import { createPixelAtlasPattern, createPixelGroundPattern, drawBuildingTransitionDecals, drawPixelAtlasSprite, drawPixelBridge, drawPixelRoadPolyline, drawPixelTiledSegment, ensureGenreLoaded, quantizeCompassDir, settingToPixelGenre, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
 import { renderPixelCityMap } from "./pixelTileMapGenerator";
 import * as CT from "./renderCityTheme";
 export { getCityTheme } from "./renderCityTheme";
@@ -58,6 +58,19 @@ function renderCityInner(scene: Scene): void {
       }
       drawAtlasDegreeFrame(ctx, W, H);
     }
+    return;
+  }
+
+  // While the pixel atlas is actively downloading/decoding in the browser, hold a clean
+  // terrain ground plane instead of flashing the legacy non-pixel procedural city renderer!
+  if (!preview && ensureGenreLoaded(pixelGenre)?.status === "loading") {
+    const holdPat = createPixelGroundPattern(ctx, pixelGenre, 64);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = holdPat ?? AP.c355;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    drawAtlasDegreeFrame(ctx, W, H);
     return;
   }
 

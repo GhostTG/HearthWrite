@@ -16,7 +16,6 @@
   overflow: visible;
   isolation: isolate;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
-  will-change: transform;
 }
 
 .hw-satin-seal__svg-wrap {

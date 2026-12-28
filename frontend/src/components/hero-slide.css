@@ -45,7 +45,7 @@
   box-shadow: var(--hw-shadow-lg);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-hero-slide {
     grid-template-columns: 1fr;
     min-height: 0;

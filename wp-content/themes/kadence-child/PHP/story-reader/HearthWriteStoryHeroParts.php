@@ -105,21 +105,6 @@ document.addEventListener("DOMContentLoaded",function(){
     const a=btn.dataset.hwAction;
     if(["set-reader-status","toggle-interaction","toggle-chapter-like","vote-review","toggle-custom-list-story"].includes(a)){ setTimeout(()=>pulse(btn),60); }
   });
-  const list=root.querySelector(".hw-tab-panel[data-panel='reviews'] .hw-review-list");
-  const filter=root.querySelector("[data-hw-review-filter]");
-  const sort=root.querySelector("[data-hw-review-sort]");
-  function applyReviewControls(){
-    if(!list) return;
-    const cards=[...list.querySelectorAll(".hw-review-card")];
-    const fv=filter?filter.value:"all"; const sv=sort?sort.value:"helpful";
-    cards.forEach(c=>{const score=Number(c.dataset.reviewScore||0);const written=c.dataset.reviewWritten==="1"; let vis=true; if(fv==="written") vis=written; if(fv==="positive") vis=score>=4; c.hidden=!vis;});
-    const visible=cards.filter(c=>!c.hidden);
-    visible.sort((a,b)=>{if(sv==="recent") return Number(b.dataset.reviewDate||0)-Number(a.dataset.reviewDate||0); if(sv==="rating") return Number(b.dataset.reviewScore||0)-Number(a.dataset.reviewScore||0); return Number(b.dataset.reviewHelpful||0)-Number(a.dataset.reviewHelpful||0);});
-    visible.forEach(c=>list.appendChild(c));
-  }
-  if(filter) filter.addEventListener("change",applyReviewControls);
-  if(sort) sort.addEventListener("change",applyReviewControls);
-  applyReviewControls();
 });
 HWINLINE_POLISH_SCRIPT;
 ?>

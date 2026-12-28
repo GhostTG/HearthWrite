@@ -9,6 +9,208 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!defined('HW_GLOBAL_NAV_BUNDLE_TTL')) define('HW_GLOBAL_NAV_BUNDLE_TTL', 300);
+if (!defined('HW_GLOBAL_NAV_RECENT_NOTIFS_TTL')) define('HW_GLOBAL_NAV_RECENT_NOTIFS_TTL', 300);
+if (!defined('HW_GLOBAL_NAV_CREATOR_STORIES_TTL')) define('HW_GLOBAL_NAV_CREATOR_STORIES_TTL', 300);
+
+if (!function_exists('hw_global_nav_invalidate_user_bundle')) {
+    /** Clear the consolidated 5-min per-user GlobalNav transient bundle. */
+    function hw_global_nav_invalidate_user_bundle(int $user_id): void {
+        $user_id = absint($user_id);
+        if ($user_id <= 0) return;
+        $key = 'hw_nav_bundle_u_' . $user_id;
+        wp_cache_delete($key, 'hw_global_nav');
+        delete_transient($key);
+    }
+}
+if (!function_exists('hw_global_nav_invalidate_recent_notifs_cache')) {
+    function hw_global_nav_invalidate_recent_notifs_cache(int $user_id): void {
+        hw_global_nav_invalidate_user_bundle($user_id);
+    }
+}
+foreach (['wp_ajax_hw_notifications_mark_read', 'wp_ajax_hw_dm_mark_read', 'wp_ajax_hw_dm_messages'] as $hw_nav_ajax_hook) {
+    add_action($hw_nav_ajax_hook, static function () {
+        $uid = get_current_user_id();
+        if ($uid > 0) hw_global_nav_invalidate_user_bundle($uid);
+    }, 5);
+}
+add_filter('rest_post_dispatch', static function ($result, $server, $request) {
+    unset($server);
+    if ($request instanceof WP_REST_Request && $request->get_route() === '/hw-social/v1/messages') {
+        $uid = get_current_user_id();
+        if ($uid > 0) hw_global_nav_invalidate_user_bundle($uid);
+    }
+    return $result;
+}, 10, 3);
+add_action('init', static function () {
+    $uid = get_current_user_id();
+    if ($uid <= 0) return;
+    $inv = static function () use ($uid) { hw_global_nav_invalidate_user_bundle($uid); };
+    add_action('delete_transient_hw_nav_notifications_u_' . $uid, $inv);
+    add_action('delete_transient_hw_nav_dm_u_' . $uid, $inv);
+}, 20);
+add_action('deleted_transient', static function ($transient) {
+    if (!is_string($transient)) return;
+    foreach (['hw_nav_notifications_u_', 'hw_nav_dm_u_'] as $prefix) {
+        if (str_starts_with($transient, $prefix)) {
+            $uid = absint(substr($transient, strlen($prefix)));
+            if ($uid > 0) hw_global_nav_invalidate_user_bundle($uid);
+            return;
+        }
+    }
+});
+
+if (!function_exists('hw_global_nav_build_recent_notifs')) {
+    /** @return list<array{created_at:string,summary:array<string,mixed>}> */
+    function hw_global_nav_build_recent_notifs(int $user_id, int $limit = 8): array {
+        if ($user_id <= 0 || !function_exists('hw_notifications_list_recent') || !function_exists('hw_notifications_nav_item_summary')) return [];
+        $rows = hw_notifications_list_recent($user_id, $limit);
+        if (empty($rows)) return [];
+        $post_ids = [];
+        $story_ids = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) continue;
+            $sid = absint($row['story_id'] ?? 0);
+            $cid = absint($row['chapter_id'] ?? 0);
+            if ($sid > 0) { $post_ids[$sid] = $sid; $story_ids[$sid] = $sid; }
+            if ($cid > 0) { $post_ids[$cid] = $cid; }
+        }
+        if ($post_ids) {
+            $plist = array_values($post_ids);
+            if (function_exists('_prime_post_caches')) _prime_post_caches($plist, false, true);
+            if (function_exists('update_meta_cache')) update_meta_cache('post', $plist);
+        }
+        if ($story_ids) {
+            $thumb_ids = [];
+            foreach ($story_ids as $sid) { $tid = absint(get_post_meta($sid, '_thumbnail_id', true)); if ($tid > 0) $thumb_ids[$tid] = $tid; }
+            if ($thumb_ids) {
+                $tlist = array_values($thumb_ids);
+                if (function_exists('_prime_post_caches')) _prime_post_caches($tlist, false, true);
+                if (function_exists('update_meta_cache')) update_meta_cache('post', $tlist);
+            }
+        }
+        $items = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) continue;
+            $summary = hw_notifications_nav_item_summary($row);
+            if (is_array($summary)) $items[] = ['created_at' => (string) ($row['created_at'] ?? ''), 'summary' => $summary];
+        }
+        return $items;
+    }
+}
+
+if (!function_exists('hw_global_nav_user_bundle_cached')) {
+    /**
+     * Single 5-min per-user transient bundle holding all logged-in GlobalNav state
+     * (unread notifications, unread DMs, creator story counts, and recent 8 notifications).
+     *
+     * @return array{notif_count:int,dm_count:int,creator_stories:array{any:int,published:int},recent_notifs:list<array{created_at:string,summary:array<string,mixed>}>}
+     */
+    function hw_global_nav_user_bundle_cached(int $user_id): array {
+        $user_id = absint($user_id);
+        $empty = ['notif_count' => 0, 'dm_count' => 0, 'creator_stories' => ['any' => 0, 'published' => 0], 'recent_notifs' => []];
+        if ($user_id <= 0) return $empty;
+        $key = 'hw_nav_bundle_u_' . $user_id;
+        $found = false;
+        $cached = wp_cache_get($key, 'hw_global_nav', false, $found);
+        if ($found && is_array($cached) && isset($cached['creator_stories'])) return $cached;
+        $transient = get_transient($key);
+        if (is_array($transient) && isset($transient['creator_stories'])) {
+            wp_cache_set($key, $transient, 'hw_global_nav', HW_GLOBAL_NAV_BUNDLE_TTL);
+            return $transient;
+        }
+        $notif_count = max(0, (int) apply_filters('hw_global_nav_notification_count', 0, $user_id));
+        $dm_count = function_exists('hw_global_nav_dm_unread_count') ? max(0, (int) hw_global_nav_dm_unread_count($user_id)) : 0;
+        $creator_stories = ['any' => 0, 'published' => 0];
+        if (function_exists('hw_user_is_creator') && hw_user_is_creator($user_id)) {
+            global $wpdb;
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            $row = $wpdb->get_row($wpdb->prepare(
+                "SELECT COUNT(*) AS any_cnt, SUM(CASE WHEN post_status = 'publish' THEN 1 ELSE 0 END) AS pub_cnt FROM {$wpdb->posts} WHERE post_type = 'story' AND post_author = %d AND post_status IN ('publish', 'draft', 'pending', 'private', 'future')",
+                $user_id
+            ), ARRAY_A);
+            $creator_stories = ['any' => max(0, (int) ($row['any_cnt'] ?? 0)), 'published' => max(0, (int) ($row['pub_cnt'] ?? 0))];
+        }
+        $bundle = [
+            'notif_count' => $notif_count,
+            'dm_count' => $dm_count,
+            'creator_stories' => $creator_stories,
+            'recent_notifs' => hw_global_nav_build_recent_notifs($user_id, 8),
+        ];
+        set_transient($key, $bundle, HW_GLOBAL_NAV_BUNDLE_TTL);
+        wp_cache_set($key, $bundle, 'hw_global_nav', HW_GLOBAL_NAV_BUNDLE_TTL);
+        return $bundle;
+    }
+}
+
+if (!function_exists('hw_global_nav_recent_notifs_cached')) {
+    /** @return list<array{created_at:string,summary:array<string,mixed>}> */
+    function hw_global_nav_recent_notifs_cached(int $user_id, int $limit = 8): array {
+        $user_id = absint($user_id);
+        if ($user_id <= 0) return [];
+        $bundle = hw_global_nav_user_bundle_cached($user_id);
+        return array_slice(is_array($bundle['recent_notifs'] ?? null) ? $bundle['recent_notifs'] : [], 0, max(1, min(20, $limit)));
+    }
+}
+if (!function_exists('hw_global_nav_invalidate_creator_story_counts')) {
+    function hw_global_nav_invalidate_creator_story_counts(int $user_id): void { hw_global_nav_invalidate_user_bundle($user_id); }
+}
+add_action('save_post_story', static function ($post_id, $post) {
+    if ($post instanceof WP_Post && (int) $post->post_author > 0) hw_global_nav_invalidate_user_bundle((int) $post->post_author);
+}, 20, 2);
+add_action('transition_post_status', static function ($new_status, $old_status, $post) {
+    if ($new_status !== $old_status && $post instanceof WP_Post && $post->post_type === 'story' && (int) $post->post_author > 0) hw_global_nav_invalidate_user_bundle((int) $post->post_author);
+}, 20, 3);
+if (!function_exists('hw_global_nav_creator_story_counts_cached')) {
+    /** @return array{any:int,published:int} */
+    function hw_global_nav_creator_story_counts_cached(int $user_id): array {
+        $user_id = absint($user_id);
+        if ($user_id <= 0) return ['any' => 0, 'published' => 0];
+        $counts = hw_global_nav_user_bundle_cached($user_id)['creator_stories'] ?? [];
+        return ['any' => max(0, (int) ($counts['any'] ?? 0)), 'published' => max(0, (int) ($counts['published'] ?? 0))];
+    }
+}
+
+if (!function_exists('hw_global_nav_write_url_cached')) {
+    /**
+     * Cached equivalent of hw_global_nav_write_url() avoiding a per-page get_posts() query.
+     *
+     * @param array<string,string> $urls
+     */
+    function hw_global_nav_write_url_cached(array $urls, int $user_id): string {
+        $create_story_url = function_exists('hw_author_dashboard_create_story_url')
+            ? hw_author_dashboard_create_story_url()
+            : add_query_arg(['hw_dashboard' => 'create-story'], $urls['studio']);
+        if ($user_id <= 0) {
+            return (string) $urls['founding_authors'];
+        }
+        if (hw_user_is_creator($user_id)) {
+            $counts = hw_global_nav_creator_story_counts_cached($user_id);
+            return $counts['any'] > 0 ? (string) $urls['studio'] : (string) $create_story_url;
+        }
+        return (string) $urls['creator_onboarding'];
+    }
+}
+
+if (!function_exists('hw_global_nav_user_role_label_cached')) {
+    /**
+     * Cached equivalent of hw_global_nav_user_role_label() avoiding a per-page count_user_posts() query.
+     */
+    function hw_global_nav_user_role_label_cached(int $user_id): string {
+        if ($user_id <= 0) {
+            return __('Guest', 'default');
+        }
+        if (!hw_user_is_creator($user_id)) {
+            return __('Reader', 'default');
+        }
+        $counts = hw_global_nav_creator_story_counts_cached($user_id);
+        if ($counts['published'] > 0 && $counts['published'] < 3) {
+            return __('Rising Storyteller', 'default');
+        }
+        return __('Creator', 'default');
+    }
+}
+
 /**
  * @return void
  */
@@ -19,9 +221,10 @@ function hw_render_global_nav() {
     $urls = hw_global_nav_urls();
     $user_id = get_current_user_id();
     $logged_in = $user_id > 0;
-    $notif_count = hw_global_nav_notification_count($user_id);
-    $dm_count = hw_global_nav_dm_unread_count_cached($user_id);
-    $write_url = hw_global_nav_write_url();
+    $nav_bundle = $logged_in ? hw_global_nav_user_bundle_cached($user_id) : null;
+    $notif_count = $nav_bundle ? (int) ($nav_bundle['notif_count'] ?? 0) : 0;
+    $dm_count = $nav_bundle ? (int) ($nav_bundle['dm_count'] ?? 0) : 0;
+    $write_url = hw_global_nav_write_url_cached($urls, $user_id);
     $studio_nav_url = hw_global_nav_studio_url();
     $nav_display_mode = (function_exists('hw_profile_display_mode_get') && $user_id > 0)
         ? hw_profile_display_mode_get($user_id)
@@ -40,11 +243,12 @@ function hw_render_global_nav() {
         ['label' => __('Founding Authors', 'default'), 'path' => '/founding-authors/', 'slug' => 'founding-authors', 'url' => $urls['founding_authors']],
         ['label' => __('Affiliates', 'default'), 'path' => '/affiliates/', 'slug' => 'affiliates', 'url' => $urls['affiliates']],
         ['label' => __('Suggestions', 'default'), 'path' => '/suggestions/', 'slug' => 'suggestions', 'url' => $urls['suggestions']],
+        ['label' => __('Support & Report', 'default'), 'path' => '/support/', 'slug' => 'support', 'url' => $urls['support']],
     ];
     $more_active = hw_global_nav_any_active($more_items) || hw_global_nav_is_active('/premium/', 'premium');
 
     $display_name = $logged_in ? wp_get_current_user()->display_name : __('Guest', 'default');
-    $role_label = hw_global_nav_user_role_label($user_id);
+    $role_label = hw_global_nav_user_role_label_cached($user_id);
     $monogram = hw_global_nav_monogram($display_name);
     $profile_url = $logged_in ? $urls['profile'] : $urls['login'];
 
@@ -200,9 +404,7 @@ function hw_render_global_nav() {
                                     <button type="button" class="hw-global-nav__notif-mark-all" data-hw-nav-notif-mark-all<?php echo $notif_count <= 0 ? ' hidden' : ''; ?>><?php esc_html_e('Mark all read', 'default'); ?></button>
                                 </div>
                                 <?php
-                                $recent_notifs = function_exists('hw_notifications_list_recent')
-                                    ? hw_notifications_list_recent($user_id, 8)
-                                    : [];
+                                $recent_notifs = hw_global_nav_recent_notifs_cached($user_id, 8);
                                 ?>
                                 <div class="hw-global-nav__notif-well">
                                     <?php if (!$recent_notifs) : ?>
@@ -214,13 +416,15 @@ function hw_render_global_nav() {
                                         </div>
                                     <?php else : ?>
                                         <ul class="hw-global-nav__notif-list" role="list">
-                                            <?php foreach ($recent_notifs as $notif_row) :
-                                                $summary = function_exists('hw_notifications_nav_item_summary')
-                                                    ? hw_notifications_nav_item_summary($notif_row)
-                                                    : null;
+                                            <?php foreach ($recent_notifs as $notif_entry) :
+                                                $summary = is_array($notif_entry['summary'] ?? null) ? $notif_entry['summary'] : null;
                                                 if (!$summary) {
                                                     continue;
                                                 }
+                                                $created_at = (string) ($notif_entry['created_at'] ?? '');
+                                                $time_label = ($created_at !== '' && function_exists('hw_notifications_relative_time'))
+                                                    ? hw_notifications_relative_time($created_at)
+                                                    : (string) ($summary['time_label'] ?? '');
                                                 $item_url = esc_url($summary['url']);
                                                 $cover_url = isset($summary['cover_url']) ? esc_url((string) $summary['cover_url']) : '';
                                                 ?>
@@ -241,8 +445,8 @@ function hw_render_global_nav() {
                                                         <span class="hw-global-nav__notif-copy">
                                                             <span class="hw-global-nav__notif-meta">
                                                                 <span class="hw-global-nav__notif-kind"><?php echo esc_html($summary['kind']); ?></span>
-                                                                <?php if ($summary['time_label'] !== '') : ?>
-                                                                    <time class="hw-global-nav__notif-time" datetime="<?php echo esc_attr(mysql2date('c', $notif_row['created_at'], false)); ?>"><?php echo esc_html($summary['time_label']); ?></time>
+                                                                <?php if ($time_label !== '') : ?>
+                                                                    <time class="hw-global-nav__notif-time" datetime="<?php echo esc_attr(mysql2date('c', $created_at, false)); ?>"><?php echo esc_html($time_label); ?></time>
                                                                 <?php endif; ?>
                                                             </span>
                                                             <strong class="hw-global-nav__notif-item-title"><?php echo esc_html($summary['title']); ?></strong>
@@ -391,29 +595,30 @@ function hw_render_global_nav() {
         $phone_social_url = function_exists('hw_feed_page_url') ? hw_feed_page_url() : home_url('/social/');
         $phone_home_on = $home_on;
         $phone_explore_on = $explore_on;
+        $phone_collections_on = $collections_on;
         $phone_library_on = $library_on;
-        $phone_social_on = hw_global_nav_is_active('/social/', 'social')
-            || hw_global_nav_is_active('/communities/', 'communities')
-            || hw_global_nav_is_active('/messages/', 'messages')
-            || hw_global_nav_is_active('/notifications/', 'notifications');
         $phone_studio_url = $logged_in ? $studio_nav_url : $write_url;
         $phone_more_items = [
-            ['label' => __('Writing Studio', 'default'), 'url' => $phone_studio_url, 'path' => '/studio/', 'slug' => 'studio', 'icon' => 'quill'],
-            ['label' => __('Collections', 'default'), 'url' => $urls['collections'], 'path' => '/collections/', 'slug' => 'collections', 'icon' => 'layers'],
-            ['label' => __('Shop', 'default'), 'url' => $urls['cosmetics'], 'path' => '/cosmetics/', 'slug' => 'cosmetics', 'icon' => 'sparkles'],
-            ['label' => __('Weekly Prompts', 'default'), 'url' => $urls['contests'], 'path' => '/writing-arena/', 'slug' => 'contests', 'icon' => 'quill'],
-            ['label' => __('Jobs Board', 'default'), 'url' => $urls['job_board'], 'path' => '/job-board/', 'slug' => 'job-board', 'icon' => 'pin'],
+            ['label' => __('Author Studio', 'default'), 'url' => $phone_studio_url, 'path' => '/studio/', 'slug' => 'studio', 'icon' => 'quill', 'featured' => true],
+            ['label' => __('Social & Feed', 'default'), 'url' => $phone_social_url, 'path' => '/social/', 'slug' => 'social', 'icon' => 'users', 'featured' => true, 'badge' => $dm_count],
+            ['label' => __('Weekly Prompts', 'default'), 'url' => $urls['contests'], 'path' => '/writing-arena/', 'slug' => 'contests', 'icon' => 'sparkles'],
+            ['label' => __('Cosmetics Shop', 'default'), 'url' => $urls['cosmetics'], 'path' => '/cosmetics/', 'slug' => 'cosmetics', 'icon' => 'sparkles'],
             ['label' => __('Guidebook', 'default'), 'url' => $urls['guidebook'], 'path' => '/guidebook/', 'slug' => 'guidebook', 'icon' => 'book'],
+            ['label' => __('Jobs Board', 'default'), 'url' => $urls['job_board'], 'path' => '/job-board/', 'slug' => 'job-board', 'icon' => 'pin'],
             ['label' => __('Suggestions', 'default'), 'url' => $urls['suggestions'], 'path' => '/suggestions/', 'slug' => 'suggestions', 'icon' => 'comment'],
+            ['label' => __('Support & Report', 'default'), 'url' => $urls['support'], 'path' => '/support/', 'slug' => 'support', 'icon' => 'shield'],
+            ['label' => $logged_in ? __('Settings', 'default') : __('Sign in', 'default'), 'url' => $logged_in ? $urls['settings'] : $urls['login'], 'path' => $logged_in ? '/settings/' : '/login/', 'slug' => $logged_in ? 'settings' : 'login', 'icon' => 'settings'],
         ];
         $phone_more_on = hw_global_nav_any_active($phone_more_items)
+            || hw_global_nav_is_active('/communities/', 'communities')
+            || hw_global_nav_is_active('/messages/', 'messages')
             || hw_global_nav_is_active('/creator-onboarding/', 'creator-onboarding');
         ?>
     </header>
     <?php
         /*
          * Phone tabbar must sit outside `.wnav` so header transforms never trap
-         * position:fixed descendants. Flush 5-tab bar: Home, Explore, Library, Social, More.
+         * position:fixed descendants. Flush 5-tab bar: Home, Explore, Collections, Library, More.
          */
     ?>
     <nav class="hw-phone-tabbar" data-hw-phone-tabbar aria-label="<?php esc_attr_e('Primary', 'default'); ?>">
@@ -425,25 +630,26 @@ function hw_render_global_nav() {
             <?php echo hw_global_nav_icon('compass', 'hw-phone-tab__icon'); ?>
             <span><?php esc_html_e('Explore', 'default'); ?></span>
         </a>
+        <a class="hw-phone-tab<?php echo $phone_collections_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['collections']); ?>" <?php echo $phone_collections_on ? 'aria-current="page"' : ''; ?>>
+            <?php echo hw_global_nav_icon('layers', 'hw-phone-tab__icon'); ?>
+            <span><?php esc_html_e('Collections', 'default'); ?></span>
+        </a>
         <a class="hw-phone-tab<?php echo $phone_library_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($urls['library']); ?>" <?php echo $phone_library_on ? 'aria-current="page"' : ''; ?>>
             <?php echo hw_global_nav_icon('book', 'hw-phone-tab__icon'); ?>
             <span><?php esc_html_e('Library', 'default'); ?></span>
         </a>
-        <a class="hw-phone-tab<?php echo $phone_social_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_social_url); ?>" <?php echo $phone_social_on ? 'aria-current="page"' : ''; ?>>
-            <?php echo hw_global_nav_icon('users', 'hw-phone-tab__icon'); ?>
-            <span><?php esc_html_e('Social', 'default'); ?></span>
-            <?php if ($dm_count > 0) : ?>
-                <span class="hw-phone-tab__badge"><?php echo esc_html($dm_count > 9 ? '9+' : (string) $dm_count); ?></span>
-            <?php endif; ?>
-        </a>
         <button type="button" class="hw-phone-tab<?php echo $phone_more_on ? ' is-active' : ''; ?>" data-hw-phone-more-toggle aria-expanded="false" aria-controls="hw-phone-more">
             <?php echo hw_global_nav_icon('more', 'hw-phone-tab__icon'); ?>
             <span><?php esc_html_e('More', 'default'); ?></span>
+            <?php if ($dm_count > 0) : ?>
+                <span class="hw-phone-tab__badge"><?php echo esc_html($dm_count > 9 ? '9+' : (string) $dm_count); ?></span>
+            <?php endif; ?>
         </button>
     </nav>
     <div id="hw-phone-more" class="hw-phone-more" data-hw-phone-more hidden>
         <div class="hw-phone-more__backdrop" data-hw-phone-more-close tabindex="-1" aria-hidden="true"></div>
         <div class="hw-phone-more__sheet" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e('More', 'default'); ?>">
+            <div class="hw-phone-more__handle" aria-hidden="true"></div>
             <div class="hw-phone-more__head">
                 <strong><?php esc_html_e('More', 'default'); ?></strong>
                 <button type="button" class="hw-phone-more__close" data-hw-phone-more-close aria-label="<?php esc_attr_e('Close', 'default'); ?>"><?php echo hw_global_nav_icon('close', 'hw-global-nav__icon'); ?></button>
@@ -464,11 +670,16 @@ function hw_render_global_nav() {
             <ul class="hw-phone-more__list">
                 <?php foreach ($phone_more_items as $phone_more_item) :
                     $phone_item_on = hw_global_nav_is_active($phone_more_item['path'], $phone_more_item['slug']);
+                    $phone_item_featured = !empty($phone_more_item['featured']);
+                    $phone_item_badge = !empty($phone_more_item['badge']) ? (int) $phone_more_item['badge'] : 0;
                     ?>
                     <li>
-                        <a class="hw-phone-more__link<?php echo $phone_item_on ? ' is-active' : ''; ?>" href="<?php echo esc_url($phone_more_item['url']); ?>">
+                        <a class="hw-phone-more__link<?php echo $phone_item_on ? ' is-active' : ''; ?><?php echo $phone_item_featured ? ' is-featured' : ''; ?>" href="<?php echo esc_url($phone_more_item['url']); ?>">
                             <?php echo hw_global_nav_icon($phone_more_item['icon'], 'hw-phone-more__icon'); ?>
                             <span><?php echo esc_html($phone_more_item['label']); ?></span>
+                            <?php if ($phone_item_badge > 0) : ?>
+                                <span class="hw-phone-more__badge"><?php echo esc_html($phone_item_badge > 9 ? '9+' : (string) $phone_item_badge); ?></span>
+                            <?php endif; ?>
                         </a>
                     </li>
                 <?php endforeach; ?>

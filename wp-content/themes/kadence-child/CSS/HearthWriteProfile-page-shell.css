@@ -1,6 +1,6 @@
 ﻿/* Profile page shell: clear Kadence chrome so the p2d clay page is the surface. */
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-profile__guest-hint { display: none; }
   body.hw-profile-page .hw-profile__guest[hidden] {
     display: block;
@@ -38,7 +38,7 @@ html body.hw-global-nav-active.hw-profile-page {
   min-height: 100%;
 }
 /* Desktop only: unlock body overflow. Phone keeps GlobalNav-glue scrollport. */
-@media (min-width: 721px) and (min-height: 501px) {
+@media (min-width: 768px) and (min-height: 501px) {
   html:has(body.hw-profile-page),
   body.hw-profile-page,
   body.hw-global-nav-active.hw-profile-page,
@@ -120,7 +120,7 @@ body.hw-profile-page .hw-profile-p2d {
   margin-left: 0 !important;
   margin-right: 0 !important;
 }
-@media (min-width: 721px) and (min-height: 501px) {
+@media (min-width: 768px) and (min-height: 501px) {
   body.hw-profile-page :is(
     .content-container, .site-container, .container, .wrap, .content-wrap,
     .entry-content-wrap, .entry-content, .content-area, .site-main, main,

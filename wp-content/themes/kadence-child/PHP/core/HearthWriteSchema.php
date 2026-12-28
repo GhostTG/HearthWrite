@@ -37,7 +37,7 @@ if (!defined('HW_SCHEMA_VERSION')) {
      * table or index changes. The `schema_manifest` drift rule fails the build
      * if a module's own version constant moves without that happening.
      */
-    define('HW_SCHEMA_VERSION', 18);
+    define('HW_SCHEMA_VERSION', 19);
 }
 
 if (!defined('HW_SCHEMA_LOCK_NAME')) {
@@ -58,8 +58,11 @@ if (!function_exists('hw_schema_set_applied_version')) {
      * @param int $version
      */
     function hw_schema_set_applied_version($version) {
-        // autoload=false: read once per migration run, never on a normal page.
-        update_option('hw_schema_version', (int) $version, false);
+        // autoload=true: read on every request at init:1 via hw_schema_bootstrap().
+        update_option('hw_schema_version', (int) $version, true);
+        if (function_exists('wp_set_option_autoload')) {
+            wp_set_option_autoload('hw_schema_version', true);
+        }
     }
 }
 
@@ -69,6 +72,267 @@ if (!function_exists('hw_schema_is_current')) {
      */
     function hw_schema_is_current() {
         return hw_schema_applied_version() >= (int) HW_SCHEMA_VERSION;
+    }
+}
+
+/* ============================================================
+   FAST TABLE EXISTENCE & AUTOLOADED BOOT FLAGS
+============================================================ */
+
+if (!function_exists('hw_schema_known_tables')) {
+    /**
+     * Non-lazy HearthWrite table suffixes guaranteed to exist once
+     * hw_schema_is_current() is true. Lazy-module tables are intentionally
+     * excluded so they still verify once per request via SHOW TABLES LIKE.
+     *
+     * @return array<string,bool>
+     */
+    function hw_schema_known_tables() {
+        static $tables = null;
+        if ($tables !== null) {
+            return $tables;
+        }
+        $tables = array_fill_keys([
+            'hw_story_reviews',
+            'hw_ledger_entries',
+            'hw_subscriptions',
+            'hw_chapter_entitlements',
+            'hw_payment_events',
+            'hw_hearthcoin_escrows',
+            'hw_ad_slots',
+            'hw_ad_bids',
+            'hw_ad_sponsor_pools',
+            'hw_ad_impressions',
+            'hw_artist_listings',
+            'hw_artist_purchases',
+            'hw_cosmetics_catalog',
+            'hw_fraud_signals',
+            'hw_cosmetic_items',
+            'hw_cosmetic_inventory',
+            'hw_cosmetic_equipped',
+            'hw_cosmetic_showcase',
+            'hw_cosmetic_earn_rules',
+            'hw_user_follows',
+            'hw_user_friend_requests',
+            'hw_user_friendships',
+            'hw_user_blocks',
+            'hw_dm_conversations',
+            'hw_dm_messages',
+            'hw_dm_read_state',
+            'hw_callings',
+            'hw_calling_claims',
+            'hw_calling_disputes',
+            'hw_user_badges',
+            'hw_progression_log',
+            'hw_progression_totals',
+            'hw_streaks',
+            'hw_streak_freeze_purchases',
+            'hw_lds_studies',
+            'hw_lds_attempts',
+            'hw_lds_evidence',
+            'hw_activity_outputs',
+            'hw_reader_interactions',
+            'hw_review_votes',
+            'hw_chapter_likes',
+            'hw_reader_lists',
+            'hw_reader_list_items',
+            'hw_tracking_marks',
+            'hw_tracking_state',
+            'hw_tracking_sessions',
+            'hw_tracking_events',
+            'hw_tracking_reader_origins',
+            'hw_reader_geo_signals',
+            'hw_reader_device_signals',
+            'hw_reader_source_signals',
+            'hw_reviewer_profiles',
+            'hw_chapter_comments',
+            'hw_chapter_comment_votes',
+            'hw_chapter_emoji_reactions',
+            'hw_chapter_poll_votes',
+            'hw_prompt_submissions',
+            'hw_prompt_votes',
+            'hw_prompt_event_log',
+            'hw_prompt_reports',
+            'hw_notifications',
+            'hw_account_audit',
+            'hw_community_topics',
+            'hw_community_replies',
+            'hw_community_votes',
+            'hw_community_reactions',
+            'hw_community_reputation',
+            'hw_community_reports',
+            'hw_community_members',
+            'hw_trust_reports',
+            'hw_art_submissions',
+            'hw_story_art_tab',
+            'hw_moderation_queue',
+            'hw_moderation_audit',
+            'hw_story_recommendations',
+            'hw_author_memberships',
+            'hw_affiliate_links',
+            'hw_affiliate_commissions',
+            'hw_chapter_ad_impressions',
+            'hw_ad_revenue_periods',
+            'hw_arc_products',
+            'hw_arc_purchases',
+        ], true);
+        return $tables;
+    }
+}
+
+if (!function_exists('hw_table_exists')) {
+    /**
+     * Request-memoized check for whether a database table exists.
+     * Short-circuits to true for known non-lazy `hw_*` tables when
+     * hw_schema_is_current() is true; pass $reset = true to clear the cache.
+     *
+     * @param string $table Full table name (including $wpdb->prefix), or '' with $reset=true.
+     * @param bool   $fresh Bypass cache when true (or reset cache when $table === '').
+     * @return bool
+     */
+    function hw_table_exists(string $table, bool $fresh = false): bool {
+        global $wpdb;
+        static $cache = [];
+
+        if ($fresh && $table === '') {
+            $cache = [];
+            return true;
+        }
+        if ($table === '') {
+            return false;
+        }
+        if (!$fresh && array_key_exists($table, $cache)) {
+            return $cache[$table];
+        }
+
+        if (!$fresh && function_exists('hw_schema_is_current') && hw_schema_is_current()) {
+            $prefix = isset($wpdb->prefix) ? (string) $wpdb->prefix : 'wp_';
+            if (strpos($table, $prefix . 'hw_') === 0) {
+                $suffix = substr($table, strlen($prefix));
+                $known = hw_schema_known_tables();
+                if (isset($known[$suffix])) {
+                    $cache[$table] = true;
+                    return true;
+                }
+            }
+        }
+
+        $exists = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) === $table);
+        $cache[$table] = $exists;
+        return $exists;
+    }
+}
+
+if (!function_exists('hw_boot_flags_all')) {
+    /**
+     * Consolidated autoloaded map of one-time init/seed version flags so
+     * steady-state init does not issue dozens of individual wp_options queries.
+     *
+     * @return array<string,mixed>
+     */
+    function hw_boot_flags_all() {
+        $flags = get_option('hw_boot_flags', null);
+        return is_array($flags) ? $flags : [];
+    }
+}
+
+if (!function_exists('hw_boot_flag_get')) {
+    /**
+     * Read a one-time init flag from the autoloaded `hw_boot_flags` option,
+     * falling back once to a legacy non-autoloaded option and promoting it
+     * into `hw_boot_flags` when present.
+     *
+     * @param string $key
+     * @param string $legacy_option
+     * @param mixed  $default
+     * @return mixed
+     */
+    function hw_boot_flag_get($key, $legacy_option = '', $default = null) {
+        $flags = hw_boot_flags_all();
+        if (array_key_exists($key, $flags)) {
+            return $flags[$key];
+        }
+        if ($legacy_option !== '') {
+            $legacy = get_option($legacy_option, '__HW_UNSET__');
+            if ($legacy !== '__HW_UNSET__') {
+                if (!(defined('WP_INSTALLING') && WP_INSTALLING)) {
+                    $flags[$key] = $legacy;
+                    update_option('hw_boot_flags', $flags, true);
+                }
+                return $legacy;
+            }
+        }
+        return $default;
+    }
+}
+
+if (!function_exists('hw_boot_flag_set')) {
+    /**
+     * Store a one-time init flag in the consolidated autoloaded `hw_boot_flags` option,
+     * and optionally mirror it to a legacy option with autoload=true.
+     *
+     * @param string $key
+     * @param mixed  $value
+     * @param string $legacy_option
+     * @return void
+     */
+    function hw_boot_flag_set($key, $value, $legacy_option = '') {
+        if ($legacy_option !== '') {
+            update_option($legacy_option, $value, true);
+        }
+        $flags = hw_boot_flags_all();
+        if (array_key_exists($key, $flags) && $flags[$key] === $value) {
+            return;
+        }
+        $flags[$key] = $value;
+        update_option('hw_boot_flags', $flags, true);
+    }
+}
+
+if (!function_exists('hw_ensure_shortcode_page')) {
+    /**
+     * Provision a slugged shortcode page with steady-state zero-query guard
+     * on non-admin/AJAX requests once its page ID is stored in `hw_boot_flags`.
+     *
+     * @param string $flag_key
+     * @param string $option_name
+     * @param string $slug
+     * @param string $title
+     * @param string $shortcode_tag
+     * @return void
+     */
+    function hw_ensure_shortcode_page($flag_key, $option_name, $slug, $title, $shortcode_tag) {
+        $stored_id = (int) hw_boot_flag_get($flag_key, $option_name, 0);
+        if ($stored_id > 0 && (!is_admin() || wp_doing_ajax())) {
+            return;
+        }
+        if ($stored_id > 0) {
+            $stored = get_post($stored_id);
+            if ($stored instanceof WP_Post && $stored->post_status === 'publish') {
+                return;
+            }
+        }
+        $existing = get_page_by_path($slug, OBJECT, 'page');
+        if ($existing instanceof WP_Post) {
+            if ($existing->post_status !== 'publish') {
+                wp_update_post(['ID' => $existing->ID, 'post_status' => 'publish']);
+            }
+            if (!has_shortcode((string) $existing->post_content, $shortcode_tag)) {
+                wp_update_post(['ID' => $existing->ID, 'post_content' => '[' . $shortcode_tag . ']']);
+            }
+            hw_boot_flag_set($flag_key, (int) $existing->ID, $option_name);
+            return;
+        }
+        $page_id = wp_insert_post([
+            'post_title' => $title,
+            'post_name' => $slug,
+            'post_status' => 'publish',
+            'post_type' => 'page',
+            'post_content' => '[' . $shortcode_tag . ']',
+        ], true);
+        if (!is_wp_error($page_id) && $page_id) {
+            hw_boot_flag_set($flag_key, (int) $page_id, $option_name);
+        }
     }
 }
 
@@ -164,6 +428,10 @@ if (!function_exists('hw_schema_run_installers')) {
             }
         }
 
+        if (!empty($ran) && function_exists('hw_table_exists')) {
+            hw_table_exists('', true);
+        }
+
         return ['ran' => $ran, 'skipped' => $skipped, 'failed' => $failed];
     }
 }
@@ -195,6 +463,9 @@ if (!function_exists('hw_schema_run_installer_now')) {
 
         try {
             $fn();
+            if (function_exists('hw_table_exists')) {
+                hw_table_exists('', true);
+            }
             return true;
         } catch (Throwable $e) {
             hw_log('error', 'schema', 'Lazy installer failed', [

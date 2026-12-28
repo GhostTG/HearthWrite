@@ -1,6 +1,6 @@
 /* Settings hub (clay): sidebar slab + panel slab. Clay tokens only (CSS/tokens/hw-clay.css).
-   Appearance tiles are Dark / Light / Sepia (Ember stays on the chapter Reader).
-   The three tile swatches are fixed miniatures of each look, so they cannot read the live theme tokens. */
+   Appearance tiles map 1:1 to the 6 site-wide themes (Walnut Hearth, Obsidian, Alabaster, Midnight Slate, Botanical Study, Crimson Archive).
+   Each tile swatch is a fixed miniature of its theme, so it cannot read the live theme tokens. */
 
 @import url('./HearthWriteSettingsBase.css');
 
@@ -115,17 +115,6 @@
   padding: 14px 16px;
   border-radius: 10px;
   background: var(--sw-bg);
-}
-.hw-settings__theme-preview[data-tile="light"] {
-  --sw-bg: var(--paper);
-  --sw-b: #c9a98f;
-  --sw-c: #dcc2ad;
-}
-.hw-settings__theme-preview[data-tile="sepia"] {
-  --sw-bg: #e8d3a8;
-  --sw-a: #b5532f;
-  --sw-b: #a68a5c;
-  --sw-c: #c4a878;
 }
 .hw-settings__theme-preview i {
   display: block;
@@ -717,7 +706,7 @@
     padding: 8px 12px;
   }
 }
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-settings {
     padding: 12px max(16px, env(safe-area-inset-left)) calc(var(--hw-phone-tab-h, 4rem) + 3.25rem);
   }

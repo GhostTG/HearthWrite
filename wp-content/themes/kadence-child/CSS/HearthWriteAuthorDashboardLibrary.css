@@ -353,7 +353,7 @@ html.hw-h3-home .hw-stories .hw-studio-shelf[data-mode="wall"] .books.books--cin
   }
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   body.hw-author-dashboard-page .hw-author-dash .lib-top-r:has(.hw-stories-search),
   body.hw-author-dashboard-page .hw-author-dash .lib-top-r [data-hw-studio-actions] {
     flex-shrink: 1;

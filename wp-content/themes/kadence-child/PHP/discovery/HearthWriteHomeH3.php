@@ -117,10 +117,39 @@ if (!function_exists('hw_home_h3_story_rows')) {
             'order' => 'DESC',
             'suppress_filters' => false,
         ]);
-        $ids = array_map('absint', (array) $ids);
+        $ids = array_values(array_unique(array_filter(array_map('absint', (array) $ids))));
         if ($ids) {
-            update_postmeta_cache($ids);
-            update_object_term_cache($ids, 'story');
+            if (function_exists('hw_discovery_prime_story_caches')) {
+                hw_discovery_prime_story_caches($ids, 'story');
+            } else {
+                if (function_exists('_prime_post_caches')) {
+                    _prime_post_caches($ids, true, true);
+                }
+                update_postmeta_cache($ids);
+                update_object_term_cache($ids, 'story');
+                $thumb_ids = [];
+                $author_ids = [];
+                foreach ($ids as $sid) {
+                    $tid = absint(get_post_meta($sid, '_thumbnail_id', true));
+                    if ($tid > 0) {
+                        $thumb_ids[$tid] = $tid;
+                    }
+                    $aid = (int) get_post_field('post_author', $sid);
+                    if ($aid > 0) {
+                        $author_ids[$aid] = $aid;
+                    }
+                }
+                if ($thumb_ids) {
+                    $thumb_list = array_values($thumb_ids);
+                    if (function_exists('_prime_post_caches')) {
+                        _prime_post_caches($thumb_list, false, true);
+                    }
+                    update_meta_cache('post', $thumb_list);
+                }
+                if ($author_ids && function_exists('cache_users')) {
+                    cache_users(array_values($author_ids));
+                }
+            }
         }
         $rows = [];
         foreach ($ids as $id) {
@@ -134,7 +163,7 @@ if (!function_exists('hw_home_h3_story_rows')) {
                 // Same rule as Rising writers: the site admin's test stories are not catalogue.
                 continue;
             }
-            $genres = wp_get_post_terms($id, 'genre', ['fields' => 'all']);
+            $genres = get_the_terms($id, 'genre');
             $genre_list = [];
             if (is_array($genres)) {
                 foreach ($genres as $term) {
@@ -328,15 +357,49 @@ if (!function_exists('hw_home_h3_follow_state')) {
      * @return array<int,array{followable:bool,following:bool}>
      */
     function hw_home_h3_follow_state(array $uids) {
+        $clean_uids = array_values(array_unique(array_filter(array_map('absint', $uids))));
+        if (empty($clean_uids)) {
+            return [];
+        }
+        if (function_exists('cache_users')) {
+            cache_users($clean_uids);
+        }
         $me = get_current_user_id();
-        $out = [];
-        foreach (array_unique(array_map('absint', $uids)) as $uid) {
-            if ($uid <= 0) {
-                continue;
+        $followed_map = [];
+        $used_batch = false;
+        if ($me > 0 && function_exists('hw_social_table')) {
+            global $wpdb;
+            $tbl = hw_social_table('hw_user_follows');
+            $table_ok = function_exists('hw_table_exists')
+                ? hw_table_exists($tbl)
+                : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl);
+            if ($table_ok) {
+                $placeholders = implode(',', array_fill(0, count($clean_uids), '%d'));
+                $params = array_merge([$tbl, $me], $clean_uids);
+                // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Dynamic IN() placeholder list built with array_fill('%d'); all values bound via prepare().
+                $followed_ids = $wpdb->get_col(
+                    $wpdb->prepare(
+                        "SELECT followee_id FROM %i WHERE follower_id = %d AND followee_id IN ({$placeholders})",
+                        $params
+                    )
+                );
+                // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+                foreach ((array) $followed_ids as $fid) {
+                    $followed_map[(int) $fid] = true;
+                }
+                $used_batch = true;
             }
+        }
+        $out = [];
+        foreach ($clean_uids as $uid) {
             $orphan = function_exists('hw_account_is_orphan_author') && hw_account_is_orphan_author($uid);
             $followable = !$orphan && $uid !== $me;
-            $following = $followable && $me > 0 && function_exists('hw_user_is_following') && hw_user_is_following($me, $uid);
+            $following = false;
+            if ($followable && $me > 0) {
+                $following = $used_batch
+                    ? !empty($followed_map[$uid])
+                    : (function_exists('hw_user_is_following') && hw_user_is_following($me, $uid));
+            }
             $out[$uid] = ['followable' => $followable, 'following' => (bool) $following];
         }
         return $out;
@@ -365,9 +428,11 @@ if (!function_exists('hw_home_h3_extend_payload')) {
         $rows = is_array($lists['rows'] ?? null) ? $lists['rows'] : [];
 
         // ---- Hero set: last-read story in slot 0 (when opened), then featured stories sitewide to 10. ----
-        $reader_key = function_exists('hw_current_user_or_guest_key') && (is_user_logged_in() || !empty($_COOKIE['hw_guest_key']))
-            ? sanitize_text_field((string) hw_current_user_or_guest_key())
-            : '';
+        $reader_key = function_exists('hw_peek_user_or_guest_key')
+            ? sanitize_text_field((string) hw_peek_user_or_guest_key())
+            : (function_exists('hw_current_user_or_guest_key') && (is_user_logged_in() || !empty($_COOKIE['hw_guest_key']))
+                ? sanitize_text_field((string) hw_current_user_or_guest_key())
+                : '');
         $opened = [];
         if ($reader_key !== '' && function_exists('hw_library_continue_items')) {
             foreach ((array) hw_library_continue_items($reader_key, 40) as $item) {
@@ -526,7 +591,10 @@ if (!function_exists('hw_home_h3_extend_payload')) {
                 }
                 $aid = (int) ($card['author_id'] ?? 0);
                 if ($aid <= 0 && !empty($card['id'])) {
-                    $aid = (int) get_post_field('post_author', (int) $card['id']);
+                    $cid = (int) $card['id'];
+                    $aid = isset($rows[$cid]['author_id'])
+                        ? (int) $rows[$cid]['author_id']
+                        : (int) get_post_field('post_author', $cid);
                 }
                 if ($aid > 0) {
                     $uids[] = $aid;

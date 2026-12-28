@@ -89,7 +89,7 @@ export function renderFloorplan(scene: Scene) {
   const fpStyle = (style || "manor") as FloorplanStyle;
   const profile = settingProfileOf(scene.setting);
   const mood = lightingMoodOf(scene.lighting || "dusk");
-  const isSciFi = fpStyle === "bunker" || fpStyle === "station" || scene.setting === "scifi";
+  const isSciFi = fpStyle === "station" || scene.setting === "scifi";
   const layout = simulateFloorplan(seed, fpStyle, floor);
 
   layer(scene, "terrain", () => {
@@ -121,7 +121,7 @@ export function renderFloorplan(scene: Scene) {
     const settingKey = worldSettingOf(scene.setting);
     const sconceLights: Array<{ x: number; y: number }> = [];
     for (const r of layout.rooms) {
-      drawProceduralFloor(iCtx, r, fpStyle, layout.floor, isSciFi);
+      drawProceduralFloor(iCtx, r, fpStyle, layout.floor, isSciFi, settingKey);
 
       if (!preview) {
         if (!r.isExteriorOpen && r.kind !== "courtyard") {

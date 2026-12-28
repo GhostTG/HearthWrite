@@ -589,7 +589,7 @@
 }
 
 /* P-SOCIALS-MOBILE: feed post phone polish */
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-social-post {
     gap: 0.35rem;
     padding: 0.55rem 0.7rem 0.5rem;

@@ -16,6 +16,7 @@ import {
   drawCrispPixelRoadTile,
   drawPixelAtlasSprite,
   getPixelAtlasTileCanvas,
+  hasLoadedAtlasSprite,
   type PixelAtlasCompassDir,
   type PixelAtlasGenre,
 } from "./atlasPixelAtlasLoader";
@@ -66,7 +67,7 @@ export const COMPASS_TO_RAD: Record<PixelAtlasCompassDir, number> = {
 };
 
 export function hasAtlasSprite(genre: PixelAtlasGenre, slug: string): boolean {
-  return getPixelAtlasTileCanvas(genre, slug, 16) !== null;
+  return hasLoadedAtlasSprite(genre, slug);
 }
 
 export function makeGrid(): TileCell[][] {

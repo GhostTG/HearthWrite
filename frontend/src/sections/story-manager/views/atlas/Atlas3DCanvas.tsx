@@ -1,38 +1,37 @@
 import { Atlas3DHud } from "./Atlas3DHud";
 import { ATLAS_PIN_COLORS } from "../../../../tokens/palettes/atlas";
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import * as THREE from "three";
 import { color, H, readPalette, W, type Scene } from "./engine";
 import { readFeatures, readLayers, type CityStyle, type WorldClimate, type WorldSeaLevel, type WorldStyle } from "./presets";
-import { applySculptOps, hasBlankOp } from "./worldSculpt";
-import { renderBlankBase2D, renderBuilderOps2D } from "./atlasBuilderOps";
-import { buildBuilderOpsThree } from "./three/buildThreeBuilderOps";
-import { renderWorld } from "./renderWorld";
-import { renderCity } from "./renderCity";
-import { renderFloorplan } from "./renderFloorplan";
-import { renderEnvironment } from "./renderEnvironment";
-import { environmentStyleOf, simulateEnvironment } from "./environmentSim";
-import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
-import { simulateWorld } from "./worldSim";
-import { simulateCity } from "./citySim";
-import { simulateFloorplan, type FloorplanStyle } from "./floorplanSim";
+import { hasBlankOp } from "./worldSculpt";
+import type { FloorplanStyle } from "./floorplanSim";
 import {
   atlasPercentToWorld, cameraPosition, createDefaultCamera, interpolateFlythrough, type Camera3D,
 } from "./atlas3dMath";
 import { createAtlasPbrTextures, type PbrTextureSet } from "./three/atlasPbrTextures";
-import { buildThreeWorld, type WorldSceneResult } from "./three/buildThreeWorld";
-import { buildThreeCity, type ThreeSceneResult } from "./three/buildThreeCity";
-import { buildThreeFloorplan } from "./three/buildThreeFloorplan";
-import { buildThreeOrbital } from "./three/buildThreeOrbital";
-import { buildThreePlanet } from "./three/buildThreePlanet";
-import { buildThreeCave } from "./three/buildThreeCave";
-import { buildIllustrated25D } from "./three/buildIllustrated25D";
-import { SpaceBloomComposer } from "./three/spaceBloom";
+import type { WorldSceneResult } from "./three/buildThreeWorld";
+import type { ThreeSceneResult } from "./three/buildThreeCity";
+import type { SpaceBloomComposer } from "./three/spaceBloom";
 
 import type { Atlas3DCanvasProps } from "./Atlas3DHud";
 export type { Atlas3DPin, Atlas3DCanvasProps } from "./Atlas3DHud";
 
-export default function Atlas3DCanvas({
+const CAM_EPS = 1e-4;
+
+function cameraDelta(a: Camera3D, b: Camera3D): number {
+  return (
+    Math.abs(b.target[0] - a.target[0]) +
+    Math.abs(b.target[1] - a.target[1]) +
+    Math.abs(b.target[2] - a.target[2]) +
+    Math.abs(b.yaw - a.yaw) +
+    Math.abs(b.pitch - a.pitch) +
+    Math.abs(b.distance - a.distance) +
+    Math.abs(b.fov - a.fov)
+  );
+}
+
+const Atlas3DCanvas = memo(function Atlas3DCanvas({
   viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, pins, onSelectPin,
 }: Atlas3DCanvasProps) {
   const glCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -53,6 +52,11 @@ export default function Atlas3DCanvas({
   const [webglError, setWebglError] = useState(false);
   const [hudAngles, setHudAngles] = useState({ pitch: 42, yaw: 329 });
 
+  const hazeRef = useRef(haze);
+  const exaggerationRef = useRef(exaggeration);
+  hazeRef.current = haze;
+  exaggerationRef.current = exaggeration;
+
   const camRef = useRef<Camera3D>(createDefaultCamera(viewMode, preset));
   const targetCamRef = useRef<Camera3D>(createDefaultCamera(viewMode, preset));
   const dragRef = useRef<{ mode: "orbit" | "pan"; x: number; y: number } | null>(null);
@@ -60,6 +64,17 @@ export default function Atlas3DCanvas({
   const projectedPinsRef = useRef<Array<{ id: number; x: number; y: number; r: number }>>([]);
   const worldResultRef = useRef<WorldSceneResult | null>(null);
   const activeSceneRef = useRef<ThreeSceneResult | null>(null);
+
+  // On-demand rendering state & hoisted per-frame scratch objects
+  const dirtyRef = useRef<boolean>(true);
+  const hudDirtyRef = useRef<boolean>(true);
+  const rafIdRef = useRef<number>(0);
+  const tickRef = useRef<number>(0);
+  const sizeRef = useRef<{ cssW: number; cssH: number; dpr: number }>({ cssW: 0, cssH: 0, dpr: 1 });
+  const lastFovRef = useRef<number>(-1);
+  const lastAspectRef = useRef<number>(-1);
+  const liveSunDirRef = useRef<THREE.Vector3>(new THREE.Vector3());
+  const projVecRef = useRef<THREE.Vector3>(new THREE.Vector3());
 
   const threeRef = useRef<{
     renderer: THREE.WebGLRenderer;
@@ -73,16 +88,6 @@ export default function Atlas3DCanvas({
   } | null>(null);
   const heldKeysRef = useRef<Set<string>>(new Set());
   const lastFrameMsRef = useRef<number>(0);
-
-  useEffect(() => {
-    const clearKeys = () => heldKeysRef.current.clear();
-    window.addEventListener("blur", clearKeys);
-    return () => window.removeEventListener("blur", clearKeys);
-  }, []);
-
-  useEffect(() => {
-    targetCamRef.current = createDefaultCamera(viewMode, preset);
-  }, [viewMode, preset]);
 
   const samplePinY = useCallback((px: number, py: number): number => {
     const wr = worldResultRef.current;
@@ -99,7 +104,305 @@ export default function Atlas3DCanvas({
     return 0.015;
   }, [preset, exaggeration]);
 
-  // 1. Initialize Three.js WebGLRenderer, PCFSoftShadowMap, ACES Filmic & PBR textures once
+  // 3. On-demand Three.js + aligned 2D Pin/Arc HUD render callback
+  const renderFrame = useEffectEvent((nowMs: number) => {
+    rafIdRef.current = 0;
+    const tr = threeRef.current;
+    const glCanvas = glCanvasRef.current;
+    const hudCanvas = hudCanvasRef.current;
+    if (!tr || !glCanvas || !hudCanvas) return;
+    if (document.hidden) return;
+
+    const { cssW, cssH, dpr } = sizeRef.current;
+    if (cssW < 1 || cssH < 1) return;
+
+    const cw = Math.round(cssW * dpr);
+    const ch = Math.round(cssH * dpr);
+    let resized = false;
+    if (hudCanvas.width !== cw || hudCanvas.height !== ch) {
+      tr.renderer.setPixelRatio(dpr);
+      tr.renderer.setSize(cssW, cssH, false);
+      hudCanvas.width = cw;
+      hudCanvas.height = ch;
+      resized = true;
+      dirtyRef.current = true;
+      hudDirtyRef.current = true;
+    }
+
+    const isSpace = preset === "orbital" || preset === "planet";
+    const isAnimated = isSpace || (flythroughActive && pins.length >= 2);
+
+    if (flythroughActive && pins.length >= 2) {
+      const elapsed = (nowMs - flyStartRef.current) / 1000;
+      const duration = Math.max(6, pins.length * 3.5);
+      const progress = (elapsed % duration) / duration;
+      const waypoints = pins.map((p) => ({
+        pos: atlasPercentToWorld(p.x, p.y, samplePinY(p.x, p.y)),
+        label: p.name,
+      }));
+      const flyCam = interpolateFlythrough(waypoints, progress, viewMode === "street");
+      if (flyCam) targetCamRef.current = flyCam;
+    }
+
+    const dt = lastFrameMsRef.current > 0
+      ? Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMsRef.current) / 1000))
+      : 1 / 60;
+    lastFrameMsRef.current = nowMs;
+
+    const cam = camRef.current;
+    const tgt = targetCamRef.current;
+
+    // Continuous 60fps WASD / Arrow camera pan (zero OS key-repeat delay, controlled speed)
+    const keys = heldKeysRef.current;
+    let moveF = 0;
+    let moveR = 0;
+    if (keys.has("w") || keys.has("arrowup")) moveF += 1;
+    if (keys.has("s") || keys.has("arrowdown")) moveF -= 1;
+    if (keys.has("d") || keys.has("arrowright")) moveR += 1;
+    if (keys.has("a") || keys.has("arrowleft")) moveR -= 1;
+    const hasKeyMove = moveF !== 0 || moveR !== 0;
+    if (hasKeyMove) {
+      const len = Math.hypot(moveF, moveR);
+      moveF /= len;
+      moveR /= len;
+      const baseSpeed = viewMode === "street" ? 0.22 : 0.36;
+      const distScale = Math.max(0.35, Math.min(1.35, tgt.distance / 1.5));
+      const delta = baseSpeed * distScale * dt;
+      const fwdX = -Math.sin(tgt.yaw);
+      const fwdZ = -Math.cos(tgt.yaw);
+      const rightX = Math.cos(tgt.yaw);
+      const rightZ = -Math.sin(tgt.yaw);
+      tgt.target[0] = Math.max(-0.95, Math.min(0.95, tgt.target[0] + (fwdX * moveF + rightX * moveR) * delta));
+      tgt.target[2] = Math.max(-0.62, Math.min(0.62, tgt.target[2] + (fwdZ * moveF + rightZ * moveR) * delta));
+    }
+
+    const deltaBefore = cameraDelta(cam, tgt);
+    let camMoved = hasKeyMove;
+    if (deltaBefore > CAM_EPS) {
+      const damp = hasKeyMove ? 0.24 : 0.16;
+      cam.target[0] += (tgt.target[0] - cam.target[0]) * damp;
+      cam.target[1] += (tgt.target[1] - cam.target[1]) * damp;
+      cam.target[2] += (tgt.target[2] - cam.target[2]) * damp;
+      cam.yaw += (tgt.yaw - cam.yaw) * damp;
+      cam.pitch += (tgt.pitch - cam.pitch) * damp;
+      cam.distance += (tgt.distance - cam.distance) * damp;
+      cam.fov += (tgt.fov - cam.fov) * damp;
+      camMoved = true;
+    } else if (deltaBefore > 0) {
+      cam.target[0] = tgt.target[0];
+      cam.target[1] = tgt.target[1];
+      cam.target[2] = tgt.target[2];
+      cam.yaw = tgt.yaw;
+      cam.pitch = tgt.pitch;
+      cam.distance = tgt.distance;
+      cam.fov = tgt.fov;
+      camMoved = true;
+    }
+
+    if (camMoved) {
+      dirtyRef.current = true;
+      hudDirtyRef.current = true;
+    }
+
+    const shouldRender3D = isAnimated || dirtyRef.current;
+    const shouldRenderHud = hudDirtyRef.current || resized;
+    if (!shouldRender3D && !shouldRenderHud) {
+      lastFrameMsRef.current = 0;
+      return;
+    }
+
+    if (shouldRender3D) {
+      const eye = cameraPosition(cam);
+      if (preset === "world") {
+        const eyeU = (eye[0] / 2.0 + 0.5) * 100;
+        const eyeV = (eye[2] / 1.25 + 0.5) * 100;
+        const groundY = samplePinY(eyeU, eyeV);
+        if (eye[1] < groundY + 0.085) eye[1] = groundY + 0.085;
+      } else if (!isSpace && eye[1] < 0.045) {
+        eye[1] = 0.045;
+      }
+
+      const nextFov = (cam.fov * 180) / Math.PI;
+      const nextAspect = cssW / cssH;
+      if (Math.abs(nextFov - lastFovRef.current) > 1e-5 || Math.abs(nextAspect - lastAspectRef.current) > 1e-5) {
+        tr.camera.fov = nextFov;
+        tr.camera.aspect = nextAspect;
+        tr.camera.updateProjectionMatrix();
+        lastFovRef.current = nextFov;
+        lastAspectRef.current = nextAspect;
+      }
+      tr.camera.position.set(eye[0], eye[1], eye[2]);
+      tr.camera.lookAt(cam.target[0], cam.target[1], cam.target[2]);
+      tr.camera.updateMatrixWorld();
+
+      // Update directional sun position & animated scene elements
+      const sunRad = (sunElevation * Math.PI) / 180;
+      const azRad = (sunAzimuth * Math.PI) / 180;
+      let liveSunDir: THREE.Vector3 | undefined;
+      if (preset === "planet" && sunOverride) {
+        liveSunDir = liveSunDirRef.current
+          .set(
+            Math.cos(sunRad) * Math.cos(azRad),
+            Math.sin(sunRad) * 0.72,
+            Math.cos(sunRad) * Math.sin(azRad),
+          )
+          .normalize();
+        tr.sunLight.position.copy(liveSunDir).multiplyScalar(5.0);
+      } else {
+        tr.sunLight.position.set(Math.cos(sunRad) * 2.2, Math.sin(sunRad) * 2.4 + 0.4, -Math.cos(sunRad) * 1.6);
+      }
+
+      const timeSec = nowMs * 0.001;
+      worldResultRef.current?.update(timeSec, exaggerationRef.current);
+      activeSceneRef.current?.update?.(timeSec, tr.camera, liveSunDir);
+
+      if (isSpace && tr.bloom) {
+        tr.bloom.resize(cw, ch);
+        const isSingularity = preset === "orbital" && style === "singularity";
+        tr.bloom.render(tr.scene, tr.camera, {
+          threshold: isSingularity ? 0.88 : 0.82,
+          bloomStrength: isSingularity ? 0.64 : preset === "orbital" ? 0.74 : 0.70,
+          exposure: 1.05,
+        });
+      } else {
+        tr.renderer.render(tr.scene, tr.camera);
+      }
+      dirtyRef.current = false;
+    }
+
+    // Aligned 2D Pin & Story Journey Arc HUD Overlay (redrawn only when camera, resize, or pins changed)
+    if (shouldRenderHud) {
+      const hctx = hudCanvas.getContext("2d");
+      if (hctx) {
+        hctx.clearRect(0, 0, cw, ch);
+        const v3 = projVecRef.current;
+        const proj = (x: number, y: number, z: number) => {
+          v3.set(x, y, z).project(tr.camera);
+          return {
+            x: (v3.x * 0.5 + 0.5) * cw,
+            y: (0.5 - v3.y * 0.5) * ch,
+            visible: v3.z >= -1 && v3.z <= 1 && v3.x >= -1.2 && v3.x <= 1.2 && v3.y >= -1.2 && v3.y <= 1.2,
+          };
+        };
+
+        if (pins.length >= 2) {
+          hctx.save();
+          hctx.strokeStyle = "rgba(205, 138, 110, 0.88)";
+          hctx.lineWidth = 2.4 * dpr;
+          hctx.setLineDash([8 * dpr, 6 * dpr]);
+          hctx.beginPath();
+          let started = false;
+          for (let s = 0; s < pins.length - 1; s++) {
+            const a = pins[s], b = pins[s + 1];
+            for (let step = 0; step <= 18; step++) {
+              const f = step / 18;
+              const px = a.x + (b.x - a.x) * f;
+              const py = a.y + (b.y - a.y) * f;
+              const elev = samplePinY(px, py) + 0.04 + Math.sin(f * Math.PI) * 0.11;
+              const [wx, wy, wz] = atlasPercentToWorld(px, py, elev);
+              const pt = proj(wx, wy, wz);
+              if (!pt.visible) { started = false; continue; }
+              if (!started) { hctx.moveTo(pt.x, pt.y); started = true; }
+              else hctx.lineTo(pt.x, pt.y);
+            }
+          }
+          hctx.stroke();
+          hctx.restore();
+        }
+
+        const hitList: Array<{ id: number; x: number; y: number; r: number }> = [];
+        for (const pin of pins) {
+          const baseY = samplePinY(pin.x, pin.y);
+          const [bx, by, bz] = atlasPercentToWorld(pin.x, pin.y, baseY);
+          const baseP = proj(bx, by, bz);
+          const headP = proj(bx, by + 0.12, bz);
+          if (!headP.visible) continue;
+
+          if (baseP.visible) {
+            hctx.strokeStyle = "rgba(243, 232, 220, 0.65)";
+            hctx.lineWidth = 1.5 * dpr;
+            hctx.beginPath();
+            hctx.moveTo(baseP.x, baseP.y);
+            hctx.lineTo(headP.x, headP.y);
+            hctx.stroke();
+          }
+          const radius = (pin.selected ? 8 : 6.5) * dpr;
+          hctx.fillStyle = pin.selected ? ATLAS_PIN_COLORS.selected : ATLAS_PIN_COLORS.normal;
+          hctx.strokeStyle = ATLAS_PIN_COLORS.outline;
+          hctx.lineWidth = 2 * dpr;
+          hctx.beginPath();
+          hctx.arc(headP.x, headP.y, radius, 0, Math.PI * 2);
+          hctx.fill();
+          hctx.stroke();
+
+          hctx.font = `600 ${Math.round(13.5 * dpr)}px "Cormorant Garamond", Georgia, serif`;
+          const tw = hctx.measureText(pin.name).width;
+          const padX = 10 * dpr;
+          const pillH = 22 * dpr;
+          const pillY = headP.y - radius - pillH - 6 * dpr;
+          hctx.fillStyle = "rgba(29, 21, 17, 0.88)";
+          hctx.strokeStyle = pin.selected ? "rgba(205, 138, 110, 0.78)" : "rgba(196, 162, 128, 0.34)";
+          hctx.lineWidth = 1 * dpr;
+          hctx.beginPath();
+          hctx.roundRect(headP.x - tw / 2 - padX, pillY, tw + padX * 2, pillH, 6 * dpr);
+          hctx.fill();
+          hctx.stroke();
+          hctx.fillStyle = ATLAS_PIN_COLORS.outline;
+          hctx.textAlign = "center";
+          hctx.textBaseline = "middle";
+          hctx.fillText(pin.name, headP.x, pillY + pillH / 2);
+
+          hitList.push({ id: pin.id, x: headP.x / dpr, y: headP.y / dpr, r: 22 });
+        }
+        projectedPinsRef.current = hitList;
+      }
+      hudDirtyRef.current = false;
+    }
+
+    const remainingDelta = cameraDelta(cam, tgt);
+    if (camMoved) {
+      tickRef.current++;
+      if (tickRef.current % 12 === 0 || remainingDelta <= CAM_EPS) {
+        const p = Math.round((cam.pitch * 180) / Math.PI);
+        const y = ((Math.round((cam.yaw * 180) / Math.PI) % 360) + 360) % 360;
+        setHudAngles((prev) => (prev.pitch === p && prev.yaw === y ? prev : { pitch: p, yaw: y }));
+      }
+    }
+
+    if (isAnimated || hasKeyMove || remainingDelta > CAM_EPS || dirtyRef.current || hudDirtyRef.current) {
+      rafIdRef.current = requestAnimationFrame(renderFrame);
+    } else {
+      lastFrameMsRef.current = 0;
+    }
+  });
+
+  const scheduleFrame = useCallback((markHud = false) => {
+    dirtyRef.current = true;
+    if (markHud) hudDirtyRef.current = true;
+    if (!rafIdRef.current) {
+      rafIdRef.current = requestAnimationFrame(renderFrame);
+    }
+  }, []);
+
+  useEffect(() => {
+    const clearKeys = () => heldKeysRef.current.clear();
+    const onVisChange = () => {
+      if (!document.hidden) scheduleFrame();
+    };
+    window.addEventListener("blur", clearKeys);
+    document.addEventListener("visibilitychange", onVisChange);
+    return () => {
+      window.removeEventListener("blur", clearKeys);
+      document.removeEventListener("visibilitychange", onVisChange);
+    };
+  }, [scheduleFrame]);
+
+  useEffect(() => {
+    targetCamRef.current = createDefaultCamera(viewMode, preset);
+    scheduleFrame(true);
+  }, [viewMode, preset, scheduleFrame]);
+
+  // 1. Initialize Three.js WebGLRenderer, shadow map, ACES Filmic, PBR textures & ResizeObserver once
   useEffect(() => {
     const canvas = glCanvasRef.current;
     if (!canvas) return;
@@ -110,7 +413,6 @@ export default function Atlas3DCanvas({
         canvas,
         antialias: true,
         alpha: false,
-        preserveDrawingBuffer: true,
         powerPreference: "high-performance",
       });
     } catch {
@@ -119,7 +421,9 @@ export default function Atlas3DCanvas({
     }
 
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -151,9 +455,49 @@ export default function Atlas3DCanvas({
     scene.add(contentRoot);
     const pbr = createAtlasPbrTextures();
 
+    const updateSize = (w: number, h: number) => {
+      const nextW = Math.max(0, Math.round(w));
+      const nextH = Math.max(0, Math.round(h));
+      const nextDpr = Math.min(1.5, window.devicePixelRatio || 1);
+      if (
+        sizeRef.current.cssW !== nextW ||
+        sizeRef.current.cssH !== nextH ||
+        sizeRef.current.dpr !== nextDpr
+      ) {
+        sizeRef.current = { cssW: nextW, cssH: nextH, dpr: nextDpr };
+        scheduleFrame(true);
+      }
+    };
+    updateSize(canvas.clientWidth, canvas.clientHeight);
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      updateSize(entry.contentRect.width, entry.contentRect.height);
+    });
+    ro.observe(canvas);
+
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      setWebglError(true);
+    };
+    const onContextRestored = () => {
+      setWebglError(false);
+      scheduleFrame(true);
+    };
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    canvas.addEventListener("webglcontextrestored", onContextRestored);
+
     threeRef.current = { renderer, scene, camera, sunLight, hemiLight, pbr, contentRoot, bloom: null };
+    scheduleFrame(true);
 
     return () => {
+      if (rafIdRef.current) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = 0;
+      }
+      ro.disconnect();
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextrestored", onContextRestored);
       if (worldResultRef.current) { worldResultRef.current.dispose(); worldResultRef.current = null; }
       if (activeSceneRef.current) { activeSceneRef.current.dispose(); activeSceneRef.current = null; }
       threeRef.current?.bloom?.dispose();
@@ -161,9 +505,42 @@ export default function Atlas3DCanvas({
       renderer.dispose();
       threeRef.current = null;
     };
-  }, []);
+  }, [scheduleFrame]);
 
-  // 2. Rebuild active 3D scene whenever preset/seed/style/floor/sculptOps change
+  // 2A. Lightweight haze slider update (no full scene rebuild!)
+  useEffect(() => {
+    const tr = threeRef.current;
+    if (!tr) return;
+    if (tr.scene.fog instanceof THREE.FogExp2) {
+      tr.scene.fog.density = 0.14 * (0.4 + haze);
+    }
+    scheduleFrame();
+  }, [haze, scheduleFrame]);
+
+  // 2B. Lightweight world exaggeration update (no full scene rebuild!)
+  useEffect(() => {
+    if (preset === "world" && worldResultRef.current && threeRef.current) {
+      worldResultRef.current.update(performance.now() * 0.001, exaggeration);
+      threeRef.current.renderer.shadowMap.needsUpdate = true;
+      scheduleFrame(true);
+    }
+  }, [preset, exaggeration, scheduleFrame]);
+
+  // 2C. Sun & pins & flythrough updates mark dirty (and shadowMap dirty for sun changes)
+  useEffect(() => {
+    const tr = threeRef.current;
+    if (tr && preset !== "orbital" && preset !== "planet") {
+      tr.renderer.shadowMap.needsUpdate = true;
+    }
+    scheduleFrame();
+  }, [sunElevation, sunAzimuth, sunOverride, preset, scheduleFrame]);
+
+  useEffect(() => {
+    scheduleFrame(true);
+  }, [pins, flythroughActive, scheduleFrame]);
+
+  // 2. Rebuild active 3D scene whenever structural inputs change (dynamic-imported per preset)
+  const rebuildExaggeration = preset === "world" ? 0 : exaggeration;
   useEffect(() => {
     const tr = threeRef.current;
     const hostCanvas = glCanvasRef.current;
@@ -178,7 +555,7 @@ export default function Atlas3DCanvas({
       if (activeSceneRef.current) { activeSceneRef.current.dispose(); activeSceneRef.current = null; }
     };
 
-    const rebuild = () => {
+    const rebuild = async () => {
       if (cancelled || !threeRef.current) return;
       clearCurrent();
 
@@ -186,40 +563,96 @@ export default function Atlas3DCanvas({
       const isOrbital = preset === "orbital";
       const isPlanet = preset === "planet";
       const isSpace = isOrbital || isPlanet;
+      const curExag = exaggerationRef.current;
+      const curHaze = hazeRef.current;
+
+      tr.renderer.shadowMap.enabled = !isSpace;
       if (!isSpace && tr.bloom) {
         tr.bloom.dispose();
         tr.bloom = null;
       }
+      if (isSpace && !tr.bloom) {
+        const { SpaceBloomComposer } = await import("./three/spaceBloom");
+        if (cancelled || !threeRef.current) return;
+        const { cssW, cssH, dpr } = sizeRef.current;
+        tr.bloom = new SpaceBloomComposer(
+          tr.renderer,
+          Math.max(1, Math.round(cssW * dpr)),
+          Math.max(1, Math.round(cssH * dpr)),
+        );
+      }
+
       const bgHex = isSpace ? 0x03050a : isWorld ? 0x111d28 : 0x161210;
       tr.scene.background = new THREE.Color(bgHex);
-      tr.scene.fog = isSpace ? null : new THREE.FogExp2(bgHex, 0.14 * (0.4 + haze));
+      tr.scene.fog = isSpace ? null : new THREE.FogExp2(bgHex, 0.14 * (0.4 + curHaze));
       tr.sunLight.visible = !isOrbital;
       tr.sunLight.intensity = isPlanet ? 3.2 : preset === "city" ? 2.25 : 1.95;
       tr.hemiLight.intensity = isSpace ? 0.12 : preset === "city" ? 1.12 : preset === "floorplan" ? 0.64 : 0.84;
 
       if (isOrbital) {
-        const res = buildThreeOrbital(seed, style, exaggeration);
-        if (sculptOps?.length) {
-          const userBuilt = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
+        const [{ buildThreeOrbital }, builderOpsMod] = await Promise.all([
+          import("./three/buildThreeOrbital"),
+          sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
+        ]);
+        if (cancelled || !threeRef.current) return;
+        const res = buildThreeOrbital(seed, style, curExag, tr.renderer);
+        if (res.background) tr.scene.background = res.background;
+        if (sculptOps?.length && builderOpsMod) {
+          const userBuilt = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr);
           res.group.add(userBuilt.group);
           const origDispose = res.dispose;
           res.dispose = () => { origDispose(); userBuilt.dispose(); };
         }
         activeSceneRef.current = res;
         tr.contentRoot.add(res.group);
+        scheduleFrame(true);
         return;
       }
 
       if (isPlanet) {
+        const [{ buildThreePlanet }, builderOpsMod] = await Promise.all([
+          import("./three/buildThreePlanet"),
+          sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
+        ]);
+        if (cancelled || !threeRef.current) return;
         const res = buildThreePlanet(seed, style, setting, lighting);
-        if (sculptOps?.length) {
-          const userBuilt = buildBuilderOpsThree(preset, sculptOps, tr.pbr);
+        if (res.background) tr.scene.background = res.background;
+        if (sculptOps?.length && builderOpsMod) {
+          const userBuilt = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr);
           res.group.add(userBuilt.group);
           const origDispose = res.dispose;
           res.dispose = () => { origDispose(); userBuilt.dispose(); };
         }
         activeSceneRef.current = res;
         tr.contentRoot.add(res.group);
+        scheduleFrame(true);
+        return;
+      }
+
+      const is25D = viewMode === "2.5d";
+      const isBlank = hasBlankOp(sculptOps);
+
+      // Skip creating & rendering full 2D canvas when native 3D city ignores it
+      if (preset === "city" && !is25D && !isBlank) {
+        const [{ simulateCity }, { buildThreeCity }, builderOpsMod] = await Promise.all([
+          import("./citySim"),
+          import("./three/buildThreeCity"),
+          sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
+        ]);
+        if (cancelled || !threeRef.current) return;
+        const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
+        const dummyCanvas = document.createElement("canvas");
+        const res = buildThreeCity(sim, dummyCanvas, tr.pbr, curExag, sculptOps);
+        if (sculptOps?.length && builderOpsMod) {
+          const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
+          res.group.add(extra.group);
+          const orig = res.dispose;
+          res.dispose = () => { orig(); extra.dispose(); };
+        }
+        activeSceneRef.current = res;
+        tr.contentRoot.add(res.group);
+        tr.renderer.shadowMap.needsUpdate = true;
+        scheduleFrame(true);
         return;
       }
 
@@ -232,7 +665,6 @@ export default function Atlas3DCanvas({
       if (!ctx || !sampler) return;
 
       const palette = readPalette(sampler, hostCanvas);
-      const is25D = viewMode === "2.5d";
       const scene2d: Scene = {
         ctx,
         palette,
@@ -269,6 +701,25 @@ export default function Atlas3DCanvas({
       };
 
       if (preset === "world") {
+        const [
+          { renderWorld },
+          { renderBuilderOps2D },
+          { getCachedHiResWorld },
+          { simulateWorld },
+          { applySculptOps },
+          { buildThreeWorld },
+          builderOpsMod,
+        ] = await Promise.all([
+          import("./renderWorld"),
+          import("./atlasBuilderOps"),
+          import("./worldWorkerClient"),
+          import("./worldSim"),
+          import("./worldSculpt"),
+          import("./three/buildThreeWorld"),
+          sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
+        ]);
+        if (cancelled || !threeRef.current) return;
+
         const ws = (style || "continents") as WorldStyle;
         const wc = (climate || "temperate") as WorldClimate;
         const wsl = (seaLevel || "balanced") as WorldSeaLevel;
@@ -277,16 +728,16 @@ export default function Atlas3DCanvas({
         renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
         const baseSim = cached ?? simulateWorld(seed, ws, 320, 200, W, H, wc, wsl);
         const finalSim = sculptOps?.length ? applySculptOps(baseSim, sculptOps) : baseSim;
-        const wr = buildThreeWorld(finalSim, off, seed, exaggeration, sculptOps);
-        if (sculptOps?.length) {
+        const wr = buildThreeWorld(finalSim, off, seed, curExag, sculptOps);
+        if (sculptOps?.length && builderOpsMod) {
           const sampleWorldY = (u: number, v: number) => {
             const col = Math.min(wr.cols - 1, Math.max(0, Math.round(u * (wr.cols - 1))));
             const row = Math.min(wr.rows - 1, Math.max(0, Math.round(v * (wr.rows - 1))));
             const h = Math.max(0, wr.heights[row * wr.cols + col] ?? 0);
             const coastalEase = Math.min(1, h / 0.055);
-            return coastalEase * Math.pow(h, 1.12) * 0.14 * exaggeration;
+            return coastalEase * Math.pow(h, 1.12) * 0.14 * exaggerationRef.current;
           };
-          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleWorldY);
+          const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleWorldY);
           wr.group.add(extra.group);
           const origDispose = wr.dispose;
           wr.dispose = () => { origDispose(); extra.dispose(); };
@@ -294,78 +745,92 @@ export default function Atlas3DCanvas({
         worldResultRef.current = wr;
         tr.contentRoot.add(wr.group);
       } else if (preset === "city") {
-        const isBlank = hasBlankOp(sculptOps);
+        // Only reached for isBlank or is25D
+        const [{ renderBlankBase2D, renderBuilderOps2D }, { simulateCity }] = await Promise.all([
+          import("./atlasBuilderOps"),
+          import("./citySim"),
+        ]);
+        if (cancelled || !threeRef.current) return;
+        const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
         if (isBlank) {
+          const { buildBuilderOpsThree } = await import("./three/buildThreeBuilderOps");
+          if (cancelled || !threeRef.current) return;
           renderBlankBase2D(ctx, preset);
           renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-        } else {
-          renderCity(scene2d);
-          renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-        }
-        const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
-        const sampleFlat = () => 0;
-        if (isBlank) {
           const ground = buildBlankGroundPlane(off);
-          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
+          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
           const root = new THREE.Group();
           root.add(ground.mesh, extra.group);
           activeSceneRef.current = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
           tr.contentRoot.add(root);
-        } else if (is25D) {
+        } else {
+          const [{ renderCity }, { buildIllustrated25D }] = await Promise.all([
+            import("./renderCity"),
+            import("./three/buildIllustrated25D"),
+          ]);
+          if (cancelled || !threeRef.current) return;
+          renderCity(scene2d);
+          renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
           const res = buildIllustrated25D({
             preset: "city",
             illustratedCanvas: off,
             setting,
             lighting,
-            exaggeration,
+            exaggeration: curExag,
             citySim: sim,
           });
           activeSceneRef.current = res;
           tr.contentRoot.add(res.group);
-        } else {
-          const res = buildThreeCity(sim, off, tr.pbr, exaggeration, sculptOps);
-          if (sculptOps?.length) {
-            const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
-            res.group.add(extra.group);
-            const orig = res.dispose;
-            res.dispose = () => { orig(); extra.dispose(); };
-          }
-          activeSceneRef.current = res;
-          tr.contentRoot.add(res.group);
         }
       } else if (preset === "floorplan") {
-        const isBlank = hasBlankOp(sculptOps);
+        const [
+          { renderBlankBase2D, renderBuilderOps2D },
+          { simulateFloorplan },
+          renderFpMod,
+          builderOpsMod,
+        ] = await Promise.all([
+          import("./atlasBuilderOps"),
+          import("./floorplanSim"),
+          isBlank ? Promise.resolve(null) : import("./renderFloorplan"),
+          sculptOps?.length || isBlank ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
+        ]);
+        if (cancelled || !threeRef.current) return;
+
         if (isBlank) {
           renderBlankBase2D(ctx, preset);
           renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
         } else {
-          renderFloorplan(scene2d);
+          renderFpMod?.renderFloorplan(scene2d);
           renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
         }
         const layout = simulateFloorplan(seed, (style || "tavern") as FloorplanStyle, floor ?? 0);
         const sampleFlat = () => 0;
-        if (isBlank) {
+        if (isBlank && builderOpsMod) {
           const ground = buildBlankGroundPlane(off);
-          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
+          const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
           const root = new THREE.Group();
           root.add(ground.mesh, extra.group);
           activeSceneRef.current = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
           tr.contentRoot.add(root);
         } else if (is25D) {
+          const { buildIllustrated25D } = await import("./three/buildIllustrated25D");
+          if (cancelled || !threeRef.current) return;
           const res = buildIllustrated25D({
             preset: "floorplan",
             illustratedCanvas: off,
             setting,
             lighting,
-            exaggeration,
+            exaggeration: curExag,
             fpLayout: layout,
           });
           activeSceneRef.current = res;
           tr.contentRoot.add(res.group);
         } else {
-          const res = buildThreeFloorplan(layout, off, tr.pbr, exaggeration, sculptOps);
-          if (sculptOps?.length) {
-            const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
+          const { buildThreeFloorplan } = await import("./three/buildThreeFloorplan");
+          if (cancelled || !threeRef.current) return;
+          const res = buildThreeFloorplan(layout, off, tr.pbr, curExag, sculptOps);
+          if (sculptOps?.length && builderOpsMod) {
+            const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
             res.group.add(extra.group);
             const orig = res.dispose;
             res.dispose = () => { orig(); extra.dispose(); };
@@ -374,26 +839,47 @@ export default function Atlas3DCanvas({
           tr.contentRoot.add(res.group);
         }
       } else if (preset === "dungeon") {
+        const [
+          { renderBlankBase2D, renderBuilderOps2D },
+          { environmentStyleOf, simulateEnvironment },
+          renderEnvMod,
+          builderOpsMod,
+        ] = await Promise.all([
+          import("./atlasBuilderOps"),
+          import("./environmentSim"),
+          isBlank ? Promise.resolve(null) : import("./renderEnvironment"),
+          sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
+        ]);
+        if (cancelled || !threeRef.current) return;
+
         const envStyle = environmentStyleOf(style);
         const envSim = simulateEnvironment(seed, envStyle, setting ?? "fantasy", false);
-        if (hasBlankOp(sculptOps)) {
+        if (isBlank) {
           renderBlankBase2D(ctx, preset);
         } else {
-          renderEnvironment(scene2d);
+          renderEnvMod?.renderEnvironment(scene2d);
         }
         renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-        const res = is25D
-          ? buildIllustrated25D({
-              preset: "dungeon",
-              illustratedCanvas: off,
-              setting,
-              lighting,
-              exaggeration,
-              envSim,
-            })
-          : buildThreeCave(seed, off, tr.pbr, exaggeration);
-        if (sculptOps?.length) {
-          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
+
+        let res: ThreeSceneResult;
+        if (is25D) {
+          const { buildIllustrated25D } = await import("./three/buildIllustrated25D");
+          if (cancelled || !threeRef.current) return;
+          res = buildIllustrated25D({
+            preset: "dungeon",
+            illustratedCanvas: off,
+            setting,
+            lighting,
+            exaggeration: curExag,
+            envSim,
+          });
+        } else {
+          const { buildThreeCave } = await import("./three/buildThreeCave");
+          if (cancelled || !threeRef.current) return;
+          res = buildThreeCave(seed, off, tr.pbr, curExag);
+        }
+        if (sculptOps?.length && builderOpsMod) {
+          const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
           res.group.add(extra.group);
           const orig = res.dispose;
           res.dispose = () => { orig(); extra.dispose(); };
@@ -421,256 +907,31 @@ export default function Atlas3DCanvas({
             if (cancelled) return;
             ctx.drawImage(img, 0, 0, W, H);
             tex.needsUpdate = true;
+            scheduleFrame();
           };
           img.src = imageUrl;
         }
       }
+
+      tr.renderer.shadowMap.needsUpdate = true;
+      scheduleFrame(true);
     };
 
-    rebuild();
+    void rebuild();
     if (preset === "world") {
       const ws = (style || "continents") as WorldStyle;
       const wc = (climate || "temperate") as WorldClimate;
       const wsl = (seaLevel || "balanced") as WorldSeaLevel;
-      if (!getCachedHiResWorld(seed, ws, wc, wsl)) {
+      void import("./worldWorkerClient").then(({ getCachedHiResWorld, requestHiResWorld }) => {
+        if (cancelled || getCachedHiResWorld(seed, ws, wc, wsl)) return;
         void requestHiResWorld(seed, ws, wc, wsl).then((sim) => {
-          if (!cancelled && sim) rebuild();
+          if (!cancelled && sim) void rebuild();
         });
-      }
+      });
     }
 
     return () => { cancelled = true; };
-  }, [viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, exaggeration, haze]);
-
-  // 3. Main 60fps Three.js + aligned 2D Pin/Arc HUD render loop
-  const renderFrame = useEffectEvent((nowMs: number) => {
-    const tr = threeRef.current;
-    const glCanvas = glCanvasRef.current;
-    const hudCanvas = hudCanvasRef.current;
-    if (!tr || !glCanvas || !hudCanvas) return;
-
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-    const cssW = Math.max(1, glCanvas.clientWidth);
-    const cssH = Math.max(1, glCanvas.clientHeight);
-    const cw = Math.round(cssW * dpr);
-    const ch = Math.round(cssH * dpr);
-
-    if (hudCanvas.width !== cw || hudCanvas.height !== ch) {
-      tr.renderer.setPixelRatio(dpr);
-      tr.renderer.setSize(cssW, cssH, false);
-      hudCanvas.width = cw;
-      hudCanvas.height = ch;
-    }
-
-    if (flythroughActive && pins.length >= 2) {
-      const elapsed = (nowMs - flyStartRef.current) / 1000;
-      const duration = Math.max(6, pins.length * 3.5);
-      const progress = (elapsed % duration) / duration;
-      const waypoints = pins.map((p) => ({
-        pos: atlasPercentToWorld(p.x, p.y, samplePinY(p.x, p.y)),
-        label: p.name,
-      }));
-      const flyCam = interpolateFlythrough(waypoints, progress, viewMode === "street");
-      if (flyCam) targetCamRef.current = flyCam;
-    }
-
-    const dt = lastFrameMsRef.current > 0 ? Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMsRef.current) / 1000)) : 1 / 60;
-    lastFrameMsRef.current = nowMs;
-
-    const cam = camRef.current;
-    const tgt = targetCamRef.current;
-
-    // Continuous 60fps WASD / Arrow camera pan (zero OS key-repeat delay, controlled speed)
-    const keys = heldKeysRef.current;
-    let moveF = 0;
-    let moveR = 0;
-    if (keys.has("w") || keys.has("arrowup")) moveF += 1;
-    if (keys.has("s") || keys.has("arrowdown")) moveF -= 1;
-    if (keys.has("d") || keys.has("arrowright")) moveR += 1;
-    if (keys.has("a") || keys.has("arrowleft")) moveR -= 1;
-    const hasKeyMove = moveF !== 0 || moveR !== 0;
-    if (hasKeyMove) {
-      const len = Math.hypot(moveF, moveR);
-      moveF /= len;
-      moveR /= len;
-      const baseSpeed = viewMode === "street" ? 0.22 : 0.36;
-      const distScale = Math.max(0.35, Math.min(1.35, tgt.distance / 1.5));
-      const delta = baseSpeed * distScale * dt;
-      const fwdX = -Math.sin(tgt.yaw);
-      const fwdZ = -Math.cos(tgt.yaw);
-      const rightX = Math.cos(tgt.yaw);
-      const rightZ = -Math.sin(tgt.yaw);
-      tgt.target[0] = Math.max(-0.95, Math.min(0.95, tgt.target[0] + (fwdX * moveF + rightX * moveR) * delta));
-      tgt.target[2] = Math.max(-0.62, Math.min(0.62, tgt.target[2] + (fwdZ * moveF + rightZ * moveR) * delta));
-    }
-
-    const damp = hasKeyMove ? 0.24 : 0.16;
-    cam.target[0] += (tgt.target[0] - cam.target[0]) * damp;
-    cam.target[1] += (tgt.target[1] - cam.target[1]) * damp;
-    cam.target[2] += (tgt.target[2] - cam.target[2]) * damp;
-    cam.yaw += (tgt.yaw - cam.yaw) * damp;
-    cam.pitch += (tgt.pitch - cam.pitch) * damp;
-    cam.distance += (tgt.distance - cam.distance) * damp;
-    cam.fov += (tgt.fov - cam.fov) * damp;
-
-    const eye = cameraPosition(cam);
-    if (preset === "world") {
-      const eyeU = (eye[0] / 2.0 + 0.5) * 100;
-      const eyeV = (eye[2] / 1.25 + 0.5) * 100;
-      const groundY = samplePinY(eyeU, eyeV);
-      if (eye[1] < groundY + 0.085) eye[1] = groundY + 0.085;
-    } else if (preset !== "orbital" && preset !== "planet" && eye[1] < 0.045) {
-      eye[1] = 0.045;
-    }
-
-    tr.camera.fov = (cam.fov * 180) / Math.PI;
-    tr.camera.aspect = cssW / cssH;
-    tr.camera.position.set(eye[0], eye[1], eye[2]);
-    tr.camera.lookAt(cam.target[0], cam.target[1], cam.target[2]);
-    tr.camera.updateProjectionMatrix();
-    tr.camera.updateMatrixWorld();
-
-    // Update directional sun position & animated scene elements
-    const sunRad = (sunElevation * Math.PI) / 180;
-    const azRad = (sunAzimuth * Math.PI) / 180;
-    const isSpace = preset === "orbital" || preset === "planet";
-    let liveSunDir: THREE.Vector3 | undefined;
-    if (preset === "planet" && sunOverride) {
-      liveSunDir = new THREE.Vector3(
-        Math.cos(sunRad) * Math.cos(azRad),
-        Math.sin(sunRad) * 0.72,
-        Math.cos(sunRad) * Math.sin(azRad),
-      ).normalize();
-      tr.sunLight.position.copy(liveSunDir).multiplyScalar(5.0);
-    } else {
-      tr.sunLight.position.set(Math.cos(sunRad) * 2.2, Math.sin(sunRad) * 2.4 + 0.4, -Math.cos(sunRad) * 1.6);
-    }
-    const timeSec = nowMs * 0.001;
-    worldResultRef.current?.update(timeSec, exaggeration);
-    activeSceneRef.current?.update?.(timeSec, tr.camera, liveSunDir);
-
-    if (isSpace) {
-      if (!tr.bloom) {
-        tr.bloom = new SpaceBloomComposer(tr.renderer, cw, ch);
-      } else {
-        tr.bloom.resize(cw, ch);
-      }
-      const isSingularity = preset === "orbital" && style === "singularity";
-      tr.bloom.render(tr.scene, tr.camera, {
-        threshold: isSingularity ? 0.88 : 0.82,
-        bloomStrength: isSingularity ? 0.64 : preset === "orbital" ? 0.74 : 0.70,
-        exposure: 1.05,
-      });
-    } else {
-      tr.renderer.render(tr.scene, tr.camera);
-    }
-
-    // Aligned 2D Pin & Story Journey Arc HUD Overlay
-    const hctx = hudCanvas.getContext("2d");
-    if (hctx) {
-      hctx.clearRect(0, 0, cw, ch);
-      const v3 = new THREE.Vector3();
-      const proj = (x: number, y: number, z: number) => {
-        v3.set(x, y, z).project(tr.camera);
-        return {
-          x: (v3.x * 0.5 + 0.5) * cw,
-          y: (0.5 - v3.y * 0.5) * ch,
-          visible: v3.z >= -1 && v3.z <= 1 && v3.x >= -1.2 && v3.x <= 1.2 && v3.y >= -1.2 && v3.y <= 1.2,
-        };
-      };
-
-      if (pins.length >= 2) {
-        hctx.save();
-        hctx.strokeStyle = "rgba(205, 138, 110, 0.88)";
-        hctx.lineWidth = 2.4 * dpr;
-        hctx.setLineDash([8 * dpr, 6 * dpr]);
-        hctx.beginPath();
-        let started = false;
-        for (let s = 0; s < pins.length - 1; s++) {
-          const a = pins[s], b = pins[s + 1];
-          for (let step = 0; step <= 18; step++) {
-            const f = step / 18;
-            const px = a.x + (b.x - a.x) * f;
-            const py = a.y + (b.y - a.y) * f;
-            const elev = samplePinY(px, py) + 0.04 + Math.sin(f * Math.PI) * 0.11;
-            const [wx, wy, wz] = atlasPercentToWorld(px, py, elev);
-            const pt = proj(wx, wy, wz);
-            if (!pt.visible) { started = false; continue; }
-            if (!started) { hctx.moveTo(pt.x, pt.y); started = true; }
-            else hctx.lineTo(pt.x, pt.y);
-          }
-        }
-        hctx.stroke();
-        hctx.restore();
-      }
-
-      const hitList: Array<{ id: number; x: number; y: number; r: number }> = [];
-      for (const pin of pins) {
-        const baseY = samplePinY(pin.x, pin.y);
-        const [bx, by, bz] = atlasPercentToWorld(pin.x, pin.y, baseY);
-        const baseP = proj(bx, by, bz);
-        const headP = proj(bx, by + 0.12, bz);
-        if (!headP.visible) continue;
-
-        if (baseP.visible) {
-          hctx.strokeStyle = "rgba(243, 232, 220, 0.65)";
-          hctx.lineWidth = 1.5 * dpr;
-          hctx.beginPath();
-          hctx.moveTo(baseP.x, baseP.y);
-          hctx.lineTo(headP.x, headP.y);
-          hctx.stroke();
-        }
-        const radius = (pin.selected ? 8 : 6.5) * dpr;
-        hctx.fillStyle = pin.selected ? ATLAS_PIN_COLORS.selected : ATLAS_PIN_COLORS.normal;
-        hctx.strokeStyle = ATLAS_PIN_COLORS.outline;
-        hctx.lineWidth = 2 * dpr;
-        hctx.beginPath();
-        hctx.arc(headP.x, headP.y, radius, 0, Math.PI * 2);
-        hctx.fill();
-        hctx.stroke();
-
-        hctx.font = `600 ${Math.round(13.5 * dpr)}px "Cormorant Garamond", Georgia, serif`;
-        const tw = hctx.measureText(pin.name).width;
-        const padX = 10 * dpr;
-        const pillH = 22 * dpr;
-        const pillY = headP.y - radius - pillH - 6 * dpr;
-        hctx.fillStyle = "rgba(29, 21, 17, 0.88)";
-        hctx.strokeStyle = pin.selected ? "rgba(205, 138, 110, 0.78)" : "rgba(196, 162, 128, 0.34)";
-        hctx.lineWidth = 1 * dpr;
-        hctx.beginPath();
-        hctx.roundRect(headP.x - tw / 2 - padX, pillY, tw + padX * 2, pillH, 6 * dpr);
-        hctx.fill();
-        hctx.stroke();
-        hctx.fillStyle = ATLAS_PIN_COLORS.outline;
-        hctx.textAlign = "center";
-        hctx.textBaseline = "middle";
-        hctx.fillText(pin.name, headP.x, pillY + pillH / 2);
-
-        hitList.push({ id: pin.id, x: headP.x / dpr, y: headP.y / dpr, r: 22 });
-      }
-      projectedPinsRef.current = hitList;
-    }
-  });
-
-  useEffect(() => {
-    let raf = 0;
-    let tick = 0;
-    const loop = (now: number) => {
-      const host = glCanvasRef.current;
-      if (!document.hidden && host && host.offsetParent !== null) {
-        renderFrame(now);
-        tick++;
-        if (tick % 12 === 0) {
-          const p = Math.round((camRef.current.pitch * 180) / Math.PI);
-          const y = ((Math.round((camRef.current.yaw * 180) / Math.PI) % 360) + 360) % 360;
-          setHudAngles((prev) => (prev.pitch === p && prev.yaw === y ? prev : { pitch: p, yaw: y }));
-        }
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, rebuildExaggeration, scheduleFrame]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -681,6 +942,7 @@ export default function Atlas3DCanvas({
     setFlythroughActive(false);
     e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = { mode: e.button === 2 || e.shiftKey ? "pan" : "orbit", x: e.clientX, y: e.clientY };
+    scheduleFrame();
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -702,12 +964,14 @@ export default function Atlas3DCanvas({
       tgt.target[0] = Math.max(-0.95, Math.min(0.95, tgt.target[0] - (dx * cosY + dy * sinY) * panScale));
       tgt.target[2] = Math.max(-0.62, Math.min(0.62, tgt.target[2] + (dx * sinY - dy * cosY) * panScale));
     }
+    scheduleFrame(true);
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (dragRef.current) {
       try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
       dragRef.current = null;
+      scheduleFrame();
     }
   };
 
@@ -718,6 +982,7 @@ export default function Atlas3DCanvas({
     const minDist = viewMode === "street" ? 0.14 : 0.65;
     const maxDist = viewMode === "street" ? 0.95 : 3.4;
     tgt.distance = Math.max(minDist, Math.min(maxDist, tgt.distance * (1 + Math.sign(e.deltaY) * 0.10)));
+    scheduleFrame(true);
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -726,6 +991,7 @@ export default function Atlas3DCanvas({
       e.preventDefault();
       setFlythroughActive(false);
       heldKeysRef.current.add(k);
+      scheduleFrame(true);
     }
   };
 
@@ -769,10 +1035,18 @@ export default function Atlas3DCanvas({
         hudAngles={hudAngles}
         pinCount={pins.length}
         flythroughActive={flythroughActive}
-        onToggleFlythrough={() => { if (!flythroughActive) flyStartRef.current = performance.now(); setFlythroughActive(!flythroughActive); }}
+        onToggleFlythrough={() => {
+          if (!flythroughActive) flyStartRef.current = performance.now();
+          setFlythroughActive(!flythroughActive);
+          scheduleFrame(true);
+        }}
         controlsOpen={controlsOpen}
         onToggleControls={() => setControlsOpen(!controlsOpen)}
-        onResetCamera={() => { setFlythroughActive(false); targetCamRef.current = createDefaultCamera(viewMode, preset); }}
+        onResetCamera={() => {
+          setFlythroughActive(false);
+          targetCamRef.current = createDefaultCamera(viewMode, preset);
+          scheduleFrame(true);
+        }}
         exaggeration={exaggeration}
         onExaggerationChange={setExaggeration}
         sunElevation={sunElevation}
@@ -784,4 +1058,6 @@ export default function Atlas3DCanvas({
       />
     </div>
   );
-}
+});
+
+export default Atlas3DCanvas;

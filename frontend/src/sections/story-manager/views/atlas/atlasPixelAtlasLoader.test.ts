@@ -101,15 +101,39 @@ const LEGACY_REQUIRED_SLUGS_BY_GENRE: Record<PixelAtlasGenre, readonly string[]>
   ],
 };
 
-function readPngDimensions(pngPath: string): { width: number; height: number } {
-  const buf = fs.readFileSync(pngPath);
-  expect(buf.length, `PNG too small: ${pngPath}`).toBeGreaterThanOrEqual(24);
-  // PNG 8-byte magic header: 89 50 4E 47 0D 0A 1A 0A
-  expect(buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe(true);
-  return {
-    width: buf.readUInt32BE(16),
-    height: buf.readUInt32BE(20),
-  };
+function readImageDimensions(imgPath: string): { width: number; height: number } {
+  const buf = fs.readFileSync(imgPath);
+  expect(buf.length, `Image too small: ${imgPath}`).toBeGreaterThanOrEqual(30);
+  const isPng = buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  if (isPng) {
+    return {
+      width: buf.readUInt32BE(16),
+      height: buf.readUInt32BE(20),
+    };
+  }
+  const isWebp = buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP";
+  expect(isWebp, `Unsupported image format (expected WebP or PNG): ${imgPath}`).toBe(true);
+  const chunk = buf.toString("ascii", 12, 16);
+  if (chunk === "VP8X") {
+    const width = 1 + (buf[24] | (buf[25] << 8) | (buf[26] << 16));
+    const height = 1 + (buf[27] | (buf[28] << 8) | (buf[29] << 16));
+    return { width, height };
+  }
+  if (chunk === "VP8L") {
+    expect(buf[20], `Invalid VP8L signature in ${imgPath}`).toBe(0x2f);
+    const bits = buf.readUInt32LE(21);
+    return {
+      width: (bits & 0x3fff) + 1,
+      height: ((bits >>> 14) & 0x3fff) + 1,
+    };
+  }
+  if (chunk === "VP8 ") {
+    return {
+      width: buf.readUInt16LE(26) & 0x3fff,
+      height: buf.readUInt16LE(28) & 0x3fff,
+    };
+  }
+  throw new Error(`Unknown WebP chunk "${chunk}" in ${imgPath}`);
 }
 
 function makeRect(slug: string, shadowKind: PixelAtlasShadowKind = "building", page?: number): PixelAtlasSpriteRect {
@@ -248,7 +272,7 @@ describe("atlasPixelAtlasLoader", () => {
   });
 
   describe("multi-page manifest and legacy slug integrity", () => {
-    it("ships all 8 genre manifests with valid WebGL-safe PNG pages (<= 4096x4096) and in-bounds sprite rects", () => {
+    it("ships all 8 genre manifests with valid WebGL-safe image pages (<= 4096x4096) and in-bounds sprite rects", () => {
       const masterPath = path.join(ATLAS_PUBLIC_DIR, "master_manifest.json");
       expect(fs.existsSync(masterPath)).toBe(true);
       const master = JSON.parse(fs.readFileSync(masterPath, "utf8")) as {
@@ -277,9 +301,9 @@ describe("atlasPixelAtlasLoader", () => {
         expect(pageFiles.length).toBeGreaterThan(0);
 
         const pageDims = pageFiles.map((fname) => {
-          const pngPath = path.join(ATLAS_PUBLIC_DIR, fname);
-          expect(fs.existsSync(pngPath), `Missing page PNG for ${genre}: ${fname}`).toBe(true);
-          const dims = readPngDimensions(pngPath);
+          const imgPath = path.join(ATLAS_PUBLIC_DIR, fname);
+          expect(fs.existsSync(imgPath), `Missing page image for ${genre}: ${fname}`).toBe(true);
+          const dims = readImageDimensions(imgPath);
           expect(dims.width, `${fname} width exceeds 4096 WebGL limit`).toBeLessThanOrEqual(4096);
           expect(dims.height, `${fname} height exceeds 4096 WebGL limit`).toBeLessThanOrEqual(4096);
           expect(dims.width).toBeGreaterThan(0);

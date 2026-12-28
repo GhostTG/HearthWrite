@@ -95,8 +95,6 @@ if (!function_exists('hw_notifications_install')) {
             read_at DATETIME NULL,
             created_at DATETIME NOT NULL,
             PRIMARY KEY (id),
-            KEY idx_reader_created (reader_key(120), created_at),
-            KEY idx_reader_unread (reader_key(120), read_at),
             KEY idx_reader_full_unread (reader_key, read_at),
             KEY idx_reader_full_created (reader_key, created_at),
             KEY idx_story (story_id)
@@ -638,7 +636,10 @@ if (!function_exists('hw_notifications_fanout_chapter_publish')) {
         }
         global $wpdb;
         $tbl = hw_table_name('hw_reader_interactions');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
+        $tbl_ok = function_exists('hw_table_exists')
+            ? hw_table_exists($tbl)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl);
+        if (!$tbl_ok) {
             return;
         }
         $followers = $wpdb->get_col($wpdb->prepare(
@@ -731,11 +732,10 @@ if (!function_exists('hw_notifications_unread_count')) {
         }
         global $wpdb;
         $t = hw_notifications_table();
-        static $table_exists = [];
-        if (!array_key_exists($t, $table_exists)) {
-            $table_exists[$t] = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t);
-        }
-        if (!$table_exists[$t]) {
+        $t_ok = function_exists('hw_table_exists')
+            ? hw_table_exists($t)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t);
+        if (!$t_ok) {
             return 0;
         }
         $count = max(0, (int) $wpdb->get_var($wpdb->prepare(
@@ -763,7 +763,10 @@ if (!function_exists('hw_notifications_list_recent')) {
             return [];
         }
         $t = hw_notifications_table();
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) {
+        $t_ok = function_exists('hw_table_exists')
+            ? hw_table_exists($t)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t);
+        if (!$t_ok) {
             return [];
         }
         $key = 'user_' . $user_id;
@@ -1058,10 +1061,13 @@ add_shortcode('hearthwrite_notifications', 'hw_notifications_shortcode');
 
 if (!function_exists('hw_notifications_ensure_page')) {
     function hw_notifications_ensure_page() {
-        if (is_admin() && !wp_doing_ajax()) {
+        $stored_id = function_exists('hw_boot_flag_get')
+            ? (int) hw_boot_flag_get('notifications_page_id', 'hw_notifications_page_id', 0)
+            : (int) get_option('hw_notifications_page_id', 0);
+        // Steady state on front-end/REST/AJAX: avoid get_post()/get_page_by_path() on every init.
+        if ($stored_id > 0 && (!is_admin() || wp_doing_ajax())) {
             return;
         }
-        $stored_id = (int) get_option('hw_notifications_page_id', 0);
         if ($stored_id > 0) {
             $stored = get_post($stored_id);
             if ($stored instanceof WP_Post && $stored->post_status === 'publish') {
@@ -1076,7 +1082,10 @@ if (!function_exists('hw_notifications_ensure_page')) {
             if (!has_shortcode((string) $existing->post_content, 'hearthwrite_notifications')) {
                 wp_update_post(['ID' => $existing->ID, 'post_content' => '[hearthwrite_notifications]']);
             }
-            update_option('hw_notifications_page_id', $existing->ID);
+            update_option('hw_notifications_page_id', (int) $existing->ID, true);
+            if (function_exists('hw_boot_flag_set')) {
+                hw_boot_flag_set('notifications_page_id', (int) $existing->ID);
+            }
             return;
         }
         $page_id = wp_insert_post([
@@ -1087,7 +1096,10 @@ if (!function_exists('hw_notifications_ensure_page')) {
             'post_content' => '[hearthwrite_notifications]',
         ], true);
         if (!is_wp_error($page_id) && $page_id) {
-            update_option('hw_notifications_page_id', (int) $page_id);
+            update_option('hw_notifications_page_id', (int) $page_id, true);
+            if (function_exists('hw_boot_flag_set')) {
+                hw_boot_flag_set('notifications_page_id', (int) $page_id);
+            }
         }
     }
 }

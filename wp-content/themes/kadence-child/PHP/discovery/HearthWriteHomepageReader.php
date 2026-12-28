@@ -64,8 +64,12 @@ function hw_home_build_continue_card($story_id, $last_at = '') {
             $last_read_hours = max(1, (int) floor((current_time('timestamp') - $ts) / HOUR_IN_SECONDS));
         }
     }
-    if ($last_read_hours <= 0 && function_exists('hw_find_interaction') && function_exists('hw_current_user_or_guest_key')) {
-        $rk = sanitize_text_field((string) hw_current_user_or_guest_key());
+    if ($last_read_hours <= 0 && function_exists('hw_find_interaction')) {
+        $rk = function_exists('hw_peek_user_or_guest_key')
+            ? sanitize_text_field((string) hw_peek_user_or_guest_key())
+            : ((is_user_logged_in() || !empty($_COOKIE['hw_guest_key'])) && function_exists('hw_current_user_or_guest_key')
+                ? sanitize_text_field((string) hw_current_user_or_guest_key())
+                : '');
         if ($rk !== '') {
             $pid = (int) hw_find_interaction($story_id, 'chapter_progress', $rk);
             if ($pid > 0) {
@@ -121,12 +125,19 @@ function hw_home_get_continue_reading_card() {
  */
 function hw_home_get_continue_reading_cards($limit = 4) {
     $limit = max(1, min(8, (int) $limit));
+    $reader_key = function_exists('hw_peek_user_or_guest_key')
+        ? sanitize_text_field((string) hw_peek_user_or_guest_key())
+        : ((is_user_logged_in() || !empty($_COOKIE['hw_guest_key'])) && function_exists('hw_current_user_or_guest_key')
+            ? sanitize_text_field((string) hw_current_user_or_guest_key())
+            : '');
+    // Cookieless logged-out guests have no reading history; short-circuit without
+    // minting hw_guest_key so GET /hw/v1/home stays anonymous and cacheable.
+    if ($reader_key === '') {
+        return [];
+    }
     $cards = [];
     $seen = [];
-    $reader_key = function_exists('hw_current_user_or_guest_key')
-        ? sanitize_text_field((string) hw_current_user_or_guest_key())
-        : '';
-    if ($reader_key !== '' && function_exists('hw_library_continue_items')) {
+    if (function_exists('hw_library_continue_items')) {
         foreach (hw_library_continue_items($reader_key, $limit) as $raw) {
             $sid = (int) ($raw['story_id'] ?? 0);
             if ($sid <= 0 || isset($seen[$sid])) {

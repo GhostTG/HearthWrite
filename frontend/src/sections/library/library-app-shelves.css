@@ -13,7 +13,12 @@
 .hw-library-app .lgo svg { width: 18px; height: 18px; color: var(--clink); }
 
 .hw-library-app .hw-library-app__lists { display: flex; flex-direction: column; gap: 24px; }
-.hw-library-app .hw-library-app__list-block { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hw-library-app .hw-library-app__list-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
 .hw-library-app .hw-library-app__list-block > .ln,
 .hw-library-app .hw-lib-rec-title-wrap .ln { font: 600 24px/1.1 var(--disp); margin: 0; }
 .hw-library-app .hw-lib-rec-head {
@@ -145,7 +150,7 @@
   .hw-library-app .lchips { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) {
   .hw-library-app .lib-top { gap: 8px; margin: 8px 0 4px; }
   .hw-library-app .lib-top .lib-h1 { font: 600 clamp(28px, 7vw, 34px)/1.08 var(--disp); }
 }
@@ -417,41 +422,14 @@
 .hw-library-app .hw-lib-streak__subrow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   flex-wrap: wrap;
-}
-.hw-library-app .hw-lib-streak__tier-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: var(--hw-radius-pill);
-  background: color-mix(in srgb, var(--cbtn) 22%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--clink) 40%, transparent);
-  color: var(--text);
-  font: 700 11px/1.15 var(--ui);
-}
-.hw-library-app .hw-lib-streak--dormant .hw-lib-streak__tier-pill {
-  background: var(--surface);
-  border-color: var(--cline);
-  color: var(--muted);
-}
-.hw-library-app .hw-lib-streak__tier-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--r-plank);
-  transform: rotate(45deg);
-  background: var(--gold);
-  flex: none;
-}
-.hw-library-app .hw-lib-streak--dormant .hw-lib-streak__tier-dot {
-  background: var(--faint);
 }
 .hw-library-app .hw-lib-streak__meta-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font: 600 11.5px/1 var(--ui);
+  gap: 5px;
+  font: 600 12.5px/1 var(--ui);
   color: var(--muted);
 }
 .hw-library-app .hw-lib-streak__meta-chip b {
@@ -472,7 +450,7 @@
 }
 .hw-library-app .hw-lib-trail__top {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: baseline;
   gap: 8px;
   font: 600 11.5px/1.1 var(--ui);

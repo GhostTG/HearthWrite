@@ -7,6 +7,7 @@ import { H, random, W } from "../engine";
 import { settingProfileOf, type LightingMood, type WorldSetting } from "../mapModel";
 import { polygonCentroid } from "../voronoi";
 import type { ThreeSceneResult } from "./buildThreeCity";
+import { InstanceBatcher } from "./instanceBatcher";
 
 function toXZ(px: number, py: number): [number, number] {
   return [(px / W - 0.5) * 2.0, (py / H - 0.5) * 1.25];
@@ -20,21 +21,7 @@ function scaleH(py: number): number {
   return (py / H) * 1.25;
 }
 
-/** Shared non-blocking TextureLoader cache for 2.5D upright standee sprites. */
 const STANDEE_TEX_LOADER = new THREE.TextureLoader();
-const STANDEE_TEX_CACHE = new Map<StandeeSpriteKey, THREE.Texture>();
-
-function getStandeeTexture(key: StandeeSpriteKey): THREE.Texture {
-  const cached = STANDEE_TEX_CACHE.get(key);
-  if (cached) return cached;
-  const tex = STANDEE_TEX_LOADER.load(spriteUrlOf(key));
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  STANDEE_TEX_CACHE.set(key, tex);
-  return tex;
-}
 
 function pickTreeStandee(style: string | undefined, setting: WorldSetting | undefined, r: number): StandeeSpriteKey {
   if (style === "desert_oasis") return r < 0.58 ? "standee_palm" : "standee_cactus";
@@ -67,11 +54,27 @@ export function buildIllustrated25D(opts: {
   const profile = settingProfileOf(setting);
   const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
-  const standees: THREE.Mesh[] = [];
+  const batcher = new InstanceBatcher();
   const hs = Math.max(0.35, Math.min(1.8, exaggeration));
 
-  // Shared standee material map (one material per sprite key for minimal draw calls)
+  // Build-scoped standee textures & materials (disposed cleanly with the scene to avoid GPU leaks / cross-context bugs)
+  const standeeTexCache = new Map<StandeeSpriteKey, THREE.Texture>();
+  const getStandeeTexture = (key: StandeeSpriteKey): THREE.Texture => {
+    const cached = standeeTexCache.get(key);
+    if (cached) return cached;
+    const tex = STANDEE_TEX_LOADER.load(spriteUrlOf(key));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    standeeTexCache.set(key, tex);
+    disposables.push(tex);
+    return tex;
+  };
+
+  type StandeeEntry = { x: number; y: number; z: number; size: number };
   const standeeMats = new Map<string, THREE.MeshStandardMaterial>();
+  const standeeBuckets = new Map<THREE.MeshStandardMaterial, StandeeEntry[]>();
   const standeeGeo = new THREE.PlaneGeometry(1, 1);
   // Shift pivot to bottom edge so every standee stands flush on ground at y = baseY
   standeeGeo.translate(0, 0.5, 0);
@@ -107,13 +110,12 @@ export function buildIllustrated25D(opts: {
     emissiveIntensity = 0,
   ) => {
     const mat = getStandeeMat(key, emissiveHex, emissiveIntensity);
-    const mesh = new THREE.Mesh(standeeGeo, mat);
-    mesh.position.set(wx, wy - 0.002, wz);
-    mesh.scale.set(size, size, 1);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-    standees.push(mesh);
+    let list = standeeBuckets.get(mat);
+    if (!list) {
+      list = [];
+      standeeBuckets.set(mat, list);
+    }
+    list.push({ x: wx, y: wy - 0.002, z: wz, size });
   };
 
   // 1. High-DPI Illustrated Texture draped on relief-displaced diorama surface
@@ -251,6 +253,7 @@ export function buildIllustrated25D(opts: {
       const pl = new THREE.PointLight(hex, lt.intensity * lightBoost * 0.55, 0.78, 1.7);
       pl.position.set(lx, sampleEnvY(lt.x, lt.y) + 0.085, lz);
       group.add(pl);
+      disposables.push(pl);
       pointLights.push(pl);
     }
   }
@@ -305,23 +308,36 @@ export function buildIllustrated25D(opts: {
       const len = Math.hypot(wx2 - wx1, wz2 - wz1);
       if (len < 0.004) continue;
       const baseY = sampleCityY((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5);
-      const seg = new THREE.Mesh(unitBox, wallMat);
-      seg.scale.set(len, wallH, 0.011);
-      seg.position.set((wx1 + wx2) * 0.5, baseY + wallH * 0.5, (wz1 + wz2) * 0.5);
-      seg.rotation.y = -Math.atan2(wz2 - wz1, wx2 - wx1);
-      seg.castShadow = true;
-      seg.receiveShadow = true;
-      group.add(seg);
+      batcher.add(
+        unitBox,
+        wallMat,
+        (wx1 + wx2) * 0.5,
+        baseY + wallH * 0.5,
+        (wz1 + wz2) * 0.5,
+        len,
+        wallH,
+        0.011,
+        -Math.atan2(wz2 - wz1, wx2 - wx1),
+        true,
+        true,
+      );
 
       const tk = `${Math.round(a[0] / 12)},${Math.round(a[1] / 12)}`;
       if (!towerSeen.has(tk)) {
         towerSeen.add(tk);
-        const tw = new THREE.Mesh(unitCyl, wallMat);
-        tw.scale.set(0.012, wallH * 1.38, 0.012);
-        tw.position.set(wx1, sampleCityY(a[0], a[1]) + wallH * 0.69, wz1);
-        tw.castShadow = true;
-        tw.receiveShadow = true;
-        group.add(tw);
+        batcher.add(
+          unitCyl,
+          wallMat,
+          wx1,
+          sampleCityY(a[0], a[1]) + wallH * 0.69,
+          wz1,
+          0.012,
+          wallH * 1.38,
+          0.012,
+          0,
+          true,
+          true,
+        );
       }
     }
 
@@ -365,23 +381,35 @@ export function buildIllustrated25D(opts: {
           : 0.022 + rand() * 0.012
         ) * hs * (isModern ? 1.45 : 1.0);
         const ry = rand() * Math.PI;
-        const body = new THREE.Mesh(unitBox, role === "citadel" || role === "cathedral" ? wallMat : plasterMat);
-        body.scale.set(bw, bh, bd);
-        body.position.set(wx, baseY + bh * 0.5, wz);
-        body.rotation.y = ry;
-        body.castShadow = true;
-        body.receiveShadow = true;
-        group.add(body);
+        batcher.add(
+          unitBox,
+          role === "citadel" || role === "cathedral" ? wallMat : plasterMat,
+          wx,
+          baseY + bh * 0.5,
+          wz,
+          bw,
+          bh,
+          bd,
+          ry,
+          true,
+          true,
+        );
 
         if (!isModern) {
           const roofH = bh * 0.48;
-          const roof = new THREE.Mesh(unitCone, rand() < 0.62 ? roofPrimaryMat : roofSecondaryMat);
-          roof.scale.set(bw * 0.78, roofH, bd * 0.78);
-          roof.position.set(wx, baseY + bh + roofH * 0.5, wz);
-          roof.rotation.y = ry;
-          roof.castShadow = true;
-          roof.receiveShadow = true;
-          group.add(roof);
+          batcher.add(
+            unitCone,
+            rand() < 0.62 ? roofPrimaryMat : roofSecondaryMat,
+            wx,
+            baseY + bh + roofH * 0.5,
+            wz,
+            bw * 0.78,
+            roofH,
+            bd * 0.78,
+            ry,
+            true,
+            true,
+          );
         }
       }
     }
@@ -416,21 +444,10 @@ export function buildIllustrated25D(opts: {
       const [wx2, wz2] = toXZ(x2, y2);
       const len = Math.hypot(wx2 - wx1, wz2 - wz1);
       if (len < 0.004) return;
-      const m = new THREE.Mesh(wallGeo, wallMat);
-      m.scale.set(len, h, thick);
-      m.position.set((wx1 + wx2) * 0.5, yBase + h * 0.5, (wz1 + wz2) * 0.5);
-      m.rotation.y = -Math.atan2(wz2 - wz1, wx2 - wx1);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      group.add(m);
-
+      const ry = -Math.atan2(wz2 - wz1, wx2 - wx1);
+      batcher.add(wallGeo, wallMat, (wx1 + wx2) * 0.5, yBase + h * 0.5, (wz1 + wz2) * 0.5, len, h, thick, ry, true, true);
       // Subtle architectural wall cap bevel
-      const cap = new THREE.Mesh(wallGeo, capMat);
-      cap.scale.set(len + 0.002, 0.004, thick + 0.003);
-      cap.position.set((wx1 + wx2) * 0.5, yBase + h + 0.002, (wz1 + wz2) * 0.5);
-      cap.rotation.y = m.rotation.y;
-      cap.receiveShadow = true;
-      group.add(cap);
+      batcher.add(wallGeo, capMat, (wx1 + wx2) * 0.5, yBase + h + 0.002, (wz1 + wz2) * 0.5, len + 0.002, 0.004, thick + 0.003, ry, false, true);
     };
 
     const addWallWithDoors = (x0: number, y0: number, x1: number, y1: number) => {
@@ -476,12 +493,7 @@ export function buildIllustrated25D(opts: {
     for (const p of fpLayout.pillars) {
       const [wx, wz] = toXZ(p.x, p.y);
       const pr = Math.max(0.011, scaleW(p.r));
-      const col = new THREE.Mesh(pillarGeo, wallMat);
-      col.scale.set(pr, wallH * 1.04, pr);
-      col.position.set(wx, wallH * 0.52, wz);
-      col.castShadow = true;
-      col.receiveShadow = true;
-      group.add(col);
+      batcher.add(pillarGeo, wallMat, wx, wallH * 0.52, wz, pr, wallH * 1.04, pr, 0, true, true);
     }
 
     // Stepped 3D staircases
@@ -492,12 +504,19 @@ export function buildIllustrated25D(opts: {
       const sh = scaleH(st.h);
       for (let s = 0; s < steps; s++) {
         const frac = (s + 1) / steps;
-        const stepMesh = new THREE.Mesh(wallGeo, woodMat);
-        stepMesh.scale.set(sw * 0.92, wallH * 0.14 * frac, (sh / steps) * 0.95);
-        stepMesh.position.set(sx, (wallH * 0.14 * frac) * 0.5, sz - sh * 0.5 + ((s + 0.5) / steps) * sh);
-        stepMesh.castShadow = true;
-        stepMesh.receiveShadow = true;
-        group.add(stepMesh);
+        batcher.add(
+          wallGeo,
+          woodMat,
+          sx,
+          (wallH * 0.14 * frac) * 0.5,
+          sz - sh * 0.5 + ((s + 0.5) / steps) * sh,
+          sw * 0.92,
+          wallH * 0.14 * frac,
+          (sh / steps) * 0.95,
+          0,
+          true,
+          true,
+        );
       }
     }
 
@@ -506,35 +525,72 @@ export function buildIllustrated25D(opts: {
       const [lx, lz] = toXZ(h.x + h.w * 0.5, h.y + h.h * 0.5);
       const hw = Math.max(0.036, scaleW(h.w));
       const hd = Math.max(0.024, scaleH(h.h));
-      const hearthBase = new THREE.Mesh(wallGeo, wallMat);
-      hearthBase.scale.set(hw, wallH * 0.42, hd);
-      hearthBase.position.set(lx, wallH * 0.21, lz);
-      hearthBase.castShadow = true;
-      hearthBase.receiveShadow = true;
-      group.add(hearthBase);
-
-      const embers = new THREE.Mesh(wallGeo, emberMat);
-      embers.scale.set(hw * 0.55, wallH * 0.12, hd * 0.5);
-      embers.position.set(lx, wallH * 0.43, lz);
-      group.add(embers);
+      batcher.add(wallGeo, wallMat, lx, wallH * 0.21, lz, hw, wallH * 0.42, hd, 0, true, true);
+      batcher.add(wallGeo, emberMat, lx, wallH * 0.43, lz, hw * 0.55, wallH * 0.12, hd * 0.5, 0, false, false);
 
       const pl = new THREE.PointLight(0xffb45c, lightBoost * 0.65, 0.92, 1.65);
       pl.position.set(lx, wallH * 0.95, lz);
       group.add(pl);
+      disposables.push(pl);
       pointLights.push(pl);
     }
   }
 
+  batcher.build(group, disposables);
+
+  // Build instanced standee batches (one InstancedMesh per sprite material)
+  const standeeInstanced: Array<{ mesh: THREE.InstancedMesh; items: StandeeEntry[] }> = [];
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  const sPos = new THREE.Vector3();
+  const sQuat = new THREE.Quaternion();
+  const sScale = new THREE.Vector3();
+  const sMat4 = new THREE.Matrix4();
+
+  for (const [mat, items] of standeeBuckets) {
+    if (items.length === 0) continue;
+    const im = new THREE.InstancedMesh(standeeGeo, mat, items.length);
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      sPos.set(it.x, it.y, it.z);
+      sQuat.identity();
+      sScale.set(it.size, it.size, 1);
+      sMat4.compose(sPos, sQuat, sScale);
+      im.setMatrixAt(i, sMat4);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = true;
+    im.receiveShadow = true;
+    im.computeBoundingSphere();
+    group.add(im);
+    disposables.push(im);
+    standeeInstanced.push({ mesh: im, items });
+  }
+
+  let lastCamX = Number.NaN;
+  let lastCamZ = Number.NaN;
+
   return {
     group,
     update: (timeSec: number, camera?: THREE.Camera) => {
-      // Cylindrical Y-axis camera billboarding for Option B upright standees
-      if (camera && standees.length > 0) {
+      // Cylindrical Y-axis camera billboarding for Option B upright standees (only when camera XZ changes)
+      if (camera && standeeInstanced.length > 0) {
         const camX = camera.position.x;
         const camZ = camera.position.z;
-        for (let i = 0; i < standees.length; i++) {
-          const s = standees[i];
-          s.rotation.y = Math.atan2(camX - s.position.x, camZ - s.position.z);
+        if (Math.abs(camX - lastCamX) > 1e-4 || Math.abs(camZ - lastCamZ) > 1e-4) {
+          lastCamX = camX;
+          lastCamZ = camZ;
+          for (let b = 0; b < standeeInstanced.length; b++) {
+            const { mesh, items } = standeeInstanced[b];
+            for (let i = 0; i < items.length; i++) {
+              const it = items[i];
+              sPos.set(it.x, it.y, it.z);
+              sQuat.setFromAxisAngle(upAxis, Math.atan2(camX - it.x, camZ - it.z));
+              sScale.set(it.size, it.size, 1);
+              sMat4.compose(sPos, sQuat, sScale);
+              mesh.setMatrixAt(i, sMat4);
+            }
+            mesh.instanceMatrix.needsUpdate = true;
+          }
         }
       }
       // Subtle organic torch/crystal flicker in 2.5D mode

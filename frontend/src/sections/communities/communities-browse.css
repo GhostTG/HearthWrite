@@ -630,7 +630,7 @@
     order: 2;
   }
 }
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   .hw-communities-app.hw-communities-app--browse,
   .hw-communities-app.hw-communities-app--room {
     padding: 8px 14px calc(var(--hw-phone-tab-h, 60px) + 20px);
@@ -642,7 +642,7 @@
     margin-bottom: 10px;
   }
   .hw-co--unified .h-hall-title {
-    font-size: clamp(28px, 7.5vw, 34px);
+    font-size: var(--mob-t-h1, 22px);
     white-space: normal;
   }
   .hw-co--unified .h-hall-top-r {
@@ -672,15 +672,15 @@
   .hw-co .h-cat-bar::-webkit-scrollbar { display: none; }
   .hw-co .h-cat {
     flex: 0 0 auto;
-    min-height: 44px;
-    padding: 0 14px;
-    font-size: 13px;
+    min-height: var(--mob-chip-h, 30px);
+    padding: 0 11px;
+    font-size: 12px;
     white-space: nowrap;
   }
   .hw-co .h-dirh--v3 {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 8px;
   }
   .hw-co .lib-sort {
     display: flex;
@@ -694,7 +694,7 @@
     flex: 1 1 auto;
     min-width: 0;
     max-width: 220px;
-    min-height: 44px;
+    min-height: 36px;
   }
   .hw-co .lib-sort .ico {
     top: 50%;
@@ -702,35 +702,34 @@
   }
   .hw-co .h-rooms-v3 {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: 10px;
     min-width: 0;
     max-width: 100%;
   }
   .hw-co .h-room-v3 {
     min-width: 0;
     max-width: 100%;
-    padding: 14px;
+    padding: 12px;
     overflow: hidden;
   }
   .hw-co .h-room-v3__top {
-    grid-template-columns: 56px minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 10px;
   }
   .hw-co .h-room-v3__id h3 {
-    font-size: 21px;
+    font-size: 18px;
     overflow-wrap: anywhere;
   }
   .hw-co .h-room-v3__id h3 a {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
   }
   .hw-co .h-room-v3__foot {
     flex-wrap: wrap;
     gap: 8px;
   }
   .hw-co .h-room-v3__foot .cbtn {
-    min-height: 44px;
+    min-height: var(--mob-btn-h, 34px);
     flex-shrink: 0;
   }
   .hw-co .h-mid, .hw-co .h-hero { gap: 8px; min-width: 0; max-width: 100%; }
@@ -744,7 +743,7 @@
   }
   .hw-co .h-feats .h-feat { flex: 0 0 min(290px, 100%); }
   .hw-co .h-dirh { flex-direction: column; align-items: stretch; }
-  .hw-co .lib-tab { flex: 0 0 auto; min-width: 44px; min-height: 44px; padding-inline: 10px; white-space: nowrap; }
+  .hw-co .lib-tab { flex: 0 0 auto; min-height: 36px; padding-inline: 10px; white-space: nowrap; }
   .hw-co .h-crow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; }
   .hw-co .h-crow .h-cn,
   .hw-co .h-crow .h-cm { display: none; }

@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
-import { useMediaMax } from "../../../lib/useSwipeNav";
+import { usePhone } from "../../../phone";
 import type {
   CollectionsH3Payload,
   CollectionsH3Section,
@@ -208,7 +208,7 @@ function pickSpotlightGenreSlug(
  * and `Open story →` sits right-aligned on #1's stats row.
  */
 export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload }) {
-  const phone = useMediaMax("(max-width: 720px), (max-height: 500px) and (max-width: 960px)");
+  const phone = usePhone();
   const spot = payload.genre_spotlight;
   const genres = useMemo(() => {
     return (spot?.genres || [])
@@ -304,7 +304,7 @@ export function GenreSpotlightH3({ payload }: { payload: CollectionsH3Payload })
             <div className="gs-lead-cov-wrap hw-fx-embers hw-fx-embers--dramatic">
               <EmberLayer dramatic />
               <a className="gs-lead-cov" href={feat.url || "#"} aria-label={featTitle}>
-                <CoverFace s={feat} w={218} />
+                <CoverFace s={feat} w={218} priority />
               </a>
             </div>
             <div className="gs-lead-copy">

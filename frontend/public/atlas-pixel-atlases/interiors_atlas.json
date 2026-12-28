@@ -3,7 +3,7 @@
   "pipeline": "v4.5-crisp-studio",
   "genre": "interiors",
   "title": "Interiors & Dungeons Atlas (v4.5 Crisp Studio)",
-  "atlasImage": "interiors_atlas.png",
+  "atlasImage": "interiors_atlas.webp",
   "width": 2048,
   "height": 1048,
   "pxPerTile": 64,

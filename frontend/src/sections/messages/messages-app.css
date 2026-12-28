@@ -687,7 +687,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-messages-app {
     --hw-stage-usable: 100%;
     --hw-section-gap: 0.75rem;

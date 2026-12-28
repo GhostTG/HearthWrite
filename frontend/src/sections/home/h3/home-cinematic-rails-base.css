@@ -44,7 +44,7 @@ html.hw-h3-home .hw-h3 .W .shelf.clay-rail .books.books--cin {
 }
 html.hw-h3-home .hw-h3 .books--cin .bk {
   transition: transform 220ms ease;
-  transform-style: preserve-3d;
+  backface-visibility: hidden;
 }
 html.hw-h3-home .hw-h3 .books--cin .bk .cov {
   box-shadow:
@@ -54,6 +54,7 @@ html.hw-h3-home .hw-h3 .books--cin .bk .cov {
     -1px 3px 4px color-mix(in srgb, var(--ledge-drop) 88%, transparent);
 }
 html.hw-h3-home .hw-h3 .books--cin .bk:hover { transform: translateY(-6px) rotateY(-4deg); }
+html.hw-h3-home .hw-h3 .books--cin .bk:is(:hover, :focus-within) .cov { transform: none; }
 html.hw-h3-home .hw-h3 .W .shelf.clay-rail .cplank .top,
 html.hw-h3-home .hw-h3 .cplank .top {
   position: relative;

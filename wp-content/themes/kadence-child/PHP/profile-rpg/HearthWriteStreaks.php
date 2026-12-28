@@ -287,7 +287,10 @@ if (!function_exists('hw_streak_read_row')) {
 
         global $wpdb;
         $tbl = function_exists('hw_streaks_table') ? hw_streaks_table() : ($wpdb->prefix . 'hw_streaks');
-        if (isset($wpdb) && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl) {
+        $has_tbl = isset($wpdb) && (function_exists('hw_table_exists')
+            ? hw_table_exists($tbl)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl));
+        if ($has_tbl) {
             $row = $wpdb->get_row($wpdb->prepare(
                 'SELECT current, longest, real_days_since_grace, last_day, last_frozen_day, freezes, freezes_earned_total
                  FROM %i WHERE user_id=%d AND kind=%s LIMIT 1',
@@ -345,7 +348,10 @@ if (!function_exists('hw_streak_monthly_purchases_count')) {
         $tbl = function_exists('hw_streak_freeze_purchases_table')
             ? hw_streak_freeze_purchases_table()
             : ($wpdb->prefix . 'hw_streak_freeze_purchases');
-        if (!isset($wpdb) || $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
+        $has_tbl = isset($wpdb) && (function_exists('hw_table_exists')
+            ? hw_table_exists($tbl)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl));
+        if (!$has_tbl) {
             return 0;
         }
         return max(0, (int) $wpdb->get_var($wpdb->prepare(
@@ -439,7 +445,10 @@ if (!function_exists('hw_streak_touch')) {
 
         global $wpdb;
         $tbl = function_exists('hw_streaks_table') ? hw_streaks_table() : ($wpdb->prefix . 'hw_streaks');
-        if (isset($wpdb) && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl) {
+        $has_tbl = isset($wpdb) && (function_exists('hw_table_exists')
+            ? hw_table_exists($tbl)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl));
+        if ($has_tbl) {
             $wpdb->replace(
                 $tbl,
                 [

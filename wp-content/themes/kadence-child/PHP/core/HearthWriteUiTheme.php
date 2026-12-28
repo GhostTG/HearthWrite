@@ -85,6 +85,18 @@ if (!function_exists('hw_ui_theme_catalog')) {
                 'free' => true,
                 'attributes' => ['Pine-moss palette', 'Botanical trellis wall', 'Cedar & brass shelves', 'Conservatory window', 'Terracotta fern'],
             ],
+            'crimson' => [
+                'label' => __('Crimson Archive', 'default'),
+                'blurb' => __('Deep velvet crimson room, damask wall, gloss cinnabar lacquer shelves, crimson twilight rain window, and cut-ruby inkwell & quill.', 'default'),
+                'swatch' => [
+                    'bg' => '#1f060b',
+                    'accent' => '#cc2b3e',
+                    'text' => '#fbf0ef',
+                ],
+                'window_url' => $win . 'crimson-dusk.svg',
+                'free' => true,
+                'attributes' => ['Velvet crimson palette', 'Crimson damask wall', 'Cinnabar lacquer shelves', 'Crimson twilight window', 'Cut-ruby inkwell & quill'],
+            ],
         ];
     }
 }
@@ -236,6 +248,7 @@ if (!function_exists('hw_ui_theme_color_hex')) {
             'obsidian'  => ['dark' => '#060608', 'light' => '#060608'],
             'alabaster' => ['dark' => '#ffffff', 'light' => '#ffffff'],
             'midnight'  => ['dark' => '#0e131b', 'light' => '#e4eaf2'],
+            'crimson'   => ['dark' => '#1f060b', 'light' => '#f8dfe2'],
         ];
         if (isset($map[$theme][$scheme])) {
             return $map[$theme][$scheme];
@@ -294,7 +307,7 @@ if (!function_exists('hw_ui_theme_guest_get')) {
         if ($key === 'cinder') {
             return 'ember';
         }
-        return in_array($key, ['ember', 'obsidian', 'alabaster', 'midnight', 'botanical'], true) ? $key : '';
+        return in_array($key, ['ember', 'obsidian', 'alabaster', 'midnight', 'botanical', 'crimson'], true) ? $key : '';
     }
 }
 
@@ -388,6 +401,13 @@ if (!function_exists('hw_ui_theme_part_items')) {
                 'window' => __('Moonlit Conservatory Window', 'default'),
                 'prop' => __('Terracotta Fern', 'default'),
             ],
+            'crimson' => [
+                'palette' => __('Velvet Crimson Palette', 'default'),
+                'pattern' => __('Crimson Damask Wall', 'default'),
+                'shelf' => __('Cinnabar Lacquer Shelves', 'default'),
+                'window' => __('Crimson Twilight Window', 'default'),
+                'prop' => __('Cut-Ruby Inkwell & Quill', 'default'),
+            ],
         ];
     }
 }
@@ -395,7 +415,7 @@ if (!function_exists('hw_ui_theme_part_items')) {
 if (!function_exists('hw_ui_theme_parts_get')) {
     /**
      * Per-part state: true/'1' (follow site theme), false/'0' (default ember),
-     * or an explicit theme key ('ember'|'obsidian'|'midnight'|'botanical').
+     * or an explicit theme key ('ember'|'obsidian'|'alabaster'|'midnight'|'botanical'|'crimson').
      *
      * @param mixed $user_id
      * @return array<string,mixed>

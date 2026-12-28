@@ -111,6 +111,34 @@ export function drawMountainRange(ctx: CanvasRenderingContext2D, sim: WorldSimul
   const rand = random(`${seed}:mtn-painterly-v5`);
   type StyledPeak = ReliefPeak & { variant: 0 | 1 | 2; localRgb: RGB };
   const peaks: StyledPeak[] = [];
+  // Spatial hash grid (cell size 10 > max minGap 9.5) replaces O(N^2) peak spacing scan with O(1) lookup
+  const cellSize = 10;
+  const gridCols = Math.ceil(W / cellSize) + 1;
+  const gridRows = Math.ceil(H / cellSize) + 1;
+  const peakGrid: Array<StyledPeak[] | undefined> = new Array(gridCols * gridRows);
+
+  const hasNearbyPeak = (jx: number, jy: number, minGap: number): boolean => {
+    const minGapSq = minGap * minGap;
+    const gx = (jx / cellSize) | 0;
+    const gy = (jy / cellSize) | 0;
+    const x0 = gx > 0 ? gx - 1 : 0;
+    const x1 = gx + 1 < gridCols ? gx + 1 : gridCols - 1;
+    const y0 = gy > 0 ? gy - 1 : 0;
+    const y1 = gy + 1 < gridRows ? gy + 1 : gridRows - 1;
+    for (let cy = y0; cy <= y1; cy++) {
+      const rowOff = cy * gridCols;
+      for (let cx = x0; cx <= x1; cx++) {
+        const bucket = peakGrid[rowOff + cx];
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const dx = bucket[i].x - jx;
+          const dy = bucket[i].y - jy;
+          if (dx * dx + dy * dy < minGapSq) return true;
+        }
+      }
+    }
+    return false;
+  };
 
   // Strict multi-point clearance check so a mountain's base NEVER clips ocean, rivers, lakes, or capitals!
   const footprintIsClear = (cx: number, cy: number, halfW: number, peakH: number): boolean => {
@@ -161,7 +189,7 @@ export function drawMountainRange(ctx: CanvasRenderingContext2D, sim: WorldSimul
 
       const tier: ReliefPeak["tier"] = isAlpine ? "alpine" : isRidge ? "ridge" : "foothill";
       const minGap = tier === "alpine" ? 9.5 : tier === "ridge" ? 8.2 : 9.0;
-      if (peaks.some((p) => Math.hypot(p.x - jx, p.y - jy) < minGap)) continue;
+      if (hasNearbyPeak(jx, jy, minGap)) continue;
 
       let w: number;
       let ph: number;
@@ -181,7 +209,7 @@ export function drawMountainRange(ctx: CanvasRenderingContext2D, sim: WorldSimul
       if (!footprintIsClear(jx, jy, w * 1.15, ph)) continue;
 
       const bRgb = (parchment ? PARCHMENT_BIOME_WASH[biome[k]] : BIOME_COLORS[biome[k]]) ?? [160, 150, 136];
-      peaks.push({
+      const peak: StyledPeak = {
         x: jx,
         y: jy,
         w,
@@ -191,7 +219,12 @@ export function drawMountainRange(ctx: CanvasRenderingContext2D, sim: WorldSimul
         tier,
         variant: Math.floor(rand() * 3) as 0 | 1 | 2,
         localRgb: bRgb,
-      });
+      };
+      peaks.push(peak);
+      const cellIdx = ((jy / cellSize) | 0) * gridCols + ((jx / cellSize) | 0);
+      const bucket = peakGrid[cellIdx];
+      if (bucket) bucket.push(peak);
+      else peakGrid[cellIdx] = [peak];
     }
   }
 
@@ -404,11 +437,18 @@ export function drawWoodlandCanopies(ctx: CanvasRenderingContext2D, sim: WorldSi
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  // Pass 1: Continuous soft forest floor shadow so groves fuse into unified wooded regions
-  for (const c of clumps) {
+  // Pass 1: Continuous soft forest floor shadow batched into a single path fill
+  if (clumps.length > 0) {
     ctx.fillStyle = parchment ? "rgba(86, 72, 46, 0.14)" : "rgba(14, 24, 14, 0.22)";
     ctx.beginPath();
-    ctx.ellipse(c.x + 0.9, c.y + 1.3, c.r * 1.25, c.r * 0.68, 0, 0, Math.PI * 2);
+    for (const c of clumps) {
+      const sx = c.x + 0.9;
+      const sy = c.y + 1.3;
+      const rx = c.r * 1.25;
+      const ry = c.r * 0.68;
+      ctx.moveTo(sx + rx, sy);
+      ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+    }
     ctx.fill();
   }
 

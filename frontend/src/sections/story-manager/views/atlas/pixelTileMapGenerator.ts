@@ -1,7 +1,8 @@
 import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import { H, W } from "./engine";
 import { createTier3Rng } from "./tier3Cartography";
-import { createPixelGroundPattern, drawBuildingTransitionDecals, drawCrispPixelRoadTile, drawPixelAtlasSprite, getPixelAtlasTileCanvas, quantizeCompassDir, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import { createPixelGroundPattern, drawBuildingTransitionDecals, drawCrispPixelRoadTile, drawPixelAtlasSprite, getPixelAtlasTileCanvas, quantizeCompassDir, type PixelAtlasCompassDir, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import { renderTerrainMicroDetails } from "./atlasTerrainPatterns";
 import type { CityStyle } from "./presets";
 import * as AT from "./pixelTileMapAutoTile";
 import * as PL from "./pixelTileMapPlacement";
@@ -285,17 +286,16 @@ export function renderPixelCityMap(
     }
   }
 
-  // 5. BASE RENDER PASS: CRISP PIXEL GROUND -> WATER -> CLIFFS -> ROADS & BRIDGES -> WALLS
+  // 5. BASE RENDER PASS: CRISP 512px PIXEL GROUND + WORLD MICRO-DETAILS -> WATER -> CLIFFS
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = groundPat;
   ctx.fillRect(0, 0, W, H);
   ctx.restore();
+  renderTerrainMicroDetails(ctx, genre, W, H, seed);
 
   renderAutoTiledWater(ctx, grid, genre);
   renderAutoTiledCliffs(ctx, grid, genre);
-  renderAutoTiledRoadsAndBridges(ctx, grid, genre);
-  renderAutoTiledWalls(ctx, grid, genre);
 
   // 6. GRAND HERO LANDMARK (At most ONE massive 3x3 Castle Keep inside Fantasy cities!)
   const sprites: PlacedSprite[] = [];
@@ -600,7 +600,72 @@ export function renderPixelCityMap(
     }
   }
 
-  // 10b. GROUND & DOORSTEP TRANSITION DECALS (strictly underneath all buildings & props!)
+  // 10b. ROADS & BRIDGES FIRST (with widened 5px sidewalks), THEN BUILDING CONNECTION PATHS
+  // snapping pixel-exact to the fronting road sidewalk edge so every walkway carves a clean
+  // curb-cut through the building-facing sidewalk border!
+  renderAutoTiledRoadsAndBridges(ctx, grid, genre);
+
+  const findRoadSnapEdges = (bx: number, by: number, dir: PixelAtlasCompassDir) => {
+    const bc = Math.floor(bx / TILE);
+    const br = Math.floor(by / TILE);
+    let snapEdgeX: number | undefined;
+    let snapEdgeY: number | undefined;
+    // Search outward 1..2 tiles in the facing direction for the fronting road/plaza tile
+    if (dir === "s" || dir === "se" || dir === "sw") {
+      for (let dr = 1; dr <= 2; dr++) {
+        const nr = br + dr;
+        if (inBounds(bc, nr) && (grid[nr][bc].road || grid[nr][bc].plaza)) {
+          snapEdgeY = nr * TILE + (grid[nr][bc].plaza ? 0 : 1);
+          break;
+        }
+      }
+    } else if (dir === "n" || dir === "ne" || dir === "nw") {
+      for (let dr = 1; dr <= 2; dr++) {
+        const nr = br - dr;
+        if (inBounds(bc, nr) && (grid[nr][bc].road || grid[nr][bc].plaza)) {
+          snapEdgeY = (nr + 1) * TILE - (grid[nr][bc].plaza ? 0 : 1);
+          break;
+        }
+      }
+    }
+    if (dir === "e" || dir === "se" || dir === "ne") {
+      for (let dc = 1; dc <= 2; dc++) {
+        const nc = bc + dc;
+        if (inBounds(nc, br) && (grid[br][nc].road || grid[br][nc].plaza)) {
+          snapEdgeX = nc * TILE + (grid[br][nc].plaza ? 0 : 1);
+          break;
+        }
+      }
+    } else if (dir === "w" || dir === "sw" || dir === "nw") {
+      for (let dc = 1; dc <= 2; dc++) {
+        const nc = bc - dc;
+        if (inBounds(nc, br) && (grid[br][nc].road || grid[br][nc].plaza)) {
+          snapEdgeX = (nc + 1) * TILE - (grid[br][nc].plaza ? 0 : 1);
+          break;
+        }
+      }
+    }
+    return { snapEdgeX, snapEdgeY };
+  };
+
+  for (const sp of sprites) {
+    if (sp.layer === "building") {
+      const fDir = sp.facingDir ?? quantizeCompassDir(sp.rotRad ?? 0);
+      const { snapEdgeX, snapEdgeY } = findRoadSnapEdges(sp.x, sp.y, fDir);
+      drawBuildingTransitionDecals(
+        ctx,
+        sp.genre,
+        sp.x,
+        sp.y,
+        TILE * 1.35 * sp.scaleMul,
+        fDir,
+        { snapEdgeX, snapEdgeY },
+      );
+    }
+  }
+
+  // 10c. WALLS & PLAZA RING
+  renderAutoTiledWalls(ctx, grid, genre);
   if (genre !== "contemporary" && inBounds(plazaC, plazaR) && !grid[plazaR][plazaC].water) {
     drawPixelAtlasSprite(
       ctx,
@@ -611,18 +676,6 @@ export function renderPixelCityMap(
       TILE * 2.25,
       0,
     );
-  }
-  for (const sp of sprites) {
-    if (sp.layer === "building") {
-      drawBuildingTransitionDecals(
-        ctx,
-        sp.genre,
-        sp.x,
-        sp.y,
-        TILE * 1.35 * sp.scaleMul,
-        sp.facingDir ?? quantizeCompassDir(sp.rotRad ?? 0),
-      );
-    }
   }
 
   // 11. PAINTER'S Y-SORTED RENDERING

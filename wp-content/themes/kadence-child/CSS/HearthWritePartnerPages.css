@@ -711,7 +711,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-partner.md {
     padding: 14px 16px calc(var(--hw-phone-tab-h, 64px) + 24px);
   }

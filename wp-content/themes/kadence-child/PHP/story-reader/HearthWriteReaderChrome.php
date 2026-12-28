@@ -477,8 +477,8 @@ if (!function_exists('hw_reader_dock_html')) {
                 && function_exists('hw_story_has_reader_atlas')
                 && hw_story_has_reader_atlas((int) ($ctx['story_id'] ?? 0));
             if ($hw_has_atlas) :
-                if (function_exists('hw_frontend_enqueue_island') && !wp_script_is('hw-island-reader-atlas', 'enqueued')) {
-                    hw_frontend_enqueue_island('reader-atlas');
+                if (function_exists('hw_frontend_enqueue_lazy_reader_atlas')) {
+                    hw_frontend_enqueue_lazy_reader_atlas();
                 }
                 ?>
                 <section class="hw-rd-sheet hw-rd-sheet--atlas" id="hw-rd-sheet-atlas" data-hw-rd-sheet="atlas" role="dialog" aria-modal="false" aria-label="<?php echo esc_attr__('Story Atlas', 'default'); ?>" hidden>
@@ -723,8 +723,8 @@ if (!function_exists('hw_reader_chrome_enqueue')) {
         $story_id = function_exists('hw_chapter_layout_v1_get_story_id')
             ? (int) hw_chapter_layout_v1_get_story_id((int) get_queried_object_id())
             : 0;
-        if ($story_id > 0 && function_exists('hw_story_has_reader_atlas') && hw_story_has_reader_atlas($story_id) && function_exists('hw_frontend_enqueue_island')) {
-            hw_frontend_enqueue_island('reader-atlas');
+        if ($story_id > 0 && function_exists('hw_story_has_reader_atlas') && hw_story_has_reader_atlas($story_id) && function_exists('hw_frontend_enqueue_lazy_reader_atlas')) {
+            hw_frontend_enqueue_lazy_reader_atlas();
         }
         $logged_in = is_user_logged_in();
         wp_add_inline_script(

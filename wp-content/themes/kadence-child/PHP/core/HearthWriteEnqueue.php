@@ -62,8 +62,9 @@ function kchw_hw_child_asset_uri($relative_with_forward_slashes) {
 }
 
 /**
- * Preload the two primary self-hosted UI fonts (DM Sans 400 Latin +
- * Cormorant Garamond 600 Latin) so above-the-fold text paints immediately.
+ * Preload the primary self-hosted fonts for the active route so above-the-fold
+ * text paints immediately (Lora + DM Sans on chapter prose; DM Sans + Cormorant
+ * Garamond elsewhere).
  * @return void
  */
 function kchw_hw_preload_critical_fonts() {
@@ -71,10 +72,15 @@ function kchw_hw_preload_critical_fonts() {
         return;
     }
 
-    $fonts = [
-        'assets/fonts/rP2Hp2ywxg089UriCZOIHQ.woff2',
-        'assets/fonts/1028WKaA-XCNdzA0wmXtOf.woff2',
-    ];
+    $fonts = is_singular('chapter')
+        ? [
+            'assets/fonts/0QIvMX1D_JOuMwr7Iw.woff2',
+            'assets/fonts/rP2Hp2ywxg089UriCZOIHQ.woff2',
+        ]
+        : [
+            'assets/fonts/rP2Hp2ywxg089UriCZOIHQ.woff2',
+            'assets/fonts/1028WKaA-XCNdzA0wmXtOf.woff2',
+        ];
 
     foreach ($fonts as $rel) {
         if (!is_readable(kchw_hw_child_asset_path($rel))) {
@@ -86,27 +92,28 @@ function kchw_hw_preload_critical_fonts() {
 add_action('wp_head', 'kchw_hw_preload_critical_fonts', 2);
 
 /**
- * Speculation Rules API: moderately prerender internal links on hover
- * so cross-page WordPress navigation feels near-instant like an SPA.
+ * Speculation Rules API: conservative prefetch on pointerdown/mousedown only
+ * (never prerender, never hover-triggered) so hovering shelf cards fires 0 server requests.
  */
 function kchw_hw_speculation_rules(): void {
-    if (is_admin()) {
+    if (is_admin() || (function_exists('wp_doing_ajax') && wp_doing_ajax()) || (defined('REST_REQUEST') && REST_REQUEST)) {
         return;
     }
     $rules = [
-        'prerender' => [
+        'prefetch' => [
             [
                 'where' => [
                     'and' => [
                         ['href_matches' => '/*'],
                         ['not' => ['href_matches' => '/wp-*.php*']],
                         ['not' => ['href_matches' => '/wp-admin/*']],
+                        ['not' => ['href_matches' => '/wp-json/*']],
                         ['not' => ['href_matches' => '*logout*']],
                         ['not' => ['href_matches' => '*action=*']],
                         ['not' => ['href_matches' => '*_wpnonce=*']],
                     ],
                 ],
-                'eagerness' => 'moderate',
+                'eagerness' => 'conservative',
             ],
         ],
     ];
@@ -329,9 +336,61 @@ CSS;
     foreach (['kadence-global', 'kadence-global-css', 'kchw-hw-design-tokens'] as $handle) {
         if (wp_style_is($handle, 'enqueued') || wp_style_is($handle, 'registered')) {
             wp_add_inline_style($handle, $ember_palette);
+            break;
         }
     }
 }, 100);
+
+/**
+ * True on routes that render Satin-Heirloom badge seals (Profile, Cosmetics,
+ * Arena, Quest Board, Studio, Story, Chapter, Leaderboards/Rankings).
+ */
+function kchw_hw_route_needs_badges(): bool {
+    if (
+        is_singular('story') || is_singular('chapter') || is_author()
+        || (function_exists('hw_profile_is_page') && hw_profile_is_page())
+        || (function_exists('hw_cosmetics_is_page') && hw_cosmetics_is_page())
+    ) {
+        return true;
+    }
+    $tags = [
+        'hearthwrite_profile', 'hearthwrite_cosmetics', 'hearthwrite_writing_arena',
+        'hearthwrite_weekly_prompt', 'hearthwrite_rankings', 'hearthwrite_quest_board',
+        'hearthwrite_job_board', 'hearthwrite_callings', 'hearthwrite_author_dashboard',
+        'hearthwrite_author_dashboard_stories', 'hearthwrite_story_focus',
+        'hw_solo_studio', 'hw_craft_studies',
+    ];
+    foreach ($tags as $tag) {
+        if (kchw_hw_queried_post_has_shortcode($tag)) {
+            return true;
+        }
+    }
+    $uri = isset($_SERVER['REQUEST_URI']) ? strtolower((string) wp_unslash($_SERVER['REQUEST_URI'])) : '';
+    if ($uri !== '' && preg_match('#/(studio|leaderboard|rankings|profile|cosmetics)#', $uri)) {
+        return true;
+    }
+    return (bool) apply_filters('hw_route_needs_badges', false);
+}
+
+/**
+ * True on Studio/activity/cosmetics/settings routes where cursor FX can activate.
+ */
+function kchw_hw_route_has_cursor_surface(): bool {
+    if (function_exists('hw_cosmetics_is_page') && hw_cosmetics_is_page()) {
+        return true;
+    }
+    foreach ([
+        'hw_solo_studio', 'hw_craft_studies', 'hearthwrite_author_dashboard',
+        'hearthwrite_author_dashboard_stories', 'hearthwrite_story_focus',
+        'hearthwrite_cosmetics', 'hearthwrite_settings',
+    ] as $tag) {
+        if (kchw_hw_queried_post_has_shortcode($tag)) {
+            return true;
+        }
+    }
+    $uri = isset($_SERVER['REQUEST_URI']) ? strtolower((string) wp_unslash($_SERVER['REQUEST_URI'])) : '';
+    return $uri !== '' && strpos($uri, '/studio') !== false;
+}
 
 add_action('wp_enqueue_scripts', static function () {
     if (is_admin()) {
@@ -339,93 +398,39 @@ add_action('wp_enqueue_scripts', static function () {
     }
 
     // Shared design tokens alias classic ember/parchment (surface sheets own most paint).
-    wp_enqueue_style(
-        'kchw-hw-design-tokens',
-        kchw_hw_child_asset_uri('CSS/HearthWriteDesignTokens.css'),
-        [],
-        kchw_hw_child_asset_ver('CSS/HearthWriteDesignTokens.css')
-    );
-    wp_enqueue_style(
-        'kchw-hw-frontend-tokens',
-        kchw_hw_child_asset_uri('CSS/HearthWriteFrontendTokens.css'),
-        ['kchw-hw-design-tokens'],
-        kchw_hw_child_asset_ver('CSS/HearthWriteFrontendTokens.css')
-    );
-    wp_enqueue_style(
-        'kchw-hw-theme-packs',
-        kchw_hw_child_asset_uri('CSS/HearthWriteThemePacks.css'),
-        ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens'],
-        kchw_hw_child_asset_ver('CSS/HearthWriteThemePacks.css')
-    );
+    wp_enqueue_style('kchw-hw-design-tokens', kchw_hw_child_asset_uri('CSS/HearthWriteDesignTokens.css'), [], kchw_hw_child_asset_ver('CSS/HearthWriteDesignTokens.css'));
+    wp_enqueue_style('kchw-hw-frontend-tokens', kchw_hw_child_asset_uri('CSS/HearthWriteFrontendTokens.css'), ['kchw-hw-design-tokens'], kchw_hw_child_asset_ver('CSS/HearthWriteFrontendTokens.css'));
+    wp_enqueue_style('kchw-hw-theme-packs', kchw_hw_child_asset_uri('CSS/HearthWriteThemePacks.css'), ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens'], kchw_hw_child_asset_ver('CSS/HearthWriteThemePacks.css'));
     wp_enqueue_style(
         'kchw-hw-phone-islands',
         kchw_hw_child_asset_uri('CSS/HearthWritePhoneIslands.css'),
         ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens', 'kchw-hw-theme-packs'],
         kchw_hw_child_asset_ver('CSS/HearthWritePhoneIslands.css'),
-        '(max-width: 767px)'
+        '(max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none)'
     );
-    wp_enqueue_style(
-        'kchw-hw-badge-seal',
-        kchw_hw_child_asset_uri('CSS/HearthWriteBadgeSeal.css'),
-        ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens'],
-        kchw_hw_child_asset_ver('CSS/HearthWriteBadgeSeal.css')
-    );
-    wp_enqueue_script(
-        'kchw-hw-badge-data',
-        kchw_hw_child_asset_uri('JS/HearthWriteBadgeData.js'),
-        [],
-        kchw_hw_child_asset_ver('JS/HearthWriteBadgeData.js'),
-        false
-    );
-    wp_enqueue_script(
-        'kchw-hw-badge-engine',
-        kchw_hw_child_asset_uri('JS/HearthWriteBadgeEngine.js'),
-        ['kchw-hw-badge-data'],
-        kchw_hw_child_asset_ver('JS/HearthWriteBadgeEngine.js'),
-        false
-    );
+    if (kchw_hw_route_needs_badges()) {
+        wp_enqueue_style('kchw-hw-badge-seal', kchw_hw_child_asset_uri('CSS/HearthWriteBadgeSeal.css'), ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens'], kchw_hw_child_asset_ver('CSS/HearthWriteBadgeSeal.css'));
+        wp_enqueue_script('kchw-hw-badge-data', kchw_hw_child_asset_uri('JS/HearthWriteBadgeData.js'), [], kchw_hw_child_asset_ver('JS/HearthWriteBadgeData.js'), true);
+        wp_script_add_data('kchw-hw-badge-data', 'strategy', 'defer');
+        wp_enqueue_script('kchw-hw-badge-engine', kchw_hw_child_asset_uri('JS/HearthWriteBadgeEngine.js'), ['kchw-hw-badge-data'], kchw_hw_child_asset_ver('JS/HearthWriteBadgeEngine.js'), true);
+        wp_script_add_data('kchw-hw-badge-engine', 'strategy', 'defer');
+    }
     // Shared interactive chrome (buttons, chips, tabs, inputs) — after packs so remaps apply.
-    wp_enqueue_style(
-        'kchw-hw-controls',
-        kchw_hw_child_asset_uri('CSS/HearthWriteControls.css'),
-        ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens', 'kchw-hw-theme-packs'],
-        kchw_hw_child_asset_ver('CSS/HearthWriteControls.css')
-    );
+    wp_enqueue_style('kchw-hw-controls', kchw_hw_child_asset_uri('CSS/HearthWriteControls.css'), ['kchw-hw-design-tokens', 'kchw-hw-frontend-tokens', 'kchw-hw-theme-packs'], kchw_hw_child_asset_ver('CSS/HearthWriteControls.css'));
     // Shared toast + confirm sheet (window.hwToast / window.hwConfirm).
-    wp_enqueue_script(
-        'kchw-hw-toast',
-        kchw_hw_child_asset_uri('JS/HearthWriteToast.js'),
-        [],
-        kchw_hw_child_asset_ver('JS/HearthWriteToast.js'),
-        true
-    );
+    wp_enqueue_script('kchw-hw-toast', kchw_hw_child_asset_uri('JS/HearthWriteToast.js'), [], kchw_hw_child_asset_ver('JS/HearthWriteToast.js'), true);
+    wp_script_add_data('kchw-hw-toast', 'strategy', 'defer');
     // Custom page-transition loading ribbon & frosted Hearth seal.
-    wp_enqueue_style(
-        'kchw-hw-page-loader',
-        kchw_hw_child_asset_uri('CSS/HearthWritePageLoader.css'),
-        ['kchw-hw-design-tokens', 'kchw-hw-theme-packs'],
-        kchw_hw_child_asset_ver('CSS/HearthWritePageLoader.css')
-    );
-    wp_enqueue_script(
-        'kchw-hw-page-loader',
-        kchw_hw_child_asset_uri('JS/HearthWritePageLoader.js'),
-        [],
-        kchw_hw_child_asset_ver('JS/HearthWritePageLoader.js'),
-        true
-    );
-    // Interactive cursor ember sparks + v3 equipped custom SVG cursor (site-wide).
+    wp_enqueue_style('kchw-hw-page-loader', kchw_hw_child_asset_uri('CSS/HearthWritePageLoader.css'), ['kchw-hw-design-tokens', 'kchw-hw-theme-packs'], kchw_hw_child_asset_ver('CSS/HearthWritePageLoader.css'));
+    wp_enqueue_script('kchw-hw-page-loader', kchw_hw_child_asset_uri('JS/HearthWritePageLoader.js'), [], kchw_hw_child_asset_ver('JS/HearthWritePageLoader.js'), true);
+    wp_script_add_data('kchw-hw-page-loader', 'strategy', 'defer');
+    // Interactive cursor ember sparks + v3 equipped custom SVG cursor (gated to equipped users or Studio/activity surfaces).
     if (is_readable(trailingslashit(get_stylesheet_directory()) . 'JS/HearthWriteCursorFx.js')) {
-        wp_enqueue_script(
-            'kchw-hw-cursor-fx',
-            kchw_hw_child_asset_uri('JS/HearthWriteCursorFx.js'),
-            [],
-            kchw_hw_child_asset_ver('JS/HearthWriteCursorFx.js'),
-            true
-        );
+        $fx_url = '';
+        $fx_style = '';
+        $fx_scope = function_exists('hw_cursor_fx_scope_current') ? hw_cursor_fx_scope_current() : 'activities';
         if (is_user_logged_in()) {
             $fx_uid = get_current_user_id();
-            $fx_url = '';
-            $fx_style = '';
             $fx_eq = function_exists('hw_cosmetics_equipped_map') ? hw_cosmetics_equipped_map($fx_uid) : [];
             if (!empty($fx_eq['interaction_fx'])) {
                 $fx_url = (string) ($fx_eq['interaction_fx']['image_url'] ?? $fx_eq['interaction_fx']['meta']['image_url'] ?? '');
@@ -436,19 +441,20 @@ add_action('wp_enqueue_scripts', static function () {
                 if (is_array($fx_pack) && !empty($fx_pack['cursor']['url'])) {
                     $fx_url = (string) $fx_pack['cursor']['url'];
                     $pack_map = [
-                        'cozy-meadow' => 'cozy',
-                        'pastel-cliffs' => 'pastel',
-                        'pixel-dusk' => 'pixel',
-                        'celestial-astrolabe' => 'celestial',
-                        'botanical-herbarium' => 'botanical',
-                        'neon-outrun' => 'neon',
-                        'gothic-ash' => 'gothic',
-                        'first-hearth' => 'phoenix',
+                        'cozy-meadow' => 'cozy', 'pastel-cliffs' => 'pastel',
+                        'pixel-dusk' => 'pixel', 'celestial-astrolabe' => 'celestial',
+                        'botanical-herbarium' => 'botanical', 'neon-outrun' => 'neon',
+                        'gothic-ash' => 'gothic', 'first-hearth' => 'phoenix',
                     ];
                     $fx_style = $pack_map[(string) ($fx_pack['id'] ?? '')] ?? 'cozy';
                 }
             }
-            if ($fx_url !== '' || $fx_style !== '') {
+        }
+        $has_equipped_cursor = ($fx_url !== '' || $fx_style !== '');
+        if ($has_equipped_cursor || (is_user_logged_in() && $fx_scope === 'everywhere') || kchw_hw_route_has_cursor_surface()) {
+            wp_enqueue_script('kchw-hw-cursor-fx', kchw_hw_child_asset_uri('JS/HearthWriteCursorFx.js'), [], kchw_hw_child_asset_ver('JS/HearthWriteCursorFx.js'), true);
+            wp_script_add_data('kchw-hw-cursor-fx', 'strategy', 'defer');
+            if ($has_equipped_cursor) {
                 wp_localize_script('kchw-hw-cursor-fx', 'hwCursorCosmetic', [
                     'url' => $fx_url,
                     'style' => $fx_style !== '' ? $fx_style : 'cozy',
@@ -619,9 +625,9 @@ add_action('wp_enqueue_scripts', static function () {
             $hw_story_id > 0
             && function_exists('hw_story_has_reader_atlas')
             && hw_story_has_reader_atlas($hw_story_id)
-            && function_exists('hw_frontend_enqueue_island')
+            && function_exists('hw_frontend_enqueue_lazy_reader_atlas')
         ) {
-            hw_frontend_enqueue_island('reader-atlas');
+            hw_frontend_enqueue_lazy_reader_atlas();
         }
     }
 

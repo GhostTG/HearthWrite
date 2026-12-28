@@ -590,7 +590,7 @@
     var openJobs = root.querySelector('[data-hw-qb-grid]');
     if (tonight && openJobs) {
       var openSection = openJobs.closest('.lib-slab');
-      var phone = window.matchMedia('(max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none)');
+      var phone = window.matchMedia('(max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none)');
       function placeJobs() {
         if (phone.matches) tonight.before(openSection);
         else tonight.after(openSection);

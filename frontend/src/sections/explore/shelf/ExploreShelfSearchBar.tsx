@@ -3,6 +3,9 @@ import type { ActiveChip } from "../exploreLabels";
 import { CloseIcon, FilterIcon, SearchIcon } from "./ExploreShelfIcons";
 
 type ExploreShelfSearchBarProps = {
+  phone?: boolean;
+  mobView?: "list" | "grid";
+  onToggleMobView?: () => void;
   searchValue: string;
   searchPlaceholder: string;
   chips: ActiveChip[];
@@ -18,6 +21,9 @@ type ExploreShelfSearchBarProps = {
 };
 
 export function ExploreShelfSearchBar({
+  phone = false,
+  mobView = "list",
+  onToggleMobView,
   searchValue,
   searchPlaceholder,
   chips,
@@ -106,6 +112,28 @@ export function ExploreShelfSearchBar({
           <span>Filters</span>
           {filterCount > 0 ? <span className="hw-e7-nb">{filterCount}</span> : null}
         </button>
+        {phone && onToggleMobView ? (
+          <button
+            type="button"
+            className="hw-e7-btn hw-e7-mob-vbtn"
+            aria-label={mobView === "grid" ? "Switch to list view" : "Switch to cover grid view"}
+            aria-pressed={mobView === "grid"}
+            onClick={onToggleMobView}
+          >
+            {mobView === "grid" ? (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h10" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <rect x="14" y="14" width="7" height="7" rx="1" />
+              </svg>
+            )}
+          </button>
+        ) : null}
         <button type="submit" className="hw-e7-btn hw-e7-btn--pri hw-e7-hit">
           Search
         </button>

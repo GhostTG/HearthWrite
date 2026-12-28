@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, MouseEvent as ReactMouseEvent, TouchEvent as ReactTouchEvent } from "react";
 import { createPortal } from "react-dom";
 import { EmberField } from "../../components/EmberField";
 import { SocialSideNav } from "../../components/SocialSideNav";
 import { useToast } from "../../components/useToast";
 import type { WpMessagesBootstrap } from "../../islands/messages/bootstrap";
-import { deleteMessage, editMessage, fetchMessages, sendMessage } from "../../islands/messages/fetchMessages";
+import { deleteMessage, editMessage, sendMessage } from "../../islands/messages/fetchMessages";
 import { Button } from "../../primitives/Button";
 import { Icon } from "../../primitives/Icon";
 import { IconButton } from "../../primitives/IconButton";
@@ -22,14 +22,46 @@ type MessagesAppProps = {
 
 import { autoSizeTextarea, buildRows, CTX_MENU_H, CTX_MENU_PAD, CTX_MENU_W, formatTime, fullTimestamp, LONG_PRESS_MOVE_PX, LONG_PRESS_MS, syncConversationToUrl, type ContextMenuState, type UiMessage } from "./messagesHelpers";
 
+const msgCache = new Map<string, { d: MessagesPayload; t: number }>();
+const msgKey = (ep: string, c: number, u: number) => `${ep}|${c}|${u}`;
+const getWarmMsg = (ep: string, c: number, u: number) => {
+  const hit = msgCache.get(msgKey(ep, c, u));
+  return hit && Date.now() - hit.t < 45_000 ? hit.d : undefined;
+};
+const makePendingMsg = (body: string): UiMessage => {
+  const now = Date.now();
+  return { id: -now, sender_id: 0, body, mine: true, pending: true, tempId: `tmp-${now}`, created_at_iso: new Date(now).toISOString() };
+};
+const putMsgCache = (ep: string, c: number, u: number, d: MessagesPayload) => {
+  if (msgCache.size >= 24) msgCache.delete(msgCache.keys().next().value!);
+  const e = { d, t: Date.now() };
+  msgCache.set(msgKey(ep, c, u), e);
+  if (d.conversation_id > 0) msgCache.set(msgKey(ep, d.conversation_id, 0), e);
+};
+
+const fetchJson = <T,>(url: string, nonce: string | undefined, signal: AbortSignal): Promise<T> =>
+  fetch(url, {
+    credentials: "include",
+    headers: { Accept: "application/json", ...(nonce && { "X-WP-Nonce": nonce }) },
+    signal,
+  }).then((r) => {
+    if (!r.ok) throw new Error(`Messages failed: ${r.status}`);
+    return r.json() as Promise<T>;
+  });
+
+const getMsgs = (ep: string, c: number, nonce: string | undefined, u: number, signal: AbortSignal) => {
+  const qs = c > 0 ? `c=${c}` : u > 0 ? `u=${u}` : "";
+  return fetchJson<MessagesPayload>(qs ? `${ep}?${qs}` : ep, nonce, signal);
+};
+
+const clampMenu = (v: number, size: number, limit: number) =>
+  Math.max(CTX_MENU_PAD, Math.min(v, limit - size - CTX_MENU_PAD));
+
 export function MessagesApp({ boot }: MessagesAppProps) {
   const loggedIn = !!boot.loggedIn;
   const withUserId = boot.withUserId || 0;
   const homeUrl = boot.homeUrl || window.location.origin;
-  const settingsUrl = new URL(
-    "settings/#privacy",
-    `${homeUrl.replace(/\/?$/, "/")}`,
-  ).toString();
+  const settingsUrl = `${homeUrl.replace(/\/?$/, "/")}settings/#privacy`;
   const [conversationId, setConversationId] = useState(boot.conversationId || 0);
   const [payload, setPayload] = useState<MessagesPayload | null>(null);
   const [myCommunities, setMyCommunities] = useState<CommunityDTO[]>([]);
@@ -46,69 +78,59 @@ export function MessagesApp({ boot }: MessagesAppProps) {
   const contextMenuRef = useRef<HTMLDivElement>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const loadControllerRef = useRef<AbortController | null>(null);
   const { showToast, ToastSlot } = useToast();
 
-  const clearLongPress = useCallback(() => {
+  const clearLongPress = () => {
     if (longPressTimerRef.current !== null) {
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
     }
     longPressOriginRef.current = null;
-  }, []);
+  };
 
-  const openContextMenu = useCallback((msg: UiMessage, clientX: number, clientY: number) => {
-    const vw = innerWidth;
-    const vh = innerHeight;
-    const x = Math.max(CTX_MENU_PAD, Math.min(clientX, vw - CTX_MENU_W - CTX_MENU_PAD));
-    const y = Math.max(CTX_MENU_PAD, Math.min(clientY, vh - CTX_MENU_H - CTX_MENU_PAD));
-    setContextMenu({ msg, x, y });
-  }, []);
+  const openContextMenu = (msg: UiMessage, clientX: number, clientY: number) => {
+    setContextMenu({
+      msg,
+      x: clampMenu(clientX, CTX_MENU_W, innerWidth),
+      y: clampMenu(clientY, CTX_MENU_H, innerHeight),
+    });
+  };
 
-  const handleBubbleContextMenu = useCallback(
-    (msg: UiMessage, e: ReactMouseEvent<HTMLElement>) => {
-      e.preventDefault();
-      openContextMenu(msg, e.clientX, e.clientY);
-    },
-    [openContextMenu],
-  );
+  const handleBubbleContextMenu = (msg: UiMessage, e: ReactMouseEvent<HTMLElement>) => {
+    e.preventDefault();
+    openContextMenu(msg, e.clientX, e.clientY);
+  };
 
-  const handleBubbleTouchStart = useCallback(
-    (msg: UiMessage, e: ReactTouchEvent<HTMLElement>) => {
-      if (e.touches.length !== 1) return;
-      const touch = e.touches[0];
-      if (!touch) return;
+  const handleBubbleTouchStart = (msg: UiMessage, e: ReactTouchEvent<HTMLElement>) => {
+    if (e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    if (!touch) return;
+    clearLongPress();
+    longPressOriginRef.current = { x: touch.clientX, y: touch.clientY };
+    const { clientX, clientY } = touch;
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTimerRef.current = null;
+      openContextMenu(msg, clientX, clientY);
+    }, LONG_PRESS_MS);
+  };
+
+  const handleBubbleTouchMove = (e: ReactTouchEvent<HTMLElement>) => {
+    const origin = longPressOriginRef.current;
+    const touch = e.touches[0];
+    if (!origin || !touch) return;
+    if (Math.hypot(touch.clientX - origin.x, touch.clientY - origin.y) > LONG_PRESS_MOVE_PX) {
       clearLongPress();
-      longPressOriginRef.current = { x: touch.clientX, y: touch.clientY };
-      const { clientX, clientY } = touch;
-      longPressTimerRef.current = setTimeout(() => {
-        longPressTimerRef.current = null;
-        openContextMenu(msg, clientX, clientY);
-      }, LONG_PRESS_MS);
-    },
-    [clearLongPress, openContextMenu],
-  );
-
-  const handleBubbleTouchMove = useCallback(
-    (e: ReactTouchEvent<HTMLElement>) => {
-      const origin = longPressOriginRef.current;
-      const touch = e.touches[0];
-      if (!origin || !touch) return;
-      if (Math.hypot(touch.clientX - origin.x, touch.clientY - origin.y) > LONG_PRESS_MOVE_PX) {
-        clearLongPress();
-      }
-    },
-    [clearLongPress],
-  );
+    }
+  };
 
   useEffect(() => {
     if (!contextMenu) return;
     const menuEl = contextMenuRef.current;
     if (menuEl) {
       const rect = menuEl.getBoundingClientRect();
-      const vw = innerWidth;
-      const vh = innerHeight;
-      const clampedX = Math.max(CTX_MENU_PAD, Math.min(contextMenu.x, vw - rect.width - CTX_MENU_PAD));
-      const clampedY = Math.max(CTX_MENU_PAD, Math.min(contextMenu.y, vh - rect.height - CTX_MENU_PAD));
+      const clampedX = clampMenu(contextMenu.x, rect.width, innerWidth);
+      const clampedY = clampMenu(contextMenu.y, rect.height, innerHeight);
       if (clampedX !== contextMenu.x || clampedY !== contextMenu.y) {
         setContextMenu((prev) => (prev ? { ...prev, x: clampedX, y: clampedY } : null));
       }
@@ -137,73 +159,70 @@ export function MessagesApp({ boot }: MessagesAppProps) {
     };
   }, [contextMenu]);
 
-  useEffect(() => () => clearLongPress(), [clearLongPress]);
+  useEffect(() => () => {
+    if (longPressTimerRef.current !== null) clearTimeout(longPressTimerRef.current);
+    loadControllerRef.current?.abort();
+  }, []);
 
-  const load = useCallback(
-    async (cid: number, uid = 0) => {
+  const applyThread = (d: MessagesPayload, cid: number) => {
+    setPayload(d);
+    setPending([]);
+    const nid = d.conversation_id || cid;
+    setConversationId(nid);
+    if (nid > 0) syncConversationToUrl(nid);
+  };
+
+  async function fetchThread(cid: number, uid: number, ac: AbortController, warm: boolean) {
+    if (ac.signal.aborted) return;
+    try {
+      const d = await getMsgs(boot.restMessages, cid, boot.restNonce, uid, ac.signal);
+      if (ac.signal.aborted) return;
+      putMsgCache(boot.restMessages, cid, uid, d);
+      applyThread(d, cid);
+    } catch (err) {
+      if (ac.signal.aborted) return;
+      console.error(err);
+      if (!warm) showToast("Could not load messages.", "err");
+    } finally {
+      if (!ac.signal.aborted) setLoading(false);
+    }
+  }
+
+  async function load(cid: number, uid = 0, force = false) {
+    loadControllerRef.current?.abort();
+    const ac = new AbortController();
+    loadControllerRef.current = ac;
+    const warmData = !force ? getWarmMsg(boot.restMessages, cid, uid) : undefined;
+    if (warmData) {
+      applyThread(warmData, cid);
+      setLoading(false);
+    } else {
       setLoading(true);
-      try {
-        const data = await fetchMessages(boot.restMessages, cid, boot.restNonce, uid);
-        setPayload(data);
-        setPending([]);
-        const nextId = data.conversation_id || cid;
-        setConversationId(nextId);
-        if (nextId > 0) syncConversationToUrl(nextId);
-      } catch (err) {
-        console.error(err);
-        showToast("Could not load messages.", "err");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [boot.restMessages, boot.restNonce, showToast],
-  );
+    }
+    await fetchThread(cid, uid, ac, !!warmData);
+  }
 
   useEffect(() => {
     if (!loggedIn) return;
-    let cancelled = false;
-    const initialCid = conversationId;
-    const initialUid = initialCid > 0 ? 0 : withUserId;
-    void fetchMessages(boot.restMessages, initialCid, boot.restNonce, initialUid)
-      .then((data) => {
-        if (cancelled) return;
-        setPayload(data);
-        setPending([]);
-        const nextId = data.conversation_id || initialCid;
-        setConversationId(nextId);
-        if (nextId > 0) syncConversationToUrl(nextId);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        console.error(err);
-        showToast("Could not load messages.", "err");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    const ac = new AbortController();
+    loadControllerRef.current = ac;
+    void Promise.resolve().then(() => fetchThread(conversationId, conversationId > 0 ? 0 : withUserId, ac, false));
+    return () => ac.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount once with boot deep-link
   }, [loggedIn]);
 
-  const selectThread = useCallback(
-    (id: number) => {
-      setContextMenu(null);
-      setConversationId(id);
-      setPending([]);
-      syncConversationToUrl(id);
-      void load(id);
-    },
-    [load],
-  );
+  const selectThread = (id: number) => {
+    setContextMenu(null);
+    setConversationId(id);
+    setPending([]);
+    syncConversationToUrl(id);
+    void load(id);
+  };
 
-  const messages = useMemo(() => {
+  const rows = useMemo(() => {
     const server = (payload?.messages || []) as UiMessage[];
-    return pending.length ? [...server, ...pending] : server;
+    return buildRows(pending.length ? [...server, ...pending] : server);
   }, [payload?.messages, pending]);
-
-  const rows = useMemo(() => buildRows(messages), [messages]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -211,87 +230,62 @@ export function MessagesApp({ boot }: MessagesAppProps) {
     el.scrollTop = el.scrollHeight;
   }, [rows.length, conversationId]);
 
-  const onSend = useCallback(
-    async (e: FormEvent) => {
-      e.preventDefault();
-      const body = draft.trim();
-      if (!body || sending) return;
-      const tempId = `tmp-${Date.now()}`;
-      const optimistic: UiMessage = {
-        id: -Date.now(),
-        sender_id: 0,
+  async function onSend(e: FormEvent) {
+    e.preventDefault();
+    const body = draft.trim();
+    if (!body || sending) return;
+    const optimistic = makePendingMsg(body);
+    const tempId = optimistic.tempId!;
+    setPending((prev) => [...prev, optimistic]);
+    setDraft("");
+    setSending(true);
+    try {
+      const result = await sendMessage(
+        boot.restMessages,
         body,
-        mine: true,
-        pending: true,
-        tempId,
-        created_at_iso: new Date().toISOString(),
-      };
-      setPending((prev) => [...prev, optimistic]);
-      setDraft("");
-      setSending(true);
-      try {
-        const result = await sendMessage(
-          boot.restMessages,
-          body,
-          conversationId,
-          conversationId > 0 ? 0 : withUserId,
-          boot.restNonce,
-        );
-        const nextId = result.conversation_id || conversationId;
-        setConversationId(nextId);
-        syncConversationToUrl(nextId);
-        setPending([]);
-        if (result.threads || result.messages) {
-          setPayload({
-            threads: result.threads || payload?.threads || [],
-            messages: result.messages || [],
-            conversation_id: nextId,
-            unread: payload?.unread || 0,
-          });
-        } else {
-          await load(nextId);
-        }
-      } catch (err) {
-        console.error(err);
-        setPending((prev) =>
-          prev.map((m) =>
-            m.tempId === tempId ? { ...m, pending: false, failed: true } : m,
-          ),
-        );
-        showToast(err instanceof Error ? err.message : "Could not send.", "err");
-      } finally {
-        setSending(false);
+        conversationId,
+        conversationId > 0 ? 0 : withUserId,
+        boot.restNonce,
+      );
+      const nextId = result.conversation_id || conversationId;
+      setConversationId(nextId);
+      syncConversationToUrl(nextId);
+      setPending([]);
+      if (result.threads || result.messages) {
+        const updatedPayload: MessagesPayload = {
+          threads: result.threads || payload?.threads || [],
+          messages: result.messages || [],
+          conversation_id: nextId,
+          unread: payload?.unread || 0,
+        };
+        setPayload(updatedPayload);
+        putMsgCache(boot.restMessages, nextId, 0, updatedPayload);
+      } else {
+        await load(nextId, 0, true);
       }
-    },
-    [
-      boot.restMessages,
-      boot.restNonce,
-      conversationId,
-      draft,
-      load,
-      payload,
-      sending,
-      showToast,
-      withUserId,
-    ],
-  );
+    } catch (err) {
+      console.error(err);
+      setPending((prev) =>
+        prev.map((m) =>
+          m.tempId === tempId ? { ...m, pending: false, failed: true } : m,
+        ),
+      );
+      showToast(err instanceof Error ? err.message : "Could not send.", "err");
+    } finally {
+      setSending(false);
+    }
+  }
 
   useEffect(() => {
     if (!loggedIn) return;
-    let cancelled = false;
+    const ac = new AbortController();
     const base = String(boot.restUrl || "/wp-json/").replace(/\/?$/, "/");
-    void fetch(`${base}hw/v1/social/communities`, { credentials: "include", headers: boot.restNonce ? { Accept: "application/json", "X-WP-Nonce": boot.restNonce } : { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null))
+    void fetchJson<{ my_communities?: CommunityDTO[] }>(`${base}hw/v1/social/communities`, boot.restNonce, ac.signal)
       .then((data) => {
-        if (!cancelled && data && Array.isArray(data.my_communities)) {
-          setMyCommunities(data.my_communities);
-        }
+        if (!ac.signal.aborted && Array.isArray(data?.my_communities)) setMyCommunities(data.my_communities);
       })
-      .catch(() => {
-        /* ignore sidebar fetch errors */
-      });
-    return () => {
-      cancelled = true;
-    };
+      .catch(() => {});
+    return () => ac.abort();
   }, [boot.restNonce, boot.restUrl, loggedIn]);
 
   const visibleThreads = useMemo(() => {
@@ -305,62 +299,46 @@ export function MessagesApp({ boot }: MessagesAppProps) {
     );
   }, [payload?.threads, threadSearch]);
 
-  const onSaveEdit = useCallback(
-    async (msgId: number) => {
-      const text = editDraft.trim();
-      if (!text || mutatingId) return;
-      setMutatingId(msgId);
-      try {
-        const res = await editMessage(boot.restMessages, msgId, text, boot.restNonce);
+  async function mutateMsg(
+    msgId: number,
+    run: () => Promise<{ messages?: MessagesPayload["messages"]; threads?: MessagesPayload["threads"] }>,
+    okMsg: string,
+    errMsg: string,
+    clearEdit?: boolean,
+  ) {
+    if (mutatingId) return;
+    setMutatingId(msgId);
+    try {
+      const res = await run();
+      if (clearEdit) {
         setEditingId(0);
         setEditDraft("");
-        if (res.messages) {
-          setPayload((prev) =>
-            prev
-              ? { ...prev, messages: res.messages!, threads: res.threads || prev.threads }
-              : prev,
-          );
-        } else {
-          await load(conversationId, withUserId);
-        }
-        showToast("Message updated.", "ok");
-      } catch (err) {
-        showToast((err as Error)?.message || "Could not edit message.", "err");
-      } finally {
-        setMutatingId(0);
       }
-    },
-    [boot.restMessages, boot.restNonce, conversationId, editDraft, load, mutatingId, showToast, withUserId],
-  );
+      if (res.messages) {
+        setPayload((prev) => {
+          if (!prev) return prev;
+          const updated: MessagesPayload = { ...prev, messages: res.messages!, threads: res.threads || prev.threads };
+          putMsgCache(boot.restMessages, updated.conversation_id, 0, updated);
+          return updated;
+        });
+      } else {
+        await load(conversationId, withUserId, true);
+      }
+      showToast(okMsg, "ok");
+    } catch (err) {
+      showToast((err as Error)?.message || errMsg, "err");
+    } finally {
+      setMutatingId(0);
+    }
+  }
 
-  const onDeleteMsg = useCallback(
-    async (msgId: number) => {
-      if (mutatingId) return;
-      setMutatingId(msgId);
-      try {
-        const res = await deleteMessage(boot.restMessages, msgId, boot.restNonce);
-        if (editingId === msgId) {
-          setEditingId(0);
-          setEditDraft("");
-        }
-        if (res.messages) {
-          setPayload((prev) =>
-            prev
-              ? { ...prev, messages: res.messages!, threads: res.threads || prev.threads }
-              : prev,
-          );
-        } else {
-          await load(conversationId, withUserId);
-        }
-        showToast("Message deleted.", "ok");
-      } catch (err) {
-        showToast((err as Error)?.message || "Could not delete message.", "err");
-      } finally {
-        setMutatingId(0);
-      }
-    },
-    [boot.restMessages, boot.restNonce, conversationId, editingId, load, mutatingId, showToast, withUserId],
-  );
+  const onSaveEdit = (msgId: number) => {
+    const text = editDraft.trim();
+    if (text) return mutateMsg(msgId, () => editMessage(boot.restMessages, msgId, text, boot.restNonce), "Message updated.", "Could not edit message.", true);
+  };
+
+  const onDeleteMsg = (msgId: number) =>
+    mutateMsg(msgId, () => deleteMessage(boot.restMessages, msgId, boot.restNonce), "Message deleted.", "Could not delete message.", editingId === msgId);
 
   if (!loggedIn) {
     return (
@@ -569,31 +547,15 @@ export function MessagesApp({ boot }: MessagesAppProps) {
                                 <div className="hw-messages-app__msg-row">
                                   <article
                                     className={`hw-messages-app__bubble${row.msg.deleted ? " is-deleted" : ""}${contextMenu?.msg.id === row.msg.id ? " is-context-open" : ""}`}
-                                    onContextMenu={
-                                      row.msg.mine && !row.msg.deleted && !row.msg.pending && row.msg.id > 0
-                                        ? (e) => handleBubbleContextMenu(row.msg, e)
-                                        : undefined
-                                    }
-                                    onTouchStart={
-                                      row.msg.mine && !row.msg.deleted && !row.msg.pending && row.msg.id > 0
-                                        ? (e) => handleBubbleTouchStart(row.msg, e)
-                                        : undefined
-                                    }
-                                    onTouchMove={
-                                      row.msg.mine && !row.msg.deleted && !row.msg.pending && row.msg.id > 0
-                                        ? handleBubbleTouchMove
-                                        : undefined
-                                    }
-                                    onTouchEnd={
-                                      row.msg.mine && !row.msg.deleted && !row.msg.pending && row.msg.id > 0
-                                        ? clearLongPress
-                                        : undefined
-                                    }
-                                    onTouchCancel={
-                                      row.msg.mine && !row.msg.deleted && !row.msg.pending && row.msg.id > 0
-                                        ? clearLongPress
-                                        : undefined
-                                    }
+                                    {...(row.msg.mine && !row.msg.deleted && !row.msg.pending && row.msg.id > 0
+                                      ? {
+                                          onContextMenu: (e) => handleBubbleContextMenu(row.msg, e),
+                                          onTouchStart: (e) => handleBubbleTouchStart(row.msg, e),
+                                          onTouchMove: handleBubbleTouchMove,
+                                          onTouchEnd: clearLongPress,
+                                          onTouchCancel: clearLongPress,
+                                        }
+                                      : {})}
                                   >
                                     <p>
                                       {row.msg.deleted ? <em>Message deleted</em> : row.msg.body}

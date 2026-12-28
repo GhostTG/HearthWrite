@@ -178,7 +178,6 @@ if (!function_exists('hw_story_manager_install')) {
             link_role VARCHAR(32) NOT NULL DEFAULT '',
             PRIMARY KEY (id),
             UNIQUE KEY uniq_link (story_id, from_kind, from_id, to_kind, to_id, link_role),
-            KEY idx_story_from (story_id, from_kind, from_id),
             KEY idx_story_to (story_id, to_kind, to_id)
         ) {$charset};");
 

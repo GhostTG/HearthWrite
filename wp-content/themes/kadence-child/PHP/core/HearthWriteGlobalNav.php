@@ -143,6 +143,7 @@ if (!function_exists('hw_global_nav_urls')) {
             'communities' => ['path' => 'communities', 'fallback' => '/communities/'],
             'job_board' => ['path' => 'job-board', 'fallback' => '/job-board/'],
             'suggestions' => ['path' => 'suggestions', 'fallback' => '/suggestions/'],
+            'support' => ['path' => 'support', 'fallback' => '/support/'],
             'appearance' => ['path' => 'settings', 'fallback' => '/settings/#appearance'],
             'settings' => ['path' => 'settings', 'fallback' => '/settings/'],
             'search' => ['path' => 'search', 'fallback' => '/search/'],
@@ -618,6 +619,7 @@ function hw_global_nav_enqueue_assets() {
         : '1.0.0';
     wp_enqueue_style('kchw-hw-global-nav-glue', $glue_uri, ['kchw-hw-global-nav'], $glue_ver);
     wp_enqueue_script('kchw-hw-global-nav', $js_uri, [], $js_ver, true);
+    wp_script_add_data('kchw-hw-global-nav', 'strategy', 'defer');
 
     $phone_rel = 'CSS/HearthWritePhone.css';
     $phone_uri = function_exists('kchw_hw_child_asset_uri')
@@ -626,7 +628,28 @@ function hw_global_nav_enqueue_assets() {
     $phone_ver = function_exists('kchw_hw_child_asset_ver')
         ? kchw_hw_child_asset_ver($phone_rel)
         : '1.0.0';
-    wp_enqueue_style('kchw-hw-phone', $phone_uri, ['kchw-hw-global-nav'], $phone_ver);
+    wp_enqueue_style(
+        'kchw-hw-phone',
+        $phone_uri,
+        ['kchw-hw-global-nav'],
+        $phone_ver,
+        '(max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none)'
+    );
+
+    $laptop_rel = 'CSS/tokens/hw-laptop.css';
+    $laptop_uri = function_exists('kchw_hw_child_asset_uri')
+        ? kchw_hw_child_asset_uri($laptop_rel)
+        : get_stylesheet_directory_uri() . '/' . $laptop_rel;
+    $laptop_ver = function_exists('kchw_hw_child_asset_ver')
+        ? kchw_hw_child_asset_ver($laptop_rel)
+        : '1.0.0';
+    wp_enqueue_style(
+        'kchw-hw-laptop',
+        $laptop_uri,
+        ['kchw-hw-global-nav', 'kchw-hw-global-nav-glue'],
+        $laptop_ver,
+        '(min-width: 768px) and (max-width: 1559px) and (min-height: 501px)'
+    );
 
     $autogrow_rel = 'JS/HearthWriteTextareaAutogrow.js';
     $autogrow_uri = function_exists('kchw_hw_child_asset_uri')
@@ -694,7 +717,7 @@ function hw_fonts_drop_google_hints($urls, $relation_type) {
 add_filter('wp_resource_hints', 'hw_fonts_drop_google_hints', 20, 2);
 
 add_action('wp_enqueue_scripts', static function () {
-    foreach (['kadence-fonts-gfonts', 'kadence-fonts-footer_gfonts', 'kadence-fonts'] as $handle) {
+    foreach (['kadence-fonts-gfonts', 'kadence-fonts-footer_gfonts', 'kadence-fonts', 'kadence-google-fonts'] as $handle) {
         wp_dequeue_style($handle);
         wp_deregister_style($handle);
     }

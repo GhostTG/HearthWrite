@@ -1136,7 +1136,7 @@ body.hw-profile-page.hw-cosmetic-pack--first-flame,
   gap: 0.75rem;
   margin-top: 0.75rem;
 }
-@media (min-width: 720px) {
+@media (min-width: 768px) {
   .hw-cosmetic-packs__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .hw-cosmetic-pack-opt { display: block; cursor: pointer; margin: 0; }

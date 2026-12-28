@@ -46,9 +46,6 @@ function hw_install_scalable_tables() {
         updated_at DATETIME NOT NULL,
         PRIMARY KEY (id),
         UNIQUE KEY uniq_story_reader_type (story_id, reader_key, interaction_type),
-        KEY idx_story_type (story_id, interaction_type),
-        KEY idx_story_reader (story_id, reader_key),
-        KEY idx_reader_type (reader_key, interaction_type),
         KEY idx_reader_type_updated_story (reader_key, interaction_type, updated_at, story_id),
         KEY idx_reader_type_story (reader_key, interaction_type, story_id),
         KEY idx_story_type_value (story_id, interaction_type, interaction_value),
@@ -79,7 +76,6 @@ function hw_install_scalable_tables() {
         updated_at DATETIME NOT NULL,
         PRIMARY KEY (id),
         UNIQUE KEY uniq_chapter_reader (chapter_id, reader_key),
-        KEY idx_chapter (chapter_id),
         KEY idx_reader_key (reader_key),
         KEY idx_created (created_at)
     ) $charset;";
@@ -124,7 +120,10 @@ function hw_install_scalable_tables() {
  * @return void
  */
 function hw_backfill_scalable_storage_once() {
-    if (get_option('hw_scalable_storage_backfilled') === '1') return;
+    $done = function_exists('hw_boot_flag_get')
+        ? hw_boot_flag_get('scalable_storage_backfilled', 'hw_scalable_storage_backfilled', '')
+        : get_option('hw_scalable_storage_backfilled');
+    if ($done === '1') return;
     $query = new WP_Query([
         'post_type' => 'story_interaction',
         'post_status' => 'publish',
@@ -159,7 +158,10 @@ function hw_backfill_scalable_storage_once() {
         hw_recalculate_rating_aggregates($story_id);
     }
 
-    update_option('hw_scalable_storage_backfilled', '1', false);
+    update_option('hw_scalable_storage_backfilled', '1', true);
+    if (function_exists('hw_boot_flag_set')) {
+        hw_boot_flag_set('scalable_storage_backfilled', '1');
+    }
 }
 add_action('init', 'hw_backfill_scalable_storage_once', 20);
 
@@ -182,6 +184,26 @@ function hw_get_story_id_from_request() {
     // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Callers verify check_ajax_referer('hw_story_nonce', 'nonce') before calling.
     $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
     return hw_is_story($story_id) ? $story_id : 0;
+}
+
+if (!function_exists('hw_peek_user_or_guest_key')) {
+    /**
+     * Read-only identity key lookup: returns `user_{id}` if logged in, the
+     * existing sanitized `hw_guest_key` cookie if present, or `''` without
+     * calling setcookie() or mutating $_COOKIE.
+     *
+     * @return string
+     */
+    function hw_peek_user_or_guest_key() {
+        if (is_user_logged_in()) {
+            return 'user_' . (int) get_current_user_id();
+        }
+        if (empty($_COOKIE['hw_guest_key'])) {
+            return '';
+        }
+        $key = sanitize_text_field(wp_unslash((string) $_COOKIE['hw_guest_key']));
+        return $key !== '' ? $key : '';
+    }
 }
 
 /**
@@ -438,7 +460,10 @@ function hw_db_cleanup_story_interactions_on_delete($post_id) {
     }
     global $wpdb;
     $table = hw_table_name('hw_reader_interactions');
-    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+    $exists = function_exists('hw_table_exists')
+        ? hw_table_exists($table)
+        : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) === $table);
+    if (!$exists) {
         return;
     }
     $wpdb->delete($table, ['story_id' => $post_id], ['%d']);

@@ -6,7 +6,7 @@
  */
 import { useMemo, useState, type MouseEvent } from "react";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
-import { useMediaMax } from "../../../lib/useSwipeNav";
+import { usePhone } from "../../../phone";
 import type { CardDTO } from "../../../types/card";
 import type { CollectionsH3HeroBoard } from "../../../types/collections";
 import { FollowButton } from "../../../components/FollowButton";
@@ -90,7 +90,7 @@ export function CollectionsTrending({
   href?: string;
 }) {
   const modal = useStoryModal();
-  const phone = useMediaMax("(max-width: 720px), (max-height: 500px) and (max-width: 960px)");
+  const phone = usePhone();
   const boot = useMemo(() => getWpCollectionsBootstrap(), []);
 
   const list = useMemo<CollectionsH3HeroBoard[]>(() => {
@@ -191,7 +191,7 @@ export function CollectionsTrending({
                   aria-label={leadTitle}
                   onClick={(e) => openOrGo(lead, e.currentTarget, e)}
                 >
-                  <CoverFace s={lead} w={224} />
+                  <CoverFace s={lead} w={224} priority />
                 </a>
                 <WantToReadPin card={lead} />
               </div>

@@ -260,25 +260,19 @@ if (!function_exists('hw_cosmetics_active_seasons')) {
 }
 
 if (!function_exists('hw_cosmetics_ensure_tables')) {
-    /**
-     * Create tables if schema version is current but this installer never ran.
-     */
+    /** Create tables if schema version is current but this installer never ran. */
     function hw_cosmetics_ensure_tables() {
-        global $wpdb;
+        static $ensured = false;
+        if ($ensured) return true;
         $tbl = hw_cosmetics_table('hw_cosmetic_items');
+        if (function_exists('hw_table_exists') && hw_table_exists($tbl)) return ($ensured = true);
+        global $wpdb;
         $like = $wpdb->esc_like($tbl);
-        $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $like));
-        if ($found === $tbl) {
-            return true;
-        }
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $like)) === $tbl) return ($ensured = true);
         delete_option('hw_cosmetics_db_v');
-        if (function_exists('hw_schema_run_installer_now')) {
-            hw_schema_run_installer_now('hw_cosmetics_install');
-        } elseif (function_exists('hw_cosmetics_install')) {
-            hw_cosmetics_install();
-        }
-        $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $like));
-        return $found === $tbl;
+        if (function_exists('hw_schema_run_installer_now')) hw_schema_run_installer_now('hw_cosmetics_install');
+        elseif (function_exists('hw_cosmetics_install')) hw_cosmetics_install();
+        return ($ensured = ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $like)) === $tbl));
     }
 }
 
@@ -328,7 +322,6 @@ if (!function_exists('hw_cosmetics_install')) {
             acquired_at DATETIME NOT NULL,
             PRIMARY KEY (id),
             UNIQUE KEY uniq_user_item (user_id, item_id),
-            KEY idx_user (user_id),
             KEY idx_item (item_id)
         ) {$charset};");
 
@@ -352,8 +345,7 @@ if (!function_exists('hw_cosmetics_install')) {
             item_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
             updated_at DATETIME NOT NULL,
             PRIMARY KEY (id),
-            UNIQUE KEY uniq_user_slot (user_id, slot),
-            KEY idx_user (user_id)
+            UNIQUE KEY uniq_user_slot (user_id, slot)
         ) {$charset};");
 
         $rules = hw_cosmetics_table('hw_cosmetic_earn_rules');
@@ -372,7 +364,7 @@ if (!function_exists('hw_cosmetics_install')) {
             KEY idx_item (item_id)
         ) {$charset};");
 
-        update_option('hw_cosmetics_db_v', HW_COSMETICS_DB_VERSION, false);
+        update_option('hw_cosmetics_db_v', HW_COSMETICS_DB_VERSION, true);
         if (function_exists('hw_cosmetics_seed_catalog')) {
             hw_cosmetics_seed_catalog();
         }
@@ -612,10 +604,19 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 15, false);
+        update_option('hw_cosmetics_seed_v', 15, true);
     }
 }
 add_action('init', static function () {
+    $is_cosmetics_context = (function_exists('is_admin') && is_admin())
+        || (defined('WP_CLI') && WP_CLI)
+        || (function_exists('kchw_hw_frontend_route_key') && kchw_hw_frontend_route_key() === 'cosmetics')
+        || ((defined('DOING_AJAX') && DOING_AJAX)
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only action routing for catalog seeder.
+            && isset($_REQUEST['action']) && str_starts_with(sanitize_key(wp_unslash((string) $_REQUEST['action'])), 'hw_cosmetics_'));
+    if (!$is_cosmetics_context) {
+        return;
+    }
     if ((int) get_option('hw_cosmetics_seed_v', 0) < 15 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
@@ -1038,44 +1039,44 @@ if (!function_exists('hw_cosmetics_unequip')) {
 }
 
 if (!function_exists('hw_cosmetics_equipped_map')) {
-    /**
-     * @return array<string,array<string,mixed>> category => item
-     */
+    /** @return array<string,array<string,mixed>> category => item */
     function hw_cosmetics_equipped_map($user_id, $flush = false) {
         static $cache = [];
         global $wpdb;
         $user_id = absint($user_id);
-        if ($user_id <= 0) {
-            return [];
-        }
+        if ($user_id <= 0) return [];
+        $tkey = 'hw_cosmetics_eq_v1_u_' . $user_id;
         if ($flush) {
             unset($cache[$user_id]);
+            wp_cache_delete($tkey, 'hw_cosmetics');
+            delete_transient($tkey);
         }
-        if (isset($cache[$user_id])) {
-            return $cache[$user_id];
+        if (isset($cache[$user_id])) return $cache[$user_id];
+        $found = false;
+        $obj_cached = wp_cache_get($tkey, 'hw_cosmetics', false, $found);
+        if ($found && is_array($obj_cached)) return ($cache[$user_id] = $obj_cached);
+        $transient = get_transient($tkey);
+        if (is_array($transient)) {
+            wp_cache_set($tkey, $transient, 'hw_cosmetics', 5 * MINUTE_IN_SECONDS);
+            return ($cache[$user_id] = $transient);
         }
         hw_cosmetics_ensure_tables();
         $eq = hw_cosmetics_table('hw_cosmetic_equipped');
         $items = hw_cosmetics_table('hw_cosmetic_items');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT e.category AS eq_category, i.*
-             FROM %i e
-             INNER JOIN %i i ON i.id = e.item_id
-             WHERE e.user_id = %d AND e.item_id > 0",
-            $eq,
-            $items,
-            $user_id
+            "SELECT e.category AS eq_category, i.* FROM %i e INNER JOIN %i i ON i.id = e.item_id WHERE e.user_id = %d AND e.item_id > 0",
+            $eq, $items, $user_id
         ), ARRAY_A);
         $out = [];
         foreach ((array) $rows as $row) {
             $cat = sanitize_key((string) ($row['eq_category'] ?? ''));
             $item = hw_cosmetics_normalize_item($row);
-            if ($cat !== '' && $item) {
-                $out[$cat] = $item;
-            }
+            if ($cat !== '' && $item) $out[$cat] = $item;
         }
         $cache[$user_id] = $out;
+        wp_cache_set($tkey, $out, 'hw_cosmetics', 5 * MINUTE_IN_SECONDS);
+        set_transient($tkey, $out, 5 * MINUTE_IN_SECONDS);
         return $out;
     }
 }

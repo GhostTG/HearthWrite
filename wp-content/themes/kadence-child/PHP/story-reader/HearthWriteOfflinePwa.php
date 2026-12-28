@@ -173,13 +173,21 @@ add_action('rest_api_init', static function () {
             if (!is_string($precache_json)) {
                 $precache_json = '[]';
             }
-            $js = "const HW_CHAPTER_CACHE = 'hw-offline-chapters-v2';
-"
-                . "const HW_ASSET_CACHE = 'hw-offline-assets-v2';
-"
-                . "const HW_PRECACHE = " . $precache_json . ";
-"
+            $js = "const HW_CHAPTER_CACHE = 'hw-offline-chapters-v2';\n"
+                . "const HW_ASSET_CACHE = 'hw-offline-assets-v3';\n"
+                . "const HW_ASSET_MAX_ENTRIES = 120;\n"
+                . "const HW_PRECACHE = " . $precache_json . ";\n"
                 . <<<'JS'
+function pruneAssetCache(maxEntries) {
+  return caches.open(HW_ASSET_CACHE).then((cache) =>
+    cache.keys().then((keys) => {
+      if (keys.length <= maxEntries) return;
+      const excess = keys.slice(0, keys.length - maxEntries);
+      return Promise.all(excess.map((k) => cache.delete(k)));
+    })
+  ).catch(() => {});
+}
+
 self.addEventListener('install', (ev) => {
   ev.waitUntil(
     caches.open(HW_ASSET_CACHE)
@@ -212,7 +220,7 @@ self.addEventListener('message', (ev) => {
         ),
         caches.open(HW_ASSET_CACHE).then((cache) =>
           Promise.allSettled(assets.map((u) => cache.add(u)))
-        ),
+        ).then(() => pruneAssetCache(HW_ASSET_MAX_ENTRIES)),
       ]).then(() => caches.open(HW_CHAPTER_CACHE).then((c) => c.keys())).then((keys) => {
         if (ev.source && typeof ev.source.postMessage === 'function') {
           ev.source.postMessage({ type: 'HW_CACHE_DONE', count: keys.length });
@@ -245,24 +253,33 @@ self.addEventListener('fetch', (ev) => {
 
   const dest = req.destination || '';
   const url = new URL(req.url);
+  const isThemeAsset = url.pathname.indexOf('/wp-content/themes/') !== -1;
   const isAsset = dest === 'style' || dest === 'script' || dest === 'font' || dest === 'image'
-    || url.pathname.indexOf('/wp-content/themes/') !== -1
+    || isThemeAsset
     || url.pathname.indexOf('/wp-includes/css/') !== -1
     || url.pathname.indexOf('/wp-includes/js/') !== -1;
 
   if (!isAsset) return;
 
+  // Respect ?ver=<filemtime> on theme assets so deploys bust the SW cache cleanly.
+  const versionedThemeAsset = isThemeAsset && url.search.length > 0;
+
   ev.respondWith(
-    caches.match(req).then((hit) => hit || caches.match(req, { ignoreSearch: true })).then((cached) => {
-      const net = fetch(req).then((res) => {
-        if (res && (res.ok || res.type === 'opaque')) {
-          const copy = res.clone();
-          caches.open(HW_ASSET_CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || net;
-    })
+    caches.match(req)
+      .then((hit) => hit || (versionedThemeAsset ? null : caches.match(req, { ignoreSearch: true })))
+      .then((cached) => {
+        const net = fetch(req).then((res) => {
+          if (res && (res.ok || res.type === 'opaque')) {
+            const copy = res.clone();
+            caches.open(HW_ASSET_CACHE)
+              .then((c) => c.put(req, copy))
+              .then(() => pruneAssetCache(HW_ASSET_MAX_ENTRIES))
+              .catch(() => {});
+          }
+          return res;
+        }).catch(() => cached || (versionedThemeAsset ? caches.match(req, { ignoreSearch: true }) : undefined));
+        return cached || net;
+      })
   );
 });
 JS;

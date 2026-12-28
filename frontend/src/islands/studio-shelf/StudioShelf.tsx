@@ -5,7 +5,7 @@ import { Plank } from "../../shared/h3/icons";
 import { HwPackIcon } from "../../shared/hw-icons/HwPackIcon";
 import type { HwPackIconName } from "../../shared/hw-icons/packNames";
 import { fitShelfGap } from "../../shared/h3/shelfFit";
-import { fitStudioRow, STUDIO_COVER_MAX } from "./fitRow";
+import { fitStudioRow, studioCoverMax } from "./fitRow";
 
 /** top: one row fitted to the column. wall: Stories page (batch 2) — wrapped rows, one plank each. */
 export type StudioShelfMode = "top" | "wall";
@@ -112,7 +112,7 @@ function ShelfRow({
   wall?: boolean;
 }) {
   const shelfRef = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState<Fit>({ cw: STUDIO_COVER_MAX, gap: 16 });
+  const [fit, setFit] = useState<Fit>(() => ({ cw: studioCoverMax(), gap: 16 }));
   const count = stories.length;
   const fitCount = Math.max(1, slots ?? count);
 
@@ -128,7 +128,11 @@ function ShelfRow({
     apply();
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
     ro?.observe(shelf);
-    return () => ro?.disconnect();
+    window.addEventListener("resize", apply, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", apply);
+    };
   }, [fitCount]);
 
   const coverW = Math.max(1, Math.round(fit.cw));
@@ -230,13 +234,17 @@ export function StudioShelf({
     const apply = () => {
       const width = measureRailInner(host);
       if (width < 40) return;
-      const next = Math.max(1, fitShelfGap({ trackWidth: width, coverW: STUDIO_COVER_MAX, minGap: 12 }).cols);
+      const next = Math.max(1, fitShelfGap({ trackWidth: width, coverW: studioCoverMax(), minGap: 12 }).cols);
       setCols((prev) => (prev === next ? prev : next));
     };
     apply();
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
     ro?.observe(host);
-    return () => ro?.disconnect();
+    window.addEventListener("resize", apply, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", apply);
+    };
   }, [mode, stories.length, order]);
 
   if (!stories.length) return null;

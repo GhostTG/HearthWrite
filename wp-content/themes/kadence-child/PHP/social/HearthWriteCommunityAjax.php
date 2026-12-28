@@ -71,6 +71,9 @@ add_action('wp_ajax_hw_community_create_topic', static function () {
     if (!is_user_logged_in()) {
         wp_send_json_error(['message' => 'Login required'], 401);
     }
+    if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned(get_current_user_id())) {
+        wp_send_json_error(['message' => __('Your account is restricted from posting.', 'default')], 403);
+    }
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('community_topic', 8, 300);
     }
@@ -158,6 +161,9 @@ add_action('wp_ajax_hw_community_create_reply', static function () {
     check_ajax_referer('hw_story_nonce', 'nonce');
     if (!is_user_logged_in()) {
         wp_send_json_error(['message' => 'Login required'], 401);
+    }
+    if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned(get_current_user_id())) {
+        wp_send_json_error(['message' => __('Your account is restricted from posting.', 'default')], 403);
     }
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('community_reply', 20, 60);

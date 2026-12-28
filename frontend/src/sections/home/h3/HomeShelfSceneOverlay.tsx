@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
 
-type RoomThemeKey = "ember" | "obsidian" | "alabaster" | "midnight" | "botanical";
+type RoomThemeKey = "ember" | "obsidian" | "alabaster" | "midnight" | "botanical" | "crimson";
 
 function parseThemeKey(val: string | null): RoomThemeKey | null {
   if (!val) return null;
   const low = val.toLowerCase();
-  if (low === "ember" || low === "obsidian" || low === "alabaster" || low === "midnight" || low === "botanical") {
+  if (
+    low === "ember" ||
+    low === "obsidian" ||
+    low === "alabaster" ||
+    low === "midnight" ||
+    low === "botanical" ||
+    low === "crimson"
+  ) {
     return low;
   }
   return null;
@@ -68,37 +75,12 @@ function resolveAssetBase(): string {
   return "/wp-content/themes/kadence-child/assets/home-scenes/";
 }
 
-const CORNER_THEMES = new Set<RoomThemeKey>(["botanical", "midnight", "obsidian"]);
-
-export function HomeShelfCorners({ compact = false }: { compact?: boolean }) {
-  const theme = useRoomTheme();
-  const isLight = useIsLightMode();
-  if (!CORNER_THEMES.has(theme)) return null;
-  const mode = isLight ? "light" : "dark";
-  const base = resolveAssetBase();
-  const animL = theme === "botanical" ? " hw-anim-vine-l" : "";
-  const animR = theme === "botanical" ? " hw-anim-vine-r" : "";
-
-  return (
-    <div className={`hw-shelf-corners hw-shelf-corners--${theme}${compact ? " is-compact" : ""}`} aria-hidden="true">
-      <img
-        className={`hw-shelf-corner-svg hw-shelf-corner-svg--left${animL}`}
-        src={`${base}corner-${theme}-${mode}-left.svg`}
-        width={280}
-        height={280}
-        alt=""
-        draggable={false}
-      />
-      <img
-        className={`hw-shelf-corner-svg hw-shelf-corner-svg--right${animR}`}
-        src={`${base}corner-${theme}-${mode}-right.svg`}
-        width={280}
-        height={280}
-        alt=""
-        draggable={false}
-      />
-    </div>
-  );
+/**
+ * Oversized top-edge corner borders behind books remain retired.
+ */
+export function HomeShelfCorners(_props: { compact?: boolean }) {
+  void _props;
+  return null;
 }
 
 export function HomeShelfLedgeDecor() {
@@ -110,6 +92,7 @@ export function HomeShelfLedgeDecor() {
   return (
     <div className={`hw-shelf-ledge-decor hw-shelf-ledge-decor--${theme}`} aria-hidden="true">
       {theme === "obsidian" && <div className="hw-shelf-obsidian-hearth" />}
+      {theme === "crimson" && <div className="hw-shelf-crimson-glow" />}
       {theme === "midnight" && (
         <img
           className="hw-shelf-lunar-bezel hw-anim-lunar"
@@ -134,4 +117,3 @@ export function HomeShelfLedgeDecor() {
     </div>
   );
 }
-

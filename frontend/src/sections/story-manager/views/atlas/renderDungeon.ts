@@ -1,12 +1,41 @@
-import { dot, H, layer, mix, noise2D, path, random, W, type RGB, type Scene } from "./engine";
+import { dot, H, layer, noise2D, path, random, W, type RGB, type Scene } from "./engine";
 import { drawMapVignette, drawWarmLightPool } from "./atlas2dCraft";
 
-function makeRaster(cols: number, rows: number) {
-  const c = document.createElement("canvas");
-  c.width = cols; c.height = rows;
-  const ctx = c.getContext("2d");
-  if (!ctx) throw new Error("Raster canvas unavailable");
-  return { canvas: c, ctx, img: ctx.createImageData(cols, rows) };
+let pooledDungeonCanvas: HTMLCanvasElement | null = null;
+let pooledDungeonCtx: CanvasRenderingContext2D | null = null;
+let pooledDungeonImg: ImageData | null = null;
+let pooledDungeonCols = 0;
+let pooledDungeonRows = 0;
+
+let pooledFieldCount = 0;
+let pooledSdf: Float32Array | null = null;
+let pooledRiverDist: Float32Array | null = null;
+let pooledCarvedMask: Uint8Array | null = null;
+
+function getPooledRaster(cols: number, rows: number) {
+  if (!pooledDungeonCanvas) {
+    pooledDungeonCanvas = document.createElement("canvas");
+    pooledDungeonCtx = pooledDungeonCanvas.getContext("2d");
+  }
+  if (!pooledDungeonCtx) throw new Error("Raster canvas unavailable");
+  if (pooledDungeonCols !== cols || pooledDungeonRows !== rows || !pooledDungeonImg) {
+    pooledDungeonCanvas.width = cols;
+    pooledDungeonCanvas.height = rows;
+    pooledDungeonImg = pooledDungeonCtx.createImageData(cols, rows);
+    pooledDungeonCols = cols;
+    pooledDungeonRows = rows;
+  }
+  return { canvas: pooledDungeonCanvas, ctx: pooledDungeonCtx, img: pooledDungeonImg };
+}
+
+function getPooledDungeonFields(count: number) {
+  if (pooledFieldCount !== count || !pooledSdf || !pooledRiverDist || !pooledCarvedMask) {
+    pooledSdf = new Float32Array(count);
+    pooledRiverDist = new Float32Array(count);
+    pooledCarvedMask = new Uint8Array(count);
+    pooledFieldCount = count;
+  }
+  return { sdf: pooledSdf, riverDist: pooledRiverDist, isCarvedMask: pooledCarvedMask };
 }
 
 export function renderDungeon(scene: Scene) {
@@ -153,9 +182,7 @@ export function renderDungeon(scene: Scene) {
     return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
   };
 
-  const sdf = new Float32Array(cols * rows);
-  const riverDist = new Float32Array(cols * rows);
-  const isCarvedMask = new Uint8Array(cols * rows);
+  const { sdf, riverDist, isCarvedMask } = getPooledDungeonFields(cols * rows);
 
   for (let j = 0; j < rows; j++) {
     const y = j / rows;
@@ -203,65 +230,133 @@ export function renderDungeon(scene: Scene) {
     }
   }
 
-  const { canvas: raster, ctx: rc, img } = makeRaster(cols, rows);
+  const { canvas: raster, ctx: rc, img } = getPooledRaster(cols, rows);
   const data = img.data;
+  const [wallR, wallG, wallB] = pal.wall;
+  const [deepR, deepG, deepB] = pal.deep;
+  const [floorDarkR, floorDarkG, floorDarkB] = pal.floorDark;
+  const [floorLitR, floorLitG, floorLitB] = pal.floorLit;
+  const [waterAR, waterAG, waterAB] = pal.waterA;
+  const [waterBR, waterBG, waterBB] = pal.waterB;
+
   for (let j = 0; j < rows; j++) {
+    const fj = (j / rows) * 14;
+    const fjFloor = (j / rows) * 24;
+    const tileY = Math.floor(j / 18);
+    const rowBand = Math.floor(j / 16);
+    const ox = (rowBand % 2) * 12;
+    const onRowJoint = j % 16 === 0;
+    const sinRow = Math.sin(j * 0.14) * 3;
+    const rowOffset = j * cols;
+
     for (let i = 0; i < cols; i++) {
-      const k = j * cols + i;
+      const k = rowOffset + i;
       const d = sdf[k];
       const hash = (((i * 73856093) ^ (j * 19349663)) & 255) / 255;
       const grain = (hash - 0.5) * 0.06;
-      let rgb: RGB;
+      const gAbs = grain > 0 ? grain : -grain;
+
+      let r: number;
+      let g: number;
+      let b: number;
 
       if (d > 0) {
-        const rockBand = Math.min(1, d * 18);
-        const strata = floorN((i / cols) * 14, (j / rows) * 14, 3) * 0.14;
-        const baseWall: RGB = mix(pal.wall, pal.deep, rockBand * 0.85 + strata);
+        const rockBand = d * 18 < 1 ? d * 18 : 1;
+        const strata = floorN((i / cols) * 14, fj, 3) * 0.14;
+        const wt = rockBand * 0.85 + strata;
+        r = wallR + (deepR - wallR) * wt;
+        g = wallG + (deepG - wallG) * wt;
+        b = wallB + (deepB - wallB) * wt;
+
         const tileX = Math.floor(i / 18);
-        const tileY = Math.floor(j / 18);
-        const orient = ((tileX * 19 + tileY * 37) & 3);
+        const orient = (tileX * 19 + tileY * 37) & 3;
         let hPos: number;
         if (orient === 0) hPos = (i + j) % 6;
         else if (orient === 1) hPos = (i - j + 1200) % 6;
         else if (orient === 2) hPos = i % 6;
         else hPos = j % 6;
-        const hatchStrength = d < 0.055 && hPos === 0 ? (1 - d / 0.055) * 0.58 : 0;
-        rgb = mix(baseWall, [12, 9, 7], hatchStrength);
-        if (d < 0.0065) rgb = mix(rgb, [10, 8, 6], 0.82);
-        rgb = mix(rgb, grain > 0 ? [120, 102, 86] : [10, 8, 6], Math.abs(grain));
-      } else {
-        const wallAO = Math.min(1, -d * 46);
-        const fTex = floorN((i / cols) * 24, (j / rows) * 24, 3) * 0.16;
-        let floorCol: RGB = mix(pal.floorDark, pal.floorLit, 0.34 + wallAO * 0.54 + fTex);
 
-        if (isCarvedMask[k]) {
-          const rowBand = Math.floor(j / 16);
-          const ox = (rowBand % 2) * 12;
-          const onJoint = j % 16 === 0 || (i + ox) % 24 === 0;
-          if (onJoint && wallAO > 0.25) {
-            floorCol = mix(floorCol, [26, 22, 18], 0.38);
+        if (d < 0.055 && hPos === 0) {
+          const hatchStrength = (1 - d / 0.055) * 0.58;
+          r += (12 - r) * hatchStrength;
+          g += (9 - g) * hatchStrength;
+          b += (7 - b) * hatchStrength;
+        }
+        if (d < 0.0065) {
+          r += (10 - r) * 0.82;
+          g += (8 - g) * 0.82;
+          b += (6 - b) * 0.82;
+        }
+        if (grain > 0) {
+          r += (120 - r) * gAbs;
+          g += (102 - g) * gAbs;
+          b += (86 - b) * gAbs;
+        } else {
+          r += (10 - r) * gAbs;
+          g += (8 - g) * gAbs;
+          b += (6 - b) * gAbs;
+        }
+      } else {
+        const wallAO = -d * 46 < 1 ? -d * 46 : 1;
+        const fTex = floorN((i / cols) * 24, fjFloor, 3) * 0.16;
+        const ft = 0.34 + wallAO * 0.54 + fTex;
+        r = floorDarkR + (floorLitR - floorDarkR) * ft;
+        g = floorDarkG + (floorLitG - floorDarkG) * ft;
+        b = floorDarkB + (floorLitB - floorDarkB) * ft;
+
+        if (isCarvedMask[k] && wallAO > 0.25) {
+          if (onRowJoint || (i + ox) % 24 === 0) {
+            r += (26 - r) * 0.38;
+            g += (22 - g) * 0.38;
+            b += (18 - b) * 0.38;
           }
         }
 
         const rd = riverDist[k];
         if (hasRiver && rd < 0.020) {
-          const wDepth = Math.min(1, (0.020 - rd) / 0.014);
-          const ripple = Math.sin(i * 0.22 + Math.sin(j * 0.14) * 3) * 0.07;
-          const waterCol = mix(pal.waterA, pal.waterB, wDepth * 0.72 + ripple);
-          floorCol = mix(floorCol, waterCol, Math.min(1, wDepth * 1.2));
-          if (rd > 0.0165) floorCol = mix(floorCol, [148, 162, 166], 0.34);
+          const wdRaw = (0.020 - rd) / 0.014;
+          const wDepth = wdRaw < 1 ? wdRaw : 1;
+          const ripple = Math.sin(i * 0.22 + sinRow) * 0.07;
+          const wMix = wDepth * 0.72 + ripple;
+          const wR = waterAR + (waterBR - waterAR) * wMix;
+          const wG = waterAG + (waterBG - waterAG) * wMix;
+          const wB = waterAB + (waterBB - waterAB) * wMix;
+          const wf = wDepth * 1.2 < 1 ? wDepth * 1.2 : 1;
+          r += (wR - r) * wf;
+          g += (wG - g) * wf;
+          b += (wB - b) * wf;
+          if (rd > 0.0165) {
+            r += (148 - r) * 0.34;
+            g += (162 - g) * 0.34;
+            b += (166 - b) * 0.34;
+          }
         } else if (hasRiver && rd < 0.027) {
-          floorCol = mix(floorCol, [28, 24, 20], 0.42);
+          r += (28 - r) * 0.42;
+          g += (24 - g) * 0.42;
+          b += (20 - b) * 0.42;
         }
 
-        if (d > -0.0032) floorCol = [12, 9, 7];
-        rgb = mix(floorCol, grain > 0 ? [174, 152, 128] : [14, 10, 8], Math.abs(grain) * 0.78);
+        if (d > -0.0032) {
+          r = 12;
+          g = 9;
+          b = 7;
+        }
+        const fg = gAbs * 0.78;
+        if (grain > 0) {
+          r += (174 - r) * fg;
+          g += (152 - g) * fg;
+          b += (128 - b) * fg;
+        } else {
+          r += (14 - r) * fg;
+          g += (10 - g) * fg;
+          b += (8 - b) * fg;
+        }
       }
 
       const idx = k * 4;
-      data[idx] = rgb[0];
-      data[idx + 1] = rgb[1];
-      data[idx + 2] = rgb[2];
+      data[idx] = r;
+      data[idx + 1] = g;
+      data[idx + 2] = b;
       data[idx + 3] = 255;
     }
   }

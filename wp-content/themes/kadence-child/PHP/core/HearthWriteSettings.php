@@ -672,16 +672,15 @@ if (!function_exists('hw_settings_shortcode')) {
         $cursor_fx_now = function_exists('hw_cursor_fx_scope_get') ? hw_cursor_fx_scope_get($uid) : 'activities';
         if ($current === 'cinder') { $current = 'ember'; }
         $catalog = function_exists('hw_ui_theme_catalog') ? hw_ui_theme_catalog() : [];
-        $scheme_now = function_exists('hw_ui_scheme_get') ? hw_ui_scheme_get($uid, $current) : 'light';
-        $tile_now = $current === 'ember' ? ($scheme_now === 'light' ? 'light' : 'dark') : $current;
-        /* Settings tiles map onto live packs: Dark/Light = Walnut Hearth (ember), plus free living room themes. */
+        $tile_now = $current;
+        /* Settings tiles map 1:1 onto the 6 site-wide room themes. Light/dark flips via the header toggle (Obsidian & Alabaster lock dark/light). */
         $theme_tiles = [
-            'dark' => ['label' => __('Walnut Hearth (Dark)', 'default'), 'pack' => 'ember', 'scheme' => 'dark'],
-            'light' => ['label' => __('Walnut Hearth (Light)', 'default'), 'pack' => 'ember', 'scheme' => 'light'],
+            'ember' => ['label' => __('Walnut Hearth', 'default'), 'pack' => 'ember', 'scheme' => ''],
             'obsidian' => ['label' => __('Obsidian (True Dark)', 'default'), 'pack' => 'obsidian', 'scheme' => 'dark'],
             'alabaster' => ['label' => __('Alabaster (True White)', 'default'), 'pack' => 'alabaster', 'scheme' => 'light'],
-            'midnight' => ['label' => __('Midnight Slate', 'default'), 'pack' => 'midnight', 'scheme' => 'dark'],
-            'botanical' => ['label' => __('Botanical Study', 'default'), 'pack' => 'botanical', 'scheme' => 'dark'],
+            'midnight' => ['label' => __('Midnight Slate', 'default'), 'pack' => 'midnight', 'scheme' => ''],
+            'botanical' => ['label' => __('Botanical Study', 'default'), 'pack' => 'botanical', 'scheme' => ''],
+            'crimson' => ['label' => __('Crimson Archive', 'default'), 'pack' => 'crimson', 'scheme' => ''],
         ];
         foreach ($theme_tiles as $tile_id => $tile) {
             if ($catalog && !isset($catalog[$tile['pack']])) {
@@ -689,7 +688,7 @@ if (!function_exists('hw_settings_shortcode')) {
             }
         }
         if (!isset($theme_tiles[$tile_now])) {
-            $tile_now = 'dark';
+            $tile_now = 'ember';
         }
         $privacy = hw_account_privacy_get($uid);
         $status = hw_account_status($uid);
@@ -823,7 +822,7 @@ if (!function_exists('hw_settings_shortcode')) {
                             <div class="hw-settings__theme-grid" role="radiogroup" aria-label="<?php esc_attr_e('Site theme', 'default'); ?>">
                                 <?php foreach ($theme_tiles as $tile_id => $tile) :
                                     $tile_sw = '';
-                                    if ($tile_id !== 'dark' && $tile_id !== 'light' && !empty($catalog[$tile['pack']]['swatch'])) {
+                                    if ($tile_id !== 'ember' && !empty($catalog[$tile['pack']]['swatch'])) {
                                         $sw = $catalog[$tile['pack']]['swatch'];
                                         $sw_bg = sanitize_hex_color((string) ($sw['bg'] ?? ''));
                                         $sw_a  = sanitize_hex_color((string) ($sw['accent'] ?? ''));

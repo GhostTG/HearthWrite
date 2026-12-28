@@ -1,10 +1,10 @@
 /*
- * Phone compositions (max-width: 720px).
+ * Phone compositions (max-width: 767px).
  * Desktop rules live in each section. These overrides re-compose, they do not
  * load above the phone cut.
  */
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-home-app,
   .hw-explore-app,
   .hw-collections-app,
@@ -177,8 +177,16 @@
 
   .hw-communities-app__pill,
   .hw-communities-app__chip {
+    position: relative;
     min-height: 1.85rem;
     align-items: center;
+  }
+
+  .hw-communities-app__pill::before,
+  .hw-communities-app__chip::before {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
   }
 
   .hw-communities-app__modal-panel,

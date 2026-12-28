@@ -61,7 +61,6 @@ if (!function_exists('hw_messages_install')) {
             edited_at DATETIME NULL DEFAULT NULL,
             created_at DATETIME NOT NULL,
             PRIMARY KEY (id),
-            KEY idx_conv_id (conversation_id, id),
             KEY idx_conv_id_sender (conversation_id, id, sender_id)
         ) {$charset};");
 
@@ -115,6 +114,9 @@ if (!function_exists('hw_dm_can_message')) {
             return false;
         }
         if (function_exists('hw_user_block_either_way') && hw_user_block_either_way($sender_id, $recipient_id)) {
+            return false;
+        }
+        if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned($sender_id)) {
             return false;
         }
         if (function_exists('hw_social_can_initiate') && !hw_social_can_initiate($sender_id)) {
@@ -644,7 +646,10 @@ if (!function_exists('hw_messages_url')) {
 
 if (!function_exists('hw_messages_ensure_page')) {
     function hw_messages_ensure_page() {
-        if (get_option('hw_messages_page_v') === '1') {
+        $ver = function_exists('hw_boot_flag_get')
+            ? (string) hw_boot_flag_get('messages_page_v', 'hw_messages_page_v', '')
+            : (string) get_option('hw_messages_page_v', '');
+        if ($ver === '1') {
             return;
         }
         $existing = get_page_by_path('messages');
@@ -657,7 +662,10 @@ if (!function_exists('hw_messages_ensure_page')) {
                 'post_type' => 'page',
             ]);
         }
-        update_option('hw_messages_page_v', '1', false);
+        update_option('hw_messages_page_v', '1', true);
+        if (function_exists('hw_boot_flag_set')) {
+            hw_boot_flag_set('messages_page_v', '1');
+        }
     }
 }
 add_action('init', 'hw_messages_ensure_page', 32);
@@ -677,6 +685,9 @@ if (!function_exists('hw_messages_ajax_require')) {
 
 add_action('wp_ajax_hw_dm_send', static function () {
     $uid = hw_messages_ajax_require();
+    if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned($uid)) {
+        wp_send_json_error(['message' => __('Your account is restricted from sending messages.', 'default')], 403);
+    }
     if (function_exists('hw_rate_limit_fail_json')) {
         hw_rate_limit_fail_json('dm_send', 30, 60);
     }

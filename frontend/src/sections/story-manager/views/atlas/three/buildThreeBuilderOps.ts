@@ -3,6 +3,7 @@ import type { AtlasBase } from "../presets";
 import type { SolarStarSpec } from "../solarSim";
 import type { SculptOp } from "../worldSculpt";
 import type { PbrTextureSet } from "./atlasPbrTextures";
+import { InstanceBatcher } from "./instanceBatcher";
 import {
   createCinematicStar,
   createCrateredMoon,
@@ -34,6 +35,7 @@ export function buildBuilderOpsThree(
     return 0.0;
   };
 
+  const batcher = new InstanceBatcher();
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 12);
   const unitSphere = new THREE.SphereGeometry(1, 16, 14);
@@ -69,13 +71,19 @@ export function buildBuilderOpsThree(
       const mx = (x0 + x1) * 0.5;
       const mz = (z0 + z1) * 0.5;
       const gy = groundAt((u0 + u1) * 0.5, (v0 + v1) * 0.5);
-      const seg = new THREE.Mesh(unitBox, mat);
-      seg.position.set(mx, gy + height * 0.5 + yLift, mz);
-      seg.scale.set(len + width * 0.4, height, width);
-      seg.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
-      seg.receiveShadow = true;
-      if (height > 0.01) seg.castShadow = true;
-      group.add(seg);
+      batcher.add(
+        unitBox,
+        mat,
+        mx,
+        gy + height * 0.5 + yLift,
+        mz,
+        len + width * 0.4,
+        height,
+        width,
+        -Math.atan2(z1 - z0, x1 - x0),
+        height > 0.01,
+        true,
+      );
     }
   };
 
@@ -107,42 +115,35 @@ export function buildBuilderOpsThree(
         for (const [ox, oz, ts] of offsets) {
           const s = scale * ts;
           const tg = groundAt(Math.max(0, Math.min(1, op.x + ox * 0.5)), Math.max(0, Math.min(1, op.y + oz * 0.8)));
-          const trunk = new THREE.Mesh(unitCyl, woodMat);
-          trunk.position.set(wx + ox, tg + 0.006 * s + embed, wz + oz);
-          trunk.scale.set(0.003 * s, 0.014 * s, 0.003 * s);
-          group.add(trunk);
+          batcher.add(unitCyl, woodMat, wx + ox, tg + 0.006 * s + embed, wz + oz, 0.003 * s, 0.014 * s, 0.003 * s, 0, false, false);
           if (st !== "deadwood") {
-            const canopy = new THREE.Mesh(st === "broadleaf" ? unitSphere : treeCone, leafMat);
-            canopy.position.set(wx + ox, tg + 0.020 * s + embed, wz + oz);
-            canopy.scale.set(0.014 * s, (st === "broadleaf" ? 0.015 : 0.026) * s, 0.014 * s);
-            canopy.castShadow = true;
-            group.add(canopy);
+            batcher.add(
+              st === "broadleaf" ? unitSphere : treeCone,
+              leafMat,
+              wx + ox,
+              tg + 0.020 * s + embed,
+              wz + oz,
+              0.014 * s,
+              (st === "broadleaf" ? 0.015 : 0.026) * s,
+              0.014 * s,
+              0,
+              true,
+              false,
+            );
           }
         }
       } else if (st === "peak" || st === "volcano" || st === "mesa") {
         const mh = (st === "mesa" ? 0.042 : 0.068) * scale;
-        const m = new THREE.Mesh(st === "mesa" ? unitCyl : treeCone, stoneMat);
-        m.position.set(wx, gy + mh * 0.5 + embed, wz);
-        m.scale.set(0.052 * scale, mh, 0.052 * scale);
-        m.castShadow = true; m.receiveShadow = true; group.add(m);
+        batcher.add(st === "mesa" ? unitCyl : treeCone, stoneMat, wx, gy + mh * 0.5 + embed, wz, 0.052 * scale, mh, 0.052 * scale, 0, true, true);
         if (st === "volcano") {
-          const cr = new THREE.Mesh(unitCyl, lavaMat);
-          cr.position.set(wx, gy + mh * 0.92 + embed, wz);
-          cr.scale.set(0.012 * scale, 0.008 * scale, 0.012 * scale);
-          group.add(cr);
+          batcher.add(unitCyl, lavaMat, wx, gy + mh * 0.92 + embed, wz, 0.012 * scale, 0.008 * scale, 0.012 * scale, 0, false, false);
         }
       } else {
         const th = (st === "lighthouse" ? 0.072 : st === "ruins" ? 0.026 : 0.048) * scale;
         const tw = st === "lighthouse" ? 0.014 : 0.036;
-        const m = new THREE.Mesh(st === "lighthouse" ? unitCyl : unitBox, stoneMat);
-        m.position.set(wx, gy + th * 0.5 + embed, wz);
-        m.scale.set(tw * scale, th, tw * scale);
-        m.castShadow = true; m.receiveShadow = true; group.add(m);
+        batcher.add(st === "lighthouse" ? unitCyl : unitBox, stoneMat, wx, gy + th * 0.5 + embed, wz, tw * scale, th, tw * scale, 0, true, true);
         if (st === "lighthouse") {
-          const beacon = new THREE.Mesh(unitSphere, torchMat);
-          beacon.position.set(wx, gy + th + 0.005 * scale + embed, wz);
-          beacon.scale.set(0.008 * scale, 0.008 * scale, 0.008 * scale);
-          group.add(beacon);
+          batcher.add(unitSphere, torchMat, wx, gy + th + 0.005 * scale + embed, wz, 0.008 * scale, 0.008 * scale, 0.008 * scale, 0, false, false);
         }
       }
       continue;
@@ -150,136 +151,61 @@ export function buildBuilderOpsThree(
 
     if (op.k === "city_house") {
       const h = 0.036 * scale;
-      const m = new THREE.Mesh(unitBox, wallMat);
-      m.position.set(wx, gy + h * 0.5 + embed, wz);
-      m.scale.set(0.044 * scale, h, 0.034 * scale);
-      m.rotation.y = rotY;
-      m.castShadow = true; m.receiveShadow = true; group.add(m);
-      const rf = new THREE.Mesh(roofPrism, roofMat);
-      rf.position.set(wx, gy + h + 0.011 * scale + embed, wz);
-      rf.scale.set(0.050 * scale, 0.024 * scale, 0.040 * scale);
-      rf.rotation.y = rotY;
-      rf.castShadow = true; group.add(rf);
+      batcher.add(unitBox, wallMat, wx, gy + h * 0.5 + embed, wz, 0.044 * scale, h, 0.034 * scale, rotY, true, true);
+      batcher.add(roofPrism, roofMat, wx, gy + h + 0.011 * scale + embed, wz, 0.050 * scale, 0.024 * scale, 0.040 * scale, rotY, true, false);
     } else if (op.k === "city_manor") {
       const h = 0.044 * scale;
-      const m = new THREE.Mesh(unitBox, wallMat);
-      m.position.set(wx, gy + h * 0.5 + embed, wz);
-      m.scale.set(0.068 * scale, h, 0.046 * scale);
-      m.rotation.y = rotY;
-      m.castShadow = true; m.receiveShadow = true; group.add(m);
-      const rf = new THREE.Mesh(roofPrism, roofMat);
-      rf.position.set(wx, gy + h + 0.012 * scale + embed, wz);
-      rf.scale.set(0.074 * scale, 0.026 * scale, 0.052 * scale);
-      rf.rotation.y = rotY;
-      rf.castShadow = true; group.add(rf);
+      batcher.add(unitBox, wallMat, wx, gy + h * 0.5 + embed, wz, 0.068 * scale, h, 0.046 * scale, rotY, true, true);
+      batcher.add(roofPrism, roofMat, wx, gy + h + 0.012 * scale + embed, wz, 0.074 * scale, 0.026 * scale, 0.052 * scale, rotY, true, false);
     } else if (op.k === "city_tower" || op.k === "city_lighthouse" || op.k === "city_mill") {
       const h = (op.k === "city_lighthouse" ? 0.082 : 0.068) * scale;
-      const t = new THREE.Mesh(unitCyl, stoneMat);
-      t.position.set(wx, gy + h * 0.5 + embed, wz);
-      t.scale.set(0.019 * scale, h, 0.019 * scale);
-      t.castShadow = true; t.receiveShadow = true; group.add(t);
+      batcher.add(unitCyl, stoneMat, wx, gy + h * 0.5 + embed, wz, 0.019 * scale, h, 0.019 * scale, 0, true, true);
     } else if (op.k === "city_keep" || op.k === "city_fort" || op.k === "city_depot") {
       const h = (op.k === "city_depot" ? 0.036 : 0.062) * scale;
-      const k = new THREE.Mesh(unitBox, stoneMat);
-      k.position.set(wx, gy + h * 0.5 + embed, wz);
-      k.scale.set(0.064 * scale, h, 0.056 * scale);
-      k.rotation.y = rotY;
-      k.castShadow = true; k.receiveShadow = true; group.add(k);
+      batcher.add(unitBox, stoneMat, wx, gy + h * 0.5 + embed, wz, 0.064 * scale, h, 0.056 * scale, rotY, true, true);
     } else if (op.k === "city_gate" || op.k === "city_bridge" || op.k === "city_dock" || op.k === "city_monument" || op.k === "city_fountain") {
       const h = op.k === "city_gate" || op.k === "city_monument" ? 0.046 * scale : 0.014 * scale;
       const mat = op.k === "city_dock" ? woodMat : stoneMat;
-      const m = new THREE.Mesh(op.k === "city_fountain" ? unitCyl : unitBox, mat);
-      m.position.set(wx, gy + h * 0.5 + embed, wz);
-      m.scale.set(0.052 * scale, h, 0.028 * scale);
-      m.rotation.y = rotY;
-      m.castShadow = true; m.receiveShadow = true; group.add(m);
+      batcher.add(op.k === "city_fountain" ? unitCyl : unitBox, mat, wx, gy + h * 0.5 + embed, wz, 0.052 * scale, h, 0.028 * scale, rotY, true, true);
     } else if (op.k === "city_market") {
       const h = 0.022 * scale;
-      const m = new THREE.Mesh(unitBox, roofMat);
-      m.position.set(wx, gy + h * 0.5 + embed, wz);
-      m.scale.set(0.040 * scale, h, 0.024 * scale);
-      m.rotation.y = rotY;
-      m.castShadow = true; group.add(m);
+      batcher.add(unitBox, roofMat, wx, gy + h * 0.5 + embed, wz, 0.040 * scale, h, 0.024 * scale, rotY, true, false);
     } else if (op.k === "city_tree" || op.k === "city_garden" || op.k === "cave_tree" || op.k === "cave_mushroom") {
       const treeParts = [[0, 0, 1], [-0.008, 0.006, 0.72], [0.007, -0.005, 0.68]];
       for (const [ox, oz, ts] of treeParts) {
         const s = scale * ts;
-        const trunk = new THREE.Mesh(unitCyl, woodMat);
-        trunk.position.set(wx + ox, gy + 0.009 * s + embed, wz + oz);
-        trunk.scale.set(0.004 * s, 0.018 * s, 0.004 * s);
-        group.add(trunk);
-        const canopy = new THREE.Mesh(unitSphere, leafMat);
-        canopy.position.set(wx + ox, gy + 0.024 * s + embed, wz + oz);
-        canopy.scale.set(0.018 * s, 0.020 * s, 0.018 * s);
-        canopy.castShadow = true;
-        group.add(canopy);
+        batcher.add(unitCyl, woodMat, wx + ox, gy + 0.009 * s + embed, wz + oz, 0.004 * s, 0.018 * s, 0.004 * s, 0, false, false);
+        batcher.add(unitSphere, leafMat, wx + ox, gy + 0.024 * s + embed, wz + oz, 0.018 * s, 0.020 * s, 0.018 * s, 0, true, false);
       }
     } else if (op.k === "fp_room") {
       const rw = op.w ? op.w * 2.0 : 0.14 * scale;
       const rd = op.h ? op.h * 1.25 : 0.10 * scale;
-      const floor = new THREE.Mesh(unitBox, woodMat);
-      floor.position.set(wx, gy + 0.002, wz);
-      floor.scale.set(rw, 0.004, rd);
-      floor.receiveShadow = true; group.add(floor);
+      batcher.add(unitBox, woodMat, wx, gy + 0.002, wz, rw, 0.004, rd, 0, false, true);
     } else if (op.k === "fp_table" || op.k === "fp_alchemy" || op.k === "fp_throne" || op.k === "fp_harp") {
       const th = 0.020 * scale;
       const rad = 0.024 * scale;
-      const ped = new THREE.Mesh(unitCyl, woodMat);
-      ped.position.set(wx, gy + th * 0.45 + embed, wz);
-      ped.scale.set(rad * 0.28, th * 0.9, rad * 0.28);
-      ped.castShadow = true; group.add(ped);
-      const top = new THREE.Mesh(unitCyl, woodMat);
-      top.position.set(wx, gy + th + embed, wz);
-      top.scale.set(rad, 0.005 * scale, rad);
-      top.castShadow = true; group.add(top);
+      batcher.add(unitCyl, woodMat, wx, gy + th * 0.45 + embed, wz, rad * 0.28, th * 0.9, rad * 0.28, 0, true, false);
+      batcher.add(unitCyl, woodMat, wx, gy + th + embed, wz, rad, 0.005 * scale, rad, 0, true, false);
     } else if (op.k === "fp_bed") {
       const h = 0.018 * scale;
-      const bd = new THREE.Mesh(unitBox, roofMat);
-      bd.position.set(wx, gy + h * 0.5 + embed, wz);
-      bd.scale.set(0.044 * scale, h, 0.062 * scale);
-      bd.rotation.y = rotY;
-      bd.castShadow = true; group.add(bd);
+      batcher.add(unitBox, roofMat, wx, gy + h * 0.5 + embed, wz, 0.044 * scale, h, 0.062 * scale, rotY, true, false);
     } else if (op.k === "fp_hearth" || op.k === "fp_bookshelf" || op.k === "fp_weapons") {
       const h = 0.048 * scale;
-      const hr = new THREE.Mesh(unitBox, op.k === "fp_hearth" ? stoneMat : woodMat);
-      hr.position.set(wx, gy + h * 0.5 + embed, wz);
-      hr.scale.set(0.048 * scale, h, 0.024 * scale);
-      hr.rotation.y = rotY;
-      hr.castShadow = true; group.add(hr);
+      batcher.add(unitBox, op.k === "fp_hearth" ? stoneMat : woodMat, wx, gy + h * 0.5 + embed, wz, 0.048 * scale, h, 0.024 * scale, rotY, true, false);
     } else if (op.k === "fp_pillar" || op.k === "fp_spiral" || op.k === "cave_pillar" || op.k === "cave_cairn" || op.k === "cave_ruins") {
       const h = 0.056 * scale;
-      const p = new THREE.Mesh(unitCyl, stoneMat);
-      p.position.set(wx, gy + h * 0.5 + embed, wz);
-      p.scale.set(0.014 * scale, h, 0.014 * scale);
-      p.castShadow = true; group.add(p);
+      batcher.add(unitCyl, stoneMat, wx, gy + h * 0.5 + embed, wz, 0.014 * scale, h, 0.014 * scale, 0, true, false);
     } else if (op.k === "fp_rug") {
-      const rg = new THREE.Mesh(unitBox, rugMat);
-      rg.position.set(wx, gy + 0.002, wz);
-      rg.scale.set(0.062 * scale, 0.002, 0.042 * scale);
-      rg.rotation.y = rotY;
-      group.add(rg);
+      batcher.add(unitBox, rugMat, wx, gy + 0.002, wz, 0.062 * scale, 0.002, 0.042 * scale, rotY, false, false);
     } else if (op.k === "fp_chest" || op.k === "cave_camp" || op.k === "cave_rope_bridge") {
       const h = op.k === "cave_rope_bridge" ? 0.008 * scale : 0.020 * scale;
-      const ch = new THREE.Mesh(unitBox, woodMat);
-      ch.position.set(wx, gy + h * 0.5 + embed, wz);
-      ch.scale.set(op.k === "cave_rope_bridge" ? 0.058 * scale : 0.028 * scale, h, 0.020 * scale);
-      ch.rotation.y = rotY;
-      ch.castShadow = true; group.add(ch);
+      batcher.add(unitBox, woodMat, wx, gy + h * 0.5 + embed, wz, op.k === "cave_rope_bridge" ? 0.058 * scale : 0.028 * scale, h, 0.020 * scale, rotY, true, false);
     } else if (op.k === "cave_crystal" || op.k === "cave_waterfall" || op.k === "cave_geyser") {
       const h = 0.034 * scale;
-      const cr = new THREE.Mesh(unitSphere, crysMat);
-      cr.position.set(wx, gy + h * 0.45 + embed, wz);
-      cr.scale.set(0.016 * scale, h, 0.016 * scale);
-      group.add(cr);
+      batcher.add(unitSphere, crysMat, wx, gy + h * 0.45 + embed, wz, 0.016 * scale, h, 0.016 * scale, 0, false, false);
     } else if (op.k === "cave_torch") {
-      const post = new THREE.Mesh(unitCyl, woodMat);
-      post.position.set(wx, gy + 0.014 * scale + embed, wz);
-      post.scale.set(0.004 * scale, 0.028 * scale, 0.004 * scale);
-      group.add(post);
-      const flame = new THREE.Mesh(unitSphere, torchMat);
-      flame.position.set(wx, gy + 0.030 * scale + embed, wz);
-      flame.scale.set(0.008 * scale, 0.011 * scale, 0.008 * scale);
-      group.add(flame);
+      batcher.add(unitCyl, woodMat, wx, gy + 0.014 * scale + embed, wz, 0.004 * scale, 0.028 * scale, 0.004 * scale, 0, false, false);
+      batcher.add(unitSphere, torchMat, wx, gy + 0.030 * scale + embed, wz, 0.008 * scale, 0.011 * scale, 0.008 * scale, 0, false, false);
     } else if (
       op.k === "orb_star" || op.k === "orb_planet" || op.k === "orb_ringed" || op.k === "orb_moon" || op.k === "orb_station" ||
       op.k === "orb_blackhole" || op.k === "orb_wormhole" || op.k === "orb_comet" || op.k === "orb_pulsar" || op.k === "orb_warpgate" || op.k === "orb_shipyard"
@@ -360,6 +286,8 @@ export function buildBuilderOpsThree(
       }
     }
   }
+
+  batcher.build(group, disposables);
 
   return { group, dispose: () => { for (const d of disposables) d.dispose(); } };
 }

@@ -1,4 +1,4 @@
-import type { RefObject, Dispatch, SetStateAction } from "react";
+import { useMemo, type RefObject, type Dispatch, type SetStateAction } from "react";
 import type { EntityRow } from "../../types";
 import type { useDesk } from "../../deskContext";
 import { AtlasStudio } from "./AtlasStudio";
@@ -53,6 +53,13 @@ export function AtlasSurfaceStudioHost(props: AtlasSurfaceStudioHostProps) {
     editMap, choosePreset, onDraft, setSculptOps, setSculptRedo, setPlaying, setCompare,
     setList, setEntitlements, setUnlockModal,
   } = props;
+  const pins = useMemo(
+    () =>
+      markers
+        .filter((m) => m.point.kind === "pin")
+        .map((m) => ({ id: m.row.id, name: m.name, x: m.point.x, y: m.point.y })),
+    [markers],
+  );
   return (
     <>
         {studio ? <AtlasStudio preset={preset} seed={seed} style={mapStyle} styleOptions={styleOptions} setting={mapSetting} floor={Number(map.attrs.floor || 0)} lighting={lightingMood} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} layers={layers} features={features} busy={busy}
@@ -60,7 +67,7 @@ export function AtlasSurfaceStudioHost(props: AtlasSurfaceStudioHostProps) {
           temporal={temporal}
           listView={list}
           mapWidthKm={Math.max(10, Number.parseInt(map.attrs.width_km || "1000", 10) || 1000)}
-          pins={markers.filter((m) => m.point.kind === "pin").map((m) => ({ id: m.row.id, name: m.name, x: m.point.x, y: m.point.y }))}
+          pins={pins}
           sculptOps={sculptOps}
           entitlements={entitlements}
           onLayer={(id, patch) => editMap({ layers: JSON.stringify({ ...layers, [id]: { ...layers[id], ...patch } }) })}

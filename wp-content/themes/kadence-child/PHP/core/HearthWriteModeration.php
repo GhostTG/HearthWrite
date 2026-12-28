@@ -22,7 +22,9 @@ if (!function_exists('hw_moderation_table')) {
 
 if (!function_exists('hw_moderation_install')) {
     function hw_moderation_install() {
-        $ver = (string) get_option('hw_moderation_db_v', '');
+        $ver = function_exists('hw_boot_flag_get')
+            ? (string) hw_boot_flag_get('moderation_db_v', 'hw_moderation_db_v', '')
+            : (string) get_option('hw_moderation_db_v', '');
         if ($ver === HW_MODERATION_DB_VERSION) {
             return;
         }
@@ -68,7 +70,10 @@ if (!function_exists('hw_moderation_install')) {
             KEY idx_action_created (action_key, created_at)
         ) {$charset};");
 
-        update_option('hw_moderation_db_v', HW_MODERATION_DB_VERSION, false);
+        update_option('hw_moderation_db_v', HW_MODERATION_DB_VERSION, true);
+        if (function_exists('hw_boot_flag_set')) {
+            hw_boot_flag_set('moderation_db_v', HW_MODERATION_DB_VERSION);
+        }
     }
 }
 
@@ -196,7 +201,9 @@ if (!function_exists('hw_moderation_record_fraud_signal')) {
         }
         global $wpdb;
         $table = hw_marketplace_table('hw_fraud_signals');
-        $exists = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table));
+        $exists = function_exists('hw_table_exists')
+            ? hw_table_exists($table)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) === $table);
         if (!$exists) {
             return 0;
         }
@@ -496,6 +503,142 @@ if (!function_exists('hw_moderation_apply_content_action')) {
             }
         }
 
+        if (in_array($type, ['story', 'chapter'], true)) {
+            $post_id = 0;
+            if (preg_match('/^(?:story|chapter):(\d+)$/', $ref, $pm)) {
+                $post_id = (int) $pm[1];
+            } elseif (!empty($meta['story_id']) && $type === 'story') {
+                $post_id = absint($meta['story_id']);
+            } elseif (!empty($meta['chapter_id']) && $type === 'chapter') {
+                $post_id = absint($meta['chapter_id']);
+            } elseif (!empty($meta['post_id'])) {
+                $post_id = absint($meta['post_id']);
+            }
+            if ($post_id > 0 && get_post_type($post_id) === $type) {
+                if ($op === 'remove') {
+                    wp_update_post([
+                        'ID' => $post_id,
+                        'post_status' => 'draft',
+                    ]);
+                    update_post_meta($post_id, '_hw_moderation_removed', 1);
+                    update_post_meta($post_id, '_hw_moderation_removed_at', current_time('mysql'));
+                    update_post_meta($post_id, '_hw_moderation_removed_by', absint($actor_id));
+                } elseif ($op === 'approve') {
+                    delete_post_meta($post_id, '_hw_moderation_removed');
+                }
+                if ($type === 'story') {
+                    delete_post_meta($post_id, 'hw_trust_report_open');
+                    if (!empty($meta['trust_report_id']) && function_exists('hw_story_trust_table')) {
+                        global $wpdb;
+                        $wpdb->update(
+                            hw_story_trust_table('hw_trust_reports'),
+                            ['status' => $op === 'remove' ? 'resolved' : 'dismissed'],
+                            ['id' => absint($meta['trust_report_id'])],
+                            ['%s'],
+                            ['%d']
+                        );
+                    }
+                }
+            }
+        }
+
+        if ($type === 'review' && $op === 'remove') {
+            $review_id = 0;
+            if (preg_match('/^review:(\d+)$/', $ref, $rm)) {
+                $review_id = (int) $rm[1];
+            } elseif (!empty($meta['review_id'])) {
+                $review_id = absint($meta['review_id']);
+            }
+            if ($review_id > 0 && function_exists('hw_review_delete')) {
+                $story_id = absint($meta['story_id'] ?? 0);
+                if ($story_id <= 0 && function_exists('hw_review_get')) {
+                    $rev = hw_review_get($review_id);
+                    if (is_array($rev) && !empty($rev['story_id'])) {
+                        $story_id = absint($rev['story_id']);
+                    }
+                }
+                hw_review_delete($review_id);
+                if ($story_id > 0 && function_exists('hw_recalculate_story_ratings')) {
+                    hw_recalculate_story_ratings($story_id);
+                }
+            }
+        }
+
+        if (in_array($type, ['topic', 'reply'], true) && in_array($op, ['remove', 'approve'], true)) {
+            $target_id = 0;
+            if (preg_match('/^(?:topic|reply):(\d+)$/', $ref, $tm)) {
+                $target_id = (int) $tm[1];
+            } elseif (!empty($meta['legacy_target_id'])) {
+                $target_id = absint($meta['legacy_target_id']);
+            }
+            if ($target_id > 0 && function_exists('hw_community_target_table')) {
+                global $wpdb;
+                $tbl = hw_community_target_table($type);
+                if ($tbl !== '') {
+                    $wpdb->update(
+                        $tbl,
+                        ['status' => $op === 'remove' ? 'hidden' : 'visible'],
+                        ['id' => $target_id],
+                        ['%s'],
+                        ['%d']
+                    );
+                }
+                if (function_exists('hw_community_table')) {
+                    $wpdb->update(
+                        hw_community_table('hw_community_reports'),
+                        ['status' => $op === 'remove' ? 'resolved' : 'dismissed'],
+                        ['target_type' => $type, 'target_id' => $target_id, 'status' => 'open'],
+                        ['%s'],
+                        ['%s', '%d', '%s']
+                    );
+                }
+            }
+        }
+
+        if ($type === 'comment' && in_array($op, ['remove', 'approve'], true)) {
+            $comment_id = 0;
+            if (preg_match('/^comment:(\d+)$/', $ref, $cm2)) {
+                $comment_id = (int) $cm2[1];
+            } elseif (!empty($meta['comment_id'])) {
+                $comment_id = absint($meta['comment_id']);
+            }
+            if ($comment_id > 0) {
+                if ($op === 'remove') {
+                    wp_trash_comment($comment_id);
+                } else {
+                    wp_set_comment_status($comment_id, 'approve');
+                }
+            }
+        }
+
+        if (in_array($type, ['dm', 'message'], true) && $op === 'remove') {
+            $msg_id = 0;
+            if (preg_match('/^(?:dm|message):(\d+)$/', $ref, $dm)) {
+                $msg_id = (int) $dm[1];
+            } elseif (!empty($meta['message_id'])) {
+                $msg_id = absint($meta['message_id']);
+            }
+            if ($msg_id > 0 && function_exists('hw_messages_table')) {
+                global $wpdb;
+                $msg_tbl = hw_messages_table('hw_dm_messages');
+                $row = $wpdb->get_row($wpdb->prepare("SELECT conversation_id FROM %i WHERE id=%d LIMIT 1", $msg_tbl, $msg_id), ARRAY_A);
+                $wpdb->update($msg_tbl, ['deleted_by_sender' => 1], ['id' => $msg_id], ['%d'], ['%d']);
+                $conv_id = (int) ($row['conversation_id'] ?? 0);
+                if ($conv_id > 0) {
+                    $latest_id = (int) $wpdb->get_var($wpdb->prepare("SELECT MAX(id) FROM %i WHERE conversation_id=%d", $msg_tbl, $conv_id));
+                    if ($latest_id === $msg_id) {
+                        $wpdb->update(
+                            hw_messages_table('hw_dm_conversations'),
+                            ['last_message_preview' => __('Message removed', 'default')],
+                            ['id' => $conv_id],
+                            ['%s'],
+                            ['%d']
+                        );
+                    }
+                }
+            }
+        }
+
         if ($op === 'ban' && $subject > 0) {
             update_user_meta($subject, 'hw_moderation_ugc_banned', 1);
             update_user_meta($subject, 'hw_moderation_ugc_banned_at', current_time('mysql'));
@@ -706,6 +849,12 @@ add_action('wp_ajax_hw_moderation_report', static function () {
     $reason = isset($_POST['reason']) ? sanitize_text_field(wp_unslash((string) $_POST['reason'])) : '';
     $subject = isset($_POST['subject_user_id']) ? absint($_POST['subject_user_id']) : 0;
     $allowed = (array) apply_filters('hw_moderation_reportable_types', [
+        'story',
+        'chapter',
+        'review',
+        'dm',
+        'message',
+        'support',
         'story_art',
         'art_sub',
         'calling',
@@ -740,10 +889,14 @@ add_action('init', static function () {
     if (!function_exists('hw_schema_is_current') || !hw_schema_is_current()) {
         return;
     }
-    if ((string) get_option('hw_moderation_db_v', '') !== HW_MODERATION_DB_VERSION) {
+    $ver = function_exists('hw_boot_flag_get')
+        ? (string) hw_boot_flag_get('moderation_db_v', 'hw_moderation_db_v', '')
+        : (string) get_option('hw_moderation_db_v', '');
+    if ($ver !== HW_MODERATION_DB_VERSION) {
         hw_moderation_install();
     }
 }, 20);
 
 // Always load admin menu + resolve AJAX (admin_menu only fires in wp-admin).
 require_once __DIR__ . '/HearthWriteModerationAdmin.php';
+require_once __DIR__ . '/HearthWriteSupport.php';

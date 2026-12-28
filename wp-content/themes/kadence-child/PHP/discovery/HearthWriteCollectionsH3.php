@@ -46,15 +46,92 @@ function hw_collections_h3_leader_metric(int $story_id, string $meta_key): float
 }
 
 /**
+ * Batch-prime story posts, postmeta, taxonomies, cover attachments, and authors
+ * so Collections hydration avoids N+1 queries across rails and Genre Spotlight.
+ *
+ * @param list<int> $ids
+ * @return void
+ */
+function hw_collections_h3_prime_stories(array $ids): void {
+    static $primed = [];
+    $todo = [];
+    foreach ($ids as $id) {
+        $sid = absint($id);
+        if ($sid > 0 && !isset($primed[$sid])) {
+            $todo[$sid] = $sid;
+        }
+    }
+    if (empty($todo)) {
+        return;
+    }
+    $todo_list = array_values($todo);
+    foreach ($todo_list as $sid) {
+        $primed[$sid] = true;
+    }
+    if (function_exists('hw_discovery_prime_story_caches')) {
+        hw_discovery_prime_story_caches($todo_list, 'story');
+    } else {
+        if (function_exists('_prime_post_caches')) {
+            _prime_post_caches($todo_list, true, true);
+        }
+        if (function_exists('update_meta_cache')) {
+            update_meta_cache('post', $todo_list);
+        }
+        if (function_exists('update_object_term_cache')) {
+            update_object_term_cache($todo_list, 'story');
+        }
+        $thumb_ids = [];
+        foreach ($todo_list as $sid) {
+            $tid = absint(get_post_meta($sid, '_thumbnail_id', true));
+            if ($tid > 0) {
+                $thumb_ids[$tid] = $tid;
+            }
+        }
+        if (!empty($thumb_ids)) {
+            $thumb_list = array_values($thumb_ids);
+            if (function_exists('_prime_post_caches')) {
+                _prime_post_caches($thumb_list, false, true);
+            }
+            if (function_exists('update_meta_cache')) {
+                update_meta_cache('post', $thumb_list);
+            }
+        }
+    }
+    // Ensure authors of all primed stories are bulk-cached as well.
+    $author_ids = [];
+    foreach ($todo_list as $sid) {
+        $p = get_post($sid);
+        if ($p instanceof WP_Post && (int) $p->post_author > 0) {
+            $aid = (int) $p->post_author;
+            $author_ids[$aid] = $aid;
+        }
+    }
+    if (!empty($author_ids)) {
+        $alist = array_values($author_ids);
+        if (function_exists('cache_users')) {
+            cache_users($alist);
+        }
+        if (function_exists('update_meta_cache')) {
+            update_meta_cache('user', $alist);
+        }
+    }
+}
+
+/**
  * @return array<string,mixed>|null
  */
 function hw_collections_h3_enrich_card(int $story_id): ?array {
+    static $card_cache = [];
     $story_id = absint($story_id);
     if ($story_id <= 0 || !function_exists('hw_home_get_story_card_data')) {
         return null;
     }
+    if (array_key_exists($story_id, $card_cache)) {
+        return $card_cache[$story_id];
+    }
     $card = hw_home_get_story_card_data($story_id);
     if (!is_array($card)) {
+        $card_cache[$story_id] = null;
         return null;
     }
     // Match Home H3: strip synthetic placeholder covers so shelves paint typeset cloth.
@@ -83,6 +160,7 @@ function hw_collections_h3_enrich_card(int $story_id): ?array {
     if ($fandom_score > 0) {
         $card['fandom_score'] = round($fandom_score, 1);
     }
+    $card_cache[$story_id] = $card;
     return $card;
 }
 
@@ -97,8 +175,7 @@ function hw_collections_h3_hydrate(array $ids, int $limit = 20) {
         $ids = array_slice($ids, 0, $limit);
     }
     if ($ids) {
-        update_postmeta_cache($ids);
-        update_object_term_cache($ids, 'story');
+        hw_collections_h3_prime_stories($ids);
     }
     $rows = [];
     foreach ($ids as $id) {
@@ -124,8 +201,7 @@ function hw_collections_h3_hydrate_trending(array $ids, int $limit = HW_COLLECTI
     $limit = max(1, (int) $limit);
     $ids = array_values(array_filter(array_map('absint', $ids)));
     if ($ids) {
-        update_postmeta_cache($ids);
-        update_object_term_cache($ids, 'story');
+        hw_collections_h3_prime_stories($ids);
     }
     $rows = [];
     foreach ($ids as $id) {
@@ -140,6 +216,9 @@ function hw_collections_h3_hydrate_trending(array $ids, int $limit = HW_COLLECTI
     }
     if (count($rows) < $limit && function_exists('hw_collections_h3_ids_explore_sort')) {
         $more = hw_collections_h3_ids_explore_sort('trending', $limit * 4);
+        if ($more) {
+            hw_collections_h3_prime_stories($more);
+        }
         foreach ($more as $id) {
             if (count($rows) >= $limit) {
                 break;
@@ -187,8 +266,20 @@ function hw_collections_h3_boosted_stories(int $limit = HW_COLLECTIONS_H3_HERO_M
     if (!function_exists('hw_home_r14_most_boosted')) {
         return [];
     }
+    $boosted_raw = hw_home_r14_most_boosted(max($limit * 2, 12));
+    $boosted_ids = [];
+    foreach ($boosted_raw as $row) {
+        $story = is_array($row['story'] ?? null) ? $row['story'] : null;
+        $id = $story ? absint($story['id'] ?? 0) : 0;
+        if ($id > 0) {
+            $boosted_ids[] = $id;
+        }
+    }
+    if ($boosted_ids) {
+        hw_collections_h3_prime_stories($boosted_ids);
+    }
     $rows = [];
-    foreach (hw_home_r14_most_boosted(max($limit * 2, 12)) as $row) {
+    foreach ($boosted_raw as $row) {
         $story = is_array($row['story'] ?? null) ? $row['story'] : null;
         $id = $story ? absint($story['id'] ?? 0) : 0;
         if ($id <= 0) {
@@ -278,8 +369,6 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
     if (!$trending_ids && function_exists('hw_home_get_snapshot_section_ids')) {
         $trending_ids = hw_home_get_snapshot_section_ids('trending_ids');
     }
-    $trending = hw_collections_h3_hydrate_trending($trending_ids, HW_COLLECTIONS_H3_TRENDING_MAX);
-
     $snapshot_ids = static function ($key, $limit = HW_COLLECTIONS_H3_RAIL_MAX) use ($snapshot) {
         if (empty($snapshot[$key]) || !is_array($snapshot[$key])) {
             return [];
@@ -287,49 +376,65 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
         return array_slice(array_values(array_filter(array_map('absint', $snapshot[$key]))), 0, $limit);
     };
 
-    $stat_line_stories = static function ($sort, $field, $limit = HW_COLLECTIONS_H3_HERO_MAX) {
-        $ids = hw_collections_h3_ids_explore_sort($sort, max($limit * 2, 12));
-        $rows = hw_collections_h3_hydrate($ids, max($limit * 2, 12));
-        foreach ($rows as $i => $row) {
-            if ($field === 'rating') {
-                $rows[$i]['stat'] = (float) ($row['rating'] ?? 0);
-            } elseif ($field === 'follow_count') {
-                $rows[$i]['stat'] = (float) ($row['follow_count'] ?? 0);
-            } else {
-                $rows[$i]['stat'] = (float) ($row[$field] ?? 0);
-            }
-            $rows[$i]['stat_kind'] = $field;
-        }
-        $filtered = array_values(array_filter($rows, static function ($row) use ($field) {
-            $id = (int) ($row['id'] ?? 0);
-            if ($id <= 0) {
-                return false;
-            }
-            if ($field === 'rating') {
-                return ((float) ($row['rating'] ?? 0)) > 0;
-            }
-            if ($field === 'follow_count') {
-                return ((float) ($row['follow_count'] ?? 0)) > 0;
-            }
-            return ((float) $row['stat']) > 0;
-        }));
-        return array_slice($filtered, 0, $limit);
-    };
-
-    $popular_rows = hw_collections_h3_hydrate($snapshot_ids('popular_ids'), HW_COLLECTIONS_H3_RAIL_MAX);
-    if (!$popular_rows) {
-        $popular_rows = hw_collections_h3_hydrate(hw_collections_h3_ids_explore_sort('popularity', 12), 12);
+    // Collect and batch-prime all candidate story IDs across snapshot rails, explore lanes,
+    // Fresh Ink, and Genre Spotlight up front to eliminate per-shelf N+1 queries.
+    $popular_ids = $snapshot_ids('popular_ids');
+    if (!$popular_ids) {
+        $popular_ids = hw_collections_h3_ids_explore_sort('popularity', 12);
     }
+    $bingeable_ids = $snapshot_ids('bingeable_ids');
+    $acclaim_ids = $snapshot_ids('critically_acclaimed_ids');
+    $hidden_gem_ids = $snapshot_ids('hidden_gem_ids');
+    $consistency_ids = $snapshot_ids('consistently_updated_ids');
+    $completed_ids = hw_collections_h3_ids_explore_sort('completed', HW_COLLECTIONS_H3_RAIL_MAX);
+    $breakout_ids = hw_collections_h3_ids_explore_sort('breakout', HW_COLLECTIONS_H3_RAIL_MAX);
+    $most_shelved_ids = hw_collections_h3_ids_explore_sort('most_shelved', HW_COLLECTIONS_H3_RAIL_MAX);
+    $weekend_reads_ids = hw_collections_h3_ids_explore_sort('weekend_reads', HW_COLLECTIONS_H3_RAIL_MAX);
+    $fresh_ink_ids = function_exists('hw_fresh_ink_story_ids')
+        ? array_values(array_filter(array_map('absint', (array) hw_fresh_ink_story_ids(HW_COLLECTIONS_H3_RAIL_MAX, false))))
+        : [];
+    $genre_prime_ids = [];
+    if (!empty($snapshot['genre_spotlight']['genres']) && is_array($snapshot['genre_spotlight']['genres'])) {
+        foreach ($snapshot['genre_spotlight']['genres'] as $g_ids) {
+            if (is_array($g_ids)) {
+                foreach (array_slice($g_ids, 0, HW_COLLECTIONS_H3_RAIL_MAX) as $gid) {
+                    $gid = absint($gid);
+                    if ($gid > 0) {
+                        $genre_prime_ids[] = $gid;
+                    }
+                }
+            }
+        }
+    }
+    hw_collections_h3_prime_stories(array_merge(
+        $trending_ids,
+        $popular_ids,
+        $snapshot_ids('strongest_fandom_ids'),
+        $bingeable_ids,
+        $acclaim_ids,
+        $hidden_gem_ids,
+        $consistency_ids,
+        $completed_ids,
+        $breakout_ids,
+        $most_shelved_ids,
+        $weekend_reads_ids,
+        $fresh_ink_ids,
+        $genre_prime_ids
+    ));
+
+    $trending = hw_collections_h3_hydrate_trending($trending_ids, HW_COLLECTIONS_H3_TRENDING_MAX);
+
+    $popular_rows = hw_collections_h3_hydrate($popular_ids, HW_COLLECTIONS_H3_RAIL_MAX);
     $strongest_fans_rows = hw_collections_h3_strongest_fans_stories($snapshot, HW_COLLECTIONS_H3_RAIL_MAX);
     $most_boosted_rows = hw_collections_h3_boosted_stories(12);
-    $bingeable_rows = hw_collections_h3_hydrate($snapshot_ids('bingeable_ids'), HW_COLLECTIONS_H3_RAIL_MAX);
-    $critically_acclaimed_rows = hw_collections_h3_hydrate($snapshot_ids('critically_acclaimed_ids'), HW_COLLECTIONS_H3_RAIL_MAX);
-    $hidden_gems_rows = hw_collections_h3_hydrate($snapshot_ids('hidden_gem_ids'), HW_COLLECTIONS_H3_RAIL_MAX);
-    $consistency_rows = hw_collections_h3_hydrate($snapshot_ids('consistently_updated_ids'), HW_COLLECTIONS_H3_RAIL_MAX);
-    $completed_rows = hw_collections_h3_hydrate(hw_collections_h3_ids_explore_sort('completed', HW_COLLECTIONS_H3_RAIL_MAX), HW_COLLECTIONS_H3_RAIL_MAX);
-    $breakout_rows = hw_collections_h3_hydrate(hw_collections_h3_ids_explore_sort('breakout', HW_COLLECTIONS_H3_RAIL_MAX), HW_COLLECTIONS_H3_RAIL_MAX);
-    $most_shelved_rows = hw_collections_h3_hydrate(hw_collections_h3_ids_explore_sort('most_shelved', HW_COLLECTIONS_H3_RAIL_MAX), HW_COLLECTIONS_H3_RAIL_MAX);
-    $weekend_reads_rows = hw_collections_h3_hydrate(hw_collections_h3_ids_explore_sort('weekend_reads', HW_COLLECTIONS_H3_RAIL_MAX), HW_COLLECTIONS_H3_RAIL_MAX);
+    $bingeable_rows = hw_collections_h3_hydrate($bingeable_ids, HW_COLLECTIONS_H3_RAIL_MAX);
+    $critically_acclaimed_rows = hw_collections_h3_hydrate($acclaim_ids, HW_COLLECTIONS_H3_RAIL_MAX);
+    $hidden_gems_rows = hw_collections_h3_hydrate($hidden_gem_ids, HW_COLLECTIONS_H3_RAIL_MAX);
+    $consistency_rows = hw_collections_h3_hydrate($consistency_ids, HW_COLLECTIONS_H3_RAIL_MAX);
+    $completed_rows = hw_collections_h3_hydrate($completed_ids, HW_COLLECTIONS_H3_RAIL_MAX);
+    $breakout_rows = hw_collections_h3_hydrate($breakout_ids, HW_COLLECTIONS_H3_RAIL_MAX);
+    $most_shelved_rows = hw_collections_h3_hydrate($most_shelved_ids, HW_COLLECTIONS_H3_RAIL_MAX);
+    $weekend_reads_rows = hw_collections_h3_hydrate($weekend_reads_ids, HW_COLLECTIONS_H3_RAIL_MAX);
 
     $attach_score = static function (array $rows, string $stat_kind, string $meta_key): array {
         foreach ($rows as $i => $row) {
@@ -388,12 +493,10 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
     }
 
     $fresh_ink_rows = [];
-    if (function_exists('hw_fresh_ink_story_ids')) {
-        foreach (hw_fresh_ink_story_ids(HW_COLLECTIONS_H3_RAIL_MAX, false) as $fi_id) {
-            $fi_card = hw_collections_h3_enrich_card($fi_id);
-            if ($fi_card && !hw_collections_h3_skip_card($fi_card, $fi_id)) {
-                $fresh_ink_rows[] = $fi_card;
-            }
+    foreach ($fresh_ink_ids as $fi_id) {
+        $fi_card = hw_collections_h3_enrich_card($fi_id);
+        if ($fi_card && !hw_collections_h3_skip_card($fi_card, $fi_id)) {
+            $fresh_ink_rows[] = $fi_card;
         }
     }
 
@@ -442,4 +545,70 @@ function hw_collections_build_h3_payload(array $snapshot, $preview_fill = false)
         'genre_spotlight' => $genre_spotlight,
         'genres_url' => home_url('/genres/'),
     ];
+}
+
+/**
+ * Cached public collections catalog base (shared across anonymous & logged-in requests).
+ *
+ * @param bool|null $cache_hit Output flag indicating transient cache hit.
+ * @return array<string,mixed>
+ */
+if (!function_exists('hw_collections_get_public_catalog_cached')) {
+    function hw_collections_get_public_catalog_cached(&$cache_hit = null): array {
+        $cache_hit = false;
+        $ver = function_exists('hw_discovery_guest_cache_version')
+            ? hw_discovery_guest_cache_version()
+            : max(1, (int) get_option('hw_discovery_guest_cache_ver', 1));
+        $react_enabled = function_exists('hw_collections_react_enabled') && hw_collections_react_enabled();
+        $preview_allowed_guess = function_exists('hw_home_preview_fill_allowed')
+            ? (bool) hw_home_preview_fill_allowed([])
+            : false;
+        $cache_key = 'hw_collections_pub_v' . $ver . '_r' . ($react_enabled ? '1' : '0') . '_p' . ($preview_allowed_guess ? '1' : '0');
+
+        $bypass = (function_exists('is_preview') && is_preview())
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only cache-bypass flag.
+            || !empty($_GET['nocache']);
+
+        if (!$bypass) {
+            $cached = get_transient($cache_key);
+            if (is_array($cached) && isset($cached['h3'], $cached['flags'])) {
+                $cache_hit = true;
+                return $cached;
+            }
+        }
+
+        $snapshot = function_exists('hw_collections_get_snapshot') ? hw_collections_get_snapshot() : [];
+        if (!is_array($snapshot)) {
+            $snapshot = [];
+        }
+        $preview_fill = function_exists('hw_home_preview_fill_allowed')
+            ? (bool) hw_home_preview_fill_allowed($snapshot)
+            : false;
+
+        $generated_at = isset($snapshot['generated_at']) ? (string) $snapshot['generated_at'] : '';
+        if ($generated_at === '' && !empty($snapshot['built_at'])) {
+            $generated_at = (string) $snapshot['built_at'];
+        }
+
+        $h3 = hw_collections_build_h3_payload($snapshot, $preview_fill);
+        $public_rec_lists = function_exists('hw_list_public_rec_lists') ? hw_list_public_rec_lists(8) : [];
+
+        $base = [
+            'h3' => $h3,
+            'public_rec_lists' => $public_rec_lists,
+            'genre_spotlight' => $h3['genre_spotlight'] ?? null,
+            'flags' => [
+                'react_enabled' => $react_enabled,
+                'generated_at' => $generated_at,
+                'preview_fill' => $preview_fill,
+                'layout' => 'h3_9c',
+            ],
+        ];
+
+        if (!$bypass && $preview_fill === $preview_allowed_guess) {
+            set_transient($cache_key, $base, 2 * MINUTE_IN_SECONDS);
+        }
+
+        return $base;
+    }
 }

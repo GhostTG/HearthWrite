@@ -152,9 +152,15 @@ function hw_dedupe_follow_interactions($story_id = 0) {
  * @return void
  */
 function hw_run_follow_dedupe_once() {
-    if (get_option('hw_follow_dedupe_v1_done') === '1') return;
+    $done = function_exists('hw_boot_flag_get')
+        ? hw_boot_flag_get('follow_dedupe_v1_done', 'hw_follow_dedupe_v1_done', '')
+        : get_option('hw_follow_dedupe_v1_done');
+    if ($done === '1') return;
     $result = hw_dedupe_follow_interactions(0);
-    update_option('hw_follow_dedupe_v1_done', '1', false);
+    update_option('hw_follow_dedupe_v1_done', '1', true);
+    if (function_exists('hw_boot_flag_set')) {
+        hw_boot_flag_set('follow_dedupe_v1_done', '1');
+    }
     if (defined('HW_TRACKING_DEBUG_REQUEST_LOGS') && constant('HW_TRACKING_DEBUG_REQUEST_LOGS')) {
         error_log('[HW follow dedupe] ' . wp_json_encode($result));
     }

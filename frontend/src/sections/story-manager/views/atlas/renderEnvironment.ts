@@ -2,7 +2,7 @@ import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import { H, W, type Point } from "./engine";
 import { type EnvProp, type EnvironmentSimulation, type EnvironmentStyle } from "./environmentSim";
 import { drawTier3Asset } from "./tier3Assets";
-import { type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import { drawPixelAtlasSprite, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
 import { l4GlowBloom } from "./tier3Assets/level4Primitives";
 
 /* ============================================================================
@@ -95,11 +95,32 @@ function pickFrom<T>(arr: readonly T[], hash: number): T {
 }
 
 
+const offscreenPool = new Map<string, HTMLCanvasElement>();
+let pooledTerrainImgA: ImageData | null = null;
+let pooledTerrainImgN: ImageData | null = null;
+let pooledTerrainW = 0;
+let pooledTerrainH = 0;
+
 export function makeOffscreen(w: number, h: number): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
+  return c;
+}
+
+export function getPooledOffscreen(slot: string, w: number, h: number): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  let c = offscreenPool.get(slot);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    offscreenPool.set(slot, c);
+  } else if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+  }
   return c;
 }
 
@@ -116,8 +137,16 @@ export function renderUnifiedTerrainPass(
   rh: number,
   seedNum: number,
 ): void {
-  const imgA = aCtx.createImageData(rw, rh);
-  const imgN = nCtx ? nCtx.createImageData(rw, rh) : null;
+  if (pooledTerrainW !== rw || pooledTerrainH !== rh || !pooledTerrainImgA) {
+    pooledTerrainImgA = aCtx.createImageData(rw, rh);
+    pooledTerrainImgN = nCtx ? nCtx.createImageData(rw, rh) : null;
+    pooledTerrainW = rw;
+    pooledTerrainH = rh;
+  } else if (nCtx && !pooledTerrainImgN) {
+    pooledTerrainImgN = nCtx.createImageData(rw, rh);
+  }
+  const imgA = pooledTerrainImgA;
+  const imgN = nCtx ? pooledTerrainImgN : null;
   const dA = imgA.data;
   const dN = imgN ? imgN.data : null;
 
@@ -642,9 +671,15 @@ export function drawEnvPropUpright(
   const { x, y, r, kind, tint } = prop;
   const h = Math.round(x * 31 + y * 17 + r * 13);
   const propSeed = `${seed}:${Math.round(x)}:${Math.round(y)}`;
+  const isCavern = style === "crystal_grotto" || style === "mine_network";
 
   if (kind === "crystal") {
-    drawTier3Asset(ctx, "nat_crystal_cluster", x, y, r * 2.5, 0, propSeed, pixelGenre);
+    const cavSlug = tint === "secondary"
+      ? pickFrom(["c56-giant-crystal-spire-amethyst", "c37b-crystal-amethyst"], h)
+      : pickFrom(["c55-giant-crystal-spire-cyan", "c37-crystal-cyan", "c60-geode-cluster"], h);
+    if (!isCavern || !drawPixelAtlasSprite(ctx, "cavern", cavSlug, x, y, r * 2.5)) {
+      drawTier3Asset(ctx, "nat_crystal_cluster", x, y, r * 2.5, 0, propSeed, pixelGenre);
+    }
     if (eCtx) {
       const isMag = tint === "secondary";
       l4GlowBloom(
@@ -659,7 +694,9 @@ export function drawEnvPropUpright(
     return;
   }
   if (kind === "campfire") {
-    drawTier3Asset(ctx, "nat_campfire", x, y, r * 2.7, 0, propSeed, pixelGenre);
+    if (!isCavern || !drawPixelAtlasSprite(ctx, "cavern", "c46-campfire-lit", x, y, r * 2.7)) {
+      drawTier3Asset(ctx, "nat_campfire", x, y, r * 2.7, 0, propSeed, pixelGenre);
+    }
     if (eCtx) {
       l4GlowBloom(eCtx, x, y, r * 3.8, "rgba(255, 226, 130, 1)", "rgba(255, 128, 32, 0.65)");
     }
@@ -678,6 +715,9 @@ export function drawEnvPropUpright(
     return;
   }
   if (kind === "boulder") {
+    if (isCavern && drawPixelAtlasSprite(ctx, "cavern", pickFrom(["c39-stalagmite-lg", "c42-cave-boulder", "c38-ore-gold"], h), x, y, r * 2.2)) {
+      return;
+    }
     const pool: readonly string[] =
       style === "desert_oasis"
         ? ["nat_sandstone_rock", "nat_scree_pile"]
@@ -688,14 +728,23 @@ export function drawEnvPropUpright(
     return;
   }
   if (kind === "tent") {
+    if (isCavern && drawPixelAtlasSprite(ctx, "cavern", tint === "secondary" ? "c47b-explorer-tent-blue" : "c47-explorer-tent-tan", x, y, r * 2.4)) {
+      return;
+    }
     drawTier3Asset(ctx, "nat_camp_tent", x, y, r * 2.4, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "ruin_pillar") {
+    if (isCavern && drawPixelAtlasSprite(ctx, "cavern", pickFrom(["c40-cave-column", "c69-basalt-pillar-hex", "c53-cave-shrine"], h), x, y, r * 2.5)) {
+      return;
+    }
     drawTier3Asset(ctx, h % 3 === 0 ? "nat_standing_stones" : "nat_ruin_pillars", x, y, r * 2.5, 0, propSeed, pixelGenre);
     return;
   }
   if (kind === "mushroom_ring") {
+    if (isCavern && drawPixelAtlasSprite(ctx, "cavern", pickFrom(["c103-mushroom-ring-fairy", "c61-biolum-tree-teal", "c44-mushroom-teal"], h), x, y, r * 2.3)) {
+      return;
+    }
     drawTier3Asset(ctx, "nat_mushroom_ring", x, y, r * 2.3, 0, propSeed, pixelGenre);
     return;
   }
@@ -708,6 +757,9 @@ export function drawEnvPropUpright(
     return;
   }
   if (kind === "geyser") {
+    if (isCavern && drawPixelAtlasSprite(ctx, "cavern", "c66-steam-geyser", x, y, r * 2.3)) {
+      return;
+    }
     drawTier3Asset(ctx, "nat_geyser_vent", x, y, r * 2.3, 0, propSeed, pixelGenre);
     return;
   }
@@ -716,6 +768,9 @@ export function drawEnvPropUpright(
     return;
   }
   if (kind === "crate" || kind === "cart") {
+    if (isCavern && drawPixelAtlasSprite(ctx, "cavern", kind === "cart" ? "c49-minecart-ore" : "c50-mining-crates", x, y, r * 2.2)) {
+      return;
+    }
     drawTier3Asset(ctx, "fan_cargo_crates", x, y, r * 2.2, 0, propSeed, pixelGenre);
   }
 }

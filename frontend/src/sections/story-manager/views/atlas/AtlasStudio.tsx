@@ -52,15 +52,25 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
   const [printCartouche, setPrintCartouche] = useState(true);
   const [printGutter, setPrintGutter] = useState(false);
 
-  const travelResult = useMemo(() => {
-    if (preset !== "world" || !pins || pins.length < 2) return null;
-    const pA = pins.find((p) => p.id === fromPin) ?? pins[0];
-    const pB = pins.find((p) => p.id === toPin) ?? pins[1];
-    if (!pA || !pB || pA.id === pB.id) return null;
+  const hasTravelEndpoints = preset === "world" && Boolean(pins && pins.length >= 2);
+  const pA = hasTravelEndpoints ? (pins!.find((p) => p.id === fromPin) ?? pins![0]) : undefined;
+  const pB = hasTravelEndpoints ? (pins!.find((p) => p.id === toPin) ?? pins![1]) : undefined;
+  const validPair = Boolean(pA && pB && pA.id !== pB.id);
+  const ax = pA?.x ?? 0;
+  const ay = pA?.y ?? 0;
+  const bx = pB?.x ?? 0;
+  const by = pB?.y ?? 0;
+
+  const worldSim = useMemo(() => {
+    if (!validPair) return null;
     const baseSim = simulateWorld(seed, (style || "continents") as WorldStyle, 280, 175, 960, 600, climate, seaLevel);
-    const sim = sculptOps?.length ? applySculptOps(baseSim, sculptOps) : baseSim;
-    return calculateTerrainTravel([pA.x, pA.y], [pB.x, pB.y], mapWidthKm || 1000, travelMode, sim);
-  }, [preset, pins, fromPin, toPin, travelMode, seed, style, climate, seaLevel, mapWidthKm, sculptOps]);
+    return sculptOps?.length ? applySculptOps(baseSim, sculptOps) : baseSim;
+  }, [validPair, seed, style, climate, seaLevel, sculptOps]);
+
+  const travelResult = useMemo(() => {
+    if (!validPair || !worldSim) return null;
+    return calculateTerrainTravel([ax, ay], [bx, by], mapWidthKm || 1000, travelMode, worldSim);
+  }, [validPair, worldSim, ax, ay, bx, by, mapWidthKm, travelMode]);
 
   return (
     <fieldset className="atlas-studio" disabled={busy}>

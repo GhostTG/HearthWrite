@@ -58,12 +58,21 @@ if (!function_exists('kchw_hw_request_relative_path')) {
      * Returns '' when REQUEST_URI is unavailable.
      */
     function kchw_hw_request_relative_path(): string {
-        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+        static $memo_uri = null;
+        static $memo_path = '';
+        $raw_uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        if ($memo_uri === $raw_uri) {
+            return $memo_path;
+        }
+        $memo_uri = $raw_uri;
+        $uri = $raw_uri !== '' ? sanitize_text_field(wp_unslash($raw_uri)) : '';
         if ($uri === '') {
+            $memo_path = '';
             return '';
         }
         $path = (string) (wp_parse_url($uri, PHP_URL_PATH) ?: '');
         if ($path === '') {
+            $memo_path = '';
             return '';
         }
         $home_path = function_exists('home_url')
@@ -77,7 +86,8 @@ if (!function_exists('kchw_hw_request_relative_path')) {
             }
         }
         $trimmed = trim($path, '/');
-        return $trimmed === '' ? '/' : '/' . $trimmed . '/';
+        $memo_path = $trimmed === '' ? '/' : '/' . $trimmed . '/';
+        return $memo_path;
     }
 }
 
@@ -146,14 +156,26 @@ if (!function_exists('kchw_hw_frontend_route_key')) {
      * Returns '' for any unknown/custom path so callers fall back to eager loading.
      */
     function kchw_hw_frontend_route_key(): string {
+        static $memo_sig = null;
+        static $memo_key = '';
+        $sig = (isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '')
+            . '|' . (isset($_SERVER['REQUEST_METHOD']) ? (string) $_SERVER['REQUEST_METHOD'] : '')
+            . '|' . (function_exists('hw_schema_is_current') && hw_schema_is_current() ? '1' : '0');
+        if ($memo_sig === $sig) {
+            return $memo_key;
+        }
+        $memo_sig = $sig;
         if (!kchw_hw_can_lazy_skip_frontend_modules()) {
+            $memo_key = '';
             return '';
         }
         $path = strtolower(kchw_hw_request_relative_path());
         if ($path === '') {
+            $memo_key = '';
             return '';
         }
         if ($path === '/') {
+            $memo_key = 'home';
             return 'home';
         }
         $prefix_map = [
@@ -198,9 +220,111 @@ if (!function_exists('kchw_hw_frontend_route_key')) {
         ];
         foreach ($prefix_map as $prefix => $key) {
             if ($path === $prefix || str_starts_with($path, $prefix)) {
+                $memo_key = $key;
                 return $key;
             }
         }
+        $memo_key = '';
+        return '';
+    }
+}
+
+if (!function_exists('kchw_hw_lightweight_api_route_key')) {
+    /**
+     * Conservative allowlist of public discovery GET REST routes and chapter tracking AJAX pings
+     * that do not require heavy unrelated feature modules (Stripe, Guidebook, Cosmetics render/AJAX, etc.).
+     * Returns '' for all other REST/AJAX/admin/cron/CLI requests so callers fall back to eager loading.
+     */
+    function kchw_hw_lightweight_api_route_key(): string {
+        static $memo_sig = null;
+        static $memo_key = '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only route/action classification for lazy module skipping.
+        $raw_action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
+        $sig = (isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '')
+            . '|' . (isset($_SERVER['REQUEST_METHOD']) ? (string) $_SERVER['REQUEST_METHOD'] : '')
+            . '|' . $raw_action
+            . '|' . (function_exists('hw_schema_is_current') && hw_schema_is_current() ? '1' : '0');
+        if ($memo_sig === $sig) {
+            return $memo_key;
+        }
+        $memo_sig = $sig;
+        $memo_key = '';
+
+        if (PHP_SAPI === 'cli' || PHP_SAPI === 'phpdbg') {
+            return '';
+        }
+        if (defined('WP_CLI') && WP_CLI) {
+            return '';
+        }
+        if ((function_exists('wp_doing_cron') && wp_doing_cron()) || (defined('DOING_CRON') && constant('DOING_CRON'))) {
+            return '';
+        }
+        if (defined('XMLRPC_REQUEST') && XMLRPC_REQUEST) {
+            return '';
+        }
+        if (!function_exists('hw_schema_is_current') || !hw_schema_is_current()) {
+            return '';
+        }
+
+        $uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+        if ($uri === '') {
+            return '';
+        }
+        $lower_uri = strtolower($uri);
+
+        // Tracking AJAX pings on admin-ajax.php.
+        $is_ajax = (function_exists('wp_doing_ajax') && wp_doing_ajax())
+            || (defined('DOING_AJAX') && DOING_AJAX)
+            || str_contains($lower_uri, 'admin-ajax.php');
+        if ($is_ajax) {
+            $action = sanitize_key(wp_unslash($raw_action));
+            if ($action === 'hw_track_chapter_open' || $action === 'hw_track_chapter_time') {
+                $memo_key = 'ajax-tracking';
+                return $memo_key;
+            }
+            if ($action === 'hw_track_scroll_milestone' || $action === 'hw_complete_chapter') {
+                $memo_key = 'ajax-tracking-complete';
+                return $memo_key;
+            }
+            return '';
+        }
+
+        if (function_exists('is_admin') && is_admin()) {
+            return '';
+        }
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']))) : '';
+        if ($method !== 'GET' && $method !== 'HEAD') {
+            return '';
+        }
+
+        $rest_path = '';
+        $rel_path = strtolower(kchw_hw_request_relative_path());
+        if (str_starts_with($rel_path, '/wp-json/')) {
+            $rest_path = '/' . trim(substr($rel_path, strlen('/wp-json')), '/');
+        } elseif (str_contains($lower_uri, 'rest_route=')) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only REST route detection.
+            $rr = isset($_GET['rest_route']) ? sanitize_text_field(wp_unslash((string) $_GET['rest_route'])) : '';
+            if ($rr !== '') {
+                $rest_path = '/' . trim(strtolower($rr), '/');
+            }
+        }
+        if ($rest_path === '') {
+            return '';
+        }
+
+        if ($rest_path === '/hw/v1/home' || $rest_path === '/hw/v1/home/spine') {
+            $memo_key = 'rest-home';
+            return $memo_key;
+        }
+        if ($rest_path === '/hw/v1/explore/stories' || $rest_path === '/hw/v1/explore/filters') {
+            $memo_key = 'rest-explore';
+            return $memo_key;
+        }
+        if ($rest_path === '/hw/v1/collections') {
+            $memo_key = 'rest-collections';
+            return $memo_key;
+        }
+
         return '';
     }
 }
@@ -209,17 +333,29 @@ if (!function_exists('kchw_hw_should_load_frontend_module')) {
     /**
      * Decide whether a domain-scoped module should load on the current request.
      *
-     * Always returns true on admin/AJAX/REST/cron/CLI/POST/unmigrated-schema/unknown routes,
-     * and on any known front-end route present in $allowed_routes.
+     * Always returns true on admin/cron/CLI/POST/unmigrated-schema/unknown routes,
+     * and on any known front-end HTML or lightweight API route present in $allowed_routes.
      *
      * @param list<string> $allowed_routes
      */
     function kchw_hw_should_load_frontend_module(array $allowed_routes): bool {
         $route = kchw_hw_frontend_route_key();
-        if ($route === '') {
-            return true;
+        if ($route !== '') {
+            return in_array($route, $allowed_routes, true);
         }
-        return in_array($route, $allowed_routes, true);
+        $api_route = kchw_hw_lightweight_api_route_key();
+        if ($api_route !== '') {
+            if (in_array($api_route, $allowed_routes, true)) {
+                return true;
+            }
+            $api_aliases = [
+                'rest-home' => 'home',
+                'rest-explore' => 'explore',
+                'rest-collections' => 'collections',
+            ];
+            return isset($api_aliases[$api_route]) && in_array($api_aliases[$api_route], $allowed_routes, true);
+        }
+        return true;
     }
 }
 
@@ -567,7 +703,7 @@ if (!function_exists('hw_cosmetics_ajax_require') && kchw_hw_should_load_fronten
 if (!function_exists('hw_ad_campaign_placements')) {
     kchw_hw_require_child_php('HearthWriteAdCampaigns.php');
 }
-if (kchw_hw_should_load_frontend_module(['quest-board'])) {
+if (kchw_hw_should_load_frontend_module(['quest-board', 'ajax-tracking-complete'])) {
     if (!function_exists('hw_calling_standing_get')) {
         kchw_hw_require_child_php('HearthWriteCallingStanding.php');
     }
@@ -586,7 +722,7 @@ if (kchw_hw_should_load_frontend_module(['quest-board'])) {
 // Hub UI / AJAX / admin are lazy inside HearthWriteArena.php; skipped on known non-prompt reading/discovery routes.
 if (
     !function_exists('hw_arena_install_tables')
-    && kchw_hw_should_load_frontend_module(['arena', 'home', 'communities', 'profile', 'quest-board', 'guidebook', 'wallet', 'premium', 'cosmetics', 'launch', 'legal', 'rankings'])
+    && kchw_hw_should_load_frontend_module(['arena', 'home', 'rest-home', 'communities', 'profile', 'quest-board', 'guidebook', 'wallet', 'premium', 'cosmetics', 'launch', 'legal', 'rankings'])
 ) {
     kchw_hw_require_child_php('HearthWriteArena.php');
 }

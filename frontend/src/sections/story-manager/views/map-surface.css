@@ -313,7 +313,7 @@
 .hw-desk .map-place { display: flex; align-items: center; gap: 6px; }
 .hw-desk .map-place .tr { width: 100%; }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-desk .atlas-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hw-desk .atlas-studio { position: absolute; inset: 0 0 0 auto; z-index: 4; width: min(12rem, 52%); }
 }

@@ -10,14 +10,24 @@ if (!defined('ABSPATH')) {
 
 if (!function_exists('hw_rate_limit_reader_key')) {
     /**
+     * Read-only rate-limit subject key: never mints Set-Cookie: hw_guest_key
+     * and never mutates $_COOKIE so public GET responses remain CDN/guest cacheable.
+     *
      * @return string
      */
     function hw_rate_limit_reader_key() {
-        if (function_exists('hw_current_user_or_guest_key')) {
-            return (string) hw_current_user_or_guest_key();
-        }
-        if (is_user_logged_in()) {
+        if (function_exists('hw_peek_user_or_guest_key')) {
+            $key = (string) hw_peek_user_or_guest_key();
+            if ($key !== '') {
+                return $key;
+            }
+        } elseif (is_user_logged_in()) {
             return 'user_' . (int) get_current_user_id();
+        } elseif (!empty($_COOKIE['hw_guest_key'])) {
+            $cookie_key = sanitize_text_field(wp_unslash((string) $_COOKIE['hw_guest_key']));
+            if ($cookie_key !== '') {
+                return $cookie_key;
+            }
         }
         $remote_addr = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REMOTE_ADDR'])) : 'x';
         return 'anon_' . substr(md5($remote_addr), 0, 16);

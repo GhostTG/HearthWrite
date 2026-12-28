@@ -3438,30 +3438,16 @@
     }
 
     function bindProgressScrollListeners() {
-      var opts = { passive: true, capture: true };
-      window.addEventListener('scroll', requestProgressTick, opts);
-      document.addEventListener('scroll', requestProgressTick, opts);
-      if (document.body) {
-        document.body.addEventListener('scroll', requestProgressTick, opts);
-      }
-      var scrollingEl = document.scrollingElement;
-      if (scrollingEl && scrollingEl !== document.documentElement && scrollingEl !== document.body) {
-        scrollingEl.addEventListener('scroll', requestProgressTick, opts);
-      }
+      // Single passive capture listener catches window, document, body, and nested scrollports.
+      window.addEventListener('scroll', requestProgressTick, { passive: true, capture: true });
       window.addEventListener('resize', requestProgressTick, { passive: true });
-      window.addEventListener('wheel', requestProgressTick, { passive: true });
-      window.addEventListener('touchmove', requestProgressTick, { passive: true });
+      if (typeof window.ResizeObserver === 'function' && stream) {
+        var ro = new window.ResizeObserver(requestProgressTick);
+        ro.observe(stream);
+      }
     }
 
     bindProgressScrollListeners();
-
-    /* Polling fallback: some theme scrollports never emit window scroll. */
-    if (!root._hwProgressPoll) {
-      root._hwProgressPoll = window.setInterval(function () {
-        if (document.hidden) return;
-        requestProgressTick();
-      }, 200);
-    }
 
     window.addEventListener('load', function () {
       if (typeof root._hwRequestProgressTick === 'function') {
@@ -4062,8 +4048,39 @@
     });
   }
 
+  function initMobileReaderChrome() {
+    var mq = window.matchMedia('(max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none)');
+    var lastY = window.scrollY || 0;
+    var ticking = false;
+    var sync = function () {
+      ticking = false;
+      if (!mq.matches) {
+        document.body.classList.remove('hw-rd-chrome-tucked');
+        return;
+      }
+      var y = Math.max(0, window.scrollY || 0);
+      var sheetOpen = !!document.querySelector('.hw-rd-sheet:not([hidden])');
+      if (sheetOpen || y < 64) {
+        document.body.classList.remove('hw-rd-chrome-tucked');
+      } else if (y - lastY > 14) {
+        document.body.classList.add('hw-rd-chrome-tucked');
+      } else if (lastY - y > 10) {
+        document.body.classList.remove('hw-rd-chrome-tucked');
+      }
+      lastY = y;
+    };
+    window.addEventListener('scroll', function () {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(sync);
+      }
+    }, { passive: true });
+    if (mq.addEventListener) mq.addEventListener('change', sync);
+  }
+
   function bootReaderAndAds() {
     init();
+    initMobileReaderChrome();
     hydrateAdSenseUnits(document);
   }
 

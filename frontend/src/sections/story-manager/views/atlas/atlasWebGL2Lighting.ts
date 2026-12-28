@@ -35,6 +35,7 @@ export type WebGL2LightingOptions = {
 
 const MAX_LIGHTS = 12;
 const MAX_SEGS = 24;
+const MAX_GL_WIDTH = 1920;
 
 type CachedGL = {
   canvas: HTMLCanvasElement;
@@ -43,6 +44,11 @@ type CachedGL = {
   texAlbedo: WebGLTexture;
   texNormal: WebGLTexture;
   flatNormalCanvas: HTMLCanvasElement;
+  bloomCanvas: HTMLCanvasElement;
+  bloomHalfCanvas: HTMLCanvasElement;
+  lPosArr: Float32Array;
+  lColArr: Float32Array;
+  segArr: Float32Array;
   uRes: WebGLUniformLocation | null;
   uAmbient: WebGLUniformLocation | null;
   uSunDir: WebGLUniformLocation | null;
@@ -155,7 +161,12 @@ void main() {
 function initGL(w: number, h: number): CachedGL | null {
   if (typeof document === "undefined") return null;
   if (cached !== undefined) {
-    if (cached && (cached.canvas.width !== w || cached.canvas.height !== h)) {
+    if (!cached) return null;
+    if (cached.gl.isContextLost()) {
+      cached = null;
+      return null;
+    }
+    if (cached.canvas.width !== w || cached.canvas.height !== h) {
       cached.canvas.width = w;
       cached.canvas.height = h;
     }
@@ -164,6 +175,10 @@ function initGL(w: number, h: number): CachedGL | null {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    cached = null;
+  });
   const gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true, premultipliedAlpha: false });
   if (!gl) {
     cached = null;
@@ -231,6 +246,9 @@ function initGL(w: number, h: number): CachedGL | null {
     fCtx.fillRect(0, 0, 4, 4);
   }
 
+  const bloomCanvas = document.createElement("canvas");
+  const bloomHalfCanvas = document.createElement("canvas");
+
   cached = {
     canvas,
     gl,
@@ -238,6 +256,11 @@ function initGL(w: number, h: number): CachedGL | null {
     texAlbedo,
     texNormal,
     flatNormalCanvas,
+    bloomCanvas,
+    bloomHalfCanvas,
+    lPosArr: new Float32Array(MAX_LIGHTS * 4),
+    lColArr: new Float32Array(MAX_LIGHTS * 4),
+    segArr: new Float32Array(MAX_SEGS * 4),
     uRes: gl.getUniformLocation(prog, "uRes"),
     uAmbient: gl.getUniformLocation(prog, "uAmbient"),
     uSunDir: gl.getUniformLocation(prog, "uSunDir"),
@@ -297,11 +320,21 @@ export function applyWebGL2LightingPass(
   h: number,
   opts: WebGL2LightingOptions,
 ): boolean {
-  const ctx = initGL(w, h);
-  if (!ctx) return false;
-  const { gl } = ctx;
   const srcCanvas = targetCtx.canvas;
   if (!srcCanvas) return false;
+  const srcW = Math.max(1, srcCanvas.width || w);
+  const srcH = Math.max(1, srcCanvas.height || h);
+  const clampScale = srcW > MAX_GL_WIDTH ? MAX_GL_WIDTH / srcW : 1;
+  const glW = Math.max(1, Math.round(srcW * clampScale));
+  const glH = Math.max(1, Math.round(srcH * clampScale));
+
+  const ctx = initGL(glW, glH);
+  if (!ctx) return false;
+  const { gl } = ctx;
+  if (gl.isContextLost()) {
+    cached = null;
+    return false;
+  }
 
   gl.useProgram(ctx.prog);
   gl.activeTexture(gl.TEXTURE0);
@@ -325,8 +358,7 @@ export function applyWebGL2LightingPass(
   gl.uniform1i(ctx.uLightCount, lightCount);
   gl.uniform1i(ctx.uSegCount, segCount);
 
-  const lPosArr = new Float32Array(MAX_LIGHTS * 4);
-  const lColArr = new Float32Array(MAX_LIGHTS * 4);
+  const { lPosArr, lColArr, segArr } = ctx;
   for (let i = 0; i < lightCount; i++) {
     const l = opts.lights[i];
     lPosArr[i * 4] = l.x;
@@ -341,7 +373,6 @@ export function applyWebGL2LightingPass(
   gl.uniform4fv(ctx.uLPos, lPosArr);
   gl.uniform4fv(ctx.uLCol, lColArr);
 
-  const segArr = new Float32Array(MAX_SEGS * 4);
   for (let i = 0; i < segCount; i++) {
     segArr[i * 4] = segs[i][0];
     segArr[i * 4 + 1] = segs[i][1];
@@ -350,24 +381,56 @@ export function applyWebGL2LightingPass(
   }
   gl.uniform4fv(ctx.uSegs, segArr);
 
-  gl.viewport(0, 0, w, h);
+  gl.viewport(0, 0, glW, glH);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-  // Composite lit WebGL2 output back onto target Canvas 2D
+  // Composite lit WebGL2 output back onto target Canvas 2D at full physical resolution
   targetCtx.save();
+  targetCtx.setTransform(1, 0, 0, 1, 0, 0);
   targetCtx.globalCompositeOperation = "copy";
-  targetCtx.drawImage(ctx.canvas, 0, 0, w, h);
+  targetCtx.imageSmoothingEnabled = true;
+  targetCtx.imageSmoothingQuality = "high";
+  targetCtx.drawImage(ctx.canvas, 0, 0, srcCanvas.width, srcCanvas.height);
   targetCtx.restore();
 
-  // Optional additive emissive bloom pass
+  // Optional additive emissive bloom pass using fast quarter-res downsampled blur
   if (opts.emissiveCanvas) {
-    targetCtx.save();
-    targetCtx.globalCompositeOperation = "screen";
-    targetCtx.filter = "blur(9px)";
-    targetCtx.globalAlpha = 0.78;
-    targetCtx.drawImage(opts.emissiveCanvas, 0, 0, w, h);
-    targetCtx.filter = "none";
-    targetCtx.restore();
+    const bw = Math.max(1, Math.round(w * 0.25));
+    const bh = Math.max(1, Math.round(h * 0.25));
+    const hw = Math.max(1, Math.round(bw * 0.5));
+    const hh = Math.max(1, Math.round(bh * 0.5));
+    if (ctx.bloomCanvas.width !== bw || ctx.bloomCanvas.height !== bh) {
+      ctx.bloomCanvas.width = bw;
+      ctx.bloomCanvas.height = bh;
+    }
+    if (ctx.bloomHalfCanvas.width !== hw || ctx.bloomHalfCanvas.height !== hh) {
+      ctx.bloomHalfCanvas.width = hw;
+      ctx.bloomHalfCanvas.height = hh;
+    }
+    const bCtx = ctx.bloomCanvas.getContext("2d");
+    const hCtx = ctx.bloomHalfCanvas.getContext("2d");
+    if (bCtx && hCtx) {
+      bCtx.clearRect(0, 0, bw, bh);
+      bCtx.imageSmoothingEnabled = true;
+      bCtx.imageSmoothingQuality = "high";
+      bCtx.drawImage(opts.emissiveCanvas, 0, 0, bw, bh);
+
+      hCtx.clearRect(0, 0, hw, hh);
+      hCtx.imageSmoothingEnabled = true;
+      hCtx.imageSmoothingQuality = "high";
+      hCtx.drawImage(ctx.bloomCanvas, 0, 0, hw, hh);
+
+      bCtx.clearRect(0, 0, bw, bh);
+      bCtx.drawImage(ctx.bloomHalfCanvas, 0, 0, bw, bh);
+
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = "screen";
+      targetCtx.globalAlpha = 0.78;
+      targetCtx.imageSmoothingEnabled = true;
+      targetCtx.imageSmoothingQuality = "high";
+      targetCtx.drawImage(ctx.bloomCanvas, 0, 0, w, h);
+      targetCtx.restore();
+    }
   }
   return true;
 }

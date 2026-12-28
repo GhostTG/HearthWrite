@@ -18,10 +18,16 @@ function hw_custom_lists_ensure_rec_columns() {
         return;
     }
     $checked = true;
+    if (function_exists('hw_schema_is_current') && hw_schema_is_current()) {
+        return;
+    }
     global $wpdb;
     $lists_table = hw_table_name('hw_reader_lists');
     $items_table = hw_table_name('hw_reader_list_items');
-    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $lists_table)) !== $lists_table) {
+    $lists_ok = function_exists('hw_table_exists')
+        ? hw_table_exists($lists_table)
+        : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $lists_table)) === $lists_table);
+    if (!$lists_ok) {
         return;
     }
     $cols = $wpdb->get_col($wpdb->prepare('SHOW COLUMNS FROM %i', $lists_table));
@@ -34,7 +40,10 @@ function hw_custom_lists_ensure_rec_columns() {
             $wpdb->query($wpdb->prepare("ALTER TABLE %i ADD KEY idx_public (is_public, updated_at)", $lists_table));
         }
     }
-    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $items_table)) === $items_table) {
+    $items_ok = function_exists('hw_table_exists')
+        ? hw_table_exists($items_table)
+        : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $items_table)) === $items_table);
+    if ($items_ok) {
         $icols = $wpdb->get_col($wpdb->prepare('SHOW COLUMNS FROM %i', $items_table));
         if (is_array($icols) && !in_array('note', $icols, true)) {
             $wpdb->query($wpdb->prepare("ALTER TABLE %i ADD COLUMN note VARCHAR(280) NOT NULL DEFAULT '' AFTER story_id", $items_table));
@@ -514,7 +523,10 @@ function hw_list_public_rec_lists($limit = 8) {
     global $wpdb;
     $lists_table = hw_table_name('hw_reader_lists');
     $items_table = hw_table_name('hw_reader_list_items');
-    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $lists_table)) !== $lists_table) {
+    $lists_exists = function_exists('hw_table_exists')
+        ? hw_table_exists($lists_table)
+        : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $lists_table)) === $lists_table);
+    if (!$lists_exists) {
         return [];
     }
     $rows = $wpdb->get_results(

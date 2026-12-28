@@ -118,7 +118,7 @@ function hw_moderation_admin_render_queue() {
             <?php endforeach; ?>
         </p>
         <p>
-            <?php foreach (['story_art' => 'Art', 'avatar' => 'Avatar', 'banner' => 'Banner', 'cover' => 'Cover', 'calling' => 'Jobs', 'comment' => 'Comments'] as $k => $label): ?>
+            <?php foreach (['support' => 'Support', 'story' => 'Stories', 'chapter' => 'Chapters', 'review' => 'Reviews', 'topic' => 'Topics', 'reply' => 'Replies', 'dm' => 'DMs', 'story_art' => 'Art', 'avatar' => 'Avatar', 'banner' => 'Banner', 'cover' => 'Cover', 'calling' => 'Jobs', 'comment' => 'Comments'] as $k => $label): ?>
                 <a class="button<?php echo $ctype === $k ? ' button-primary' : ''; ?>" href="<?php echo esc_url(add_query_arg('hw_type', $k, $base)); ?>"><?php echo esc_html($label); ?></a>
             <?php endforeach; ?>
         </p>

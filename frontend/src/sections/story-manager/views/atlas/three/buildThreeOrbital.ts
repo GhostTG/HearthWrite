@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { simulateSolarSystem, type SolarPlanetKind } from "../solarSim";
 import type { ThreeSceneResult } from "./buildThreeCity";
 import {
+  bakeDeepSpaceSkybox,
   createBinaryPlasmaBridge,
   createCinematicStar,
   createCrateredMoon,
@@ -43,7 +44,12 @@ function mapSolarPlanetKind(kind: SolarPlanetKind, index: number, isSingularity:
  * - Shared GPU procedural planets with analytical normals, ocean glint, night lights, & shadowed rings
  * - GPU-instanced noise-displaced asteroid belt, volumetric ecliptic dust & directional fading orbital trails
  */
-export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0): ThreeSceneResult {
+export function buildThreeOrbital(
+  seed: string,
+  rawStyle?: string,
+  scale = 1.0,
+  renderer?: THREE.WebGLRenderer,
+): ThreeSceneResult {
   const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
   const sim = simulateSolarSystem(seed, rawStyle);
@@ -52,10 +58,18 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
   const starPos = new THREE.Vector3(0, starY, 0);
   const seedNum = seedToFloat(seed);
 
-  // 1. Procedural 3D Deep-Space Nebula + Milky Way Skybox
-  const skybox = createDeepSpaceSkybox(sim.isSingularity ? 3 : sim.nebulaPaletteIndex, seedNum);
-  group.add(skybox.mesh);
-  disposables.push(skybox);
+  // 1. Procedural 3D Deep-Space Nebula + Milky Way Skybox (baked once into cubemap when renderer available)
+  let background: THREE.CubeTexture | undefined;
+  const skyPalette = sim.isSingularity ? 3 : sim.nebulaPaletteIndex;
+  if (renderer) {
+    const baked = bakeDeepSpaceSkybox(renderer, skyPalette, seedNum, 512);
+    background = baked.texture;
+    disposables.push(baked);
+  } else {
+    const skybox = createDeepSpaceSkybox(skyPalette, seedNum);
+    group.add(skybox.mesh);
+    disposables.push(skybox);
+  }
 
   // 2. Central Star(s) OR Relativistic Singularity / Black Hole
   const animatedBodies: StarAssembly[] = [];
@@ -72,6 +86,7 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
     const bhLight = new THREE.PointLight(0xffa85c, 5.2, 10.0, 0.65);
     bhLight.position.copy(starPos);
     group.add(bhLight);
+    disposables.push(bhLight);
   } else if (sim.isBinary && sim.secondaryStar) {
     const rA = Math.max(0.082, sim.primaryStar.radiusNorm * 0.96 * s);
     const rB = Math.max(0.064, sim.secondaryStar.radiusNorm * 0.76 * s);
@@ -104,6 +119,7 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
     const starLight = new THREE.PointLight(sim.primaryStar.hexCore, 5.0, 10.0, 0.65);
     starLight.position.copy(starPos);
     group.add(starLight);
+    disposables.push(starLight);
   } else {
     const starR = Math.max(0.108, sim.primaryStar.radiusNorm * 1.38 * s);
     const primary = createCinematicStar(sim.primaryStar, starR);
@@ -115,6 +131,7 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
     const starLight = new THREE.PointLight(sim.primaryStar.hexCore, 5.0, 10.0, 0.65);
     starLight.position.copy(starPos);
     group.add(starLight);
+    disposables.push(starLight);
   }
 
   // 3. Subtle Volumetric Ecliptic Dust Disk + Feathered Habitable Zone Mist
@@ -141,6 +158,8 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
   // 4. GPU Procedural Planets, Shadowed Rings, Fading Orbital Trails & Cratered Moons
   const planetAssemblies: Array<{ assembly: ProceduralPlanetAssembly; speed: number }> = [];
   const trailTint = sim.isSingularity ? new THREE.Color(0xdc8c5e) : new THREE.Color(0xd8b27c);
+  const sharedSunsetColor = new THREE.Color(0xff6b2e);
+  const sharedMoonTint = new THREE.Color(0xc4bcb2);
   const fallbackSunDir = new THREE.Vector3(1, 0.2, 0).normalize();
 
   for (const p of sim.planets) {
@@ -168,7 +187,7 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
       ringTiltX: 0.25,
       ringTiltZ: p.ringTilt * 0.45,
       atmoColor: new THREE.Color(p.atmoHex),
-      sunsetColor: new THREE.Color(0xff6b2e),
+      sunsetColor: sharedSunsetColor,
       cloudCoverage: pKind === "terran" ? 0.46 : pKind === "volcanic" ? 0.22 : 0.0,
       axialTilt: p.hasRing ? p.ringTilt * 0.35 : (p.index % 2 === 0 ? 0.16 : -0.18),
       segments: 36,
@@ -184,7 +203,7 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
         mRadius,
         fallbackSunDir,
         starPos,
-        new THREE.Color(0xc4bcb2),
+        sharedMoonTint,
         (p.texSeed % 100) * 0.13 + m.angle,
       );
       const md = pRadius * m.distMult * 1.08;
@@ -221,6 +240,7 @@ export function buildThreeOrbital(seed: string, rawStyle?: string, scale = 1.0):
 
   return {
     group,
+    background,
     update: (timeSec: number) => {
       for (const body of animatedBodies) body.update(timeSec);
       for (const pa of planetAssemblies) pa.assembly.update(timeSec, pa.speed);

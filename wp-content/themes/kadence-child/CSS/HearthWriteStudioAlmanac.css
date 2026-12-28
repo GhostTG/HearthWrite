@@ -262,7 +262,7 @@
   pointer-events: none;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-author-dash .hw-almanac__title {
     font-size: 32px;
   }

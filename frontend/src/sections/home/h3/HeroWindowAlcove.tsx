@@ -1,16 +1,15 @@
 import { HERO_ALCOVE_SVG_COLORS as HWA } from "../../../tokens/palettes/heroWindowAlcove";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { HeroAlcoveWebGL } from "./HeroAlcoveWebGL";
+import { useEffect, useId, useRef, useState } from "react";
 import { HeroWindowAlcoveDefs } from "./HeroWindowAlcoveDefs";
 import { HeroWindowAlcoveWindow } from "./HeroWindowAlcoveWindow";
 import { HeroWindowAlcoveLedgeProps } from "./HeroWindowAlcoveLedgeProps";
 
-type RoomThemeKey = "ember" | "obsidian" | "alabaster" | "midnight" | "botanical";
+type RoomThemeKey = "ember" | "obsidian" | "alabaster" | "midnight" | "botanical" | "crimson";
 
 function parseThemeKey(val: string | null): RoomThemeKey | null {
   if (!val) return null;
   const low = val.toLowerCase();
-  if (low === "ember" || low === "obsidian" || low === "alabaster" || low === "midnight" || low === "botanical") {
+  if (low === "ember" || low === "obsidian" || low === "alabaster" || low === "midnight" || low === "botanical" || low === "crimson") {
     return low;
   }
   return null;
@@ -50,14 +49,20 @@ export function HeroWindowAlcove() {
   const id = (name: string) => `hw-alcove-${uid}-${name}`;
 
   const [state, setState] = useState(resolveThemeState);
-  const [glActive, setGlActive] = useState(false);
   const [propActive, setPropActive] = useState(false);
   const [winActive, setWinActive] = useState(false);
   const [jarActive, setJarActive] = useState(false);
   const propTimer = useRef<number | null>(null);
   const winTimer = useRef<number | null>(null);
   const jarTimer = useRef<number | null>(null);
-  const handleGlStatus = useCallback((active: boolean) => setGlActive(active), []);
+
+  useEffect(() => {
+    return () => {
+      if (propTimer.current !== null) window.clearTimeout(propTimer.current);
+      if (winTimer.current !== null) window.clearTimeout(winTimer.current);
+      if (jarTimer.current !== null) window.clearTimeout(jarTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     const obs = new MutationObserver(() => setState(resolveThemeState()));
@@ -112,10 +117,6 @@ export function HeroWindowAlcove() {
   };
 
   const { windowTheme, propTheme, isLight } = state;
-  const showGlGlass = windowTheme === "ember";
-  const showGlAtmo = propTheme === "ember";
-  const useC9Bay = showGlGlass && glActive;
-  const useGlAtmo = showGlAtmo && glActive;
   const c9 = isLight
     ? {
         archOut0: HWA.c279,
@@ -200,13 +201,6 @@ export function HeroWindowAlcove() {
       data-hw-alcove-scene={windowTheme}
       data-hw-alcove-prop={propTheme}
     >
-      <HeroAlcoveWebGL
-        showGlass={showGlGlass}
-        showAtmo={showGlAtmo}
-        flaring={propActive}
-        isLight={isLight}
-        onStatusChange={handleGlStatus}
-      />
       <svg
         className="alcove-scene-svg"
         viewBox="0 0 226 354"
@@ -215,9 +209,28 @@ export function HeroWindowAlcove() {
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <HeroWindowAlcoveDefs id={id} isLight={isLight} c9={c9} />
-        <HeroWindowAlcoveWindow id={id} windowTheme={windowTheme} isLight={isLight} glActive={glActive} useC9Bay={useC9Bay} c9={c9} triggerWindow={triggerWindow} />
-        <HeroWindowAlcoveLedgeProps id={id} propTheme={propTheme} isLight={isLight} useGlAtmo={useGlAtmo} c9={c9} triggerProp={triggerProp} triggerJar={triggerJar} />
+        <HeroWindowAlcoveDefs
+          id={id}
+          isLight={isLight}
+          c9={c9}
+          windowTheme={windowTheme}
+          propTheme={propTheme}
+        />
+        <HeroWindowAlcoveWindow
+          id={id}
+          windowTheme={windowTheme}
+          isLight={isLight}
+          c9={c9}
+          triggerWindow={triggerWindow}
+        />
+        <HeroWindowAlcoveLedgeProps
+          id={id}
+          propTheme={propTheme}
+          isLight={isLight}
+          c9={c9}
+          triggerProp={triggerProp}
+          triggerJar={triggerJar}
+        />
       </svg>
     </div>
   );

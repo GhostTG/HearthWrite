@@ -1,7 +1,30 @@
 import { AP } from "../../../../tokens/palettes/atlasPixelColors";
-import { color, dot, H, layer, mix, noise2D, random, W, type RGB, type Scene } from "./engine";
+import { color, dot, H, layer, noise2D, random, W, type RGB, type Scene } from "./engine";
 import { simulatePlanet, type PlanetMoonSpec, type PlanetSimulation } from "./planetSim";
 import type { PlanetStyle } from "./presets";
+
+const MAX_PLANET_CACHE = 4;
+const starfieldCache = new Map<string, HTMLCanvasElement>();
+const globeCache = new Map<string, HTMLCanvasElement>();
+
+function lruGet<T>(cache: Map<string, T>, key: string): T | undefined {
+  const val = cache.get(key);
+  if (val !== undefined) {
+    cache.delete(key);
+    cache.set(key, val);
+  }
+  return val;
+}
+
+function lruSet<T>(cache: Map<string, T>, key: string, val: T): void {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= MAX_PLANET_CACHE) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, val);
+}
 
 /* ============================================================================
    HearthWrite Planetary Globe Renderer (High-Orbit 2D Spherical Raycast)
@@ -23,7 +46,25 @@ function drawStarfieldBackdrop(
   sim: PlanetSimulation,
   seed: string,
   preview: boolean,
+  cacheKey: string,
 ): void {
+  const cached = lruGet(starfieldCache, cacheKey);
+  if (cached) {
+    ctx.drawImage(cached, 0, 0, W, H);
+    return;
+  }
+
+  let targetCtx = ctx;
+  let offscreen: HTMLCanvasElement | null = null;
+  if (typeof document !== "undefined") {
+    offscreen = document.createElement("canvas");
+    offscreen.width = W;
+    offscreen.height = H;
+    const octx = offscreen.getContext("2d");
+    if (octx) targetCtx = octx;
+    else offscreen = null;
+  }
+
   const rand = random(`${seed}:planet-bg-v1`);
   const nebN = noise2D(`${seed}:planet-neb`);
   const nebPalettes: Array<{ deep: RGB; mid: RGB; dustA: RGB; dustB: RGB }> = [
@@ -33,14 +74,20 @@ function drawStarfieldBackdrop(
     { deep: [7, 9, 13], mid: [15, 19, 27], dustA: [58, 76, 102], dustB: [48, 52, 82] },
   ];
   const pal = nebPalettes[sim.nebulaPaletteIndex % nebPalettes.length];
+  const [deepR, deepG, deepB] = pal.deep;
+  const [midR, midG, midB] = pal.mid;
+  const [dustAR, dustAG, dustAB] = pal.dustA;
+  const [dustBR, dustBG, dustBB] = pal.dustB;
 
   const cols = preview ? 200 : 400;
   const rows = Math.round((cols * H) / W);
-  const c = document.createElement("canvas");
-  c.width = cols;
-  c.height = rows;
-  const rc = c.getContext("2d");
-  if (rc) {
+  const c = typeof document !== "undefined" ? document.createElement("canvas") : null;
+  if (c) {
+    c.width = cols;
+    c.height = rows;
+  }
+  const rc = c?.getContext("2d") ?? null;
+  if (c && rc) {
     const img = rc.createImageData(cols, rows);
     const d = img.data;
     const ox = rand() * 9;
@@ -52,21 +99,30 @@ function drawStarfieldBackdrop(
         const dist = Math.hypot((x - 0.5) * 1.25, y - 0.5);
         const n1 = Math.max(0, nebN(x * 2.8 + ox, y * 2.8 + oy, 4));
         const n2 = Math.max(0, nebN(x * 5.8 + ox + 4.3, y * 5.8 + oy + 1.9, 3));
-        let col: RGB = mix(pal.mid, pal.deep, clamp(dist * 1.35, 0, 1));
-        col = mix(col, pal.dustA, n1 * 0.28);
-        col = mix(col, pal.dustB, n2 * 0.22);
+        const dt = clamp(dist * 1.35, 0, 1);
+        let cr = midR + (deepR - midR) * dt;
+        let cg = midG + (deepG - midG) * dt;
+        let cb = midB + (deepB - midB) * dt;
+        const a1 = n1 * 0.28;
+        cr += (dustAR - cr) * a1;
+        cg += (dustAG - cg) * a1;
+        cb += (dustAB - cb) * a1;
+        const a2 = n2 * 0.22;
+        cr += (dustBR - cr) * a2;
+        cg += (dustBG - cg) * a2;
+        cb += (dustBB - cb) * a2;
         const idx = (j * cols + i) * 4;
-        d[idx] = col[0];
-        d[idx + 1] = col[1];
-        d[idx + 2] = col[2];
+        d[idx] = cr;
+        d[idx + 1] = cg;
+        d[idx + 2] = cb;
         d[idx + 3] = 255;
       }
     }
     rc.putImageData(img, 0, 0);
-    ctx.drawImage(c, 0, 0, W, H);
+    targetCtx.drawImage(c, 0, 0, W, H);
   } else {
-    ctx.fillStyle = AP.c027;
-    ctx.fillRect(0, 0, W, H);
+    targetCtx.fillStyle = AP.c027;
+    targetCtx.fillRect(0, 0, W, H);
   }
 
   // Multi-scale crisp starfield
@@ -77,28 +133,33 @@ function drawStarfieldBackdrop(
     const r = rand() < 0.08 ? 1.6 : rand() < 0.28 ? 1.05 : 0.65;
     const alpha = 0.28 + rand() * 0.68;
     const tint = rand();
-    ctx.fillStyle =
+    targetCtx.fillStyle =
       tint < 0.16
         ? `rgba(176, 214, 255, ${alpha})`
         : tint < 0.30
           ? `rgba(255, 224, 184, ${alpha})`
           : `rgba(238, 244, 255, ${alpha})`;
-    ctx.fillRect(sx, sy, r, r);
+    targetCtx.fillRect(sx, sy, r, r);
   }
 
   // Subtle distant parent star limb flare on the sunlit side
   const sunX = sim.starLimbSide > 0 ? W * 0.88 : W * 0.12;
   const sunY = H * 0.20;
-  ctx.save();
-  ctx.globalCompositeOperation = "screen";
-  const sg = ctx.createRadialGradient(sunX, sunY, 2, sunX, sunY, 175);
+  targetCtx.save();
+  targetCtx.globalCompositeOperation = "screen";
+  const sg = targetCtx.createRadialGradient(sunX, sunY, 2, sunX, sunY, 175);
   sg.addColorStop(0, "rgba(255, 248, 232, 0.92)");
   sg.addColorStop(0.10, color(sim.atmoColor, 0.42));
   sg.addColorStop(0.42, color(sim.atmoColor, 0.12));
   sg.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = sg;
-  dot(ctx, sunX, sunY, 175);
-  ctx.restore();
+  targetCtx.fillStyle = sg;
+  dot(targetCtx, sunX, sunY, 175);
+  targetCtx.restore();
+
+  if (offscreen) {
+    lruSet(starfieldCache, cacheKey, offscreen);
+    ctx.drawImage(offscreen, 0, 0, W, H);
+  }
 }
 
 function drawPlanetaryRingHalf(
@@ -185,7 +246,29 @@ function renderSphericalGlobe(
   sim: PlanetSimulation,
   lighting: string | undefined,
   preview: boolean,
+  cacheKey: string,
 ): void {
+  const drawHaloAndBlit = (globeCanvas: HTMLCanvasElement) => {
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    const halo = ctx.createRadialGradient(cx, cy, radius * 0.88, cx, cy, radius * 1.18);
+    halo.addColorStop(0, color(sim.atmoColor, 0.34 * sim.atmoStrength));
+    halo.addColorStop(0.45, color(sim.atmoColor, 0.14 * sim.atmoStrength));
+    halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = halo;
+    dot(ctx, cx, cy, radius * 1.18);
+    ctx.restore();
+
+    ctx.drawImage(globeCanvas, cx - radius, cy - radius, radius * 2, radius * 2);
+  };
+
+  const cachedGlobe = lruGet(globeCache, cacheKey);
+  if (cachedGlobe) {
+    drawHaloAndBlit(cachedGlobe);
+    return;
+  }
+
+  if (typeof document === "undefined") return;
   const res = preview ? Math.round(radius * 1.2) : Math.round(radius * 2.0);
   const c = document.createElement("canvas");
   c.width = res;
@@ -281,8 +364,9 @@ function renderSphericalGlobe(
           surfR = 228; surfG = 236; surfB = 244;
         } else if (elev < seaLevel) {
           const depth = clamp((seaLevel - elev) * 2.8, 0, 1);
-          const sea = mix([36, 128, 168], [12, 38, 86], depth);
-          surfR = sea[0]; surfG = sea[1]; surfB = sea[2];
+          surfR = 36 + (12 - 36) * depth;
+          surfG = 128 + (38 - 128) * depth;
+          surfB = 168 + (86 - 168) * depth;
           specMask = 0.58;
         } else {
           isLand = true;
@@ -459,19 +543,8 @@ function renderSphericalGlobe(
     }
   }
   gctx.putImageData(img, 0, 0);
-
-  // Outer atmospheric halo glow
-  ctx.save();
-  ctx.globalCompositeOperation = "screen";
-  const halo = ctx.createRadialGradient(cx, cy, radius * 0.88, cx, cy, radius * 1.18);
-  halo.addColorStop(0, color(sim.atmoColor, 0.34 * sim.atmoStrength));
-  halo.addColorStop(0.45, color(sim.atmoColor, 0.14 * sim.atmoStrength));
-  halo.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = halo;
-  dot(ctx, cx, cy, radius * 1.18);
-  ctx.restore();
-
-  ctx.drawImage(c, cx - radius, cy - radius, radius * 2, radius * 2);
+  lruSet(globeCache, cacheKey, c);
+  drawHaloAndBlit(c);
 }
 
 function drawPlanetaryCartographyHUD(
@@ -565,20 +638,23 @@ function drawPlanetaryCartographyHUD(
 }
 
 export function renderPlanet(scene: Scene): void {
-  const { ctx, seed, style, setting, lighting, preview } = scene;
+  const { ctx, seed, style, setting, lighting, theme, preview } = scene;
   const planetStyle: PlanetStyle =
     style === "ecumenopolis" || style === "arid" || style === "oceanic" || style === "exotic"
       ? style
       : "terran";
   const sim = simulatePlanet(seed, planetStyle);
   const isFantasy = setting === "fantasy";
+  const isPreview = Boolean(preview);
+  const starfieldKey = `${seed}:${planetStyle}:${isPreview ? 1 : 0}`;
+  const globeKey = `${seed}:${planetStyle}:${setting ?? ""}:${lighting ?? ""}:${theme ?? ""}:${isPreview ? 1 : 0}`;
 
   const cx = W * 0.5;
   const cy = H * 0.5;
   const radius = Math.min(W, H) * 0.305;
 
   layer(scene, "terrain", () => {
-    drawStarfieldBackdrop(ctx, sim, seed, Boolean(preview));
+    drawStarfieldBackdrop(ctx, sim, seed, isPreview, starfieldKey);
 
     // Moon orbit ellipses (behind planet)
     ctx.save();
@@ -606,7 +682,7 @@ export function renderPlanet(scene: Scene): void {
     drawPlanetaryRingHalf(ctx, cx, cy, radius, sim, "back");
 
     // Spherical raycast globe with continents, clouds, terminator, night cities & Rayleigh rim
-    renderSphericalGlobe(ctx, cx, cy, radius, sim, lighting, Boolean(preview));
+    renderSphericalGlobe(ctx, cx, cy, radius, sim, lighting, isPreview, globeKey);
 
     // Front half of planetary ring
     drawPlanetaryRingHalf(ctx, cx, cy, radius, sim, "front");

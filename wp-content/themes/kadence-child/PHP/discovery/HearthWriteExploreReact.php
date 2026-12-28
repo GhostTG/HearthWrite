@@ -222,6 +222,43 @@ add_action('wp_enqueue_scripts', static function () {
     hw_explore_prepare_react_island_assets();
 }, 40);
 
+/**
+ * Kick Explore REST filters + default stories requests during <head> so they
+ * overlap CSS/JS instead of waiting for the island bundle to boot.
+ */
+add_action('wp_head', static function () {
+    if (!function_exists('hw_explore_react_shell_active') || !hw_explore_react_shell_active()) {
+        return;
+    }
+    $nonce = wp_create_nonce('wp_rest');
+    $polish = function_exists('hw_explore_polish_enabled') ? hw_explore_polish_enabled() : true;
+    $default_sort = $polish ? 'momentum' : 'most_readers';
+    $filters_base = rest_url('hw/v1/explore/filters');
+    $filters_authed = add_query_arg('_wpnonce', $nonce, $filters_base);
+
+    $stories_params = [
+        'page' => 1,
+        'per_page' => 27,
+        'sort_by' => $default_sort,
+    ];
+    if ($default_sort === 'most_readers') {
+        $stories_params['sort_dir'] = 'desc';
+        $stories_params['lane'] = 'most_readers';
+    }
+    $stories_base = rest_url('hw/v1/explore/stories') . '?' . http_build_query($stories_params, '', '&', PHP_QUERY_RFC3986);
+    $stories_authed = add_query_arg('_wpnonce', $nonce, $stories_base);
+
+    echo '<link rel="preload" href="' . esc_url($filters_authed) . '" as="fetch" crossorigin="use-credentials">' . "\n";
+    $js = '(function(){var h={Accept:"application/json","X-WP-Nonce":' . wp_json_encode($nonce) . '};'
+        . 'function go(u){return fetch(u,{credentials:"include",headers:h}).then(function(r){if(!r.ok)throw new Error("explore "+r.status);return r.json();}).then(function(d){return{ok:true,data:d};},function(e){return{ok:false,err:e};});}'
+        . 'window.__hwExploreFiltersPrefetch={url:' . wp_json_encode($filters_base) . ',promise:go(' . wp_json_encode($filters_authed) . ')};'
+        . 'var s=window.location.search||"";'
+        . 'if(!s||/^\\?(theme=[^&]*)?$/i.test(s)){'
+        . 'window.__hwExploreStoriesPrefetch={url:' . wp_json_encode($stories_base) . ',promise:go(' . wp_json_encode($stories_authed) . ')};'
+        . '}})();';
+    echo '<script id="hw-explore-payload-prefetch">' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}, 2);
+
 /* Reader palette tokens on Explore. Boot + ?theme= live in hw_reader_palette_boot_front(). */
 add_action('wp_enqueue_scripts', static function () {
     if (!function_exists('hw_explore_react_shell_active') || !hw_explore_react_shell_active() || !function_exists('hw_enqueue_design_tokens')) {

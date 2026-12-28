@@ -52,7 +52,10 @@ if (!function_exists('hw_partner_ensure_pages')) {
             return;
         }
         $ver = 'hw-partner-pages-v1';
-        if (get_option('hw_partner_pages_v') === $ver) {
+        $stored = function_exists('hw_boot_flag_get')
+            ? (string) hw_boot_flag_get('partner_pages_v', 'hw_partner_pages_v', '')
+            : (string) get_option('hw_partner_pages_v', '');
+        if ($stored === $ver) {
             return;
         }
 
@@ -97,7 +100,10 @@ if (!function_exists('hw_partner_ensure_pages')) {
         }
 
         if ($all_ok) {
-            update_option('hw_partner_pages_v', $ver, false);
+            update_option('hw_partner_pages_v', $ver, true);
+            if (function_exists('hw_boot_flag_set')) {
+                hw_boot_flag_set('partner_pages_v', $ver);
+            }
         }
     }
 }

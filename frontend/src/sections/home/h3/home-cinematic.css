@@ -138,8 +138,9 @@
   padding: 0;
   border-radius: var(--h44-radius);
   background:
-    radial-gradient(ellipse 64% 55% at 78% 100%, color-mix(in srgb, var(--cbtn) 9%, transparent), transparent 72%),
-    linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 36%, var(--well)) 0%, var(--well) 52%, var(--well) 100%);
+    radial-gradient(ellipse 68% 58% at 82% 96%, color-mix(in srgb, var(--cbtn) 11%, transparent), transparent 72%),
+    radial-gradient(ellipse 48% 52% at 86% 32%, color-mix(in srgb, var(--ledge-edge) 7%, transparent), transparent 74%),
+    linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 40%, var(--well)) 0%, var(--well) 48%, color-mix(in srgb, var(--well) 94%, var(--ledge-drop)) 100%);
   box-shadow: var(--h44-well-shadow);
   overflow: hidden;
 }
@@ -230,12 +231,14 @@ html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
 .hw-h3 .hero.cin .s7.on { transform: translateY(-18px); }
 .hw-h3 .hero.cin .s7.on .cs { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--gold) 58%, transparent), 8px 22px 26px -4px var(--shade-clay); }
 .hw-h3 .hero.cin .s7.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--pri-shine); box-shadow: 0 0 8px var(--ht-glow); }
-.hw-h3 .hero.cin.reduce .s7,
-.hw-h3 .hero.cin.reduce .alcove-rain,
-.hw-h3 .hero.cin.reduce .alcove-smoke,
-.hw-h3 .hero.cin.reduce .alcove-ember-halo,
-.hw-h3 .hero.cin.reduce .alcove-moon-halo,
-.hw-h3 .hero.cin.reduce .cstreak .em.on.today { transition: none; animation: none !important; }
+.hw-h3 .hero.cin.reduce :is(
+  .s7, .alcove-rain, .alcove-smoke, .alcove-ember-halo, .alcove-ember-core,
+  .alcove-ember-spark, .alcove-moon-halo, .alcove-twinkle, .alcove-cloud-drift,
+  .alcove-dust-mote, .alcove-spire-glow, .alcove-win-shimmer, .alcove-eclipse-pulse,
+  .alcove-harbor-glint, .alcove-firefly, .alcove-candle-flame, .alcove-sand-stream,
+  .alcove-fern-fronds, .alcove-vine-sway, .alcove-hanging-planter,
+  .alcove-terrarium-glow, .cstreak .em.on.today
+) { transition: none; animation: none !important; }
 
 .hw-h3 .hero.cin .alcove-scene {
   flex: none;
@@ -249,15 +252,6 @@ html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
   margin-bottom: 0;
   overflow: visible;
 }
-.hw-h3 .hero.cin .alcove-gl-glass {
-  position: absolute;
-  inset: 0;
-  width: 226px;
-  height: 354px;
-  z-index: 1;
-  display: block;
-  pointer-events: none;
-}
 .hw-h3 .hero.cin .alcove-scene-svg {
   position: relative;
   z-index: 2;
@@ -265,15 +259,6 @@ html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
   width: 226px;
   height: 354px;
   overflow: visible;
-}
-.hw-h3 .hero.cin .alcove-gl-atmo {
-  position: absolute;
-  inset: 0;
-  width: 226px;
-  height: 354px;
-  z-index: 4;
-  display: block;
-  pointer-events: none;
 }
 .hw-h3 .hero.cin .alcove-incense-hit {
   pointer-events: auto;
@@ -318,6 +303,29 @@ html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
   0%, 100% { opacity: 0.72; }
   50% { opacity: 1; }
 }
+@keyframes hw-alcove-cloud-drift {
+  0%, 100% { transform: translate3d(-4px, 0, 0); }
+  50% { transform: translate3d(5px, 0, 0); }
+}
+@keyframes hw-alcove-dust-mote {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.25; }
+  45% { transform: translate3d(5px, -10px, 0); opacity: 0.85; }
+  80% { transform: translate3d(-3px, -16px, 0); opacity: 0.45; }
+}
+@keyframes hw-alcove-spire-glow {
+  0%, 100% { opacity: 0.74; }
+  50% { opacity: 0.96; }
+}
+@keyframes hw-alcove-win-shimmer {
+  0% { opacity: 0; transform: translate3d(-96px, 0, 0); }
+  28% { opacity: 0.92; }
+  100% { opacity: 0; transform: translate3d(116px, 0, 0); }
+}
+@keyframes hw-alcove-core-flare {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
 
 .hw-h3 .hero.cin .alcove-rain--a {
   animation: hw-alcove-rain 2.1s linear infinite;
@@ -348,8 +356,32 @@ html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
 .hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-ember-halo {
   animation: hw-alcove-flare 1.15s var(--hw-ease-out, ease-out) 1;
 }
+.hw-h3 .hero.cin .alcove-ember-core {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-ember-core {
+  animation: hw-alcove-core-flare 1.15s var(--hw-ease-out, ease-out) 1;
+}
 .hw-h3 .hero.cin .alcove-moon-halo {
   animation: hw-alcove-moon 6.5s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-cloud-drift {
+  animation: hw-alcove-cloud-drift 18s ease-in-out infinite;
+  will-change: transform;
+}
+.hw-h3 .hero.cin .alcove-spire-glow {
+  animation: hw-alcove-spire-glow 4.8s ease-in-out infinite;
+}
+.hw-h3 .hero.cin .alcove-dust-mote--a { animation: hw-alcove-dust-mote 7.2s ease-in-out infinite; }
+.hw-h3 .hero.cin .alcove-dust-mote--b { animation: hw-alcove-dust-mote 8.8s ease-in-out 2.1s infinite; }
+.hw-h3 .hero.cin .alcove-dust-mote--c { animation: hw-alcove-dust-mote 6.6s ease-in-out 3.8s infinite; }
+.hw-h3 .hero.cin .alcove-win-shimmer {
+  opacity: 0;
+  pointer-events: none;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-win-shimmer {
+  animation: hw-alcove-win-shimmer 1.15s var(--hw-ease-out, ease-out) 1;
 }
 
 /* Interactive window & theme-specific ambient + click animations */
@@ -623,12 +655,6 @@ html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
   0%, 100% { opacity: 0.62; transform: scale(0.92); }
   50% { opacity: 1; transform: scale(1.1); }
 }
-.hw-h3 .hero.cin .alcove-scene {
-  overflow: visible;
-}
-.hw-h3 .hero.cin .alcove-scene-svg {
-  overflow: visible;
-}
 .hw-h3 .hero.cin .alcove-hanging-planter {
   transform-origin: 52px -40px;
   animation: hw-alcove-planter-sway 5.6s ease-in-out infinite;
@@ -698,40 +724,26 @@ html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
   animation: hw-alcove-sparks 1.1s ease-out 1;
 }
 
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-rain,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-smoke,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-ember-halo,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-moon-halo,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-eclipse-pulse,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-twinkle,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-harbor-glint,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-firefly,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-candle-flame,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-sand-stream,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-fern-fronds,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-hanging-planter,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-terrarium-glow,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .alcove-ember-spark,
-html[data-hw-motion="reduced"] .hw-h3 .hero.cin .cstreak .em.on.today {
+html[data-hw-motion="reduced"] .hw-h3 .hero.cin :is(
+  .alcove-rain, .alcove-smoke, .alcove-ember-halo, .alcove-ember-core,
+  .alcove-moon-halo, .alcove-cloud-drift, .alcove-dust-mote, .alcove-spire-glow,
+  .alcove-win-shimmer, .alcove-eclipse-pulse, .alcove-twinkle, .alcove-harbor-glint,
+  .alcove-firefly, .alcove-candle-flame, .alcove-sand-stream, .alcove-fern-fronds,
+  .alcove-vine-sway, .alcove-hanging-planter, .alcove-terrarium-glow,
+  .alcove-ember-spark, .cstreak .em.on.today
+) {
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-rain,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-smoke,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-ember-halo,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-moon-halo,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-eclipse-pulse,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-twinkle,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-harbor-glint,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-firefly,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-candle-flame,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-sand-stream,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-fern-fronds,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-hanging-planter,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-terrarium-glow,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .alcove-ember-spark,
-  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin .cstreak .em.on.today {
+  html:not([data-hw-motion="on"]) .hw-h3 .hero.cin :is(
+    .alcove-rain, .alcove-smoke, .alcove-ember-halo, .alcove-ember-core,
+    .alcove-moon-halo, .alcove-cloud-drift, .alcove-dust-mote, .alcove-spire-glow,
+    .alcove-win-shimmer, .alcove-eclipse-pulse, .alcove-twinkle, .alcove-harbor-glint,
+    .alcove-firefly, .alcove-candle-flame, .alcove-sand-stream, .alcove-fern-fronds,
+    .alcove-vine-sway, .alcove-hanging-planter, .alcove-terrarium-glow,
+    .alcove-ember-spark, .cstreak .em.on.today
+  ) {
     animation: none !important;
   }
 }
@@ -810,6 +822,22 @@ html[data-hw-motion="reduced"] .hw-h3 .hero.cin .cstreak .em.on.today {
 :is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin :is(.hpill.gold, .cstreak .em.today:not(.on), .cstreak .n b) {
   color: var(--clink);
 }
+:is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin .u7 {
+  background:
+    radial-gradient(ellipse 68% 58% at 82% 94%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 72%),
+    radial-gradient(ellipse 52% 54% at 86% 28%, color-mix(in srgb, var(--paper) 46%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ledge-drop) 16%, var(--well)) 0%, var(--well) 52%, color-mix(in srgb, var(--well) 90%, var(--ledge-edge)) 100%);
+}
+:is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin .alcove-shelf .fascia {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--paper) 54%, transparent),
+    inset 0 -1.5px 0 color-mix(in srgb, var(--ledge-drop) 58%, transparent),
+    0 4px 10px -2px color-mix(in srgb, var(--shade-clay) 42%, transparent),
+    0 10px 18px -6px color-mix(in srgb, var(--shade-clay) 28%, transparent);
+}
+:is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-h3 .hero.cin .alcove-shelf .drop {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--shade-clay) 38%, transparent), transparent);
+}
 
 @media (min-width: 1560px) {
   :is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
@@ -837,11 +865,9 @@ html[data-hw-motion="reduced"] .hw-h3 .hero.cin .cstreak .em.on.today {
   .hw-h3 .hero.cin .row7 { gap: 5px; }
   .hw-h3 .hero.cin .row7 .cs { width: 48px !important; max-height: 292px; }
   .hw-h3 .hero.cin .alcove-scene,
-  .hw-h3 .hero.cin .alcove-gl-glass,
-  .hw-h3 .hero.cin .alcove-gl-atmo,
   .hw-h3 .hero.cin .alcove-scene-svg { width: 236px; height: 374px; }
 }
-@media (max-width: 1280px) and (min-width: 721px) {
+@media (max-width: 1280px) and (min-width: 768px) {
   .hw-h3 .hero.cin {
     grid-template-columns: 1fr;
     row-gap: 20px;
@@ -855,82 +881,4 @@ html[data-hw-motion="reduced"] .hw-h3 .hero.cin .cstreak .em.on.today {
   display: none;
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 920px) {
-  :is(html.hw-h3-home[data-hw-palette], html.hw-h3-home[data-theme]) .hw-h3 {
-    --gx: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
-    --home-col: calc(100vw - 2 * var(--gx));
-    --h3-plank-w: var(--home-col);
-    --hw-layout-content: var(--home-col);
-  }
-  .hw-h3 .hero.cin {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 8px;
-    max-width: calc(100% - 2 * var(--gx));
-    padding: 16px 0 0;
-  }
-  .hw-h3 .hero.cin .reading {
-    grid-template-columns: clamp(96px, 26vw, 108px) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    align-items: start;
-    gap: 8px 14px;
-    padding: 0;
-    min-height: 0;
-  }
-  .hw-h3 .hero.cin .fcv { grid-area: 1 / 1 / 4; width: 100%; }
-  /* Let the synopsis and actions span both columns without moving the desktop markup. */
-  .hw-h3 .hero.cin :is(.fcol, .ftop) { display: contents; }
-  .hw-h3 .hero.cin :is(.chtl, .chau, .hpills) { grid-column: 2; margin: 0; }
-  .hw-h3 .hero.cin .chtl {
-    font-size: clamp(1.65rem, 7vw, 2.15rem) !important;
-    line-height: 1 !important;
-  }
-  .hw-h3 .hero.cin .chau { font-size: 14px; overflow-wrap: anywhere; }
-  .hw-h3 .hero.cin .hpills { gap: 4px; }
-  .hw-h3 .hero.cin .hpill { padding: 4px 6px; white-space: normal; overflow-wrap: anywhere; }
-  .hw-h3 .hero.cin .hdesc {
-    grid-area: 4 / 1 / auto / -1;
-    margin: 0;
-    max-width: none;
-    font-size: 14px;
-  }
-  .hw-h3 .hero.cin .fbot { grid-area: 5 / 1 / auto / -1; gap: 8px; }
-  .hw-h3 .hero.cin .cacts { gap: 6px; }
-  .hw-h3 .hero.cin .cacts .cbtn {
-    min-width: 44px;
-    min-height: 44px;
-    height: auto;
-    padding: 6px 10px;
-    font-size: 12px;
-    line-height: 1.15;
-    text-align: center;
-    white-space: normal;
-  }
-  .hw-h3 .hero.cin .cacts .ico { width: 44px; padding: 0; }
-  /* Mobile swipeable Hero: retire desktop 1/7 [<-] [->] pager completely in favor of sleek pagination dots */
-  .hw-h3 .hero.cin .s5 { display: none !important; }
-  .hw-h3 .hero.cin .hero-phone-dots {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 6px;
-    padding: 2px 0;
-  }
-  .hw-h3 .hero.cin button.hero-phone-dot {
-    all: unset;
-    box-sizing: border-box;
-    width: 7px;
-    height: 7px;
-    min-width: 7px !important;
-    min-height: 7px !important;
-    border-radius: var(--hw-radius-pill);
-    background: var(--cline);
-    cursor: pointer;
-    transition: width 180ms ease, background-color 180ms ease;
-  }
-  .hw-h3 .hero.cin button.hero-phone-dot.is-on {
-    width: 20px;
-    background: var(--cbtn);
-  }
-  .hw-h3 .hero.cin :is(.alcove-stage, .alcove-shelf) { display: none; }
-}
+/* Mobile Home (≤767px) mounts HomeMobile.tsx + theme CSS/HearthWritePhoneIslands.css. */

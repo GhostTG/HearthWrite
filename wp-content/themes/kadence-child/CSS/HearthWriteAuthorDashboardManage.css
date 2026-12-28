@@ -505,7 +505,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-ad-manage__hero {
     grid-template-columns: 1fr;
   }

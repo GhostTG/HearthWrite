@@ -191,6 +191,9 @@ function hw_ajax_submit_review() {
     if (!$story_id) hw_json_fail('Invalid story.');
 
     $uid = (int) get_current_user_id();
+    if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned($uid)) {
+        hw_json_fail(__('Your account is restricted from posting reviews.', 'default'));
+    }
     $author_id = (int) get_post_field('post_author', $story_id);
     $owner_keys = function_exists('hw_tracking_story_owner_reader_keys')
         ? hw_tracking_story_owner_reader_keys($story_id)

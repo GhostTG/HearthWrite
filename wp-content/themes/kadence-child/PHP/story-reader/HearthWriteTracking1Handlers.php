@@ -116,7 +116,6 @@ if (!function_exists('hw_tracking_record_chapter_open')) {
             $prev = hw_tracking_m2t(get_post_meta($pid, 'last_read_at', true));
             update_post_meta($pid, 'last_read_chapter_id', $chapter_id);
             update_post_meta($pid, 'last_read_at', $now);
-            hw_tracking_eng_touch_open($pid, $chapter_id, $ts);
             hw_tracking_session($pid, $story_id, $reader_key, $session_id, $chapter_id, 0, $ts);
             hw_tracking_return($story_id, $pid, $reader_key, $prev, $ts);
         }
@@ -142,11 +141,14 @@ if (!function_exists('hw_tracking_record_chapter_open')) {
         $unique = hw_tracking_unique($story_id, $chapter_id, $reader_key, $ts);
         $order = hw_tracking_chapter_order($chapter_id, $story_id);
         hw_tracking_retention($story_id, $reader_key, $order, $ts);
-        hw_tracking_recent($story_id, $reader_key, 'open', $ts);
-        if ($pid) {
-            hw_tracking_refresh_bounce($story_id, $pid, $reader_key, $ts);
+        hw_tracking_recent($story_id, $reader_key, 'open', $ts, true);
+        if (function_exists('hw_tracking_mark_story_dirty')) {
+            hw_tracking_mark_story_dirty($story_id);
         }
-        hw_tracking_recalc_discovery($story_id);
+        if ($reader_key !== '') {
+            delete_transient('hw_lib_weekly_' . md5($reader_key));
+        }
+        do_action('hw_tracking_chapter_opened', $story_id, $chapter_id, $reader_key);
 
         return [
             'pid' => $pid,
@@ -166,49 +168,114 @@ add_action('wp_ajax_hw_track_chapter_open','hw_ajax_track_chapter_open'); add_ac
 /**
  * @return void
  */
-function hw_ajax_track_scroll_milestone(){ check_ajax_referer('hw_story_nonce','nonce'); $chapter_id=isset($_POST['chapter_id'])?absint($_POST['chapter_id']):0; $posted_story_id=isset($_POST['story_id'])?absint($_POST['story_id']):0; $mil=isset($_POST['milestone'])?absint($_POST['milestone']):0; $user_id=function_exists('get_current_user_id')?(int)get_current_user_id():0; hw_tracking_debug_log(sprintf('[HW scroll milestone] received: story_id=%d chapter_id=%d milestone=%d user_id=%d',$posted_story_id,$chapter_id,$mil,$user_id)); if(!$chapter_id||get_post_type($chapter_id)!=='chapter'){ hw_tracking_debug_log(sprintf('[HW scroll milestone] early-exit: invalid chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'Invalid chapter.']); } if(!in_array($mil,[25,50,75,90],true)){ hw_tracking_debug_log(sprintf('[HW scroll milestone] early-exit: invalid milestone=%d chapter_id=%d',$mil,$chapter_id)); wp_send_json_error(['message'=>'Invalid milestone.']); } $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW scroll milestone] early-exit: missing story_id for chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'No story connected to this chapter.']); } $rk=hw_tracking_reader_key(); $sid=isset($_POST['session_id'])?sanitize_text_field(wp_unslash((string)$_POST['session_id'])):''; $ts=hw_tracking_now(); $pid=hw_tracking_ensure_progress_interaction($story_id); if(!$pid){ hw_tracking_debug_log(sprintf('[HW scroll milestone] early-exit: no progress interaction for story_id=%d chapter_id=%d',$story_id,$chapter_id)); wp_send_json_error(['message'=>'Could not load reader progress.']); } $counted=hw_tracking_milestone($story_id,$chapter_id,$pid,$rk,$mil,$ts); $completed=false; if($mil>=90) $completed=hw_tracking_complete($story_id,$chapter_id,$pid,$rk,$ts); hw_tracking_session($pid,$story_id,$rk,$sid,0,0,$ts); hw_tracking_refresh_bounce($story_id,$pid,$rk,$ts); hw_tracking_recalc_discovery($story_id); hw_tracking_debug_log(sprintf('[HW scroll milestone] saved: interaction_id=%d story_id=%d chapter_id=%d milestone=%d counted=%d completed=%d',$pid,$story_id,$chapter_id,$mil,$counted?1:0,$completed?1:0)); wp_send_json_success(['chapter_id'=>$chapter_id,'story_id'=>$story_id,'milestone'=>$mil,'counted'=>(bool)$counted,'completed'=>(bool)$completed]); }
+function hw_ajax_track_scroll_milestone(){ check_ajax_referer('hw_story_nonce','nonce'); $chapter_id=isset($_POST['chapter_id'])?absint($_POST['chapter_id']):0; $posted_story_id=isset($_POST['story_id'])?absint($_POST['story_id']):0; $mil=isset($_POST['milestone'])?absint($_POST['milestone']):0; $user_id=function_exists('get_current_user_id')?(int)get_current_user_id():0; hw_tracking_debug_log(sprintf('[HW scroll milestone] received: story_id=%d chapter_id=%d milestone=%d user_id=%d',$posted_story_id,$chapter_id,$mil,$user_id)); if(!$chapter_id||get_post_type($chapter_id)!=='chapter'){ hw_tracking_debug_log(sprintf('[HW scroll milestone] early-exit: invalid chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'Invalid chapter.']); } if(!in_array($mil,[25,50,75,90],true)){ hw_tracking_debug_log(sprintf('[HW scroll milestone] early-exit: invalid milestone=%d chapter_id=%d',$mil,$chapter_id)); wp_send_json_error(['message'=>'Invalid milestone.']); } $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW scroll milestone] early-exit: missing story_id for chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'No story connected to this chapter.']); } $rk=hw_tracking_reader_key(); $sid=isset($_POST['session_id'])?sanitize_text_field(wp_unslash((string)$_POST['session_id'])):''; $ts=hw_tracking_now(); $pid=hw_tracking_ensure_progress_interaction($story_id); if(!$pid){ hw_tracking_debug_log(sprintf('[HW scroll milestone] early-exit: no progress interaction for story_id=%d chapter_id=%d',$story_id,$chapter_id)); wp_send_json_error(['message'=>'Could not load reader progress.']); } $counted=hw_tracking_milestone($story_id,$chapter_id,$pid,$rk,$mil,$ts); $completed=false; if($mil>=90) $completed=hw_tracking_complete($story_id,$chapter_id,$pid,$rk,$ts); hw_tracking_session($pid,$story_id,$rk,$sid,0,0,$ts); if(function_exists('hw_tracking_mark_story_dirty')) hw_tracking_mark_story_dirty($story_id); hw_tracking_debug_log(sprintf('[HW scroll milestone] saved: interaction_id=%d story_id=%d chapter_id=%d milestone=%d counted=%d completed=%d',$pid,$story_id,$chapter_id,$mil,$counted?1:0,$completed?1:0)); wp_send_json_success(['chapter_id'=>$chapter_id,'story_id'=>$story_id,'milestone'=>$mil,'counted'=>(bool)$counted,'completed'=>(bool)$completed]); }
 add_action('wp_ajax_hw_track_scroll_milestone','hw_ajax_track_scroll_milestone'); add_action('wp_ajax_nopriv_hw_track_scroll_milestone','hw_ajax_track_scroll_milestone');
 
 /**
  * @return void
  */
-function hw_ajax_complete_chapter(){ check_ajax_referer('hw_story_nonce','nonce'); $chapter_id=isset($_POST['chapter_id'])?absint($_POST['chapter_id']):0; $posted_story_id=isset($_POST['story_id'])?absint($_POST['story_id']):0; $user_id=function_exists('get_current_user_id')?(int)get_current_user_id():0; hw_tracking_debug_log(sprintf('[HW chapter complete] received: story_id=%d chapter_id=%d user_id=%d',$posted_story_id,$chapter_id,$user_id)); if(!$chapter_id||get_post_type($chapter_id)!=='chapter'){ hw_tracking_debug_log(sprintf('[HW chapter complete] early-exit: invalid chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'Invalid chapter.']); } $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW chapter complete] early-exit: missing story_id for chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'No story connected to this chapter.']); } $rk=hw_tracking_reader_key(); $sid=isset($_POST['session_id'])?sanitize_text_field(wp_unslash((string)$_POST['session_id'])):''; $ts=hw_tracking_now(); $pid=hw_tracking_ensure_progress_interaction($story_id); $new=false; if($pid){ hw_tracking_milestone($story_id,$chapter_id,$pid,$rk,90,$ts); $new=hw_tracking_complete($story_id,$chapter_id,$pid,$rk,$ts); hw_tracking_session($pid,$story_id,$rk,$sid,0,0,$ts); hw_tracking_refresh_bounce($story_id,$pid,$rk,$ts); } else { hw_tracking_debug_log(sprintf('[HW chapter complete] note: no progress interaction for story_id=%d', $story_id)); } hw_tracking_recalc_discovery($story_id); hw_tracking_debug_log(sprintf('[HW chapter complete] saved: interaction_id=%d story_id=%d chapter_id=%d counted_now=%d',$pid?$pid:0,$story_id,$chapter_id,$new?1:0)); wp_send_json_success(['chapter_id'=>$chapter_id,'story_id'=>$story_id,'completed'=>true,'counted_now'=>(bool)$new]); }
+function hw_ajax_complete_chapter(){ check_ajax_referer('hw_story_nonce','nonce'); $chapter_id=isset($_POST['chapter_id'])?absint($_POST['chapter_id']):0; $posted_story_id=isset($_POST['story_id'])?absint($_POST['story_id']):0; $user_id=function_exists('get_current_user_id')?(int)get_current_user_id():0; hw_tracking_debug_log(sprintf('[HW chapter complete] received: story_id=%d chapter_id=%d user_id=%d',$posted_story_id,$chapter_id,$user_id)); if(!$chapter_id||get_post_type($chapter_id)!=='chapter'){ hw_tracking_debug_log(sprintf('[HW chapter complete] early-exit: invalid chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'Invalid chapter.']); } $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW chapter complete] early-exit: missing story_id for chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'No story connected to this chapter.']); } $rk=hw_tracking_reader_key(); $sid=isset($_POST['session_id'])?sanitize_text_field(wp_unslash((string)$_POST['session_id'])):''; $ts=hw_tracking_now(); $pid=hw_tracking_ensure_progress_interaction($story_id); $new=false; if($pid){ hw_tracking_milestone($story_id,$chapter_id,$pid,$rk,90,$ts); $new=hw_tracking_complete($story_id,$chapter_id,$pid,$rk,$ts); hw_tracking_session($pid,$story_id,$rk,$sid,0,0,$ts); } else { hw_tracking_debug_log(sprintf('[HW chapter complete] note: no progress interaction for story_id=%d', $story_id)); } if(function_exists('hw_tracking_mark_story_dirty')) hw_tracking_mark_story_dirty($story_id); hw_tracking_debug_log(sprintf('[HW chapter complete] saved: interaction_id=%d story_id=%d chapter_id=%d counted_now=%d',$pid?$pid:0,$story_id,$chapter_id,$new?1:0)); wp_send_json_success(['chapter_id'=>$chapter_id,'story_id'=>$story_id,'completed'=>true,'counted_now'=>(bool)$new]); }
 add_action('wp_ajax_hw_complete_chapter','hw_ajax_complete_chapter'); add_action('wp_ajax_nopriv_hw_complete_chapter','hw_ajax_complete_chapter');
 
 /**
  * @return void
  */
-function hw_ajax_track_chapter_time(){ check_ajax_referer('hw_story_nonce','nonce'); $chapter_id=isset($_POST['chapter_id'])?absint($_POST['chapter_id']):0; $posted_story_id=isset($_POST['story_id'])?absint($_POST['story_id']):0; $seconds=isset($_POST['seconds'])?absint($_POST['seconds']):0; $user_id=function_exists('get_current_user_id')?(int)get_current_user_id():0; hw_tracking_debug_log(sprintf('[HW chapter time] received: story_id=%d chapter_id=%d seconds=%d user_id=%d',$posted_story_id,$chapter_id,$seconds,$user_id)); if(!$chapter_id||get_post_type($chapter_id)!=='chapter'){ hw_tracking_debug_log(sprintf('[HW chapter time] early-exit: invalid chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'Invalid chapter.']); } if($seconds<=0||$seconds>300){ hw_tracking_debug_log(sprintf('[HW chapter time] early-exit: invalid seconds=%d chapter_id=%d',$seconds,$chapter_id)); wp_send_json_error(['message'=>'Invalid time amount.']); } $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW chapter time] early-exit: missing story_id for chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'No story connected to this chapter.']); } $rk=hw_tracking_reader_key(); $sid=isset($_POST['session_id'])?sanitize_text_field(wp_unslash((string)$_POST['session_id'])):''; $ts=hw_tracking_now(); $pid=hw_tracking_ensure_progress_interaction($story_id); if($pid){ $rt=(int)get_post_meta($pid,'total_time_spent_seconds',true); update_post_meta($pid,'total_time_spent_seconds',$rt+$seconds); update_post_meta($pid,'last_time_ping_at',hw_tracking_t2m($ts)); hw_tracking_eng_touch_time($pid,$chapter_id,$seconds); hw_tracking_session($pid,$story_id,$rk,$sid,0,$seconds,$ts); hw_tracking_refresh_bounce($story_id,$pid,$rk,$ts); } else { hw_tracking_debug_log(sprintf('[HW chapter time] note: no progress interaction for story_id=%d', $story_id)); }
- $ct=(int)get_post_meta($chapter_id,'hw_total_time_spent_seconds',true); update_post_meta($chapter_id,'hw_total_time_spent_seconds',$ct+$seconds); $st=(int)get_post_meta($story_id,'hw_total_time_spent_seconds',true); update_post_meta($story_id,'hw_total_time_spent_seconds',$st+$seconds); hw_tracking_recalc_discovery($story_id); hw_tracking_debug_log(sprintf('[HW chapter time] saved: interaction_id=%d story_id=%d chapter_id=%d seconds_added=%d',$pid?$pid:0,$story_id,$chapter_id,$seconds)); wp_send_json_success(['chapter_id'=>$chapter_id,'story_id'=>$story_id,'seconds_added'=>$seconds]); }
+function hw_ajax_track_chapter_time(){ check_ajax_referer('hw_story_nonce','nonce'); $chapter_id=isset($_POST['chapter_id'])?absint($_POST['chapter_id']):0; $posted_story_id=isset($_POST['story_id'])?absint($_POST['story_id']):0; $seconds=isset($_POST['seconds'])?absint($_POST['seconds']):0; $user_id=function_exists('get_current_user_id')?(int)get_current_user_id():0; hw_tracking_debug_log(sprintf('[HW chapter time] received: story_id=%d chapter_id=%d seconds=%d user_id=%d',$posted_story_id,$chapter_id,$seconds,$user_id)); if(!$chapter_id||get_post_type($chapter_id)!=='chapter'){ hw_tracking_debug_log(sprintf('[HW chapter time] early-exit: invalid chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'Invalid chapter.']); } if($seconds<=0||$seconds>300){ hw_tracking_debug_log(sprintf('[HW chapter time] early-exit: invalid seconds=%d chapter_id=%d',$seconds,$chapter_id)); wp_send_json_error(['message'=>'Invalid time amount.']); } $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW chapter time] early-exit: missing story_id for chapter_id=%d',$chapter_id)); wp_send_json_error(['message'=>'No story connected to this chapter.']); } $rk=hw_tracking_reader_key(); $sid=isset($_POST['session_id'])?sanitize_text_field(wp_unslash((string)$_POST['session_id'])):''; $ts=hw_tracking_now(); $pid=hw_tracking_ensure_progress_interaction($story_id); if($pid){ $rt=(int)get_post_meta($pid,'total_time_spent_seconds',true); update_post_meta($pid,'total_time_spent_seconds',$rt+$seconds); update_post_meta($pid,'last_time_ping_at',hw_tracking_t2m($ts)); hw_tracking_eng_touch_time($pid,$chapter_id,$seconds); hw_tracking_session($pid,$story_id,$rk,$sid,0,$seconds,$ts); } else { hw_tracking_debug_log(sprintf('[HW chapter time] note: no progress interaction for story_id=%d', $story_id)); }
+ $ct=(int)get_post_meta($chapter_id,'hw_total_time_spent_seconds',true); update_post_meta($chapter_id,'hw_total_time_spent_seconds',$ct+$seconds); $st=(int)get_post_meta($story_id,'hw_total_time_spent_seconds',true); update_post_meta($story_id,'hw_total_time_spent_seconds',$st+$seconds); if(function_exists('hw_tracking_mark_story_dirty')) hw_tracking_mark_story_dirty($story_id); hw_tracking_debug_log(sprintf('[HW chapter time] saved: interaction_id=%d story_id=%d chapter_id=%d seconds_added=%d',$pid?$pid:0,$story_id,$chapter_id,$seconds)); wp_send_json_success(['chapter_id'=>$chapter_id,'story_id'=>$story_id,'seconds_added'=>$seconds]); }
 add_action('wp_ajax_hw_track_chapter_time','hw_ajax_track_chapter_time'); add_action('wp_ajax_nopriv_hw_track_chapter_time','hw_ajax_track_chapter_time');
 
 /**
  * @return void
  */
-function hw_enqueue_chapter_tracking_script(){ if(is_admin()) return; $chapter_id=(int)get_queried_object_id(); if($chapter_id<=0) return; if(get_post_type($chapter_id)!=='chapter') return; $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW chapter tracking] bootstrap skipped: missing story_id for chapter_id=%d',$chapter_id)); return; } $chapter_words=str_word_count(wp_strip_all_tags((string)get_post_field('post_content',$chapter_id))); $estimated_seconds=max(15,(int)ceil(($chapter_words/225)*60)); $auto_complete_delay_seconds=max(10,(int)floor($estimated_seconds*0.7)); hw_tracking_debug_log(sprintf('[HW chapter tracking] bootstrap ok: chapter_id=%d story_id=%d',$chapter_id,(int)$story_id)); wp_register_script('hw-chapter-tracking',false,[],HW_CHAPTER_TRACKING_VERSION,true); wp_enqueue_script('hw-chapter-tracking'); wp_localize_script('hw-chapter-tracking','HearthwriteChapter',['ajaxUrl'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('hw_story_nonce'),'chapterId'=>$chapter_id,'storyId'=>$story_id,'chapterWordCount'=>$chapter_words,'autoCompleteDelaySeconds'=>$auto_complete_delay_seconds]);
+function hw_enqueue_chapter_tracking_script(){ if(is_admin()) return; $chapter_id=(int)get_queried_object_id(); if($chapter_id<=0) return; if(get_post_type($chapter_id)!=='chapter') return; $story_id=hw_chapter_get_story_id($chapter_id); if(!$story_id){ hw_tracking_debug_log(sprintf('[HW chapter tracking] bootstrap skipped: missing story_id for chapter_id=%d',$chapter_id)); return; } $chapter_words=function_exists('hw_chapter_word_count')?hw_chapter_word_count($chapter_id):str_word_count(wp_strip_all_tags((string)get_post_field('post_content',$chapter_id))); $estimated_seconds=max(15,(int)ceil(($chapter_words/225)*60)); $auto_complete_delay_seconds=max(10,(int)floor($estimated_seconds*0.7)); hw_tracking_debug_log(sprintf('[HW chapter tracking] bootstrap ok: chapter_id=%d story_id=%d',$chapter_id,(int)$story_id)); $ver=HW_CHAPTER_TRACKING_VERSION.'.'.(string)@filemtime(__FILE__); wp_register_script('hw-chapter-tracking',false,[],$ver,true); wp_enqueue_script('hw-chapter-tracking'); wp_localize_script('hw-chapter-tracking','HearthwriteChapter',['ajaxUrl'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('hw_story_nonce'),'chapterId'=>$chapter_id,'storyId'=>$story_id,'chapterWordCount'=>$chapter_words,'autoCompleteDelaySeconds'=>$auto_complete_delay_seconds]);
 $js=<<<'JS'
 (function(){
   if(typeof HearthwriteChapter==='undefined') return;
   window.HW_CHAPTER_TRACKING_BOOTSTRAPPED = true;
   window.hw_ajax = window.HearthwriteChapter || window.hw_ajax || {};
-  var SESSION_TIMEOUT_MS=30*60*1000, storageKey='hw_story_session_'+String(HearthwriteChapter.storyId||'0');
+  var SESSION_TIMEOUT_MS=30*60*1000, FLUSH_INTERVAL_SEC=45, storageKey='hw_story_session_'+String(HearthwriteChapter.storyId||'0');
   var milestoneSent={25:false,50:false,75:false,90:false}, pendingSeconds=0, flushInFlight=false, completionSent=false, activeReadSeconds=0;
+  var cachedSession=null, lastSavedAt=0, scrollActive=false, started=false;
   function now(){ return Date.now(); }
   function makeId(){ return 'hw_'+now().toString(36)+'_'+Math.random().toString(36).slice(2,10); }
-  function getSession(){ try{ var raw=localStorage.getItem(storageKey); var s=raw?JSON.parse(raw):null; if(!s||!s.id||!s.last_activity||(now()-Number(s.last_activity))>SESSION_TIMEOUT_MS){ s={id:makeId(),session_start:now(),last_activity:now(),chapters_opened_this_session:{},seconds_spent_this_session:0}; } s.last_activity=now(); localStorage.setItem(storageKey,JSON.stringify(s)); return s; }catch(e){ return {id:makeId(),session_start:now(),last_activity:now(),chapters_opened_this_session:{},seconds_spent_this_session:0}; } }
-  function touch(opened,sec){ var s=getSession(); if(opened) s.chapters_opened_this_session[String(HearthwriteChapter.chapterId)]=1; if(sec>0) s.seconds_spent_this_session=Number(s.seconds_spent_this_session||0)+Number(sec||0); s.last_activity=now(); try{ localStorage.setItem(storageKey,JSON.stringify(s)); }catch(e){} return s; }
-  function post(action,data){ var body=new FormData(), s=touch(false,0); body.append('action',action); body.append('nonce',HearthwriteChapter.nonce); body.append('chapter_id',HearthwriteChapter.chapterId); body.append('story_id',HearthwriteChapter.storyId); body.append('session_id',s.id); Object.keys(data||{}).forEach(function(k){ body.append(k,data[k]); }); return fetch(HearthwriteChapter.ajaxUrl,{method:'POST',credentials:'same-origin',body:body,keepalive:true}).then(function(r){ return r.json(); }).catch(function(){ return null; }); }
-  function flushTime(){ if(flushInFlight||pendingSeconds<=0||document.hidden) return; flushInFlight=true; var send=pendingSeconds; pendingSeconds=0; var s=touch(false,send); post('hw_track_chapter_time',{seconds:send,session_id:s.id}).finally(function(){ flushInFlight=false; }); }
+  function persistSession(s){ lastSavedAt=now(); try{ localStorage.setItem(storageKey,JSON.stringify(s)); }catch(e){} }
+  function getSession(){
+    var t=now();
+    if(cachedSession&&cachedSession.id&&(t-Number(cachedSession.last_activity||0))<=SESSION_TIMEOUT_MS){ cachedSession.last_activity=t; return cachedSession; }
+    try{ var raw=localStorage.getItem(storageKey); var s=raw?JSON.parse(raw):null; if(!s||!s.id||!s.last_activity||(t-Number(s.last_activity))>SESSION_TIMEOUT_MS){ s={id:makeId(),session_start:t,last_activity:t,chapters_opened_this_session:{},seconds_spent_this_session:0}; } s.last_activity=t; cachedSession=s; persistSession(s); return s; }catch(e){ cachedSession={id:makeId(),session_start:t,last_activity:t,chapters_opened_this_session:{},seconds_spent_this_session:0}; return cachedSession; }
+  }
+  function touch(opened,sec,forceSave){
+    var s=getSession();
+    if(opened) s.chapters_opened_this_session[String(HearthwriteChapter.chapterId)]=1;
+    if(sec>0) s.seconds_spent_this_session=Number(s.seconds_spent_this_session||0)+Number(sec||0);
+    s.last_activity=now();
+    if(opened||sec>0||forceSave||(s.last_activity-lastSavedAt)>=30000) persistSession(s);
+    return s;
+  }
+  function buildBody(action,data,s){
+    var body=new FormData();
+    body.append('action',action); body.append('nonce',HearthwriteChapter.nonce); body.append('chapter_id',HearthwriteChapter.chapterId); body.append('story_id',HearthwriteChapter.storyId); body.append('session_id',s.id);
+    Object.keys(data||{}).forEach(function(k){ body.append(k,data[k]); });
+    return body;
+  }
+  function post(action,data,useBeacon){
+    var s=touch(false,0,!!useBeacon), body=buildBody(action,data,s);
+    if(useBeacon&&typeof navigator!=='undefined'&&typeof navigator.sendBeacon==='function'){
+      try{ if(navigator.sendBeacon(HearthwriteChapter.ajaxUrl,body)) return Promise.resolve(null); }catch(e){}
+    }
+    return fetch(HearthwriteChapter.ajaxUrl,{method:'POST',credentials:'same-origin',body:body,keepalive:true}).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  }
+  function flushTime(force){
+    if(pendingSeconds<=0) return;
+    if(!force&&(flushInFlight||document.hidden)) return;
+    flushInFlight=true;
+    var send=pendingSeconds; pendingSeconds=0;
+    var s=touch(false,send,!!force);
+    post('hw_track_chapter_time',{seconds:send,session_id:s.id},!!force).finally(function(){ flushInFlight=false; });
+  }
   function scrollHeight(){ var d=document.documentElement; return Math.max(0,(d.scrollHeight||0)-window.innerHeight); }
   function hasMeaningfulScroll(){ return scrollHeight()>80; }
   function progress(){ var d=document.documentElement, top=window.scrollY||d.scrollTop||0, h=scrollHeight(); if(h<=0) return 0; return top/h; }
-  function ensureComplete(){ if(completionSent) return; completionSent=true; var s=touch(false,0); post('hw_complete_chapter',{session_id:s.id}); }
-  function checkMilestones(){ if(document.hidden) return; var p=progress(); [25,50,75,90].forEach(function(m){ if(milestoneSent[m]||p<(m/100)) return; milestoneSent[m]=true; var s=touch(false,0); post('hw_track_scroll_milestone',{milestone:m,session_id:s.id}); if(m===90) ensureComplete(); }); }
-  var ticking=false; window.addEventListener('scroll',function(){ if(ticking) return; ticking=true; requestAnimationFrame(function(){ checkMilestones(); ticking=false; }); },{passive:true});
-  setInterval(function(){ if(document.hidden||!document.hasFocus()) return; pendingSeconds+=5; activeReadSeconds+=5; touch(false,0); if(!hasMeaningfulScroll()&&!completionSent){ var delay=Math.max(10,Number(HearthwriteChapter.autoCompleteDelaySeconds||20)); if(activeReadSeconds>=delay) ensureComplete(); } if(pendingSeconds>=15) flushTime(); },5000);
-  document.addEventListener('visibilitychange',function(){ if(document.hidden) flushTime(); });
-  window.addEventListener('beforeunload',function(){ flushTime(); });
-  var s=touch(true,0); post('hw_track_chapter_open',{session_id:s.id}); checkMilestones();
+  function ensureComplete(){ if(completionSent) return; completionSent=true; var s=touch(false,0,false); post('hw_complete_chapter',{session_id:s.id},false); }
+  var ticking=false;
+  function onScroll(){ if(ticking) return; ticking=true; requestAnimationFrame(function(){ checkMilestones(); ticking=false; }); }
+  function checkMilestones(){
+    if(document.hidden) return;
+    var p=progress();
+    [25,50,75,90].forEach(function(m){
+      if(milestoneSent[m]||p<(m/100)) return;
+      milestoneSent[m]=true;
+      if(m===90) completionSent=true;
+      var s=touch(false,0,false);
+      post('hw_track_scroll_milestone',{milestone:m,session_id:s.id},false);
+    });
+    if(milestoneSent[90]&&scrollActive){ scrollActive=false; window.removeEventListener('scroll',onScroll); }
+  }
+  function start(){
+    if(started) return;
+    started=true;
+    scrollActive=true;
+    window.addEventListener('scroll',onScroll,{passive:true});
+    setInterval(function(){
+      if(document.hidden||!document.hasFocus()) return;
+      pendingSeconds+=5; activeReadSeconds+=5; touch(false,0,false);
+      if(!hasMeaningfulScroll()&&!completionSent){
+        var delay=Math.max(10,Number(HearthwriteChapter.autoCompleteDelaySeconds||20));
+        if(activeReadSeconds>=delay) ensureComplete();
+      }
+      if(pendingSeconds>=FLUSH_INTERVAL_SEC) flushTime(false);
+    },5000);
+    document.addEventListener('visibilitychange',function(){ if(document.hidden) flushTime(true); });
+    window.addEventListener('pagehide',function(){ flushTime(true); });
+    var s=touch(true,0,true);
+    post('hw_track_chapter_open',{session_id:s.id},false);
+    checkMilestones();
+  }
+  if(document.prerendering){
+    document.addEventListener('prerenderingchange',start,{once:true});
+  } else {
+    start();
+  }
 })();
 JS;
 wp_add_inline_script('hw-chapter-tracking',$js); }

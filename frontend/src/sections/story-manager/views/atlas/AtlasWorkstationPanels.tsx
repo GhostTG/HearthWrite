@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AtlasBase } from "./presets";
 import type { WorldSetting } from "./mapModel";
 import { drawTier3Asset } from "./tier3Assets";
@@ -18,7 +18,7 @@ import { TOOLS, type Tool } from "./atlasSurfaceTypes";
 export type EditMode = "select_obj" | "place" | "path" | "area" | "erase";
 
 /** Live mini Tier 3 procedural asset preview thumbnail for the Edit Asset Browser & Variation picker. */
-function Tier3MiniThumb({ assetId }: { assetId: string }) {
+const Tier3MiniThumb = memo(function Tier3MiniThumb({ assetId }: { assetId: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const paint = () => {
@@ -32,7 +32,59 @@ function Tier3MiniThumb({ assetId }: { assetId: string }) {
     return onPixelAtlasReady(paint);
   }, [assetId]);
   return <canvas ref={ref} width={44} height={44} style={{ width: "28px", height: "28px", display: "block" }} aria-hidden="true" />;
-}
+});
+
+/** Collapsed-by-default group for cross-preset assets so 40-80 <canvas> thumbnails are only mounted on demand. */
+const CollapsiblePresetAssetGroup = memo(function CollapsiblePresetAssetGroup({
+  groupLabel,
+  items,
+  activeBrush,
+  activeVariantId,
+  setting,
+  onPickBrush,
+}: {
+  groupLabel: string;
+  items: BuilderToolDef[];
+  activeBrush: SculptBrush;
+  activeVariantId?: string;
+  setting: WorldSetting;
+  onPickBrush: (def: BuilderToolDef) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="atlas-cat"
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary className="atlas-cat__title" style={{ cursor: "pointer", userSelect: "none" }}>
+        {groupLabel} ({items.length})
+      </summary>
+      {open ? (
+        <div className="atlas-asset-grid">
+          {items.map((def) => {
+            const active = activeBrush === def.id;
+            const thumbAssetId = active && activeVariantId ? activeVariantId : defaultTier3AssetForBrush(def.id, setting);
+            return (
+              <button
+                key={def.id}
+                type="button"
+                className={`atlas-asset-card${active ? " is-active" : ""}`}
+                aria-pressed={active}
+                onClick={() => onPickBrush(def)}
+              >
+                <span className="atlas-asset-card__thumb">
+                  {thumbAssetId ? <Tier3MiniThumb assetId={thumbAssetId} /> : <AssetGlyph id={def.id} />}
+                </span>
+                <span className="atlas-asset-card__label">{def.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </details>
+  );
+});
 
 /** Crisp inline SVG thumbnail preview for each builder tool/asset card in the Asset Browser. */
 function AssetGlyph({ id }: { id: SculptBrush }) {
@@ -118,7 +170,7 @@ function AssetGlyph({ id }: { id: SculptBrush }) {
   }
 }
 
-export function AtlasToolRail({
+export const AtlasToolRail = memo(function AtlasToolRail({
   canEditMap,
   sculptMode,
   activeToolKind,
@@ -208,9 +260,9 @@ export function AtlasToolRail({
       </div>
     </aside>
   );
-}
+});
 
-export function AtlasAssetBrowser({
+export const AtlasAssetBrowser = memo(function AtlasAssetBrowser({
   preset,
   setting = "fantasy",
   editMode,
@@ -422,37 +474,23 @@ export function AtlasAssetBrowser({
             <div className="atlas-prop-divider" style={{ margin: "10px 0" }} />
           ) : null}
           {otherPresetGroups.map(([groupLabel, items]) => (
-            <section key={`other-${groupLabel}`} className="atlas-cat">
-              <h4 className="atlas-cat__title">{groupLabel}</h4>
-              <div className="atlas-asset-grid">
-                {items.map((def) => {
-                  const active = activeBrush === def.id;
-                  const thumbAssetId = active && activeVariantId ? activeVariantId : defaultTier3AssetForBrush(def.id, setting);
-                  return (
-                    <button
-                      key={def.id}
-                      type="button"
-                      className={`atlas-asset-card${active ? " is-active" : ""}`}
-                      aria-pressed={active}
-                      onClick={() => onPickBrush(def)}
-                    >
-                      <span className="atlas-asset-card__thumb">
-                        {thumbAssetId ? <Tier3MiniThumb assetId={thumbAssetId} /> : <AssetGlyph id={def.id} />}
-                      </span>
-                      <span className="atlas-asset-card__label">{def.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+            <CollapsiblePresetAssetGroup
+              key={`other-${groupLabel}`}
+              groupLabel={groupLabel}
+              items={items}
+              activeBrush={activeBrush}
+              activeVariantId={activeVariantId}
+              setting={setting}
+              onPickBrush={onPickBrush}
+            />
           ))}
         </div>
       )}
     </aside>
   );
-}
+});
 
-export function AtlasInspectorPanel({
+export const AtlasInspectorPanel = memo(function AtlasInspectorPanel({
   preset,
   editMode,
   activeDef,
@@ -511,6 +549,53 @@ export function AtlasInspectorPanel({
   onStartBlank: () => void;
   onResetSeed: () => void;
 }) {
+  const [draftScale, setDraftScale] = useState<number | null>(null);
+  const [draftRot, setDraftRot] = useState<number | null>(null);
+  const scaleCommitTimerRef = useRef<number>(0);
+  const rotCommitTimerRef = useRef<number>(0);
+
+  // Reset local slider drafts when selection changes
+  useEffect(() => {
+    setDraftScale(null);
+    setDraftRot(null);
+    if (scaleCommitTimerRef.current) {
+      window.clearTimeout(scaleCommitTimerRef.current);
+      scaleCommitTimerRef.current = 0;
+    }
+    if (rotCommitTimerRef.current) {
+      window.clearTimeout(rotCommitTimerRef.current);
+      rotCommitTimerRef.current = 0;
+    }
+  }, [selectedOp?.id]);
+
+  useEffect(() => () => {
+    if (scaleCommitTimerRef.current) window.clearTimeout(scaleCommitTimerRef.current);
+    if (rotCommitTimerRef.current) window.clearTimeout(rotCommitTimerRef.current);
+  }, []);
+
+  const commitDraftScale = (value: number | null) => {
+    if (scaleCommitTimerRef.current) {
+      window.clearTimeout(scaleCommitTimerRef.current);
+      scaleCommitTimerRef.current = 0;
+    }
+    if (value === null) return;
+    setDraftScale(null);
+    onUpdateSelected({ r: value / 1000 });
+  };
+
+  const commitDraftRot = (value: number | null) => {
+    if (rotCommitTimerRef.current) {
+      window.clearTimeout(rotCommitTimerRef.current);
+      rotCommitTimerRef.current = 0;
+    }
+    if (value === null) return;
+    setDraftRot(null);
+    onUpdateSelected({ rot: value % 360 });
+  };
+
+  const shownScale = draftScale ?? (selectedOp ? Math.round(selectedOp.r * 1000) : 50);
+  const shownRot = draftRot ?? (selectedOp ? Math.round(((((selectedOp.rot || 0) % 360) + 360) % 360) / 45) % 8 * 45 : 0);
+
   return (
     <aside className="atlas-sidebar atlas-sidebar--right" aria-label="Tool and object properties">
       <div className="atlas-sidebar__head">
@@ -520,24 +605,38 @@ export function AtlasInspectorPanel({
         {selectedOp && editMode === "select_obj" ? (
           <div className="atlas-prop-group">
             <label className="atlas-prop">
-              <span>Scale <b>{Math.round(selectedOp.r * 1000)}</b></span>
+              <span>Scale <b>{shownScale}</b></span>
               <input
                 type="range"
                 min={10}
                 max={140}
-                value={Math.round(selectedOp.r * 1000)}
-                onChange={(e) => onUpdateSelected({ r: Number(e.target.value) / 1000 })}
+                value={shownScale}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  setDraftScale(next);
+                  if (scaleCommitTimerRef.current) window.clearTimeout(scaleCommitTimerRef.current);
+                  scaleCommitTimerRef.current = window.setTimeout(() => commitDraftScale(next), 260);
+                }}
+                onPointerUp={() => commitDraftScale(draftScale)}
+                onBlur={() => commitDraftScale(draftScale)}
               />
             </label>
             <label className="atlas-prop">
-              <span>Rotation <b>{(((Math.round(selectedOp.rot || 0) % 360) + 360) % 360)}° {(["S","SE","E","NE","N","NW","W","SW"])[Math.round(((((selectedOp.rot || 0) % 360) + 360) % 360) / 45) % 8]}</b></span>
+              <span>Rotation <b>{(((Math.round(shownRot) % 360) + 360) % 360)}° {(["S","SE","E","NE","N","NW","W","SW"])[Math.round(((((shownRot) % 360) + 360) % 360) / 45) % 8]}</b></span>
               <input
                 type="range"
                 min={0}
                 max={315}
                 step={45}
-                value={Math.round(((((selectedOp.rot || 0) % 360) + 360) % 360) / 45) % 8 * 45}
-                onChange={(e) => onUpdateSelected({ rot: Number(e.target.value) % 360 })}
+                value={shownRot}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  setDraftRot(next);
+                  if (rotCommitTimerRef.current) window.clearTimeout(rotCommitTimerRef.current);
+                  rotCommitTimerRef.current = window.setTimeout(() => commitDraftRot(next), 260);
+                }}
+                onPointerUp={() => commitDraftRot(draftRot)}
+                onBlur={() => commitDraftRot(draftRot)}
               />
             </label>
             <div className="atlas-prop-row">
@@ -649,4 +748,4 @@ export function AtlasInspectorPanel({
       </div>
     </aside>
   );
-}
+});

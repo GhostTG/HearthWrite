@@ -246,7 +246,9 @@
       "sovereign-imperial-laurel": "laurel",
       "obsidian": "obsidian",
       "alabaster": "alabaster",
-      "midnight-slate": "midnight"
+      "midnight-slate": "midnight",
+      "crimson": "crimson",
+      "crimson-archive": "crimson"
     };
     var cands = [item && item.pack_id, item && item.asset_key, item && item.slug];
     for (var i = 0; i < cands.length; i++) {
@@ -262,7 +264,8 @@
       ["astrolabe", "celestial"], ["botanical", "botanical"], ["outrun", "neon"],
       ["neon", "neon"], ["gothic", "gothic"], ["archive", "archive"],
       ["cathedral", "cathedral"], ["solstice", "solstice"], ["laurel", "laurel"],
-      ["obsidian", "obsidian"], ["alabaster", "alabaster"], ["midnight", "midnight"]
+      ["obsidian", "obsidian"], ["alabaster", "alabaster"], ["midnight", "midnight"],
+      ["crimson", "crimson"]
     ];
     for (var j = 0; j < subs.length; j++) {
       if (hay.indexOf(subs[j][0]) !== -1) return subs[j][1];

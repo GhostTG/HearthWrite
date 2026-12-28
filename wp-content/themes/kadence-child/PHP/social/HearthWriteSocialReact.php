@@ -241,16 +241,22 @@ if (!function_exists('hw_feed_ensure_page')) {
      * Never uses slug `feed` (WP RSS) or `home` (site discovery homepage).
      */
     function hw_feed_ensure_page() {
+        $front_id = (int) get_option('page_on_front');
+        $stored_id = (int) get_option('hw_social_home_page_id', 0);
+
+        // Steady state on front-end/REST/AJAX: avoid get_page_by_path() and get_post()
+        // queries on every init when the page option is already configured safely.
+        if (!is_admin() && $stored_id > 0 && ($front_id <= 0 || $stored_id !== $front_id)) {
+            return $stored_id;
+        }
+
         // Retire any mistaken Page that fought the RSS endpoint.
         $bad = get_page_by_path('feed');
         if ($bad instanceof WP_Post && has_shortcode((string) $bad->post_content, 'hearthwrite_feed')) {
             wp_trash_post((int) $bad->ID);
         }
 
-        $front_id = (int) get_option('page_on_front');
-
         // If a previous bug pointed social at the front page, clear it and restore homepage shortcode.
-        $stored_id = (int) get_option('hw_social_home_page_id', 0);
         if ($stored_id > 0 && $front_id > 0 && $stored_id === $front_id) {
             $front = get_post($front_id);
             if ($front instanceof WP_Post && has_shortcode((string) $front->post_content, 'hearthwrite_feed')) {
@@ -293,7 +299,7 @@ if (!function_exists('hw_feed_ensure_page')) {
                 'post_name' => 'social',
                 'post_content' => '[hearthwrite_feed]',
             ]);
-            update_option('hw_social_home_page_id', (int) $existing->ID);
+            update_option('hw_social_home_page_id', (int) $existing->ID, true);
             return (int) $existing->ID;
         }
 
@@ -305,7 +311,7 @@ if (!function_exists('hw_feed_ensure_page')) {
             'post_content' => '[hearthwrite_feed]',
         ]);
         if (!is_wp_error($id) && $id) {
-            update_option('hw_social_home_page_id', (int) $id);
+            update_option('hw_social_home_page_id', (int) $id, true);
             return (int) $id;
         }
         return 0;

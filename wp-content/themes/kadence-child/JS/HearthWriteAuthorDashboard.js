@@ -39,7 +39,7 @@
         var stored = localStorage.getItem("hw_stories_view") || "";
         if (stored === "list" || stored === "shelf") return stored;
       } catch (e2) {}
-      if (window.matchMedia("(max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none)").matches) return null;
+      if (window.matchMedia("(max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none)").matches) return null;
       return storiesRoot.getAttribute("data-hw-stories-view") === "list" ? "list" : "shelf";
     }
 
@@ -211,7 +211,7 @@
     var root = document.querySelector("[data-hw-author-dashboard]");
     if (!root) return;
 
-    if (window.matchMedia("(max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none)").matches) {
+    if (window.matchMedia("(max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none)").matches) {
       var activeTab = root.querySelector(".hw-author-dash__nav [aria-current='page']");
       if (activeTab) {
         var rail = activeTab.closest("ul");

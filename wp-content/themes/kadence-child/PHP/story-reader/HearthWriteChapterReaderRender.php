@@ -50,72 +50,13 @@ if (!function_exists('hw_chapter_layout_v1_get_toc_rows')) {
         if ($story_id <= 0) {
             return [];
         }
-        $posts = [];
-        $cached_ids = function_exists('hw_story_get_published_chapter_ids')
-            ? hw_story_get_published_chapter_ids($story_id)
+        $meta_rows = function_exists('hw_story_get_chapter_meta_rows')
+            ? hw_story_get_chapter_meta_rows($story_id)
             : [];
-        if (!empty($cached_ids)) {
-            $posts = get_posts([
-                'post_type' => 'chapter',
-                'post_status' => 'publish',
-                'post__in' => $cached_ids,
-                'orderby' => 'post__in',
-                'numberposts' => count($cached_ids),
-                'suppress_filters' => false,
-            ]);
-        }
-        if (empty($posts)) {
-            $story_match = '"' . (string) $story_id . '"';
-            $chapter_query = new WP_Query([
-                'post_type' => 'chapter',
-                'post_status' => 'publish',
-                'posts_per_page' => -1,
-                'orderby' => [
-                    'meta_value_num' => 'ASC',
-                    'date' => 'ASC',
-                    'ID' => 'ASC',
-                ],
-                'meta_key' => 'chapter_number',
-                'meta_query' => [
-                    'relation' => 'OR',
-                    [
-                        'key' => 'story',
-                        'value' => $story_id,
-                        'compare' => '=',
-                    ],
-                    [
-                        'key' => 'story',
-                        'value' => (string) $story_id,
-                        'compare' => '=',
-                    ],
-                    [
-                        'key' => 'story',
-                        'value' => $story_match,
-                        'compare' => 'LIKE',
-                    ],
-                ],
-            ]);
-            if ($chapter_query instanceof WP_Query && !empty($chapter_query->posts)) {
-                $posts = (array) $chapter_query->posts;
-            }
-        }
-        if (empty($posts) && function_exists('hw_hero_get_chapters')) {
-            $fallback_query = hw_hero_get_chapters($story_id);
-            if ($fallback_query instanceof WP_Query && !empty($fallback_query->posts)) {
-                $posts = (array) $fallback_query->posts;
-            }
-        }
         $rows = [];
         $idx = 0;
-        foreach ($posts as $chapter_post) {
-            $cid = 0;
-            if ($chapter_post instanceof WP_Post) {
-                $cid = absint($chapter_post->ID);
-            } elseif (is_object($chapter_post) && isset($chapter_post->ID)) {
-                $cid = absint($chapter_post->ID);
-            } else {
-                $cid = absint($chapter_post);
-            }
+        foreach ($meta_rows as $mr) {
+            $cid = absint($mr['ID'] ?? 0);
             if ($cid <= 0) {
                 continue;
             }
@@ -127,11 +68,12 @@ if (!function_exists('hw_chapter_layout_v1_get_toc_rows')) {
             $structure_label = function_exists('hw_story_chapter_structure_label')
                 ? hw_story_chapter_structure_label($cid, $display_number)
                 : '';
+            $post_ref = isset($mr['post_obj']) && $mr['post_obj'] instanceof WP_Post ? $mr['post_obj'] : $cid;
             $rows[] = [
                 'id' => $cid,
                 'index' => $idx,
-                'title' => get_the_title($cid),
-                'url' => get_permalink($cid),
+                'title' => (string) apply_filters('the_title', (string) ($mr['post_title'] ?? ''), $cid),
+                'url' => (string) get_permalink($post_ref),
                 'active' => $cid === $current_chapter_id,
                 'structure_label' => $structure_label,
             ];

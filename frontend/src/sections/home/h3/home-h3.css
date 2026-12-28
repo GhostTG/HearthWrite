@@ -5,8 +5,7 @@
 
 html.hw-h3-home[data-hw-palette],
 html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) {
-  background: var(--h3-bg) !important;
-  background-image: none !important;
+  background-color: var(--h3-bg) !important;
   color: var(--h3-text);
 }
 html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-collections-react-shell) {
@@ -26,4 +25,9 @@ html.hw-h3-home[data-hw-palette] :is(body.hw-homepage-react-shell, body.hw-colle
 /* First below-fold section sits under the shelf-free hero tray. */
 .hw-h3 .sec.first {
   margin-top: 22px;
+}
+
+/* Reserve mount height before Collections REST hydration to prevent CLS. */
+body.hw-collections-react-shell #hw-collections-root {
+  min-height: 75vh;
 }

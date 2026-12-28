@@ -6,7 +6,7 @@
   padding: var(--hw-space-lg) var(--hw-space-xl);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-prompt-band {
     grid-template-columns: 1fr;
   }

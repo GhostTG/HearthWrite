@@ -30,16 +30,7 @@
     0 3px 10px -2px color-mix(in srgb, var(--shade-clay) 62%, transparent);
 }
 
-/* Homepage Modern Polish: Frosted translucent glass top navbar + crisp primary CTA highlight */
-html.hw-h3-home .wnav,
-html.hw-h3-home .wnav-bar {
-  background: color-mix(in srgb, var(--room) 78%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
-  backdrop-filter: blur(18px) saturate(135%);
-  border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
-  box-shadow: 0 8px 28px color-mix(in srgb, var(--shade-clay) 48%, transparent);
-}
-
+/* Primary CTA specular highlight (top navbar surface lives in hw-clay-components.css) */
 html.hw-h3-home .hw-h3 .cbtn.pri,
 html.hw-h3-home .hw-h3 .h3-btn-pri {
   box-shadow:

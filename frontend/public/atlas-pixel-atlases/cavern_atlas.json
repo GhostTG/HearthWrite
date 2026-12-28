@@ -3,7 +3,7 @@
   "pipeline": "v4.5-crisp-studio",
   "genre": "cavern",
   "title": "Subterranean Cavern & Mine Atlas (v4.5 Crisp Studio)",
-  "atlasImage": "cavern_atlas.png",
+  "atlasImage": "cavern_atlas.webp",
   "width": 1024,
   "height": 1335,
   "pxPerTile": 64,

@@ -140,15 +140,20 @@ if (!function_exists('hw_story_card_excerpt')) {
 
 /**
  * @param mixed $story_id
+ * @param string $cover_size Preferred WordPress image size (defaults to medium_large to keep hero covers crisp without 1024px+ bloat).
  * @return mixed
  */
-function hw_home_get_story_card_data($story_id) {
+function hw_home_get_story_card_data($story_id, $cover_size = 'medium_large') {
     $story_id = absint($story_id);
     if ($story_id <= 0 || get_post_type($story_id) !== 'story' || get_post_status($story_id) !== 'publish') return null;
     $author_id = (int) get_post_field('post_author', $story_id);
     $terms = get_the_terms($story_id, 'genre');
     $genre = (!empty($terms) && !is_wp_error($terms) && !empty($terms[0]->name)) ? (string) $terms[0]->name : 'Fantasy';
-    $cover = get_the_post_thumbnail_url($story_id, 'large');
+    $size = is_string($cover_size) && $cover_size !== '' ? $cover_size : 'medium_large';
+    $cover = get_the_post_thumbnail_url($story_id, $size);
+    if (!$cover && $size !== 'medium') {
+        $cover = get_the_post_thumbnail_url($story_id, 'medium');
+    }
     // Gutenberg auto geometric covers (white band + cyan/magenta triangles) look
     // like platform noise on Room shelves - omit and use the cloth fallback.
     if ($cover && function_exists('hw_story_uploaded_cover_is_pg_auto') && hw_story_uploaded_cover_is_pg_auto($story_id)) {
@@ -163,7 +168,7 @@ function hw_home_get_story_card_data($story_id) {
         $cover = false;
     }
     if (!$cover) {
-        $cover = 'https://via.placeholder.com/480x720?text=Hearthwrite';
+        $cover = '';
     }
     $row = [
         'id' => $story_id,
@@ -186,9 +191,10 @@ function hw_home_get_story_card_data($story_id) {
 /**
  * @param mixed $ids
  * @param mixed $limit
+ * @param string $cover_size
  * @return mixed
  */
-function hw_home_hydrate_snapshot_ids($ids, $limit = 6) {
+function hw_home_hydrate_snapshot_ids($ids, $limit = 6, $cover_size = 'medium') {
     $ids = array_values(array_filter(array_map('absint', (array) $ids)));
     if ($limit > 0) $ids = array_slice($ids, 0, $limit);
     if (!empty($ids)) {
@@ -196,7 +202,7 @@ function hw_home_hydrate_snapshot_ids($ids, $limit = 6) {
     }
     $rows = [];
     foreach ($ids as $id) {
-        $row = hw_home_get_story_card_data($id);
+        $row = hw_home_get_story_card_data($id, $cover_size);
         if ($row) $rows[] = $row;
     }
     return $rows;

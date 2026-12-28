@@ -5,25 +5,19 @@ export function HeroWindowAlcoveWindow({
   id,
   windowTheme,
   isLight,
-  glActive,
-  useC9Bay,
   c9,
   triggerWindow,
 }: {
   id: (name: string) => string;
   windowTheme: AlcoveThemeKey;
   isLight: boolean;
-  glActive: boolean;
-  useC9Bay: boolean;
   c9: AlcoveC9Palette;
   triggerWindow: () => void;
 }) {
-  void isLight; void glActive; void c9;
   return (
     <>
-
-        {useC9Bay ? (
-          /* Design C9 Locked True 1-Point Perspective Built-In Window Bay over Live WebGL2 Glass (Dark walnut & Light oak) */
+        {windowTheme === "ember" ? (
+          /* Refined Architectural C9 Built-In Window Bay (Dark walnut & Light honeyed oak) + Pure CSS/SVG Scene */
           <g className="alcove-win-hit" onClick={triggerWindow}>
             <path d="M 111 348.5 L 111 208 A 115 119 0 0 1 226 89 L 226 348.5 Z" fill="transparent" />
             <path
@@ -32,24 +26,183 @@ export function HeroWindowAlcoveWindow({
               opacity={c9.archShadowOp}
               filter={`url(#${id("bsoft")})`}
             />
-            <g clipPath={`url(#${id("c9GlassClip")})`} pointerEvents="none">
-              <path d="M 111 348.5 L 111 208 A 115 119 0 0 1 226 89" stroke={HWA.c267} strokeOpacity="0.46" strokeWidth="4.8" fill="none" />
-              <rect x="163.2" y="89" width="6.2" height="259.5" fill={HWA.c247} opacity="0.34" />
-              <rect x="111" y="206.8" width="115" height="6.2" fill={HWA.c247} opacity="0.34" />
-              <rect x="161.6" y="89" width="4.8" height="259.5" fill={`url(#${id("c9WoodMulV")})`} />
-              <line x1="162.3" y1="102" x2="162.3" y2="348.5" stroke={c9.mulSpec} strokeOpacity="0.34" strokeWidth="0.7" />
-              <rect x="111" y="205.6" width="115" height="4.8" fill={`url(#${id("c9WoodMulH")})`} />
-              <line x1="111" y1="206.3" x2="226" y2="206.3" stroke={c9.mulSpec} strokeOpacity="0.36" strokeWidth="0.7" />
-              <rect x="161.6" y="205.6" width="4.8" height="4.8" fill={c9.mulJoint} />
-              <line x1="161.6" y1="206.3" x2="166.4" y2="206.3" stroke={c9.mulSpec} strokeOpacity="0.30" strokeWidth="0.65" />
+
+            {/* Clipped Exterior Scene + Recessed Mullions */}
+            <g clipPath={`url(#${id("c9GlassClip")})`}>
+              {isLight ? (
+                /* EMBER LIGHT — Sunlit Morning Study Window (soft daylight sky, rooftops, sunlit dust motes) */
+                <>
+                  <rect x="110" y="88" width="117" height="262" fill={`url(#${id("emberDaySky")})`} />
+                  {/* Plane 1: Soft Morning Sun + Warm Diagonal Sunbeams + Drifting Cirrus Clouds */}
+                  <circle className="alcove-moon-halo" cx="194" cy="144" r="46" fill={`url(#${id("emberDaySun")})`} />
+                  <circle cx="194" cy="144" r="12.5" fill={HWA.c47} stroke={HWA.c189} strokeOpacity="0.65" strokeWidth="1" />
+                  <polygon className="alcove-moonbeam" points="196,88 226,88 152,350 110,350" fill={`url(#${id("emberDayBeam")})`} />
+                  <polygon className="alcove-moonbeam" points="150,88 176,88 122,282 110,242" fill={`url(#${id("emberDayBeam")})`} opacity="0.62" />
+                  <g className="alcove-cloud-drift" fill={HWA.c45} opacity="0.82">
+                    <path d="M 114 176 C 122 167 136 167 144 174 C 152 170 164 172 168 179 C 156 181 124 181 114 176 Z" />
+                    <path d="M 170 194 C 180 186 196 186 204 192 C 212 189 220 191 226 197 C 212 199 180 199 170 194 Z" opacity="0.72" />
+                  </g>
+
+                  {/* Plane 2: Sunlit Distant Ridge + Gabled Study Rooftops & Spire */}
+                  <path
+                    d="M 110 286 L 136 256 L 160 272 L 190 242 L 216 264 L 227 254 V 350 H 110 Z"
+                    fill={HWA.c190}
+                    opacity="0.88"
+                  />
+                  <path
+                    d="M 136 256 L 160 272 L 190 242 L 216 264 L 227 254"
+                    stroke={HWA.c45}
+                    strokeOpacity="0.72"
+                    strokeWidth="1.1"
+                    fill="none"
+                  />
+                  <path
+                    d="M 110 350 L 110 310 L 124 310 L 124 294 L 134 282 L 144 294 L 144 312 L 158 312 L 158 286 L 172 286 L 172 310 L 186 310 L 196 248 L 206 310 L 227 306 L 227 350 Z"
+                    fill={HWA.c191}
+                    opacity="0.96"
+                  />
+                  <path
+                    d="M 124 294 L 134 282 L 144 294 M 158 286 L 172 286 M 186 310 L 196 248 L 206 310"
+                    stroke={HWA.c45}
+                    strokeOpacity="0.65"
+                    strokeWidth="0.95"
+                    fill="none"
+                  />
+                  <rect x="110" y="252" width="117" height="98" fill={`url(#${id("emberDayMist")})`} />
+
+                  {/* Plane 3: Gentle Sunlit Dust Motes Drifting in the Morning Breeze */}
+                  <g pointerEvents="none" fill={HWA.c47}>
+                    <circle className="alcove-dust-mote alcove-dust-mote--a" cx="136" cy="186" r="1.5" />
+                    <circle className="alcove-dust-mote alcove-dust-mote--b" cx="182" cy="168" r="1.25" />
+                    <circle className="alcove-dust-mote alcove-dust-mote--c" cx="206" cy="238" r="1.4" />
+                    <circle className="alcove-dust-mote alcove-dust-mote--a" cx="148" cy="264" r="1.15" />
+                    <circle className="alcove-dust-mote alcove-dust-mote--b" cx="192" cy="296" r="1.3" />
+                  </g>
+                </>
+              ) : (
+                /* EMBER DARK — Rainy Twilight Cathedral Study Window (stars, crescent moon, rooftops, rain) */
+                <>
+                  <rect x="110" y="88" width="117" height="262" fill={`url(#${id("sky")})`} />
+                  {/* Plane 1: Crisp Two-Layer Starfield + Luminous Crescent Moon + Drifting Twilight Clouds */}
+                  <g className="alcove-twinkle alcove-twinkle--a" fill={HWA.c126}>
+                    <circle cx="136" cy="122" r="1.1" opacity="0.72" />
+                    <circle cx="154" cy="106" r="1.25" opacity="0.80" />
+                    <circle cx="212" cy="112" r="1.05" opacity="0.68" />
+                    <circle cx="128" cy="168" r="0.9" opacity="0.54" />
+                    <circle cx="214" cy="178" r="1.1" opacity="0.66" />
+                  </g>
+                  <g className="alcove-twinkle alcove-twinkle--b" fill={HWA.c05}>
+                    <circle cx="144" cy="148" r="0.9" opacity="0.58" />
+                    <circle cx="176" cy="108" r="0.95" opacity="0.62" />
+                    <circle cx="122" cy="196" r="0.85" opacity="0.46" />
+                  </g>
+                  <circle className="alcove-moon-halo" cx="192" cy="146" r="50" fill={`url(#${id("moonB")})`} />
+                  <path
+                    d="M 196 130 A 15 15 0 1 0 205 157 A 11.8 11.8 0 1 1 196 130 Z"
+                    fill={`url(#${id("moonD")})`}
+                    opacity="0.97"
+                  />
+                  <g className="alcove-cloud-drift">
+                    <path
+                      d="M 106 184 Q 140 168 176 178 Q 204 166 228 176 V 202 H 106 Z"
+                      fill={HWA.c127}
+                      opacity="0.50"
+                    />
+                    <path
+                      d="M 110 202 Q 152 190 192 200 Q 214 194 228 202 V 222 H 110 Z"
+                      fill={HWA.c128}
+                      opacity="0.36"
+                    />
+                  </g>
+
+                  {/* Plane 2: Distant Ridge + Gabled Library Rooftops & Spire + Warm Lit Windows */}
+                  <path
+                    d="M 110 286 L 134 256 L 158 272 L 188 242 L 214 264 L 227 252 V 350 H 110 Z"
+                    fill={HWA.c129}
+                    opacity="0.84"
+                  />
+                  <path
+                    d="M 110 350 L 110 310 L 124 310 L 124 294 L 134 282 L 144 294 L 144 312 L 158 312 L 158 286 L 172 286 L 172 310 L 186 310 L 196 248 L 206 310 L 227 306 L 227 350 Z"
+                    fill={HWA.c130}
+                    opacity="0.94"
+                  />
+                  <g className="alcove-spire-glow" fill={HWA.c131}>
+                    <rect x="129" y="299" width="3.2" height="4.8" rx="0.5" />
+                    <rect x="135" y="299" width="3.2" height="4.8" rx="0.5" opacity="0.58" />
+                    <rect x="159" y="296" width="3.4" height="5" rx="0.5" />
+                    <rect x="194.2" y="274" width="3.6" height="6" rx="1" />
+                    <rect x="212" y="316" width="3.2" height="4.8" rx="0.5" />
+                  </g>
+
+                  {/* Plane 3: Atmospheric Valley Mist + Two-Speed GPU-Composited Rain Streaks */}
+                  <rect x="110" y="246" width="117" height="104" fill={`url(#${id("mist")})`} />
+                  <g className="alcove-rain alcove-rain--a" stroke={HWA.c132} strokeLinecap="round" strokeWidth="1.1">
+                    <line x1="138" y1="88" x2="126" y2="128" />
+                    <line x1="168" y1="112" x2="156" y2="154" />
+                    <line x1="204" y1="94" x2="192" y2="134" />
+                    <line x1="130" y1="178" x2="116" y2="222" />
+                    <line x1="176" y1="186" x2="163" y2="230" />
+                    <line x1="214" y1="172" x2="201" y2="216" />
+                  </g>
+                  <g className="alcove-rain alcove-rain--b" stroke={HWA.c132} strokeLinecap="round" strokeWidth="0.9">
+                    <line x1="150" y1="96" x2="139" y2="134" />
+                    <line x1="190" y1="124" x2="179" y2="164" />
+                    <line x1="146" y1="202" x2="134" y2="242" />
+                    <line x1="198" y1="204" x2="186" y2="244" />
+                    <line x1="122" y1="136" x2="112" y2="172" />
+                  </g>
+
+                  {/* Plane 4: Soft Frost Vignette + Beading Glass Rain Droplets */}
+                  <rect x="110" y="88" width="117" height="262" fill={`url(#${id("glassFrost")})`} pointerEvents="none" />
+                  <g pointerEvents="none">
+                    <ellipse cx="144" cy="186" rx="2.2" ry="3.2" fill={HWA.c133} opacity="0.44" />
+                    <ellipse cx="143.6" cy="185.3" rx="1.8" ry="2.6" fill={HWA.c134} fillOpacity="0.24" stroke={HWA.c77} strokeOpacity="0.46" strokeWidth="0.55" />
+                    <circle cx="143.1" cy="184.2" r="0.68" fill={HWA.c45} opacity="0.82" />
+
+                    <ellipse cx="204" cy="218" rx="1.9" ry="2.8" fill={HWA.c133} opacity="0.40" />
+                    <ellipse cx="203.6" cy="217.4" rx="1.5" ry="2.2" fill={HWA.c134} fillOpacity="0.22" stroke={HWA.c77} strokeOpacity="0.42" strokeWidth="0.5" />
+                    <circle cx="203.2" cy="216.5" r="0.6" fill={HWA.c45} opacity="0.78" />
+
+                    <path d="M 176 238 L 174.5 258" stroke={HWA.c135} strokeOpacity="0.22" strokeWidth="0.9" strokeLinecap="round" />
+                    <ellipse cx="174.5" cy="259.2" rx="1.8" ry="2.5" fill={HWA.c136} fillOpacity="0.22" stroke={HWA.c137} strokeOpacity="0.44" strokeWidth="0.5" />
+                  </g>
+                </>
+              )}
+
+              {/* Subtle diagonal glass reflection & interactive click shimmer */}
+              <polygon points="110,88 188,88 110,238" fill={`url(#${id("glassGlint")})`} pointerEvents="none" />
+              <rect
+                className="alcove-win-shimmer"
+                x="110"
+                y="88"
+                width="117"
+                height="262"
+                fill={`url(#${id("winShimmer")})`}
+                pointerEvents="none"
+              />
+
+              {/* Plane 5: Architectural Walnut/Oak Mullions with Cast Drop Shadows */}
+              <g pointerEvents="none">
+                <path d="M 111 348.5 L 111 208 A 115 119 0 0 1 226 89" stroke={HWA.c267} strokeOpacity={isLight ? "0.18" : "0.46"} strokeWidth="4.8" fill="none" />
+                <rect x="163.2" y="89" width="6.2" height="259.5" fill={HWA.c247} opacity={isLight ? "0.16" : "0.34"} />
+                <rect x="111" y="206.8" width="115" height="6.2" fill={HWA.c247} opacity={isLight ? "0.16" : "0.34"} />
+                <rect x="161.6" y="89" width="4.8" height="259.5" fill={`url(#${id("c9WoodMulV")})`} />
+                <line x1="162.3" y1="102" x2="162.3" y2="348.5" stroke={c9.mulSpec} strokeOpacity="0.36" strokeWidth="0.7" />
+                <rect x="111" y="205.6" width="115" height="4.8" fill={`url(#${id("c9WoodMulH")})`} />
+                <line x1="111" y1="206.3" x2="226" y2="206.3" stroke={c9.mulSpec} strokeOpacity="0.38" strokeWidth="0.7" />
+                <rect x="161.6" y="205.6" width="4.8" height="4.8" fill={c9.mulJoint} />
+                <line x1="161.6" y1="206.3" x2="166.4" y2="206.3" stroke={c9.mulSpec} strokeOpacity="0.32" strokeWidth="0.65" />
+              </g>
             </g>
+
+            {/* Flush Bay Deck, Recessed Jambs & 2-Step Wood Architrave */}
             <path d="M 103.5 352.5 L 111 348.5 H 226 V 352.5 Z" fill={`url(#${id("c9BayDeck")})`} pointerEvents="none" />
             <path d="M 103.5 352.5 L 111 348.5 H 226 V 352.5 Z" fill={`url(#${id("c9BayMoon")})`} pointerEvents="none" />
             <line x1="111" y1="348.5" x2="226" y2="348.5" stroke={c9.glassEdge} strokeOpacity="0.34" strokeWidth="0.7" pointerEvents="none" />
             <path d="M 103.5 352.5 L 103.5 208 L 111 208 L 111 348.5 Z" fill={`url(#${id("c9JambLeft")})`} pointerEvents="none" />
             <path d="M 103.5 208 A 122.5 126.5 0 0 1 226 81.5 L 226 89 A 115 119 0 0 0 111 208 Z" fill={`url(#${id("c9JambArch")})`} pointerEvents="none" />
-            <path d="M 104 268 L 104 208 A 122 126 0 0 1 128 138 L 134 143 A 115 119 0 0 0 110.5 208 L 110.5 268 Z" fill={HWA.c268} opacity="0.12" pointerEvents="none" />
-            <path d="M 156 113 A 115.5 119.5 0 0 1 226 88.5" stroke={HWA.c269} strokeOpacity="0.42" strokeWidth="0.85" fill="none" pointerEvents="none" />
+            <path d="M 104 268 L 104 208 A 122 126 0 0 1 128 138 L 134 143 A 115 119 0 0 0 110.5 208 L 110.5 268 Z" fill={HWA.c268} opacity={isLight ? "0.08" : "0.12"} pointerEvents="none" />
+            <path d="M 156 113 A 115.5 119.5 0 0 1 226 88.5" stroke={HWA.c269} strokeOpacity={isLight ? "0.26" : "0.42"} strokeWidth="0.85" fill="none" pointerEvents="none" />
             <path d="M 92.5 352.5 L 92.5 208 A 133.5 137.5 0 0 1 226 70.5 L 226 76.5 A 127.5 131.5 0 0 0 98.5 208 L 98.5 352.5 Z" fill={`url(#${id("c9ArchOut")})`} pointerEvents="none" />
             <path d="M 98.5 352.5 L 98.5 208 A 127.5 131.5 0 0 1 226 76.5 L 226 82 A 122 126 0 0 0 104 208 L 104 352.5 Z" fill={`url(#${id("c9ArchInner")})`} pointerEvents="none" />
             <path d="M 93.2 352 L 93.2 208 A 132.8 136.8 0 0 1 226 71.2" stroke={`url(#${id("c9SatinBevel")})`} strokeWidth="1.25" fill="none" pointerEvents="none" />
@@ -58,7 +211,7 @@ export function HeroWindowAlcoveWindow({
           </g>
         ) : (
           <>
-            {/* Carved right-flush arch frame (Light mode, non-ember themes, or WebGL2 fallback) */}
+            {/* Carved right-flush arch frame (non-ember Room Theme Packs) */}
             <path d="M 94 354 L 94 206 C 94 120 148 68 226 68 L 226 354 Z" fill="var(--ledge-drop)" opacity="0.85" />
             <path
               d="M 96 354 L 96 206 C 96 122 149 70 226 70"
@@ -71,104 +224,6 @@ export function HeroWindowAlcoveWindow({
 
             {/* Interactive Sculpted Vector Window Scene */}
             <g clipPath={`url(#${id("arch")})`} className="alcove-win-hit" onClick={triggerWindow}>
-              {/* 1. DEFAULT — 5-Plane Rainy Night Cathedral Study Window */}
-              {windowTheme === "ember" && (
-            <>
-              {/* Plane 1: Storm Sky + Crisp Starfield + Sculpted Crescent Moon */}
-              <rect x="108" y="84" width="120" height="272" fill={`url(#${id("sky")})`} />
-              <g className="alcove-twinkle alcove-twinkle--a" fill={HWA.c126}>
-                <circle cx="136" cy="118" r="1.1" opacity="0.68" />
-                <circle cx="158" cy="102" r="1.25" opacity="0.78" />
-                <circle cx="206" cy="114" r="1.0" opacity="0.62" />
-                <circle cx="128" cy="166" r="0.9" opacity="0.52" />
-                <circle cx="212" cy="176" r="1.1" opacity="0.64" />
-              </g>
-              <circle className="alcove-moon-halo" cx="180" cy="146" r="52" fill={`url(#${id("moonB")})`} />
-              <path
-                d="M 184 130 A 15.5 15.5 0 1 0 194 157 A 12 12 0 1 1 184 130 Z"
-                fill={`url(#${id("moonD")})`}
-                opacity="0.96"
-              />
-              {/* Layered Storm Cloud Banks */}
-              <path
-                d="M 106 184 Q 140 168 176 178 Q 204 166 228 176 V 202 H 106 Z"
-                fill={HWA.c127}
-                opacity="0.52"
-              />
-              <path
-                d="M 110 202 Q 152 190 192 200 Q 214 194 228 202 V 222 H 110 Z"
-                fill={HWA.c128}
-                opacity="0.38"
-              />
-
-              {/* Plane 2: Distant Mountain Ridge + Gabled Library Rooftops + Warm Lit Spire Windows */}
-              <path
-                d="M 108 286 L 134 256 L 158 272 L 188 242 L 214 264 L 228 252 V 354 H 108 Z"
-                fill={HWA.c129}
-                opacity="0.82"
-              />
-              <path
-                d="M 108 354 L 108 310 L 124 310 L 124 294 L 134 282 L 144 294 L 144 312 L 158 312 L 158 286 L 172 286 L 172 310 L 186 310 L 196 248 L 206 310 L 226 306 L 226 354 Z"
-                fill={HWA.c130}
-                opacity="0.92"
-              />
-              <g fill={HWA.c131} opacity="0.84">
-                <rect x="129" y="299" width="3.2" height="4.8" rx="0.5" />
-                <rect x="135" y="299" width="3.2" height="4.8" rx="0.5" opacity="0.55" />
-                <rect x="162" y="296" width="3.4" height="5" rx="0.5" />
-                <rect x="194.2" y="274" width="3.6" height="6" rx="1" />
-                <rect x="212" y="316" width="3.2" height="4.8" rx="0.5" />
-              </g>
-
-              {/* Plane 3: Atmospheric Valley Mist + Two-Speed Rain Streaks */}
-              <rect x="108" y="246" width="120" height="108" fill={`url(#${id("mist")})`} />
-              <g className="alcove-rain alcove-rain--a" stroke={HWA.c132} strokeLinecap="round" strokeWidth="1.15">
-                <line x1="138" y1="88" x2="126" y2="128" />
-                <line x1="168" y1="112" x2="156" y2="154" />
-                <line x1="204" y1="94" x2="192" y2="134" />
-                <line x1="130" y1="178" x2="116" y2="222" />
-                <line x1="176" y1="186" x2="163" y2="230" />
-                <line x1="214" y1="172" x2="201" y2="216" />
-              </g>
-              <g className="alcove-rain alcove-rain--b" stroke={HWA.c132} strokeLinecap="round" strokeWidth="0.95">
-                <line x1="150" y1="96" x2="139" y2="134" />
-                <line x1="190" y1="124" x2="179" y2="164" />
-                <line x1="146" y1="202" x2="134" y2="242" />
-                <line x1="198" y1="204" x2="186" y2="244" />
-                <line x1="122" y1="136" x2="112" y2="172" />
-              </g>
-
-              {/* Plane 4: Frost Vignette + Beading Glass Rain Droplets (refraction shadow + catchlight) */}
-              <rect x="108" y="84" width="120" height="272" fill={`url(#${id("glassFrost")})`} pointerEvents="none" />
-              <g pointerEvents="none">
-                <ellipse cx="144" cy="186" rx="2.3" ry="3.4" fill={HWA.c133} opacity="0.44" />
-                <ellipse cx="143.6" cy="185.3" rx="1.9" ry="2.8" fill={HWA.c134} fillOpacity="0.24" stroke={HWA.c77} strokeOpacity="0.46" strokeWidth="0.55" />
-                <circle cx="143.1" cy="184.2" r="0.7" fill={HWA.c45} opacity="0.82" />
-
-                <ellipse cx="204" cy="212" rx="2.0" ry="3.0" fill={HWA.c133} opacity="0.40" />
-                <ellipse cx="203.6" cy="211.4" rx="1.6" ry="2.4" fill={HWA.c134} fillOpacity="0.22" stroke={HWA.c77} strokeOpacity="0.42" strokeWidth="0.5" />
-                <circle cx="203.2" cy="210.4" r="0.65" fill={HWA.c45} opacity="0.78" />
-
-                <path d="M 174 236 L 172.5 256" stroke={HWA.c135} strokeOpacity="0.22" strokeWidth="0.9" strokeLinecap="round" />
-                <ellipse cx="172.5" cy="257.2" rx="1.9" ry="2.6" fill={HWA.c136} fillOpacity="0.22" stroke={HWA.c137} strokeOpacity="0.44" strokeWidth="0.5" />
-              </g>
-
-              {/* Plane 5: Recessed Gothic Mullions (token-driven so Dark/Light & themes match outer arch) */}
-              <g pointerEvents="none">
-                <path d="M 168 92 V 354" stroke="var(--ledge-drop)" strokeWidth="5.4" />
-                <path d="M 168 92 V 354" stroke="var(--ledge-shade)" strokeWidth="3.2" />
-                <path d="M 166.5 210 V 354" stroke="var(--ledge-edge)" strokeOpacity="0.45" strokeWidth="0.9" />
-
-                <path d="M 110 206 H 226" stroke="var(--ledge-drop)" strokeWidth="5.4" />
-                <path d="M 110 206 H 226" stroke="var(--ledge-shade)" strokeWidth="3.2" />
-                <path d="M 110 204.5 H 226" stroke="var(--ledge-edge)" strokeOpacity="0.42" strokeWidth="0.9" />
-
-                <path d="M 110 282 H 226" stroke="var(--ledge-drop)" strokeWidth="4.8" />
-                <path d="M 110 282 H 226" stroke="var(--ledge-shade)" strokeWidth="2.8" />
-                <path d="M 110 280.8 H 226" stroke="var(--ledge-edge)" strokeOpacity="0.45" strokeWidth="0.9" />
-              </g>
-            </>
-          )}
 
           {/* 2. OBSIDIAN — 5-Plane Sculpted Total Eclipse, Citadel Peaks & Leaded Gothic Panes */}
           {windowTheme === "obsidian" && (
@@ -529,6 +584,98 @@ export function HeroWindowAlcoveWindow({
                 <line x1="110" y1="286" x2="226" y2="286" stroke="var(--ledge-edge)" strokeWidth="2.0" />
                 <circle cx="168" cy="208" r="2.8" fill={`url(#${id("alBrass")})`} />
                 <circle cx="168" cy="286" r="2.6" fill={`url(#${id("alBrass")})`} />
+              </g>
+            </>
+          )}
+
+          {/* 6. CRIMSON ARCHIVE — 5-Plane Pure CSS/SVG Crimson Nocturne Study Window */}
+          {windowTheme === "crimson" && (
+            <>
+              {/* Plane 1: Deep velvet-crimson twilight sky, crisp stars, backlit cloud wisps & crescent moon */}
+              <rect x="108" y="84" width="120" height="272" fill={`url(#${id("crSky")})`} />
+              <g className="alcove-twinkle alcove-twinkle--a" fill={HWA.crRoseCore} opacity="0.72">
+                <circle cx="134" cy="116" r="1.05" />
+                <circle cx="156" cy="100" r="1.2" />
+                <circle cx="208" cy="112" r="0.95" />
+                <circle cx="126" cy="166" r="0.9" opacity="0.54" />
+                <circle cx="214" cy="176" r="1.0" opacity="0.6" />
+              </g>
+              <circle className="alcove-moon-halo" cx="182" cy="146" r="52" fill={`url(#${id("crRoseGlow")})`} />
+              <path
+                d="M 186 130 A 15.5 15.5 0 1 0 196 157 A 12 12 0 1 1 186 130 Z"
+                fill={HWA.crRoseCore}
+                opacity="0.95"
+              />
+              {/* Layered twilight cloud banks */}
+              <path
+                d="M 106 184 Q 140 170 176 180 Q 204 168 228 178 V 202 H 106 Z"
+                fill={HWA.crRoseDeep}
+                opacity="0.55"
+              />
+              <path
+                d="M 110 202 Q 152 190 192 200 Q 214 194 228 202 V 220 H 110 Z"
+                fill={HWA.crMist1}
+                opacity="0.38"
+              />
+
+              {/* Plane 2: Distant ridge, gothic library gables & warm candlelit windows */}
+              <path
+                d="M 108 286 L 134 258 L 158 272 L 188 244 L 214 264 L 228 252 V 354 H 108 Z"
+                fill={HWA.crCourtyardFar}
+                opacity="0.86"
+              />
+              <path
+                d="M 108 354 L 108 310 L 124 310 L 124 294 L 134 282 L 144 294 L 144 312 L 158 312 L 158 286 L 172 286 L 172 310 L 186 310 L 196 248 L 206 310 L 226 306 L 226 354 Z"
+                fill={HWA.crCourtyardNear}
+                opacity="0.94"
+              />
+              <g fill={HWA.crWindowGlow} opacity="0.86">
+                <rect x="129" y="299" width="3.2" height="4.8" rx="0.5" />
+                <rect x="135" y="299" width="3.2" height="4.8" rx="0.5" opacity="0.55" />
+                <rect x="162" y="296" width="3.4" height="5" rx="0.5" />
+                <rect x="194.2" y="274" width="3.6" height="6" rx="1" />
+                <rect x="212" y="316" width="3.2" height="4.8" rx="0.5" />
+              </g>
+
+              {/* Plane 3: Atmospheric crimson mist + fine two-speed rain streaks */}
+              <rect x="108" y="248" width="120" height="106" fill={`url(#${id("crMist")})`} />
+              <g className="alcove-rain alcove-rain--a" stroke={HWA.crRoseCore} strokeOpacity="0.46" strokeLinecap="round" strokeWidth="1.05">
+                <line x1="138" y1="88" x2="126" y2="128" />
+                <line x1="168" y1="112" x2="156" y2="154" />
+                <line x1="204" y1="94" x2="192" y2="134" />
+                <line x1="130" y1="178" x2="116" y2="222" />
+                <line x1="176" y1="186" x2="163" y2="230" />
+                <line x1="214" y1="172" x2="201" y2="216" />
+              </g>
+              <g className="alcove-rain alcove-rain--b" stroke={HWA.crRoseGold} strokeOpacity="0.34" strokeLinecap="round" strokeWidth="0.9">
+                <line x1="150" y1="96" x2="139" y2="134" />
+                <line x1="190" y1="124" x2="179" y2="164" />
+                <line x1="146" y1="202" x2="134" y2="242" />
+                <line x1="198" y1="204" x2="186" y2="244" />
+              </g>
+
+              {/* Plane 4: Soft frost vignette + subtle glass rain droplets */}
+              <rect x="108" y="84" width="120" height="272" fill={`url(#${id("glassFrost")})`} pointerEvents="none" />
+              <g pointerEvents="none">
+                <ellipse cx="144" cy="186" rx="2.1" ry="3.1" fill={HWA.crCourtyardNear} opacity="0.42" />
+                <ellipse cx="143.6" cy="185.4" rx="1.7" ry="2.5" fill={HWA.crRoseCore} fillOpacity="0.22" stroke={HWA.crRoseCore} strokeOpacity="0.42" strokeWidth="0.5" />
+                <circle cx="143.1" cy="184.4" r="0.65" fill={HWA.c45} opacity="0.82" />
+                <ellipse cx="204" cy="212" rx="1.9" ry="2.8" fill={HWA.crCourtyardNear} opacity="0.38" />
+                <ellipse cx="203.6" cy="211.4" rx="1.5" ry="2.2" fill={HWA.crRoseCore} fillOpacity="0.20" stroke={HWA.crRoseCore} strokeOpacity="0.38" strokeWidth="0.45" />
+                <circle cx="203.2" cy="210.5" r="0.6" fill={HWA.c45} opacity="0.78" />
+              </g>
+
+              {/* Plane 5: Token-driven 3-layer carved mullions */}
+              <g pointerEvents="none">
+                <path d="M 168 92 V 354" stroke="var(--ledge-drop)" strokeWidth="5.2" />
+                <path d="M 168 92 V 354" stroke="var(--ledge-shade)" strokeWidth="3.0" />
+                <path d="M 166.6 92 V 354" stroke="var(--ledge-edge)" strokeOpacity="0.45" strokeWidth="0.9" />
+                <path d="M 110 206 H 226" stroke="var(--ledge-drop)" strokeWidth="5.2" />
+                <path d="M 110 206 H 226" stroke="var(--ledge-shade)" strokeWidth="3.0" />
+                <path d="M 110 204.6 H 226" stroke="var(--ledge-edge)" strokeOpacity="0.45" strokeWidth="0.9" />
+                <path d="M 110 282 H 226" stroke="var(--ledge-drop)" strokeWidth="4.6" />
+                <path d="M 110 282 H 226" stroke="var(--ledge-shade)" strokeWidth="2.6" />
+                <path d="M 110 280.8 H 226" stroke="var(--ledge-edge)" strokeOpacity="0.42" strokeWidth="0.85" />
               </g>
             </>
           )}

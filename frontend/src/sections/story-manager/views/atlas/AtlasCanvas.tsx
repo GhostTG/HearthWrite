@@ -5,23 +5,62 @@ import { readFeatures, readLayers, type AtlasBase, type WorldClimate, type World
 import type { SculptOp } from "./worldSculpt";
 import { hasBlankOp } from "./worldSculpt";
 import { renderBlankBase2D, renderBuilderOps2D, renderBuilderSelection2D, renderSingleBuilderOp2D } from "./atlasBuilderOps";
-import { renderCity } from "./renderCity";
-import { renderEnvironment } from "./renderEnvironment";
-import { renderFloorplan } from "./renderFloorplan";
-import { renderOrbital } from "./renderGenres";
-import { renderPlanet } from "./renderPlanet";
-import { renderWorld } from "./renderWorld";
-import { getPixelAtlasRevision, onPixelAtlasReady, preloadPixelAtlasGenres } from "./atlasPixelAtlasLoader";
+import {
+  getPixelAtlasRevision,
+  onPixelAtlasReady,
+  preloadPixelAtlasGenres,
+  requiredPixelGenresFor,
+  type PixelAtlasGenre,
+} from "./atlasPixelAtlasLoader";
 import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
 
-const renderers = {
-  world: renderWorld,
-  city: renderCity,
-  floorplan: renderFloorplan,
-  dungeon: renderEnvironment,
-  orbital: renderOrbital,
-  planet: renderPlanet,
-};
+type ProceduralPreset = "world" | "city" | "floorplan" | "dungeon" | "orbital" | "planet";
+type WorldRendererFn = typeof import("./renderWorld").renderWorld;
+type BasicRendererFn = (scene: Scene) => void;
+
+const loadedRenderers: Partial<{
+  world: WorldRendererFn;
+  city: BasicRendererFn;
+  floorplan: BasicRendererFn;
+  dungeon: BasicRendererFn;
+  orbital: BasicRendererFn;
+  planet: BasicRendererFn;
+}> = {};
+
+const rendererLoads: Partial<Record<ProceduralPreset, Promise<void>>> = {};
+
+function isProceduralPreset(preset: AtlasBase): preset is ProceduralPreset {
+  return preset !== "image" && preset !== "sketch";
+}
+
+function loadProceduralRenderer(preset: ProceduralPreset): Promise<void> {
+  if (loadedRenderers[preset]) return Promise.resolve();
+  if (!rendererLoads[preset]) {
+    rendererLoads[preset] = (async () => {
+      switch (preset) {
+        case "world":
+          loadedRenderers.world = (await import("./renderWorld")).renderWorld;
+          break;
+        case "city":
+          loadedRenderers.city = (await import("./renderCity")).renderCity;
+          break;
+        case "floorplan":
+          loadedRenderers.floorplan = (await import("./renderFloorplan")).renderFloorplan;
+          break;
+        case "dungeon":
+          loadedRenderers.dungeon = (await import("./renderEnvironment")).renderEnvironment;
+          break;
+        case "orbital":
+          loadedRenderers.orbital = (await import("./renderGenres")).renderOrbital;
+          break;
+        case "planet":
+          loadedRenderers.planet = (await import("./renderPlanet")).renderPlanet;
+          break;
+      }
+    })();
+  }
+  return rendererLoads[preset]!;
+}
 
 function imagePreview({ ctx, palette }: Scene) {
   ctx.strokeStyle = color(palette.gold, .67);
@@ -86,9 +125,18 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
     // During active sculpting/dragging, render at fast 1x interactive resolution (up to 16x fewer pixels)
     // and automatically sharpen back to full hi-DPI zoom resolution the moment the stroke ends.
     const fastInteractive = Boolean(p.interactive) && !p.preview;
-    const baseDpr = fastInteractive ? 1 : Math.min(2, window.devicePixelRatio || 1);
-    const zoomBoost = p.preview || fastInteractive ? 1 : Math.min(2.6, Math.max(1, p.zoomScale || 1));
-    const maxW = fastInteractive ? 960 : 3840;
+    const baseDpr = p.preview || fastInteractive ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    const zScale = p.zoomScale || 1;
+    const zoomBoost = p.preview || fastInteractive
+      ? 1
+      : zScale >= 3.0
+        ? 3.25
+        : zScale >= 2.0
+          ? 2.25
+          : zScale >= 1.25
+            ? 1.5
+            : 1;
+    const maxW = p.preview ? 480 : fastInteractive ? 960 : 3840;
     const rawW = Math.round(canvas.clientWidth * baseDpr * zoomBoost);
     const scaleClamp = rawW > maxW ? maxW / rawW : 1;
     const nextW = Math.max(1, Math.round(rawW * scaleClamp));
@@ -163,6 +211,7 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
           bctx.fillStyle = color(palette.ground);
           bctx.fillRect(0, 0, W, H);
         }
+        let rendererReady = true;
         if (p.preset === "image") {
           if (scene.preview) imagePreview(scene);
         } else if (p.preset === "sketch") {
@@ -171,16 +220,28 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
             grid(bctx, palette.ink, 48);
           }
         } else if (p.preset === "world") {
-          renderWorld(scene, hiRes);
+          const fn = loadedRenderers.world;
+          if (fn) {
+            fn(scene, hiRes);
+          } else {
+            rendererReady = false;
+          }
         } else if (hasBlankOp(p.sculptOps)) {
           renderBlankBase2D(bctx, p.preset);
         } else {
           const baseScene = p.interactive && (p.preset === "city" || p.preset === "floorplan" || p.preset === "dungeon")
             ? { ...scene, sculptOps: p.sculptOps?.filter((o) => o.k === "blank" || o.k === "clear_zone") }
             : scene;
-          renderers[p.preset](baseScene);
+          const fn = loadedRenderers[p.preset];
+          if (fn) {
+            fn(baseScene);
+          } else {
+            rendererReady = false;
+          }
         }
-        baseCacheRef.current = { key: cacheKey, canvas: baseCanvas };
+        if (rendererReady) {
+          baseCacheRef.current = { key: cacheKey, canvas: baseCanvas };
+        }
       }
     }
 
@@ -222,12 +283,14 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
     themeObserver.observe(document.body, options);
     const onResize = () => schedule(false);
     window.addEventListener("resize", onResize);
-    const invalidateAndSchedule = () => {
-      baseCacheRef.current = null;
-      schedule(true);
+    const invalidateAndSchedule = (genre: PixelAtlasGenre) => {
+      const p = propsRef.current;
+      if (requiredPixelGenresFor(p.preset, p.setting).includes(genre)) {
+        baseCacheRef.current = null;
+        schedule(true);
+      }
     };
     const offPixelAtlases = onPixelAtlasReady(invalidateAndSchedule);
-    preloadPixelAtlasGenres();
     schedule(true);
     return () => {
       cancelAnimationFrame(pending);
@@ -238,10 +301,22 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
     };
   }, []);
 
-  // Fast single-rAF repaint whenever scene props or sculptOps change + async 50k-droplet Worker upgrade
+  // Fast single-rAF repaint whenever scene props or sculptOps change + lazy renderer + async 50k-droplet Worker upgrade
   useEffect(() => {
     const id = requestAnimationFrame(() => paintRef.current(true));
     let cancelled = false;
+    if (isProceduralPreset(preset)) {
+      const neededGenres = requiredPixelGenresFor(preset, setting);
+      if (neededGenres.length > 0) preloadPixelAtlasGenres(neededGenres);
+      if (!loadedRenderers[preset]) {
+        void loadProceduralRenderer(preset).then(() => {
+          if (!cancelled) {
+            baseCacheRef.current = null;
+            requestAnimationFrame(() => paintRef.current(true));
+          }
+        });
+      }
+    }
     if (preset === "world" && !preview) {
       const ws = (style || "continents") as WorldStyle;
       const wc = (climate || "temperate") as WorldClimate;
@@ -260,12 +335,13 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
     };
   }, [preset, seed, style, setting, lighting, theme, climate, seaLevel, scaleKm, floor, layers, features, sculptOps, selectedOpId, preview, interactive]);
 
-  // Re-rasterize crisply when zoom settles (debounced 90ms so wheel zoom stays butter-smooth)
+  // Re-rasterize crisply across discrete zoom tiers (1.25x, 2.0x, 3.0x -> up to 3840px) without thrashing on every wheel tick
+  const zoomTier = pZoomTier(preview, interactive, zoomScale);
   useEffect(() => {
     if (preview) return;
-    const t = window.setTimeout(() => paintRef.current(false), 90);
+    const t = window.setTimeout(() => paintRef.current(false), 110);
     return () => window.clearTimeout(t);
-  }, [zoomScale, preview]);
+  }, [zoomTier, preview]);
 
   // 60fps lightweight overlay canvas for cursor ghost preview, hover highlight, live dragging road/wall, and drag-to-size room
   useEffect(() => {
@@ -274,8 +350,8 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
     if (!ov || !base) return;
     const cachedW = sizeRef.current.w;
     const cachedH = sizeRef.current.h;
-    const w = cachedW > 0 ? Math.min(3200, cachedW) : W;
-    const h = cachedH > 0 ? Math.min(2000, cachedH) : H;
+    const w = cachedW > 0 ? Math.min(1920, cachedW) : W;
+    const h = cachedH > 0 ? Math.min(1200, cachedH) : H;
     if (ov.width !== w || ov.height !== h) {
       ov.width = w;
       ov.height = h;
@@ -296,10 +372,23 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
     }
   }, [previewOp, hoveredOpId, selectedOpId, sculptOps, zoomScale, setting, lighting, seed]);
 
+  const isPixelPreset = preset === "city" || preset === "dungeon" || preset === "floorplan";
+  const rasterStyle = isPixelPreset && !preview && zoomScale > 1.05
+    ? ({ imageRendering: "pixelated" } as const)
+    : undefined;
+
   return (
     <>
-      <canvas className="atlas-raster" ref={ref} aria-hidden="true" />
+      <canvas className="atlas-raster" ref={ref} style={rasterStyle} aria-hidden="true" />
       {!preview ? <canvas className="atlas-raster atlas-overlay" ref={overlayRef} aria-hidden="true" /> : null}
     </>
   );
 });
+
+function pZoomTier(preview: boolean | undefined, interactive: boolean | undefined, zoomScale: number): number {
+  if (preview || interactive) return 0;
+  if (zoomScale >= 3.0) return 3;
+  if (zoomScale >= 2.0) return 2;
+  if (zoomScale >= 1.25) return 1;
+  return 0;
+}

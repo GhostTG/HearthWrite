@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps } from "react";
 import { postManager } from "../api";
 import { useDesk } from "../deskContext";
 import { AtlasCanvas } from "./atlas/AtlasCanvas";
@@ -36,6 +36,31 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
   const [unlockModal, setUnlockModal] = useState<{ packId: string; onAfter?: () => void } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const pickerOpen = Boolean(draft || !map);
+  const [previewCount, setPreviewCount] = useState(2);
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    setPreviewCount(2);
+    let cancelled = false;
+    let rafId = 0;
+    let count = 2;
+    const step = () => {
+      if (cancelled) return;
+      count += 1;
+      setPreviewCount(count);
+      if (count < PICKER_PRESETS.length) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+    if (PICKER_PRESETS.length > 2) {
+      rafId = requestAnimationFrame(step);
+    }
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+    };
+  }, [pickerOpen]);
 
   function applyEntitlements(next: AtlasEntitlements) {
     setEntitlements(next);
@@ -123,7 +148,7 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
             </div>
           </header>
           <div className="atlas-presets">
-            {PICKER_PRESETS.map(({ id, name }) => {
+            {PICKER_PRESETS.map(({ id, name }, index) => {
               const locked = !isPresetUnlocked(entitlements, id);
               return (
                 <button className="atlas-card" type="button" key={id} disabled={busy} onClick={() => {
@@ -135,7 +160,9 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
                   if (id === "image") fileRef.current?.click();
                   else void create(id);
                 }}>
-                  <span className="atlas-thumb"><AtlasCanvas preset={id} seed={`atlas-preview-${id}`} setting={setting} preview /></span>
+                  <span className="atlas-thumb">
+                    {index < previewCount ? <AtlasCanvas preset={id} seed={`atlas-preview-${id}`} setting={setting} preview /> : null}
+                  </span>
                   <span className="atlas-card-foot">
                     {name}
                     {locked ? <span className="hw-atlas-lock-badge">500 EMB</span> : <span>{id === "image" ? "Upload" : "Select"}</span>}

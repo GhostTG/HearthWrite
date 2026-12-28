@@ -1279,7 +1279,7 @@ body.hw-distraction-free .hw-chapter-reader {
   transform: translateX(-50%) translateY(0);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-chapter-reader :is(button, input, select, textarea, summary) {
     min-width: 44px;
     min-height: 44px;
@@ -1291,7 +1291,7 @@ body.hw-distraction-free .hw-chapter-reader {
     min-width: 44px;
   }}
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-chapter-reader .hw-discussion-toggle {
     min-width: 44px;
     min-height: 44px;

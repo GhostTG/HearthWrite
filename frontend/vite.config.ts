@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import fs from "node:fs";
 import path from "node:path";
+import { transform as esbuildTransform } from "esbuild";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 
@@ -91,12 +92,27 @@ export default defineConfig({
     {
       name: "hw-copy-three-vendor",
       apply: "build",
-      writeBundle() {
+      async writeBundle() {
         const threeBuildDir = path.resolve(dirname, "node_modules/three/build");
         const destDir = path.join(themeAppDir, "assets/vendor");
         fs.mkdirSync(destDir, { recursive: true });
         for (const file of ["three.module.js", "three.core.js"]) {
-          fs.copyFileSync(path.join(threeBuildDir, file), path.join(destDir, file));
+          const minFile = file.replace(/\.js$/, ".min.js");
+          const minPath = path.join(threeBuildDir, minFile);
+          const destPath = path.join(destDir, file);
+          if (fs.existsSync(minPath)) {
+            fs.copyFileSync(minPath, destPath);
+          } else {
+            const raw = fs.readFileSync(path.join(threeBuildDir, file), "utf8");
+            const { code } = await esbuildTransform(raw, {
+              loader: "js",
+              format: "esm",
+              minify: true,
+              target: "es2020",
+              legalComments: "none",
+            });
+            fs.writeFileSync(destPath, code, "utf8");
+          }
         }
       },
     },

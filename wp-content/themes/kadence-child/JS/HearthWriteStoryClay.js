@@ -13,9 +13,15 @@
       var byHeight = Math.max(0.95, (vh - 64) / 985);
       var z = Math.max(0.95, Math.min(1.55, Math.min(byWidth, byHeight)));
       root.style.setProperty("--cin-zoom", z.toFixed(4));
-    } else if (vw > 1180 && vh < 960) {
-      var z2 = Math.max(0.9, Math.min(1, (vh - 64) / 915));
-      root.style.setProperty("--cin-zoom", z2.toFixed(4));
+    } else if (vw >= 768 && vh > 500) {
+      var bw = Math.min(1, (vw - 48) / 1460);
+      var bh = vh < 960 ? Math.min(1, (vh - 56) / 915) : 1;
+      var z2 = Math.max(0.80, Math.min(1, Math.min(bw, bh)));
+      if (z2 < 0.995) {
+        root.style.setProperty("--cin-zoom", z2.toFixed(4));
+      } else {
+        root.style.removeProperty("--cin-zoom");
+      }
     } else {
       root.style.removeProperty("--cin-zoom");
     }

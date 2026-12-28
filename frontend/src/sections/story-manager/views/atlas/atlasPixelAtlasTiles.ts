@@ -1,12 +1,442 @@
 import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import { ensureGenreLoaded, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+export { createPixelGroundPattern } from "./atlasTerrainPatterns";
 
+const TILE_CANVAS_CACHE_MAX = 256;
 const TILE_CANVAS_CACHE = new Map<string, HTMLCanvasElement>();
 
+function getLruTileCanvas(key: string): HTMLCanvasElement | undefined {
+  const hit = TILE_CANVAS_CACHE.get(key);
+  if (hit !== undefined) {
+    TILE_CANVAS_CACHE.delete(key);
+    TILE_CANVAS_CACHE.set(key, hit);
+  }
+  return hit;
+}
+
+function setLruTileCanvas(key: string, canvas: HTMLCanvasElement): void {
+  if (TILE_CANVAS_CACHE.has(key)) {
+    TILE_CANVAS_CACHE.delete(key);
+  } else if (TILE_CANVAS_CACHE.size >= TILE_CANVAS_CACHE_MAX) {
+    const oldestKey = TILE_CANVAS_CACHE.keys().next().value;
+    if (oldestKey !== undefined) TILE_CANVAS_CACHE.delete(oldestKey);
+  }
+  TILE_CANVAS_CACHE.set(key, canvas);
+}
+
+export type GenreRoadPalette = {
+  base: string;
+  alt: string;
+  mortar: string;
+  curb: string;
+  curbDark: string;
+  lane?: string;
+};
+
+const ROAD_PALETTES: Record<PixelAtlasGenre, GenreRoadPalette> = {
+  fantasy:      { base: AP.c101, alt: AP.c102, mortar: AP.c103, curb: AP.c104, curbDark: AP.c105 },
+  historical:   { base: AP.c106, alt: AP.c107, mortar: AP.c108, curb: AP.c109, curbDark: AP.c110 },
+  contemporary: { base: AP.c111, alt: AP.c112, mortar: AP.c113, curb: AP.c114, curbDark: AP.c115, lane: AP.c116 },
+  scifi:        { base: AP.c117, alt: AP.c118, mortar: AP.c119, curb: AP.c120, curbDark: AP.c121, lane: AP.c122 },
+  postApoc:     { base: AP.c123, alt: AP.c124, mortar: AP.c125, curb: AP.c126, curbDark: AP.c127 },
+  interiors:    { base: AP.c101, alt: AP.c102, mortar: AP.c103, curb: AP.c104, curbDark: AP.c105 },
+  dungeon:      { base: AP.c128, alt: AP.c129, mortar: AP.c130, curb: AP.c131, curbDark: AP.c132 },
+  cavern:       { base: AP.c133, alt: AP.c134, mortar: AP.c135, curb: AP.c136, curbDark: AP.c137 },
+};
+
+export type SidewalkSlabSpec = {
+  slabW: number;
+  slabH: number;
+  stagger: boolean;
+  base: string;
+  alt: string;
+  hi: string;
+  mortar: string;
+  border: string;
+};
+
 /**
- * Draws a crisp, Moire-free native pixel-art road tile at exact `(x, y, size)`
- * for any 4-bit cardinal mask (`N=1, E=2, S=4, W=8`) so cobblestones, curbs,
- * asphalt lane dashes, and sci-fi deck panels stay razor-sharp at 32px!
+ * Canonical sidewalk & walkway slab geometry shared identically by road tiles
+ * (`atlasPixelAtlasTiles.ts`) and building connection paths (`atlasPathDecals.ts`)
+ * so stone/slab sizes and mortar joints match seamlessly across every genre.
+ */
+export function getGenreSidewalkSpec(genre: PixelAtlasGenre): SidewalkSlabSpec {
+  const st = getGenreRoadPalette(genre);
+  if (genre === "contemporary") {
+    return {
+      slabW: 8,
+      slabH: 6,
+      stagger: false,
+      base: st.curb,
+      alt: "rgba(154, 160, 168, 1)",
+      hi: "rgba(206, 212, 220, 0.55)",
+      mortar: st.mortar,
+      border: st.curbDark,
+    };
+  }
+  if (genre === "scifi") {
+    return {
+      slabW: 8,
+      slabH: 6,
+      stagger: false,
+      base: st.curb,
+      alt: st.alt,
+      hi: "rgba(196, 232, 248, 0.35)",
+      mortar: st.mortar,
+      border: st.curbDark,
+    };
+  }
+  if (genre === "postApoc") {
+    return {
+      slabW: 8,
+      slabH: 6,
+      stagger: true,
+      base: st.curb,
+      alt: st.alt,
+      hi: "rgba(186, 174, 152, 0.25)",
+      mortar: st.mortar,
+      border: st.curbDark,
+    };
+  }
+  // Fantasy / Historical / Interiors / Dungeon / Cavern: fitted flagstone sidewalk slabs
+  return {
+    slabW: 7,
+    slabH: 5,
+    stagger: true,
+    base: st.curb,
+    alt: st.base,
+    hi: genre === "historical" ? "rgba(235, 240, 248, 0.22)" : "rgba(255, 248, 228, 0.24)",
+    mortar: st.mortar,
+    border: st.curbDark,
+  };
+}
+
+export function getGenreRoadPalette(genre: PixelAtlasGenre): GenreRoadPalette {
+  return ROAD_PALETTES[genre] ?? ROAD_PALETTES.fantasy;
+}
+
+function tileHash(ix: number, iy: number, salt: number): number {
+  let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(salt, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0);
+}
+
+/**
+ * Draws a richly textured, Moire-free native pixel-art road or plaza tile at
+ * exact `(x, y, size)` for any 4-bit cardinal mask (`N=1, E=2, S=4, W=8`).
+ * Shares its exact material palette with `atlasPathDecals.ts` so building-to-road
+ * walkways match fronting streets seamlessly across every genre.
+ */
+function renderCrispPixelRoadTileToCtx(
+  ctx: CanvasRenderingContext2D,
+  genre: PixelAtlasGenre,
+  x: number,
+  y: number,
+  size: number,
+  mask: number,
+  isPlaza: boolean,
+): void {
+  const hasN = (mask & 1) !== 0;
+  const hasE = (mask & 2) !== 0;
+  const hasS = (mask & 4) !== 0;
+  const hasW = (mask & 8) !== 0;
+  const st = getGenreRoadPalette(genre);
+  const swSpec = getGenreSidewalkSpec(genre);
+  // Widen roads slightly (`m = 1`, 5px apparent sidewalk apron on each terrain-facing edge)
+  const m = isPlaza ? 0 : 1;
+  const swW = isPlaza ? 0 : 5;
+  const hLeft = hasW ? 0 : m;
+  const hRight = hasE ? size : size - m;
+  const vTop = hasN ? 0 : m;
+  const vBot = hasS ? size : size - m;
+  const horiz = (hasE || hasW) && !(hasN || hasS);
+  const vert = (hasN || hasS) && !(hasE || hasW);
+  const armCount = (hasN ? 1 : 0) + (hasE ? 1 : 0) + (hasS ? 1 : 0) + (hasW ? 1 : 0);
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.beginPath();
+  if (isPlaza) {
+    ctx.rect(x, y, size, size);
+  } else {
+    ctx.rect(x + hLeft, y + m, hRight - hLeft, size - m * 2);
+    ctx.rect(x + m, y + vTop, size - m * 2, vBot - vTop);
+  }
+  ctx.clip();
+
+  // 1) Base fill
+  ctx.fillStyle = st.base;
+  ctx.fillRect(x, y, size, size);
+
+  // 2) Tactile genre-authentic road & plaza surfacing
+  if (genre === "fantasy" || genre === "historical" || genre === "interiors" || genre === "dungeon" || genre === "cavern") {
+    // Hand-fitted irregular cobblestones / setts with mortar, sunlit bevels, and subtle worn wheel tracks
+    const bh = genre === "historical" ? 5 : 6;
+    const bw = genre === "historical" ? 7 : 8;
+    for (let ry = 0; ry < size; ry += bh) {
+      const rowIdx = Math.floor((y + ry) / bh);
+      const xOff = (rowIdx & 1) * (bw >> 1);
+      for (let rx = -xOff; rx < size; rx += bw) {
+        const h = tileHash(Math.floor((x + rx) / bw), rowIdx, 41);
+        const wJitter = ((h & 3) === 0 ? -1 : (h & 3) === 3 ? 1 : 0);
+        const bx = Math.max(0, rx);
+        const ex = Math.min(size, rx + bw + wJitter);
+        const by = ry;
+        const ey = Math.min(size, ry + bh);
+        if (ex - bx < 2 || ey - by < 2) continue;
+
+        const tone = (h >>> 2) & 7;
+        ctx.fillStyle = tone < 3 ? st.base : tone < 6 ? st.alt : st.curb;
+        ctx.fillRect(x + bx, y + by, ex - bx, ey - by);
+
+        // Top-left sunlit bevel highlight on each stone
+        ctx.fillStyle = genre === "historical" ? "rgba(235, 240, 248, 0.14)" : "rgba(255, 248, 228, 0.16)";
+        ctx.fillRect(x + bx, y + by, Math.max(1, ex - bx - 1), 1);
+
+        // Recessed mortar joint on bottom & right
+        ctx.fillStyle = st.mortar;
+        ctx.fillRect(x + bx, y + ey - 1, ex - bx, 1);
+        ctx.fillRect(x + ex - 1, y + by, 1, ey - by);
+
+        // Occasional tiny moss fleck in mortar on fantasy streets
+        if (genre === "fantasy" && ((h >>> 6) & 15) === 0) {
+          ctx.fillStyle = "rgba(74, 110, 54, 0.42)";
+          ctx.fillRect(x + bx, y + ey - 1, 2, 1);
+        }
+      }
+    }
+    // Subtle lighter worn wagon-rut track down center of straight runs
+    if (!isPlaza && (horiz || vert)) {
+      ctx.fillStyle = "rgba(255, 246, 224, 0.08)";
+      if (horiz) {
+        ctx.fillRect(x, y + Math.floor(size * 0.34), size, 3);
+        ctx.fillRect(x, y + Math.floor(size * 0.62), size, 3);
+      } else {
+        ctx.fillRect(x + Math.floor(size * 0.34), y, 3, size);
+        ctx.fillRect(x + Math.floor(size * 0.62), y, 3, size);
+      }
+    }
+    if (isPlaza) {
+      // Subtle inlaid stone border accent on courtyard plazas
+      ctx.strokeStyle = "rgba(255, 248, 228, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 2.5, y + 2.5, size - 5, size - 5);
+    }
+  } else if (genre === "contemporary") {
+    // Tactile aggregate tarmac grain (2px subtle speckles + tire-wear wheel tracks + tar seams)
+    for (let ry = 0; ry < size; ry += 2) {
+      for (let rx = 0; rx < size; rx += 2) {
+        const h = tileHash((x + rx) >> 1, (y + ry) >> 1, 83) & 15;
+        if (h < 4) {
+          ctx.fillStyle = st.alt;
+          ctx.fillRect(x + rx, y + ry, 2, 2);
+        } else if (h === 12) {
+          ctx.fillStyle = st.mortar;
+          ctx.fillRect(x + rx, y + ry, 2, 2);
+        } else if (h === 15) {
+          ctx.fillStyle = "rgba(182, 192, 206, 0.14)";
+          ctx.fillRect(x + rx, y + ry, 2, 2);
+        }
+      }
+    }
+    // Subtle darker twin tire-wear paths on straight asphalt runs
+    if (!isPlaza && (horiz || vert)) {
+      ctx.fillStyle = "rgba(20, 24, 30, 0.18)";
+      if (horiz) {
+        ctx.fillRect(x, y + 9, size, 3);
+        ctx.fillRect(x, y + size - 12, size, 3);
+      } else {
+        ctx.fillRect(x + 9, y, 3, size);
+        ctx.fillRect(x + size - 12, y, 3, size);
+      }
+    }
+    // Occasional hairline asphalt tar seam
+    const seamH = tileHash(Math.floor(x / size), Math.floor(y / size), 127) & 7;
+    if (!isPlaza && seamH === 0) {
+      ctx.fillStyle = "rgba(24, 28, 34, 0.45)";
+      ctx.fillRect(x + 6, y + 14, 10, 1);
+      ctx.fillRect(x + 15, y + 15, 7, 1);
+    }
+    // Crisp dashed lane markings on straight runs + subtle crosswalk stripes at 3/4-way junctions
+    if (!isPlaza && st.lane) {
+      if (horiz) {
+        ctx.fillStyle = st.lane;
+        ctx.fillRect(x + 4, y + Math.floor(size * 0.5) - 1, 8, 2);
+        ctx.fillRect(x + 20, y + Math.floor(size * 0.5) - 1, 8, 2);
+      } else if (vert) {
+        ctx.fillStyle = st.lane;
+        ctx.fillRect(x + Math.floor(size * 0.5) - 1, y + 4, 2, 8);
+        ctx.fillRect(x + Math.floor(size * 0.5) - 1, y + 20, 2, 8);
+      } else if (armCount >= 3) {
+        ctx.fillStyle = "rgba(220, 226, 234, 0.34)";
+        if (hasN) for (let cx = 8; cx <= size - 10; cx += 4) ctx.fillRect(x + cx, y + 1, 2, 3);
+        if (hasS) for (let cx = 8; cx <= size - 10; cx += 4) ctx.fillRect(x + cx, y + size - 4, 2, 3);
+        if (hasW) for (let cy = 8; cy <= size - 10; cy += 4) ctx.fillRect(x + 1, y + cy, 3, 2);
+        if (hasE) for (let cy = 8; cy <= size - 10; cy += 4) ctx.fillRect(x + size - 4, y + cy, 3, 2);
+      }
+    }
+  } else if (genre === "scifi") {
+    // Interlocking brushed-alloy deck plates with panel seams, bevels, rivets & glowing lane strips
+    const half = size >> 1;
+    for (let qy = 0; qy < 2; qy++) {
+      for (let qx = 0; qx < 2; qx++) {
+        const px = x + qx * half;
+        const py = y + qy * half;
+        const h = tileHash((x >> 4) + qx, (y >> 4) + qy, 151) & 3;
+        ctx.fillStyle = h === 0 ? st.alt : st.base;
+        ctx.fillRect(px, py, half, half);
+        // Subtle top/left metallic highlight & bottom/right recessed seam
+        ctx.fillStyle = "rgba(196, 228, 246, 0.12)";
+        ctx.fillRect(px + 1, py + 1, half - 2, 1);
+        ctx.fillStyle = st.mortar;
+        ctx.fillRect(px, py + half - 1, half, 1);
+        ctx.fillRect(px + half - 1, py, 1, half);
+        // Corner rivets
+        ctx.fillStyle = "rgba(164, 198, 218, 0.34)";
+        ctx.fillRect(px + 2, py + 2, 1, 1);
+        ctx.fillRect(px + half - 3, py + half - 3, 1, 1);
+      }
+    }
+    if (!isPlaza && st.lane) {
+      ctx.fillStyle = st.lane;
+      if (horiz) {
+        ctx.fillRect(x + 3, y + Math.floor(size * 0.5) - 1, 9, 2);
+        ctx.fillRect(x + 19, y + Math.floor(size * 0.5) - 1, 9, 2);
+      } else if (vert) {
+        ctx.fillRect(x + Math.floor(size * 0.5) - 1, y + 3, 2, 9);
+        ctx.fillRect(x + Math.floor(size * 0.5) - 1, y + 19, 2, 9);
+      } else if (armCount >= 3) {
+        ctx.fillStyle = "rgba(98, 212, 232, 0.38)";
+        ctx.fillRect(x + half - 2, y + half - 2, 4, 4);
+      }
+    }
+  } else {
+    // Post-apoc fractured concrete/asphalt with gravel dust, branching cracks & verge weeds
+    for (let ry = 0; ry < size; ry += 2) {
+      for (let rx = 0; rx < size; rx += 2) {
+        const h = tileHash((x + rx) >> 1, (y + ry) >> 1, 193) & 15;
+        if (h < 5) {
+          ctx.fillStyle = st.alt;
+          ctx.fillRect(x + rx, y + ry, 2, 2);
+        } else if (h === 13) {
+          ctx.fillStyle = "rgba(156, 144, 122, 0.24)";
+          ctx.fillRect(x + rx, y + ry, 2, 2);
+        }
+      }
+    }
+    // Weathered slab joints & jagged cracks
+    const th = tileHash(Math.floor(x / size), Math.floor(y / size), 211);
+    ctx.fillStyle = st.mortar;
+    ctx.fillRect(x + m + 2, y + (size >> 1), size - m * 2 - 4, 1);
+    ctx.fillRect(x + (size >> 1), y + m + 2, 1, size - m * 2 - 4);
+    const cx = x + 8 + (th & 7);
+    const cy = y + 8 + ((th >>> 3) & 7);
+    ctx.fillRect(cx, cy, 5, 1);
+    ctx.fillRect(cx + 4, cy + 1, 4, 1);
+    ctx.fillRect(cx + 7, cy + 2, 3, 1);
+    // Occasional scrub weed sprouting in broken road verge
+    if (((th >>> 6) & 3) === 0) {
+      ctx.fillStyle = "rgba(88, 102, 54, 0.65)";
+      ctx.fillRect(x + m + 2, y + m + 2, 3, 2);
+    }
+  }
+
+  // 3) Apparent 5px textured sidewalks (flagstone / concrete / alloy) + inner curb + 1px outer verge border
+  if (!isPlaza) {
+    const drawHSidewalk = (cx: number, cy: number, cw: number, topSide: boolean) => {
+      // Base sidewalk band
+      ctx.fillStyle = swSpec.base;
+      ctx.fillRect(cx, cy, cw, swW);
+      // Alternating slab tone + expansion/flagstone joints at exact `swSpec.slabW` spacing
+      const step = swSpec.slabW;
+      for (let gx = Math.floor(cx / step) * step; gx < cx + cw; gx += step) {
+        const sx = Math.max(cx, gx);
+        const ex = Math.min(cx + cw, gx + step);
+        if (ex - sx < 1) continue;
+        const h = tileHash(Math.floor(gx / step), topSide ? 1 : 2, 97) & 3;
+        if (h === 0) {
+          ctx.fillStyle = swSpec.alt;
+          ctx.fillRect(sx, cy + 1, ex - sx, swW - 2);
+        }
+        // Slab joint tick
+        if (gx >= cx && gx < cx + cw) {
+          ctx.fillStyle = swSpec.mortar;
+          ctx.fillRect(gx, cy + (topSide ? 1 : 0), 1, swW - 1);
+        }
+      }
+      // Subtle top sunlit bevel on sidewalk surface
+      ctx.fillStyle = swSpec.hi;
+      ctx.fillRect(cx, topSide ? cy + 1 : cy + 1, cw, 1);
+      // Inner curb line separating sidewalk from roadway
+      ctx.fillStyle = st.mortar;
+      ctx.fillRect(cx, topSide ? cy + swW - 1 : cy, cw, 1);
+      // Crisp 1px outer grass-facing verge border (cleanly bridged by building curb-cuts!)
+      ctx.fillStyle = swSpec.border;
+      ctx.fillRect(cx, topSide ? cy : cy + swW - 1, cw, 1);
+    };
+
+    const drawVSidewalk = (cx: number, cy: number, ch: number, leftSide: boolean) => {
+      ctx.fillStyle = swSpec.base;
+      ctx.fillRect(cx, cy, swW, ch);
+      const step = swSpec.slabW;
+      for (let gy = Math.floor(cy / step) * step; gy < cy + ch; gy += step) {
+        const sy = Math.max(cy, gy);
+        const ey = Math.min(cy + ch, gy + step);
+        if (ey - sy < 1) continue;
+        const h = tileHash(leftSide ? 3 : 4, Math.floor(gy / step), 103) & 3;
+        if (h === 0) {
+          ctx.fillStyle = swSpec.alt;
+          ctx.fillRect(cx + 1, sy, swW - 2, ey - sy);
+        }
+        if (gy >= cy && gy < cy + ch) {
+          ctx.fillStyle = swSpec.mortar;
+          ctx.fillRect(cx + (leftSide ? 1 : 0), gy, swW - 1, 1);
+        }
+      }
+      ctx.fillStyle = swSpec.hi;
+      ctx.fillRect(leftSide ? cx + 1 : cx + 1, cy, 1, ch);
+      // Inner curb line
+      ctx.fillStyle = st.mortar;
+      ctx.fillRect(leftSide ? cx + swW - 1 : cx, cy, 1, ch);
+      // Outer grass-facing verge border
+      ctx.fillStyle = swSpec.border;
+      ctx.fillRect(leftSide ? cx : cx + swW - 1, cy, 1, ch);
+    };
+
+    if (!hasN) {
+      drawHSidewalk(x + hLeft, y + m, hRight - hLeft, true);
+    } else {
+      if (hasW) drawHSidewalk(x, y + m, m + swW, true);
+      if (hasE) drawHSidewalk(x + size - m - swW, y + m, m + swW, true);
+    }
+    if (!hasS) {
+      drawHSidewalk(x + hLeft, y + size - m - swW, hRight - hLeft, false);
+    } else {
+      if (hasW) drawHSidewalk(x, y + size - m - swW, m + swW, false);
+      if (hasE) drawHSidewalk(x + size - m - swW, y + size - m - swW, m + swW, false);
+    }
+    if (!hasW) {
+      drawVSidewalk(x + m, y + vTop, vBot - vTop, true);
+    } else {
+      if (hasN) drawVSidewalk(x + m, y, m + swW, true);
+      if (hasS) drawVSidewalk(x + m, y + size - m - swW, m + swW, true);
+    }
+    if (!hasE) {
+      drawVSidewalk(x + size - m - swW, y + vTop, vBot - vTop, false);
+    } else {
+      if (hasN) drawVSidewalk(x + size - m - swW, y, m + swW, false);
+      if (hasS) drawVSidewalk(x + size - m - swW, y + size - m - swW, m + swW, false);
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * Draws a richly textured, Moire-free native pixel-art road or plaza tile at
+ * exact `(x, y, size)` for any 4-bit cardinal mask (`N=1, E=2, S=4, W=8`).
+ * Pre-bakes and LRU-caches tile canvases keyed by `(genre, mask, isPlaza, size)`
+ * to avoid tens of thousands of per-map `fillRect` calls.
  */
 export function drawCrispPixelRoadTile(
   ctx: CanvasRenderingContext2D,
@@ -17,160 +447,35 @@ export function drawCrispPixelRoadTile(
   mask: number,
   isPlaza = false,
 ): void {
-  const hasN = (mask & 1) !== 0;
-  const hasE = (mask & 2) !== 0;
-  const hasS = (mask & 4) !== 0;
-  const hasW = (mask & 8) !== 0;
-
-  const styles: Record<PixelAtlasGenre, {
-    base: string; alt: string; mortar: string; curb: string; curbDark: string; lane?: string;
-  }> = {
-    fantasy:      { base: AP.c101, alt: AP.c102, mortar: AP.c103, curb: AP.c104, curbDark: AP.c105 },
-    historical:   { base: AP.c106, alt: AP.c107, mortar: AP.c108, curb: AP.c109, curbDark: AP.c110 },
-    contemporary: { base: AP.c111, alt: AP.c112, mortar: AP.c113, curb: AP.c114, curbDark: AP.c115, lane: AP.c116 },
-    scifi:        { base: AP.c117, alt: AP.c118, mortar: AP.c119, curb: AP.c120, curbDark: AP.c121, lane: AP.c122 },
-    postApoc:     { base: AP.c123, alt: AP.c124, mortar: AP.c125, curb: AP.c126, curbDark: AP.c127 },
-    interiors:    { base: AP.c101, alt: AP.c102, mortar: AP.c103, curb: AP.c104, curbDark: AP.c105 },
-    dungeon:      { base: AP.c128, alt: AP.c129, mortar: AP.c130, curb: AP.c131, curbDark: AP.c132 },
-    cavern:       { base: AP.c133, alt: AP.c134, mortar: AP.c135, curb: AP.c136, curbDark: AP.c137 },
-  };
-  const st = styles[genre];
-  const m = isPlaza ? 0 : 3; // 3px verge inset -> 26px road width everywhere (including junctions!)
-  const hLeft = hasW ? 0 : m;
-  const hRight = hasE ? size : size - m;
-  const vTop = hasN ? 0 : m;
-  const vBot = hasS ? size : size - m;
-
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-
-  // Clip strictly to the exact union of connected road arms (keeping 3x3 corner grass notches intact!)
-  ctx.beginPath();
-  if (isPlaza) {
-    ctx.rect(x, y, size, size);
-  } else {
-    // Center core (always 26x26) + horizontal arm + vertical arm
-    ctx.rect(x + hLeft, y + m, hRight - hLeft, size - m * 2);
-    ctx.rect(x + m, y + vTop, size - m * 2, vBot - vTop);
-  }
-  ctx.clip();
-
-  // 1) Crisp stone/asphalt base fill
-  ctx.fillStyle = st.base;
-  ctx.fillRect(x, y, size, size);
-
-  // 2) Genre-authentic pixel texture (zero Moire!)
-  if (genre === "fantasy" || genre === "historical" || genre === "interiors" || genre === "dungeon") {
-    // Staggered 8x6 cobblestone ashlar pattern at crisp 2px pixel scale
-    const bw = 8;
-    const bh = 6;
-    for (let ry = 0; ry < size; ry += bh) {
-      const rowIdx = Math.floor(ry / bh);
-      const xOff = (rowIdx & 1) * 4;
-      for (let rx = -xOff; rx < size; rx += bw) {
-        const bx = Math.max(0, rx);
-        const ex = Math.min(size, rx + bw);
-        const by = ry;
-        const ey = Math.min(size, ry + bh);
-        if (ex - bx < 2 || ey - by < 2) continue;
-        const hash = ((Math.floor((x + rx) / bw) * 37 + Math.floor((y + ry) / bh) * 17) & 3);
-        ctx.fillStyle = hash === 0 ? st.alt : st.base;
-        ctx.fillRect(x + bx, y + by, ex - bx, ey - by);
-        // Subtle 1px mortar joint on right & bottom
-        ctx.fillStyle = st.mortar;
-        ctx.fillRect(x + bx, y + ey - 1, ex - bx, 1);
-        ctx.fillRect(x + ex - 1, y + by, 1, ey - by);
+  if (typeof document !== "undefined" && size > 0) {
+    const key = `road:${genre}:${mask}:${isPlaza ? 1 : 0}:${size}`;
+    let tile = getLruTileCanvas(key);
+    if (!tile) {
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const tctx = c.getContext("2d");
+      if (tctx) {
+        renderCrispPixelRoadTileToCtx(tctx, genre, 0, 0, size, mask, isPlaza);
+        setLruTileCanvas(key, c);
+        tile = c;
       }
     }
-  } else if (genre === "contemporary" || genre === "scifi") {
-    // Crisp asphalt / deck seams + dashed centerline on straight runs
-    if (!isPlaza && st.lane) {
-      ctx.fillStyle = st.lane;
-      const horiz = (hasE || hasW) && !(hasN || hasS);
-      const vert = (hasN || hasS) && !(hasE || hasW);
-      if (horiz) {
-        ctx.fillRect(x + 4, y + Math.floor(size * 0.5) - 1, 8, 2);
-        ctx.fillRect(x + 20, y + Math.floor(size * 0.5) - 1, 8, 2);
-      } else if (vert) {
-        ctx.fillRect(x + Math.floor(size * 0.5) - 1, y + 4, 2, 8);
-        ctx.fillRect(x + Math.floor(size * 0.5) - 1, y + 20, 2, 8);
-      }
-    }
-  } else {
-    // Post-apoc cracked weathered concrete slabs
-    ctx.fillStyle = st.alt;
-    ctx.fillRect(x + m + 2, y + m + 2, size - m * 2 - 4, Math.floor((size - m * 2) * 0.45));
-    ctx.fillStyle = st.mortar;
-    ctx.fillRect(x + m + 4, y + Math.floor(size * 0.5), size - m * 2 - 8, 1);
-    ctx.fillRect(x + Math.floor(size * 0.5), y + m + 4, 1, size - m * 2 - 8);
-  }
-
-  // 3) Crisp 2px curbs along EVERY grass-facing edge (including the 4 inner junction corners!)
-  if (!isPlaza) {
-    // Top edge of horizontal arms
-    if (!hasN) {
-      ctx.fillStyle = st.curbDark; ctx.fillRect(x + hLeft, y + m, hRight - hLeft, 1);
-      ctx.fillStyle = st.curb;     ctx.fillRect(x + hLeft, y + m + 1, hRight - hLeft, 2);
-    } else {
-      if (hasW) {
-        ctx.fillStyle = st.curbDark; ctx.fillRect(x, y + m, m + 1, 1);
-        ctx.fillStyle = st.curb;     ctx.fillRect(x, y + m + 1, m + 2, 2);
-      }
-      if (hasE) {
-        ctx.fillStyle = st.curbDark; ctx.fillRect(x + size - m - 1, y + m, m + 1, 1);
-        ctx.fillStyle = st.curb;     ctx.fillRect(x + size - m - 2, y + m + 1, m + 2, 2);
-      }
-    }
-    // Bottom edge of horizontal arms
-    if (!hasS) {
-      ctx.fillStyle = st.curb;     ctx.fillRect(x + hLeft, y + size - m - 3, hRight - hLeft, 2);
-      ctx.fillStyle = st.curbDark; ctx.fillRect(x + hLeft, y + size - m - 1, hRight - hLeft, 1);
-    } else {
-      if (hasW) {
-        ctx.fillStyle = st.curb;     ctx.fillRect(x, y + size - m - 3, m + 2, 2);
-        ctx.fillStyle = st.curbDark; ctx.fillRect(x, y + size - m - 1, m + 1, 1);
-      }
-      if (hasE) {
-        ctx.fillStyle = st.curb;     ctx.fillRect(x + size - m - 2, y + size - m - 3, m + 2, 2);
-        ctx.fillStyle = st.curbDark; ctx.fillRect(x + size - m - 1, y + size - m - 1, m + 1, 1);
-      }
-    }
-    // Left edge of vertical arms
-    if (!hasW) {
-      ctx.fillStyle = st.curbDark; ctx.fillRect(x + m, y + vTop, 1, vBot - vTop);
-      ctx.fillStyle = st.curb;     ctx.fillRect(x + m + 1, y + vTop, 2, vBot - vTop);
-    } else {
-      if (hasN) {
-        ctx.fillStyle = st.curbDark; ctx.fillRect(x + m, y, 1, m + 1);
-        ctx.fillStyle = st.curb;     ctx.fillRect(x + m + 1, y, 2, m + 2);
-      }
-      if (hasS) {
-        ctx.fillStyle = st.curbDark; ctx.fillRect(x + m, y + size - m - 1, 1, m + 1);
-        ctx.fillStyle = st.curb;     ctx.fillRect(x + m + 1, y + size - m - 2, 2, m + 2);
-      }
-    }
-    // Right edge of vertical arms
-    if (!hasE) {
-      ctx.fillStyle = st.curb;     ctx.fillRect(x + size - m - 3, y + vTop, 2, vBot - vTop);
-      ctx.fillStyle = st.curbDark; ctx.fillRect(x + size - m - 1, y + vTop, 1, vBot - vTop);
-    } else {
-      if (hasN) {
-        ctx.fillStyle = st.curb;     ctx.fillRect(x + size - m - 3, y, 2, m + 2);
-        ctx.fillStyle = st.curbDark; ctx.fillRect(x + size - m - 1, y, 1, m + 1);
-      }
-      if (hasS) {
-        ctx.fillStyle = st.curb;     ctx.fillRect(x + size - m - 3, y + size - m - 2, 2, m + 2);
-        ctx.fillStyle = st.curbDark; ctx.fillRect(x + size - m - 1, y + size - m - 1, 1, m + 1);
-      }
+    if (tile) {
+      const prevSmooth = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(tile, x, y, size, size);
+      ctx.imageSmoothingEnabled = prevSmooth;
+      return;
     }
   }
-  ctx.restore();
+  renderCrispPixelRoadTileToCtx(ctx, genre, x, y, size, mask, isPlaza);
 }
 
 /**
  * Extracts a single sprite from a loaded v2 pixel atlas into a crisp offscreen
- * tile canvas so callers can create `CanvasPattern` fills for floors, plazas,
- * walls, and water with `imageSmoothingEnabled = false`.
+ * tile canvas so callers can create `CanvasPattern` fills or grid tiles. Uses
+ * high-quality downscaling when shrinking (e.g. 64->32) so tiles stay smooth and crisp.
  */
 export function getPixelAtlasTileCanvas(
   genre: PixelAtlasGenre,
@@ -182,8 +487,11 @@ export function getPixelAtlasTileCanvas(
   if (!atlas || atlas.status !== "ready" || !atlas.img) return null;
   const rect = atlas.bySlug.get(slug);
   if (!rect) return null;
+  const pageImg = atlas.pages[rect.page ?? 0] ?? atlas.img;
+  if (!pageImg) return null;
+
   const key = `${genre}:${slug}:${tileSize}`;
-  const cached = TILE_CANVAS_CACHE.get(key);
+  const cached = getLruTileCanvas(key);
   if (cached) return cached;
 
   const c = document.createElement("canvas");
@@ -191,9 +499,11 @@ export function getPixelAtlasTileCanvas(
   c.height = tileSize;
   const tctx = c.getContext("2d");
   if (!tctx) return null;
-  tctx.imageSmoothingEnabled = false;
-  tctx.drawImage(atlas.img, rect.x, rect.y, rect.w, rect.h, 0, 0, tileSize, tileSize);
-  TILE_CANVAS_CACHE.set(key, c);
+  const shrinking = tileSize < rect.w || tileSize < rect.h;
+  tctx.imageSmoothingEnabled = shrinking;
+  if (shrinking) tctx.imageSmoothingQuality = "high";
+  tctx.drawImage(pageImg, rect.x, rect.y, rect.w, rect.h, 0, 0, tileSize, tileSize);
+  setLruTileCanvas(key, c);
   return c;
 }
 
@@ -208,7 +518,7 @@ export function createPixelInteriorTechPattern(
 ): CanvasPattern | null {
   if (typeof document === "undefined") return null;
   const key = `techfloor:${variant}:${tileSize}`;
-  let c = TILE_CANVAS_CACHE.get(key);
+  let c = getLruTileCanvas(key);
   if (!c) {
     c = document.createElement("canvas");
     c.width = tileSize;
@@ -216,25 +526,21 @@ export function createPixelInteriorTechPattern(
     const g = c.getContext("2d");
     if (!g) return null;
     if (variant === "starship") {
-      // Ribbed dark titanium-slate deck plating with subtle cyan seam rivets
       g.fillStyle = AP.c138;
       g.fillRect(0, 0, tileSize, tileSize);
       g.fillStyle = AP.c139;
       g.fillRect(2, 2, tileSize - 4, tileSize - 4);
-      // Deck plate panel border & center rib
       g.fillStyle = AP.c140;
       g.fillRect(0, tileSize - 2, tileSize, 2);
       g.fillRect(tileSize - 2, 0, 2, tileSize);
       g.fillStyle = AP.c141;
       g.fillRect(2, Math.floor(tileSize * 0.5), tileSize - 4, 2);
-      // Corner bolts & subtle highlight
       g.fillStyle = AP.c142;
       g.fillRect(4, 4, 2, 2);
       g.fillRect(tileSize - 6, 4, 2, 2);
       g.fillRect(4, tileSize - 6, 2, 2);
       g.fillRect(tileSize - 6, tileSize - 6, 2, 2);
     } else {
-      // Reinforced subterranean concrete bunker slabs
       g.fillStyle = AP.c143;
       g.fillRect(0, 0, tileSize, tileSize);
       g.fillStyle = AP.c144;
@@ -246,7 +552,7 @@ export function createPixelInteriorTechPattern(
       g.fillRect(3, 3, 2, 2);
       g.fillRect(tileSize - 6, tileSize - 6, 2, 2);
     }
-    TILE_CANVAS_CACHE.set(key, c);
+    setLruTileCanvas(key, c);
   }
   return ctx.createPattern(c, "repeat");
 }
@@ -261,61 +567,6 @@ export function createPixelAtlasPattern(
   const tile = getPixelAtlasTileCanvas(genre, slug, tileSize);
   if (!tile) return null;
   return ctx.createPattern(tile, "repeat");
-}
-
-/**
- * Returns a crisp genre-matched pixel-art grass/ground tile pattern (matching
- * the v2 Pixor pixel-art palette with subtle 2px pixel grass tufts & dither).
- */
-export function createPixelGroundPattern(
-  ctx: CanvasRenderingContext2D,
-  genre: PixelAtlasGenre,
-  tileSize = 64,
-): CanvasPattern | null {
-  if (typeof document === "undefined") return null;
-  const key = `ground:${genre}:${tileSize}`;
-  let c = TILE_CANVAS_CACHE.get(key);
-  if (!c) {
-    c = document.createElement("canvas");
-    c.width = tileSize;
-    c.height = tileSize;
-    const gctx = c.getContext("2d");
-    if (!gctx) return null;
-    const palettes: Record<PixelAtlasGenre, [string, string, string, string]> = {
-      fantasy:      [AP.c147, AP.c148, AP.c149, AP.c150],
-      contemporary: [AP.c151, AP.c152, AP.c153, AP.c154],
-      scifi:        [AP.c155, AP.c156, AP.c157, AP.c158],
-      historical:   [AP.c159, AP.c160, AP.c161, AP.c162],
-      postApoc:     [AP.c163, AP.c164, AP.c165, AP.c166],
-      interiors:    [AP.c147, AP.c148, AP.c149, AP.c150],
-      dungeon:      [AP.c167, AP.c168, AP.c169, AP.c170],
-      cavern:       [AP.c171, AP.c172, AP.c173, AP.c174],
-    };
-    const [base, dark, light, accent] = palettes[genre];
-    gctx.fillStyle = base;
-    gctx.fillRect(0, 0, tileSize, tileSize);
-    const px = 2;
-    for (let y = 0; y < tileSize; y += px) {
-      for (let x = 0; x < tileSize; x += px) {
-        const h = Math.imul((x * 374761393 + y * 668265263) ^ 0x5bf03635, 1274126177) >>> 0;
-        const r = (h & 0xff) / 255;
-        if (r < 0.08) {
-          gctx.fillStyle = dark;
-          gctx.fillRect(x, y, px, px);
-        } else if (r < 0.14) {
-          gctx.fillStyle = light;
-          gctx.fillRect(x, y, px, px);
-        } else if (r < 0.165) {
-          // 2-pixel grass tuft pair
-          gctx.fillStyle = accent;
-          gctx.fillRect(x, y, px, px);
-          gctx.fillRect((x + px) % tileSize, y, px, px);
-        }
-      }
-    }
-    TILE_CANVAS_CACHE.set(key, c);
-  }
-  return ctx.createPattern(c, "repeat");
 }
 
 /**
@@ -336,6 +587,8 @@ export function drawPixelTiledSegment(
   if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
   const rect = atlas.bySlug.get(slug);
   if (!rect) return false;
+  const pageImg = atlas.pages[rect.page ?? 0] ?? atlas.img;
+  if (!pageImg) return false;
 
   const dx = x2 - x1;
   const dy = y2 - y1;
@@ -349,10 +602,11 @@ export function drawPixelTiledSegment(
   ctx.save();
   ctx.translate(x1, y1);
   ctx.rotate(ang);
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = thickness < rect.h;
+  if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = "high";
   for (let i = 0; i < count; i++) {
     ctx.drawImage(
-      atlas.img,
+      pageImg,
       rect.x,
       rect.y,
       rect.w,
@@ -386,11 +640,14 @@ export function drawPixelRoadPolyline(
   }
   const jRect = atlas.bySlug.get("30-road-x");
   if (jRect && pts.length > 2) {
+    const pageImg = atlas.pages[jRect.page ?? 0] ?? atlas.img;
+    if (!pageImg) return true;
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = tileW < jRect.w;
+    if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = "high";
     for (let i = 1; i < pts.length - 1; i++) {
       ctx.drawImage(
-        atlas.img,
+        pageImg,
         jRect.x,
         jRect.y,
         jRect.w,
@@ -425,6 +682,8 @@ export function drawPixelBridge(
   const midR = atlas.bySlug.get("21-bridge-v-span");
   const botR = atlas.bySlug.get("22-bridge-v-bot");
   if (!topR || !midR || !botR) return false;
+  const pageImg = atlas.pages[topR.page ?? 0] ?? atlas.img;
+  if (!pageImg) return false;
 
   const w = Math.max(24, Math.round(width * 1.45));
   const totalLen = Math.max(42, Math.round(span));
@@ -433,14 +692,14 @@ export function drawPixelBridge(
 
   ctx.save();
   ctx.translate(cx, cy);
-  // 20/21/22 bridge sprites are vertical (N-S), so rotate by angle - PI/2 to align with crossing
   ctx.rotate(angle - Math.PI * 0.5);
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = w < topR.w;
+  if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = "high";
   const x0 = Math.round(-w * 0.5);
   const y0 = Math.round(-totalLen * 0.5);
-  ctx.drawImage(atlas.img, topR.x, topR.y, topR.w, topR.h, x0, y0, w, endLen + 1);
-  ctx.drawImage(atlas.img, midR.x, midR.y, midR.w, midR.h, x0, y0 + endLen, w, midLen + 1);
-  ctx.drawImage(atlas.img, botR.x, botR.y, botR.w, botR.h, x0, y0 + endLen + midLen, w, endLen);
+  ctx.drawImage(pageImg, topR.x, topR.y, topR.w, topR.h, x0, y0, w, endLen + 1);
+  ctx.drawImage(pageImg, midR.x, midR.y, midR.w, midR.h, x0, y0 + endLen, w, midLen + 1);
+  ctx.drawImage(pageImg, botR.x, botR.y, botR.w, botR.h, x0, y0 + endLen + midLen, w, endLen);
   ctx.restore();
   return true;
 }

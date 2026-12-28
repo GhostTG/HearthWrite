@@ -36,7 +36,7 @@ export function createEclipticDustDisk(
         float r = length(vPos.xz);
         float t = clamp((r - uInner) / max(0.001, uOuter - uInner), 0.0, 1.0);
         float ang = atan(vPos.z, vPos.x);
-        float swirl = fbm(vec3(cos(ang + t * 3.0) * 2.2, t * 4.0, sin(ang + t * 3.0) * 2.2), 3) * 0.5 + 0.5;
+        float swirl = fbm2(vec3(cos(ang + t * 3.0) * 2.2, t * 4.0, sin(ang + t * 3.0) * 2.2)) * 0.5 + 0.5;
         float radial = smoothstep(0.0, 0.28, t) * spow(1.0 - t, 2.8);
         gl_FragColor = vec4(uTint * (0.35 + swirl * 0.75), radial * 0.12);
       }
@@ -248,7 +248,7 @@ export function createJumpGate(): { group: THREE.Group; dispose: () => void } {
         float r = length(p);
         if (r > 1.0) discard;
         float ang = atan(p.y, p.x);
-        float swirl = fbm(vec3(cos(ang + r * 5.0) * 2.5, sin(ang + r * 5.0) * 2.5, r * 4.0), 3) * 0.5 + 0.5;
+        float swirl = fbm2(vec3(cos(ang + r * 5.0) * 2.5, sin(ang + r * 5.0) * 2.5, r * 4.0)) * 0.5 + 0.5;
         float ring = spow(r, 2.4) * 1.4 + (1.0 - r) * 0.45;
         vec3 col = mix(vec3(0.25, 0.85, 1.8), vec3(1.6, 2.5, 3.2), swirl * ring);
         gl_FragColor = vec4(col, (0.35 + swirl * 0.55) * smoothstep(1.0, 0.72, r));

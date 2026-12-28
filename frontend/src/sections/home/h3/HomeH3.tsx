@@ -9,6 +9,8 @@ import { getWpBootstrap } from "../../../islands/home/bootstrap";
 import { useCinematicViewport } from "../../../shared/h3/cinematicViewport";
 import type { CardDTO } from "../../../types/card";
 import type { HomePayload } from "../../../types/home";
+import { usePhone } from "../../../phone";
+import { HomeMobile } from "./HomeMobile";
 import { HeroCinematic } from "./HeroCinematic";
 import { real, type H3Payload, type H3Story } from "./h3data";
 import { exploreUrl, homeUrl } from "./homeH3Urls";
@@ -34,6 +36,7 @@ type Props = { payload: HomePayload & { h3?: H3Payload } };
 
 export function HomeH3({ payload }: Props) {
   const h3 = payload.h3;
+  const phone = usePhone();
   const boot = useMemo(() => getWpBootstrap(), []);
   const pageRef = useRef<HTMLDivElement | null>(null);
 
@@ -86,35 +89,52 @@ export function HomeH3({ payload }: Props) {
   return (
     <HubWantToReadProvider loggedIn={Boolean(h3.logged_in)} loginUrl={h3.login_url || "/wp-login.php"} boot={shelfBoot} initialIds={wtrIds}>
       <StoryModalProvider heroMeta={h3.hero_meta}>
-        <div className="hw-h3" data-hw-homepage="react-h3">
-          <div className="page" ref={pageRef}>
-            <HeroCinematic
-              key={heroStories.map((s) => s.id).join("-") || "empty"}
-              stories={heroStories}
-              meta={h3.hero_meta}
-              ritual={payload.reading_ritual}
+        <div className={`hw-h3${phone ? " is-phone" : ""}`} data-hw-homepage="react-h3">
+          {phone ? (
+            <HomeMobile
+              payload={payload}
+              heroStories={heroStories}
+              heroMeta={h3.hero_meta}
+              genres={h3.genres?.items || []}
+              storiesMap={h3.stories}
+              newWeek={newWeek}
+              trending={trendingItems}
+              trendingRanked={trendingRanked}
+              latestAll={latestAll}
+              latestFollowed={latestFollowed}
               loggedIn={Boolean(h3.logged_in)}
+              loginUrl={h3.login_url || "/wp-login.php"}
             />
-            <div className="W">
-              <NewThisWeek items={newWeek} promos={promos} first />
-              <BrowseByGenre genres={h3.genres?.items || []} stories={h3.stories} />
-              <TrendingShowcase
-                first={newWeek.length < 4}
-                title={trendingRanked ? "Trending" : "Popular"}
-                href={trendingRanked ? homeUrl("collections/trending/") : exploreUrl()}
-                items={trendingItems}
-                ranked={trendingRanked}
-              />
-              <PromptUpdatesSplit
-                prompt={payload.prompt}
-                all={latestAll}
-                followed={latestFollowed}
+          ) : (
+            <div className="page" ref={pageRef}>
+              <HeroCinematic
+                key={heroStories.map((s) => s.id).join("-") || "empty"}
+                stories={heroStories}
+                meta={h3.hero_meta}
+                ritual={payload.reading_ritual}
                 loggedIn={Boolean(h3.logged_in)}
-                loginUrl={h3.login_url || "/wp-login.php"}
               />
-              <StoryShelf h3={h3} opened={opened} />
+              <div className="W">
+                <NewThisWeek items={newWeek} promos={promos} first />
+                <BrowseByGenre genres={h3.genres?.items || []} stories={h3.stories} />
+                <TrendingShowcase
+                  first={newWeek.length < 4}
+                  title={trendingRanked ? "Trending" : "Popular"}
+                  href={trendingRanked ? homeUrl("collections/trending/") : exploreUrl()}
+                  items={trendingItems}
+                  ranked={trendingRanked}
+                />
+                <PromptUpdatesSplit
+                  prompt={payload.prompt}
+                  all={latestAll}
+                  followed={latestFollowed}
+                  loggedIn={Boolean(h3.logged_in)}
+                  loginUrl={h3.login_url || "/wp-login.php"}
+                />
+                <StoryShelf h3={h3} opened={opened} />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </StoryModalProvider>
     </HubWantToReadProvider>

@@ -522,60 +522,50 @@ add_action('wp_ajax_hw_social_community_prompt_respond', static function () {
     ]);
 });
 
+if (!function_exists('hw_social_rest_apply_public_cache_headers')) {
+    function hw_social_rest_apply_public_cache_headers(WP_REST_Response $response, int $max_age = 30, int $swr = 60): WP_REST_Response {
+        $header = (get_current_user_id() === 0 && !is_user_logged_in())
+            ? sprintf('public, max-age=%d, stale-while-revalidate=%d', $max_age, $swr)
+            : 'private, no-store';
+        $response->header('Cache-Control', $header);
+        return $response;
+    }
+}
+
 if (!function_exists('hw_social_register_rest_routes')) {
-    /**
-     * Register the hw/v1 social REST routes for discovery, feeds, messages, and notifications.
-     */
     function hw_social_register_rest_routes(): void {
-    // GET /hw/v1/social/communities (public; no parameters).
-    // Returns hero, categories, featured, communities, my_communities, pending_invites, popular_topics, recommended, and flags.
     register_rest_route('hw/v1', '/social/communities', [
-        'methods' => 'GET',
-        'permission_callback' => '__return_true',
-        'callback' => static function () {
-            return rest_ensure_response(hw_social_communities_discovery_payload(get_current_user_id()));
-        },
+        'methods' => 'GET', 'permission_callback' => '__return_true',
+        'callback' => static fn() => hw_social_rest_apply_public_cache_headers(rest_ensure_response(hw_social_communities_discovery_payload(get_current_user_id())), 30, 60),
     ]);
-    // GET /hw/v1/social/communities/{id} (public; path id is a community ID or slug).
-    // Returns community, tabs, discussion, members, rules, about, permissions, moderator_caps, prompts, and events, or WP_Error 404.
     register_rest_route('hw/v1', '/social/communities/(?P<id>[\\w\\-]+)', [
-        'methods' => 'GET',
-        'permission_callback' => '__return_true',
+        'methods' => 'GET', 'permission_callback' => '__return_true',
         'callback' => static function (WP_REST_Request $req) {
             $payload = hw_social_community_room_payload($req['id'], get_current_user_id());
-            if (!$payload) {
-                return new WP_Error('missing', 'Community not found.', ['status' => 404]);
-            }
-            return rest_ensure_response($payload);
+            return $payload ? hw_social_rest_apply_public_cache_headers(rest_ensure_response($payload), 30, 60) : new WP_Error('missing', 'Community not found.', ['status' => 404]);
         },
     ]);
-    // GET /hw/v1/social/posts/{id} (public; path id is a numeric post ID).
-    // Returns {post} for a visible post, or WP_Error 404.
     register_rest_route('hw/v1', '/social/posts/(?P<id>\\d+)', [
-        'methods' => 'GET',
-        'permission_callback' => '__return_true',
+        'methods' => 'GET', 'permission_callback' => '__return_true',
         'callback' => static function (WP_REST_Request $req) {
-            $payload = function_exists('hw_social_post_focus_payload')
-                ? hw_social_post_focus_payload((int) $req['id'], get_current_user_id())
-                : null;
-            if (!$payload) {
-                return new WP_Error('missing', 'Post not found.', ['status' => 404]);
-            }
-            return rest_ensure_response($payload);
+            $payload = function_exists('hw_social_post_focus_payload') ? hw_social_post_focus_payload((int) $req['id'], get_current_user_id()) : null;
+            return $payload ? hw_social_rest_apply_public_cache_headers(rest_ensure_response($payload), 30, 60) : new WP_Error('missing', 'Post not found.', ['status' => 404]);
         },
     ]);
-    // GET /hw/v1/social/feed (public; optional tab, page, per_page; defaults: for_you, 1, 20).
-    // Tabs: for_you, following, communities. Returns {items, tab, page}.
     register_rest_route('hw/v1', '/social/feed', [
-        'methods' => 'GET',
-        'permission_callback' => '__return_true',
+        'methods' => 'GET', 'permission_callback' => '__return_true',
         'callback' => static function (WP_REST_Request $req) {
-            return rest_ensure_response(hw_social_feed_build(
-                get_current_user_id(),
-                sanitize_key((string) $req->get_param('tab') ?: 'for_you'),
-                absint($req->get_param('page') ?: 1),
-                absint($req->get_param('per_page') ?: 20)
-            ));
+            $res = rest_ensure_response(hw_social_feed_build(get_current_user_id(), sanitize_key((string) $req->get_param('tab') ?: 'for_you'), absint($req->get_param('page') ?: 1), absint($req->get_param('per_page') ?: 20)));
+            return hw_social_rest_apply_public_cache_headers($res, 30, 60);
+        },
+    ]);
+    register_rest_route('hw/v1', '/social/feed-sidebar', [
+        'methods' => 'GET', 'permission_callback' => '__return_true',
+        'callback' => static function () {
+            $payload = function_exists('hw_social_feed_sidebar_payload')
+                ? hw_social_feed_sidebar_payload(get_current_user_id())
+                : ['my_communities' => [], 'community_prompts' => [], 'weekly_prompt' => null, 'rising_writers' => []];
+            return hw_social_rest_apply_public_cache_headers(rest_ensure_response($payload), 30, 60);
         },
     ]);
     // GET /hw/v1/social/messages (logged-in; optional c for conversation ID, or u for user ID when c is absent or zero).

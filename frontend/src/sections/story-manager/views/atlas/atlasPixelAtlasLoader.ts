@@ -60,8 +60,9 @@ type LoadedAtlas = {
 };
 
 const ATLAS_CACHE = new Map<PixelAtlasGenre, LoadedAtlas>();
-const LISTENERS = new Set<() => void>();
+const LISTENERS = new Set<(genre: PixelAtlasGenre) => void>();
 let ATLAS_REVISION = 0;
+const ATLAS_ASSET_VERSION = "20261227d";
 
 const ALL_GENRES: readonly PixelAtlasGenre[] = [
   "fantasy",
@@ -95,6 +96,43 @@ export function settingToPixelGenre(setting?: string): PixelAtlasGenre {
   return "fantasy";
 }
 
+/**
+ * Returns the deduplicated list of pixel atlas genres required for a given
+ * map preset and world setting so non-pixel presets load zero atlas sheets.
+ */
+export function requiredPixelGenresFor(preset: string, setting?: string): PixelAtlasGenre[] {
+  if (
+    preset === "world" ||
+    preset === "orbital" ||
+    preset === "planet" ||
+    preset === "image" ||
+    preset === "sketch"
+  ) {
+    return [];
+  }
+  const primary = settingToPixelGenre(setting);
+  if (preset === "city") return [primary];
+  if (preset === "floorplan") {
+    return primary === "interiors" ? ["interiors"] : ["interiors", primary];
+  }
+  if (preset === "dungeon") {
+    const out: PixelAtlasGenre[] = ["dungeon", "cavern"];
+    if (!out.includes(primary)) out.push(primary);
+    return out;
+  }
+  return [];
+}
+
+/**
+ * O(1), zero-allocation check for whether a sprite slug exists in an already
+ * loaded and ready pixel atlas for `genre`.
+ */
+export function hasLoadedAtlasSprite(genre: PixelAtlasGenre, slug: string): boolean {
+  const atlas = ATLAS_CACHE.get(genre);
+  if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
+  return atlas.bySlug.has(slug);
+}
+
 /** Monotonic counter incremented whenever any pixel atlas finishes loading. */
 export function getPixelAtlasRevision(): number {
   return ATLAS_REVISION;
@@ -111,7 +149,9 @@ export function preloadPixelAtlasGenres(genres: readonly PixelAtlasGenre[] = ALL
  * sprite atlas entry. Unmapped IDs fall back seamlessly to procedural stamps.
  */
 import { TIER3_TO_PIXEL_ATLAS } from "./atlasPixelAtlasMappings";
+import { drawExtendedBuildingPath, type BuildingTransitionOptions } from "./atlasPathDecals";
 export { TIER3_TO_PIXEL_ATLAS };
+export type { BuildingTransitionOptions, ExtendedPathVariant } from "./atlasPathDecals";
 export function pixelAtlasBaseUrl(): string {
   const win = typeof window !== "undefined" ? (window as unknown as Record<string, unknown>) : null;
   if (typeof win?.HW_THEME_URL === "string" && win.HW_THEME_URL.trim() !== "") {
@@ -128,16 +168,16 @@ export function pixelAtlasBaseUrl(): string {
   return "/wp-content/themes/kadence-child/app/atlas-pixel-atlases";
 }
 
-export function onPixelAtlasReady(cb: () => void): () => void {
+export function onPixelAtlasReady(cb: (genre: PixelAtlasGenre) => void): () => void {
   LISTENERS.add(cb);
   return () => {
     LISTENERS.delete(cb);
   };
 }
 
-function notifyReady(): void {
+function notifyReady(genre: PixelAtlasGenre): void {
   ATLAS_REVISION += 1;
-  for (const cb of LISTENERS) cb();
+  for (const cb of LISTENERS) cb(genre);
 }
 
 export function ensureGenreLoaded(genre: PixelAtlasGenre): LoadedAtlas | null {
@@ -151,7 +191,8 @@ export function ensureGenreLoaded(genre: PixelAtlasGenre): LoadedAtlas | null {
   ATLAS_CACHE.set(genre, entry);
 
   const base = pixelAtlasBaseUrl();
-  fetch(`${base}/${genre}_atlas.json`)
+  const ver = `?v=${ATLAS_ASSET_VERSION}`;
+  fetch(`${base}/${genre}_atlas.json${ver}`)
     .then((res) => (res.ok ? (res.json() as Promise<PixelAtlasManifest>) : Promise.reject(new Error("404"))))
     .then((manifest) => {
       for (const s of manifest.sprites) entry.bySlug.set(s.slug, s);
@@ -163,22 +204,33 @@ export function ensureGenreLoaded(genre: PixelAtlasGenre): LoadedAtlas | null {
       let failed = false;
       pageFiles.forEach((fname, idx) => {
         const img = new Image();
-        img.decoding = "async";
-        img.onload = () => {
+        const finishPage = () => {
           if (failed) return;
+          if (!img.naturalWidth || !img.naturalHeight) {
+            failed = true;
+            entry.status = "missing";
+            return;
+          }
           entry.pages[idx] = img;
           if (idx === 0) entry.img = img;
           loadedCount += 1;
           if (loadedCount === pageFiles.length) {
             entry.status = "ready";
-            notifyReady();
+            notifyReady(genre);
+          }
+        };
+        img.onload = () => {
+          if (typeof img.decode === "function") {
+            img.decode().then(finishPage, finishPage);
+          } else {
+            finishPage();
           }
         };
         img.onerror = () => {
           failed = true;
           entry.status = "missing";
         };
-        img.src = `${base}/${fname}`;
+        img.src = `${base}/${fname}${ver}`;
       });
     })
     .catch(() => {
@@ -198,7 +250,6 @@ function drawDirectionalShadow(
 ): void {
   if (shadowKind === "none") return;
   const bottomY = dy + dh;
-  ctx.save();
   if (shadowKind === "building") {
     // Soft grounded ambient-occlusion edge + subtle right-side sun cast (no thick pedestal platform!)
     ctx.fillStyle = "rgba(12, 18, 22, 0.20)";
@@ -224,7 +275,6 @@ function drawDirectionalShadow(
     ctx.ellipse(dx + dw * 0.58, bottomY - 2, Math.max(4, dw * 0.38), Math.max(3, dh * 0.14), 0.1, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.restore();
 }
 
 const FALLBACK_POOLS: Record<string, { genre: PixelAtlasGenre; slugs: readonly string[] }> = {
@@ -234,7 +284,7 @@ const FALLBACK_POOLS: Record<string, { genre: PixelAtlasGenre; slugs: readonly s
   con_:  { genre: "contemporary", slugs: ["05-suburban", "06-apartment", "07-cafe", "09-office", "10-warehouse", "08-gas-station"] },
   hist_: { genre: "historical",   slugs: ["06-townhouse", "07-foundry", "08-station", "05-clocktower", "09-lighthouse", "15-newsstand"] },
   pa_:   { genre: "postApoc",     slugs: ["05-bunker", "06-watchtower", "07-gas-ruin", "09-container", "10-tent", "12-watertower"] },
-  int_:  { genre: "interiors",    slugs: ["14-table-chairs", "15-bookshelf", "16-study-desk", "17-stone-hearth", "18-inn-bed", "19-treasure-chest"] },
+  int_:  { genre: "interiors",    slugs: ["i82-tavern-booth", "i80-enchanting-table", "i86-royal-velvet-divan", "i87-potion-apothecary-cabinet", "i88-mead-keg-stand", "i91-wizard-book-pile"] },
 };
 
 function hashString(str: string): number {
@@ -342,9 +392,50 @@ export function resolveDirectionalSprite(
   return { rect: direct, use2DRotate: allow2D };
 }
 
+const HALF_SPRITE_CACHE_MAX = 256;
+const HALF_SPRITE_CACHE = new Map<string, HTMLCanvasElement>();
+
+/**
+ * Returns a bleed-free 0.5x pre-filtered mipmap canvas for a single sprite rect
+ * so downscaling large v4.5 sprites (>1.6x shrink) stays silky-clean with zero
+ * nearest-neighbor scratchiness and zero texture bleed from adjacent atlas rects.
+ */
+function getHalfResSpriteCanvas(
+  genre: PixelAtlasGenre,
+  pageImg: HTMLImageElement,
+  rect: PixelAtlasSpriteRect,
+): HTMLCanvasElement | null {
+  if (typeof document === "undefined" || rect.w < 16 || rect.h < 16) return null;
+  const key = `${genre}:${rect.slug}`;
+  const cached = HALF_SPRITE_CACHE.get(key);
+  if (cached) {
+    HALF_SPRITE_CACHE.delete(key);
+    HALF_SPRITE_CACHE.set(key, cached);
+    return cached;
+  }
+  const hw = Math.max(4, Math.round(rect.w * 0.5));
+  const hh = Math.max(4, Math.round(rect.h * 0.5));
+  const c = document.createElement("canvas");
+  c.width = hw;
+  c.height = hh;
+  const g = c.getContext("2d");
+  if (!g) return null;
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(pageImg, rect.x, rect.y, rect.w, rect.h, 0, 0, hw, hh);
+  if (HALF_SPRITE_CACHE.size >= HALF_SPRITE_CACHE_MAX) {
+    const oldestKey = HALF_SPRITE_CACHE.keys().next().value;
+    if (oldestKey !== undefined) HALF_SPRITE_CACHE.delete(oldestKey);
+  }
+  HALF_SPRITE_CACHE.set(key, c);
+  return c;
+}
+
 /**
  * Draws a specific sprite directly by `(genre, slug)` from the v2/v4.5 pixel atlas.
- * Automatically picks true 8-way 3D directional sprites when rotated, and supports multi-page atlases.
+ * Automatically picks true 8-way 3D directional sprites when rotated, supports multi-page
+ * atlases, and uses bleed-free mipmap + high-quality smoothing whenever downscaling so
+ * detailed v4.5 sprites never look grainy, muddy, or scratchy.
  */
 export function drawPixelAtlasSprite(
   ctx: CanvasRenderingContext2D,
@@ -371,21 +462,45 @@ export function drawPixelAtlasSprite(
   const dx = Math.round(-dw * 0.5);
   const dy = Math.round(-dh * 0.5);
 
+  // Unified crispness rule: keep pixel-art crisp (`imageSmoothingEnabled = false`) across all
+  // normal & zoomed views (`effectiveScale >= 0.78`) so adjacent sprites never randomly alternate
+  // between sharp and blurry based on minor rect.w differences; smooth only on heavy shrink.
+  let deviceScale = 1;
+  if (typeof ctx.getTransform === "function") {
+    const m = ctx.getTransform();
+    deviceScale = Math.max(0.25, Math.hypot(m.a, m.b));
+  }
+  const effectiveScale = (dw / Math.max(1, rect.w)) * deviceScale;
+  const useCrispPixelSampling = effectiveScale >= 0.78;
+
   ctx.save();
   ctx.translate(x, y);
   if (use2DRotate && rotRad !== 0) ctx.rotate(rotRad);
-  ctx.imageSmoothingEnabled = false;
   // Draw cast shadow BEFORE flipX so global sun direction stays 100% consistent!
   drawDirectionalShadow(ctx, dx, dy, dw, dh, rect.shadowKind);
   if (flipX) ctx.scale(-1, 1);
-  ctx.drawImage(pageImg, rect.x, rect.y, rect.w, rect.h, dx, dy, dw, dh);
+
+  if (useCrispPixelSampling) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(pageImg, rect.x, rect.y, rect.w, rect.h, dx, dy, dw, dh);
+  } else {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    const halfMip = effectiveScale < 0.48 ? getHalfResSpriteCanvas(genre, pageImg, rect) : null;
+    if (halfMip) {
+      ctx.drawImage(halfMip, 0, 0, halfMip.width, halfMip.height, dx, dy, dw, dh);
+    } else {
+      ctx.drawImage(pageImg, rect.x, rect.y, rect.w, rect.h, dx, dy, dw, dh);
+    }
+  }
   ctx.restore();
   return true;
 }
 
 /**
- * Stamps genre-matched foundation earth/cobble skirts & directional doorstep transition
- * aprons beneath a building so structures blend organically into terrain & road curbs.
+ * Stamps road-matched foundation transition skirts & multi-variant extended building-to-road
+ * paths beneath a structure in any of the 8 compass headings so doorways seamlessly merge
+ * into fronting roads, plazas, or wilderness dirt trails.
  */
 export function drawBuildingTransitionDecals(
   ctx: CanvasRenderingContext2D,
@@ -394,34 +509,9 @@ export function drawBuildingTransitionDecals(
   y: number,
   size: number,
   facingDir: PixelAtlasCompassDir = "s",
+  opts?: BuildingTransitionOptions,
 ): boolean {
-  const atlas = ensureGenreLoaded(genre);
-  if (!atlas || atlas.status !== "ready") return false;
-  const isDiag = facingDir.length === 2;
-  const skirtSlug = isDiag
-    ? (facingDir === "se" || facingDir === "nw" ? "dec-skirt-diag" : "dec-skirt-diag-alt")
-    : "dec-skirt-cardinal";
-  const doorSlug = facingDir === "s" ? "dec-doorstep" : `dec-doorstep-${facingDir}`;
-
-  let drew = false;
-  if (atlas.bySlug.has(skirtSlug)) {
-    drew = drawPixelAtlasSprite(ctx, genre, skirtSlug, x, y + size * 0.24, size * 1.18, 0) || drew;
-  }
-  if (atlas.bySlug.has(doorSlug)) {
-    const dirOffsets: Record<PixelAtlasCompassDir, [number, number]> = {
-      s:  [0, 0.48],
-      se: [0.34, 0.36],
-      e:  [0.46, 0.14],
-      ne: [0.34, -0.18],
-      n:  [0, -0.34],
-      nw: [-0.34, -0.18],
-      w:  [-0.46, 0.14],
-      sw: [-0.34, 0.36],
-    };
-    const [ox, oy] = dirOffsets[facingDir];
-    drew = drawPixelAtlasSprite(ctx, genre, doorSlug, x + size * ox, y + size * oy, size * 0.52, 0) || drew;
-  }
-  return drew;
+  return drawExtendedBuildingPath(ctx, genre, x, y, size, facingDir, opts);
 }
 
 /**

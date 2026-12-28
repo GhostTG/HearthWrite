@@ -66,7 +66,6 @@ function hw_chapter_discussion_install_tables() {
         updated_at DATETIME NULL,
         PRIMARY KEY (id),
         UNIQUE KEY uniq_comment_reader (comment_id, reader_key(120)),
-        KEY idx_comment (comment_id),
         KEY idx_chapter (chapter_id)
     ) {$charset};";
 
@@ -81,7 +80,6 @@ function hw_chapter_discussion_install_tables() {
         updated_at DATETIME NULL,
         PRIMARY KEY (id),
         UNIQUE KEY uniq_chapter_reader (chapter_id, reader_key(120)),
-        KEY idx_chapter (chapter_id),
         KEY idx_story (story_id),
         KEY idx_emoji (emoji(16))
     ) {$charset};";
@@ -119,12 +117,19 @@ if (!function_exists('hw_chapter_discussion_ensure_para_columns')) {
             return;
         }
         $checked = true;
-        if (get_option('hw_chapter_discussion_db_v', '') !== HW_CHAPTER_DISCUSSION_DB_VERSION) {
-            hw_chapter_discussion_install_tables();
+        if (function_exists('hw_schema_is_current') && hw_schema_is_current()) {
+            return;
         }
+        if (get_option('hw_chapter_discussion_db_v', '') === HW_CHAPTER_DISCUSSION_DB_VERSION) {
+            return;
+        }
+        hw_chapter_discussion_install_tables();
         global $wpdb;
         $table = hw_table_name('hw_chapter_comments');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+        $exists = function_exists('hw_table_exists')
+            ? hw_table_exists($table)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) === $table);
+        if (!$exists) {
             hw_chapter_discussion_install_tables();
             return;
         }

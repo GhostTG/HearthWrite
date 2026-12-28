@@ -436,19 +436,15 @@ export function LibraryWeeklyDash({
                     <span className="hw-lib-streak__unit">{s.streak_current === 1 ? "day" : "days"}</span>
                   </div>
                   <div className="hw-lib-streak__subrow">
-                    <span className="hw-lib-streak__tier-pill">
-                      <i className="hw-lib-streak__tier-dot" aria-hidden="true" />
-                      {tier.label}
-                    </span>
                     <span className="hw-lib-streak__meta-chip hw-lib-streak__meta-chip--best">
-                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M5 2.5h6v4.2a3 3 0 0 1-6 0V2.5Z" />
                         <path d="M5 4H3a1.5 1.5 0 0 0 0 3h2M11 4h2a1.5 1.5 0 0 1 0 3h-2M8 9.7V13M5.5 13h5" />
                       </svg>
                       Best <b>{s.streak_best}</b>
                     </span>
                     <span className="hw-lib-streak__meta-chip hw-lib-streak__meta-chip--freeze" title="Streak freezes available">
-                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
                         <path d="M8 2v12M2.8 5l10.4 6M13.2 5L2.8 11" />
                       </svg>
                       <b>{s.streak_freezes}</b>
@@ -459,7 +455,6 @@ export function LibraryWeeklyDash({
 
               <div className="hw-lib-trail">
                 <div className="hw-lib-trail__top">
-                  <span>{tier.nextLabel}</span>
                   <b>{trailReadout}</b>
                 </div>
                 <div

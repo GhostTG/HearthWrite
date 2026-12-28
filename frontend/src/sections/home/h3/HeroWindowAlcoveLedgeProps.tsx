@@ -5,7 +5,6 @@ export function HeroWindowAlcoveLedgeProps({
   id,
   propTheme,
   isLight,
-  useGlAtmo,
   c9,
   triggerProp,
   triggerJar,
@@ -13,12 +12,10 @@ export function HeroWindowAlcoveLedgeProps({
   id: (name: string) => string;
   propTheme: AlcoveThemeKey;
   isLight: boolean;
-  useGlAtmo: boolean;
   c9: AlcoveC9Palette;
   triggerProp: () => void;
   triggerJar: () => void;
 }) {
-  void isLight; void c9;
   return (
     <>
         {propTheme === "obsidian" && (
@@ -310,48 +307,114 @@ export function HeroWindowAlcoveLedgeProps({
           </g>
         )}
 
+        {/* 4b. CRIMSON ARCHIVE — Single Sculpted Cut-Ruby Glass Inkwell & Crimson-Plumed Quill */}
+        {propTheme === "crimson" && (
+          <g className="alcove-incense-hit alcove-prop--fern" onClick={triggerProp}>
+            <rect x="18" y="232" width="66" height="122" fill="transparent" />
+            {/* 2-stage grounded cast shadow on shelf deck */}
+            <ellipse cx="51" cy="353" rx="28" ry="4.6" fill={HWA.c24} opacity="0.68" filter={`url(#${id("b2")})`} />
+            <ellipse cx="51" cy="352.4" rx="18" ry="2.6" fill={HWA.c24} opacity="0.92" />
+
+            {/* Crimson-plumed feather quill rising cleanly from the inkwell neck */}
+            <g className="alcove-fern-canopy">
+              <path
+                d="M 48 300 C 38 282 28 258 26 236 C 37 241 46 253 50 265 L 44 268 L 52 273 C 54 283 53 292 50 300 Z"
+                fill={`url(#${id("crQuill")})`}
+                stroke={HWA.crQuillDark}
+                strokeWidth="0.65"
+              />
+              <path
+                d="M 48 298 C 40 284 33 266 29 246 L 35 249 L 30 241 C 36 246 41 254 45 264"
+                stroke={HWA.crRoseCore}
+                strokeOpacity="0.30"
+                strokeWidth="0.7"
+                fill="none"
+              />
+              <g stroke={HWA.crQuillDark} strokeOpacity="0.45" strokeWidth="0.6" strokeLinecap="round">
+                <line x1="32" y1="249" x2="40" y2="254" />
+                <line x1="35" y1="259" x2="44" y2="263" />
+                <line x1="39" y1="270" x2="48" y2="275" />
+                <line x1="43" y1="281" x2="50" y2="285" />
+              </g>
+              <path
+                d="M 51 317 C 48 297 38 268 26 236"
+                stroke={HWA.crQuillShaft}
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                fill="none"
+              />
+            </g>
+
+            {/* Faceted Cut-Ruby Glass Inkwell Bottle */}
+            <path d="M 35 347.5 H 67 L 69 352 H 33 Z" fill={HWA.crRubyDeep} stroke={`url(#${id("crBrass")})`} strokeWidth="0.9" />
+            <path
+              d="M 38 320 L 64 320 L 69 329 L 67 347.5 L 35 347.5 L 33 329 Z"
+              fill={`url(#${id("crRuby")})`}
+              stroke={HWA.crRubyDeep}
+              strokeWidth="0.9"
+            />
+            <path
+              d="M 34.8 336 H 67.2 L 65.8 346.2 H 36.2 Z"
+              fill={HWA.crInkDark}
+              opacity="0.58"
+            />
+            <g stroke={HWA.crRoseCore} strokeOpacity="0.28" strokeWidth="0.75" fill="none">
+              <line x1="41.5" y1="320.5" x2="40" y2="347" />
+              <line x1="60.5" y1="320.5" x2="62" y2="347" />
+              <line x1="34" y1="329" x2="68" y2="329" strokeOpacity="0.22" />
+            </g>
+            <path
+              d="M 39 322.5 L 37.6 341"
+              stroke={HWA.c45}
+              strokeOpacity="0.52"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+            {/* Turned antique-brass bottle neck & collar */}
+            <rect x="44" y="312" width="14" height="8" rx="1.4" fill={`url(#${id("crBrass")})`} stroke={HWA.crBrassLo} strokeWidth="0.6" />
+            <ellipse cx="51" cy="312" rx="8.4" ry="2.2" fill={HWA.crInkDark} stroke={`url(#${id("crBrass")})`} strokeWidth="1.5" />
+          </g>
+        )}
+
         {/* 5. DEFAULT — Sculpted Stoneware & Burnished Brass Tripod Incense Censer */}
         {propTheme === "ember" && (
           <>
-            {/* Layered silky SVG smoke ribbons (fallback when WebGL2 curl-noise atmosphere pass is inactive) */}
-            {!useGlAtmo && (
-              <>
-                <g filter={`url(#${id("bs")})`}>
-                  <path
-                    className="alcove-smoke alcove-smoke--a"
-                    d="M 38 184 C 24 158 52 134 36 106 C 24 84 48 60 36 38"
-                    stroke={`url(#${id("smoke")})`}
-                    strokeWidth="7.5"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    className="alcove-smoke alcove-smoke--b"
-                    d="M 37 180 C 50 154 28 130 43 102 C 53 82 34 58 42 36"
-                    stroke={`url(#${id("smoke")})`}
-                    strokeWidth="3.4"
-                    strokeLinecap="round"
-                    opacity="0.82"
-                  />
-                  <path
-                    className="alcove-smoke alcove-smoke--c"
-                    d="M 38 186 C 31 162 45 142 34 118 C 28 100 44 82 38 64"
-                    stroke={`url(#${id("smoke")})`}
-                    strokeWidth="4.6"
-                    strokeLinecap="round"
-                    opacity="0.56"
-                  />
-                </g>
-                <path
-                  className="alcove-smoke alcove-smoke--b"
-                  d="M 38 186 C 34 170 43 156 37 140 C 33 128 41 116 38 104"
-                  stroke={HWA.c246}
-                  strokeOpacity="0.34"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-              </>
-            )}
+            {/* Layered silky CSS-animated SVG smoke wisps */}
+            <g filter={`url(#${id("bs")})`} pointerEvents="none">
+              <path
+                className="alcove-smoke alcove-smoke--a"
+                d="M 38 184 C 24 158 52 134 36 106 C 24 84 48 60 36 38"
+                stroke={`url(#${id("smoke")})`}
+                strokeWidth="7.5"
+                strokeLinecap="round"
+              />
+              <path
+                className="alcove-smoke alcove-smoke--b"
+                d="M 37 180 C 50 154 28 130 43 102 C 53 82 34 58 42 36"
+                stroke={`url(#${id("smoke")})`}
+                strokeWidth="3.4"
+                strokeLinecap="round"
+                opacity="0.84"
+              />
+              <path
+                className="alcove-smoke alcove-smoke--c"
+                d="M 38 186 C 31 162 45 142 34 118 C 28 100 44 82 38 64"
+                stroke={`url(#${id("smoke")})`}
+                strokeWidth="4.6"
+                strokeLinecap="round"
+                opacity="0.58"
+              />
+            </g>
+            <path
+              className="alcove-smoke alcove-smoke--b"
+              d="M 38 186 C 34 170 43 156 37 140 C 33 128 41 116 38 104"
+              stroke={isLight ? HWA.c243 : HWA.c246}
+              strokeOpacity={isLight ? "0.42" : "0.36"}
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              fill="none"
+              pointerEvents="none"
+            />
 
             <g className="alcove-incense-hit" onClick={triggerProp}>
               <rect x="14" y="172" width="76" height="182" fill="transparent" />
@@ -407,20 +470,16 @@ export function HeroWindowAlcoveLedgeProps({
               <circle cx="48" cy="321.5" r="0.9" fill={HWA.c276} opacity="0.84" />
               <circle cx="59" cy="322.1" r="0.8" fill={HWA.c276} opacity="0.76" />
 
-              {/* Bamboo base + sandalwood incense stick + pale ash tip */}
+              {/* Bamboo base + sandalwood incense stick + pale ash tip + glowing ember */}
               <path d="M 52.4 321.5 L 54.6 321.5 L 51.8 294 L 49.8 294 Z" fill={HWA.c277} />
               <path d="M 49.4 295 L 52.3 295 L 40.0 191.5 L 36.4 191.5 Z" fill={`url(#${id("stick")})`} />
               <path d="M 36.4 191.5 L 40.0 191.5 L 39.3 186.8 L 36.8 186.8 Z" fill={HWA.c278} />
-              {!useGlAtmo && (
-                <>
-                  <circle className="alcove-ember-halo" cx="38" cy="189" r="24" fill={`url(#${id("ember")})`} />
-                  <ellipse className="alcove-ember-core" cx="38" cy="190" rx="3.4" ry="4.6" transform="rotate(-7 38 190)" fill={HWA.c122} />
-                  <circle className="alcove-ember-core" cx="38" cy="188.8" r="1.9" fill={HWA.c259} />
-                  <circle className="alcove-ember-spark alcove-ember-spark--a" cx="35" cy="184" r="1.3" fill={HWA.c260} />
-                  <circle className="alcove-ember-spark alcove-ember-spark--b" cx="41" cy="182" r="1.1" fill={HWA.c261} />
-                  <circle className="alcove-ember-spark alcove-ember-spark--c" cx="38" cy="179" r="1.0" fill={HWA.c262} />
-                </>
-              )}
+              <circle className="alcove-ember-halo" cx="38" cy="189" r="24" fill={`url(#${id("ember")})`} />
+              <ellipse className="alcove-ember-core" cx="38" cy="190" rx="3.4" ry="4.6" transform="rotate(-7 38 190)" fill={HWA.c122} />
+              <circle className="alcove-ember-core" cx="38" cy="188.8" r="1.9" fill={HWA.c259} />
+              <circle className="alcove-ember-spark alcove-ember-spark--a" cx="35" cy="184" r="1.3" fill={HWA.c260} />
+              <circle className="alcove-ember-spark alcove-ember-spark--b" cx="41" cy="182" r="1.1" fill={HWA.c261} />
+              <circle className="alcove-ember-spark alcove-ember-spark--c" cx="38" cy="179" r="1.0" fill={HWA.c262} />
             </g>
           </>
         )}

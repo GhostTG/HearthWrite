@@ -4,9 +4,11 @@ import type { CitySimulation, WardRole } from "../citySim";
 import type { SculptOp } from "../worldSculpt";
 import { polygonCentroid, type Polygon } from "../voronoi";
 import type { PbrTextureSet } from "./atlasPbrTextures";
+import { InstanceBatcher } from "./instanceBatcher";
 
 export type ThreeSceneResult = {
   group: THREE.Group;
+  background?: THREE.CubeTexture | THREE.Color | null;
   update?: (timeSec: number, camera?: THREE.Camera, sunDir?: THREE.Vector3) => void;
   dispose: () => void;
 };
@@ -31,13 +33,7 @@ function shrinkPolygon(poly: Polygon, factor: number): Polygon {
   return poly.map(([x, y]) => [cx + (x - cx) * factor, cy + (y - cy) * factor]);
 }
 
-function polygonToExtrudedMesh(
-  poly: Polygon,
-  depth: number,
-  yBase: number,
-  mat: THREE.Material,
-  disposables: Array<{ dispose: () => void }>,
-): THREE.Mesh | null {
+function polygonToShape(poly: Polygon): THREE.Shape | null {
   if (poly.length < 3) return null;
   const shape = new THREE.Shape();
   const [x0, z0] = toWorldXZ(poly[0][0], poly[0][1]);
@@ -47,14 +43,26 @@ function polygonToExtrudedMesh(
     shape.lineTo(xi, -zi);
   }
   shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+  return shape;
+}
+
+function addExtrudedShapesBatch(
+  shapes: THREE.Shape[],
+  depth: number,
+  yBase: number,
+  mat: THREE.Material,
+  target: THREE.Group,
+  disposables: Array<{ dispose: () => void }>,
+): void {
+  if (shapes.length === 0) return;
+  const geo = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: false });
   geo.rotateX(-Math.PI / 2);
   disposables.push(geo);
   const m = new THREE.Mesh(geo, mat);
   m.position.y = yBase;
   m.receiveShadow = true;
   m.castShadow = false;
-  return m;
+  target.add(m);
 }
 
 /**
@@ -113,29 +121,37 @@ export function buildThreeCity(
   const fieldMat = new THREE.MeshStandardMaterial({ color: archetype === "mediterranean" ? 0x8c7b48 : 0x5d6438, roughness: 0.94 });
   disposables.push(waterMat, cobbleMat, roadMat, parkGrassMat, fieldMat);
 
-  // Build real 3D ground slabs for every ward cell (Cobblestone urban terraces, parks, fields, and recessed 3D water!)
+  // Build batched 3D ground slabs for every ward cell (Cobblestone urban terraces, parks, fields, and recessed 3D water!)
+  const waterShapes: THREE.Shape[] = [];
+  const parkShapes: THREE.Shape[] = [];
+  const fieldShapes: THREE.Shape[] = [];
+  const urbanShapes: THREE.Shape[] = [];
+  const citadelShapes: THREE.Shape[] = [];
+
   for (let i = 0; i < sim.cells.length; i++) {
     const role = sim.roles[i];
-    const poly = sim.cells[i];
-    if (poly.length < 3) continue;
+    const shape = polygonToShape(sim.cells[i]);
+    if (!shape) continue;
     if (role === "water") {
-      const wm = polygonToExtrudedMesh(poly, 0.004, -0.004, waterMat, disposables);
-      if (wm) group.add(wm);
+      waterShapes.push(shape);
     } else if (role === "park") {
-      const pm = polygonToExtrudedMesh(poly, 0.006, -0.004, parkGrassMat, disposables);
-      if (pm) group.add(pm);
+      parkShapes.push(shape);
     } else if (role === "field" || role === "none") {
-      const fm = polygonToExtrudedMesh(poly, 0.003, -0.005, fieldMat, disposables);
-      if (fm) group.add(fm);
+      fieldShapes.push(shape);
+    } else if (role === "citadel") {
+      citadelShapes.push(shape);
     } else {
-      // Urban wards sit on raised 3D stone/cobblestone terraces above the water!
-      const elevBump = role === "citadel" ? 0.010 : 0.006;
-      const cm = polygonToExtrudedMesh(poly, elevBump, -0.003, cobbleMat, disposables);
-      if (cm) group.add(cm);
+      urbanShapes.push(shape);
     }
   }
+  addExtrudedShapesBatch(waterShapes, 0.004, -0.004, waterMat, group, disposables);
+  addExtrudedShapesBatch(parkShapes, 0.006, -0.004, parkGrassMat, group, disposables);
+  addExtrudedShapesBatch(fieldShapes, 0.003, -0.005, fieldMat, group, disposables);
+  addExtrudedShapesBatch(urbanShapes, 0.006, -0.003, cobbleMat, group, disposables);
+  addExtrudedShapesBatch(citadelShapes, 0.010, -0.003, cobbleMat, group, disposables);
 
-  // Real 3D Arterial Cobblestone Roads extruded along sim.arterials
+  // Real 3D Arterial Cobblestone Roads & Instanced Architectural Parts
+  const batcher = new InstanceBatcher();
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 10);
   const unitCone = new THREE.ConeGeometry(1, 1, 10);
@@ -145,14 +161,7 @@ export function buildThreeCity(
   disposables.push(unitBox, unitCyl, unitCone, unitSphere, roofPrism);
 
   const addMesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0, cast = true) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.scale.set(sx, sy, sz);
-    m.rotation.y = ry;
-    m.castShadow = cast;
-    m.receiveShadow = true;
-    group.add(m);
-    return m;
+    batcher.add(geo, mat, x, y, z, sx, sy, sz, ry, cast, true);
   };
 
   for (const art of sim.arterials) {
@@ -435,6 +444,8 @@ export function buildThreeCity(
       placed.push({ x: bx, z: bz, r: boundR });
     }
   }
+
+  batcher.build(group, disposables);
 
   return {
     group,

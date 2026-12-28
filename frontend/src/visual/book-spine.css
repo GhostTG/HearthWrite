@@ -46,7 +46,6 @@
   transition:
     transform 240ms var(--hw-ease-out, ease),
     filter 240ms var(--hw-ease-out, ease);
-  will-change: transform;
   isolation: isolate;
 }
 

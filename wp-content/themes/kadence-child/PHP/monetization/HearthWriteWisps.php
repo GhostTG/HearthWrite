@@ -60,12 +60,18 @@ if (!function_exists('hw_wisps_migrate_soft_balances')) {
      * Skips rows already marked hard (meta.hard / purchase entry types).
      */
     function hw_wisps_migrate_soft_balances() {
-        if (get_option('hw_wisps_soft_migrated_v1') === '1') {
+        $done = function_exists('hw_boot_flag_get')
+            ? hw_boot_flag_get('wisps_soft_migrated_v1', 'hw_wisps_soft_migrated_v1', '')
+            : get_option('hw_wisps_soft_migrated_v1');
+        if ($done === '1') {
             return true;
         }
         global $wpdb;
         $tbl = hw_wisps_ledger_table();
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
+        $tbl_ok = function_exists('hw_table_exists')
+            ? hw_table_exists($tbl)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl);
+        if (!$tbl_ok) {
             return false;
         }
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -82,7 +88,10 @@ if (!function_exists('hw_wisps_migrate_soft_balances')) {
                 '%"hard": true%'
             )
         );
-        update_option('hw_wisps_soft_migrated_v1', '1', false);
+        update_option('hw_wisps_soft_migrated_v1', '1', true);
+        if (function_exists('hw_boot_flag_set')) {
+            hw_boot_flag_set('wisps_soft_migrated_v1', '1');
+        }
         return true;
     }
 }
@@ -114,7 +123,10 @@ if (!function_exists('hw_wisps_daily_earned')) {
             return 0;
         }
         $tbl = hw_wisps_ledger_table();
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
+        $tbl_ok = function_exists('hw_table_exists')
+            ? hw_table_exists($tbl)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl);
+        if (!$tbl_ok) {
             return 0;
         }
         $day = current_time('Y-m-d');
@@ -170,7 +182,10 @@ if (!function_exists('hw_wisps_balance')) {
             return 0;
         }
         $tbl = hw_wisps_ledger_table();
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
+        $tbl_ok = function_exists('hw_table_exists')
+            ? hw_table_exists($tbl)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl);
+        if (!$tbl_ok) {
             return 0;
         }
         $types = hw_wisps_soft_account_types();
@@ -547,7 +562,10 @@ if (!function_exists('hw_wisps_recent_activity')) {
             return [];
         }
         $tbl = hw_wisps_ledger_table();
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
+        $tbl_ok = function_exists('hw_table_exists')
+            ? hw_table_exists($tbl)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl);
+        if (!$tbl_ok) {
             return [];
         }
         $types = hw_wisps_soft_account_types();

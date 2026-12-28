@@ -247,6 +247,17 @@
   --v3-acc2: var(--hw-cos-midnight-acc2);
   --v3-r: var(--radius);
 }
+.hw-cosmetics .m2c-s--crimson {
+  --v3-bg: var(--hw-cos-crimson-bg);
+  --v3-ground: var(--hw-cos-crimson-ground);
+  --v3-panel: var(--hw-cos-crimson-panel);
+  --v3-border: var(--hw-cos-crimson-border);
+  --v3-ink: var(--hw-cos-crimson-ink);
+  --v3-muted: var(--hw-cos-crimson-muted);
+  --v3-acc: var(--hw-cos-crimson-acc);
+  --v3-acc2: var(--hw-cos-crimson-acc2);
+  --v3-r: var(--radius);
+}
 
 /* Container Style preview */
 .hw-cosmetics .m2c-v3-box {
@@ -498,8 +509,8 @@
 .hw-cosmetics .hw-cosmetics__swatch i:nth-child(3) { background: var(--hw-cp-c, var(--text)); }
 .hw-cosmetics .m2c-ih { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hw-cosmetics .m2c-pr { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 16px; }
-.hw-cosmetics .m2c-p { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font: 700 13px/1 var(--ui); }
-.hw-cosmetics .m2c-p .hw-currency-icon { width: 16px; height: 16px; vertical-align: middle; }
+.hw-cosmetics .m2c-p { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font: 700 15px/1 var(--ui); }
+.hw-cosmetics .m2c-p .hw-currency-icon { width: 20px; height: 20px; vertical-align: middle; }
 .hw-cosmetics .m2c-note { color: var(--muted); font: 700 11px/1.2 var(--ui); text-align: right; }
 .hw-cosmetics .m2c-cat { margin-top: 20px; }
 .hw-cosmetics .m2c-empty { padding: 12px 4px; color: var(--muted); }

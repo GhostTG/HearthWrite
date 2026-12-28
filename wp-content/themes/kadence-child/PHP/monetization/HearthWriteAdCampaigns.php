@@ -96,40 +96,23 @@ if (!function_exists('hw_ad_campaign_min_budget')) {
 
 if (!function_exists('hw_ad_campaigns_seed_slots')) {
     function hw_ad_campaigns_seed_slots() {
-        if (!function_exists('hw_marketplace_table')) {
-            return;
-        }
+        if (!function_exists('hw_marketplace_table') || get_option('hw_ad_slots_seeded_v1', '') === '1') return;
         global $wpdb;
         $tbl = hw_marketplace_table('hw_ad_slots');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) !== $tbl) {
-            return;
-        }
+        $exists_tbl = function_exists('hw_table_exists') ? hw_table_exists($tbl) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl);
+        if (!$exists_tbl) return;
         $now = current_time('mysql');
         foreach (hw_ad_campaign_placements() as $placement => $spec) {
             $key = sanitize_key((string) ($spec['slot_key'] ?? $placement));
-            $exists = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT id FROM %i WHERE slot_key = %s LIMIT 1",
-                $tbl,
-                $key
-            ));
-            if ($exists > 0) {
-                continue;
-            }
-            $wpdb->insert(
-                $tbl,
-                [
-                    'slot_key' => $key,
-                    'placement' => $placement,
-                    'tier' => sanitize_key((string) ($spec['tier'] ?? 'bronze')),
-                    'organic_reserve_bps' => 3000,
-                    'status' => 'active',
-                    'meta_json' => wp_json_encode(['surfaces' => $spec['surfaces'] ?? []]),
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-                ['%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s']
-            );
+            $exists = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE slot_key = %s LIMIT 1", $tbl, $key));
+            if ($exists > 0) continue;
+            $wpdb->insert($tbl, [
+                'slot_key' => $key, 'placement' => $placement, 'tier' => sanitize_key((string) ($spec['tier'] ?? 'bronze')),
+                'organic_reserve_bps' => 3000, 'status' => 'active', 'meta_json' => wp_json_encode(['surfaces' => $spec['surfaces'] ?? []]),
+                'created_at' => $now, 'updated_at' => $now,
+            ], ['%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s']);
         }
+        update_option('hw_ad_slots_seeded_v1', '1', true);
     }
 }
 
@@ -436,7 +419,7 @@ if (!function_exists('hw_ad_campaign_list_for_user')) {
             return [];
         }
         $bids = hw_marketplace_table('hw_ad_bids');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $bids)) !== $bids) {
+        if (!(function_exists('hw_table_exists') ? hw_table_exists($bids) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $bids)) === $bids))) {
             return [];
         }
         $rows = $wpdb->get_results($wpdb->prepare(
@@ -565,7 +548,7 @@ if (!function_exists('hw_ad_campaign_community_pool')) {
             return $empty;
         }
         $pools = hw_marketplace_table('hw_ad_sponsor_pools');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $pools)) !== $pools) {
+        if (!(function_exists('hw_table_exists') ? hw_table_exists($pools) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $pools)) === $pools))) {
             return $empty;
         }
         $key = 'story_' . $story_id;
@@ -805,7 +788,7 @@ if (!function_exists('hw_ad_campaign_active_for_surface')) {
             return [];
         }
         $bids = hw_marketplace_table('hw_ad_bids');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $bids)) !== $bids) {
+        if (!(function_exists('hw_table_exists') ? hw_table_exists($bids) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $bids)) === $bids))) {
             return [];
         }
         $now = current_time('mysql');

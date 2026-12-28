@@ -2,10 +2,11 @@ import { Atlas3DWarnModal } from "./Atlas3DWarnModal";
 import { AtlasSurfaceBar } from "./AtlasSurfaceBar";
 import { AtlasSurfaceStudioHost } from "./AtlasSurfaceStudioHost";
 import { runAtlasEditKeyDown, runAtlasWheelAction } from "./atlasSurfaceInput";
-import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useCanvasFrame } from "../../../../shared/h3/useCanvasFrame";
 import { postManager } from "../../api";
 import { useDesk } from "../../deskContext";
+import { QuietBoundary } from "../../StoryManagerApp";
 import type { EntityRow } from "../../types";
 import { locationForPin, mapBreadcrumb } from "../mapLinks";
 import { mapMarkerAttrs, markerPoint, MARKER_NAMES, parseSketch, ROUTE_LINE_STYLES, type MapPoint, type RouteLineStyle } from "../mapMarkers";
@@ -46,12 +47,15 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 }) {
   const desk = useDesk();
   const stage = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
+  const stageRectRef = useRef<DOMRect | null>(null);
   const frame = useCanvasFrame({
     min: 1,
     max: 4,
     step: 0.25,
     bounds: () => viewport.current?.getBoundingClientRect() ?? null,
+    worldRef,
   });
   const { entities, links } = desk.payload;
   const [tool, setTool] = useState<Tool>("select");
@@ -194,38 +198,47 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const styleOptions = stylesForPreset(preset);
   const temporal = map.attrs.temporal_enabled === "1";
   const mapWidthKm = Math.max(1, Number(map.attrs.scale_km || map.attrs.width_km || 1000) || 1000);
-  const layers = readLayers(map.attrs.layers, preset);
-  const features = readFeatures(map.attrs.features);
+  const layers = useMemo(() => readLayers(map.attrs.layers, preset), [map.attrs.layers, preset]);
+  const features = useMemo(() => readFeatures(map.attrs.features), [map.attrs.features]);
   const image = map.media_url || map.attrs.image_url;
-  const sketches = parseSketch(map.attrs.sketch);
-  const breadcrumb = mapBreadcrumb(maps, map);
+  const sketches = useMemo(() => parseSketch(map.attrs.sketch), [map.attrs.sketch]);
+  const breadcrumb = useMemo(() => mapBreadcrumb(maps, map), [maps, map]);
   const mapMarkers = useMemo(
     () => entities.filter((row) => row.entity_type === "map_marker" && row.parent_id === map.id)
       .map((row) => ({ row, place: locationForPin(links, entities, row.id) })),
     [entities, links, map.id],
   );
-  const markers = mapMarkers.map(({ row, place }) => {
-    const state = temporal ? resolveMarkerAtTime(row, playhead, true, temporalDraft?.id === row.id ? temporalDraft.frame : undefined) : null;
-    const point = state ?? markerPoint(row);
-    const name = (state ? state.label : row.attrs.label) || row.name || place?.name || MARKER_NAMES[point.kind];
-    return { row, point, name, shown: state?.visible ?? true };
-  });
+  const markers = useMemo(
+    () => mapMarkers.map(({ row, place }) => {
+      const state = temporal ? resolveMarkerAtTime(row, playhead, true, temporalDraft?.id === row.id ? temporalDraft.frame : undefined) : null;
+      const point = state ?? markerPoint(row);
+      const name = (state ? state.label : row.attrs.label) || row.name || place?.name || MARKER_NAMES[point.kind];
+      return { row, point, name, shown: state?.visible ?? true };
+    }),
+    [mapMarkers, temporal, playhead, temporalDraft],
+  );
   const events = useMemo(() => temporal ? timelineEvents(entities) : [], [temporal, entities]);
   const ghosts = useMemo(() => temporal && compare !== null ? onionSkin(mapMarkers.map(({ row }) => row), compare) : [], [temporal, compare, mapMarkers]);
   const stops = useMemo(() => temporal && character
     ? characterTrail(character, mapMarkers.flatMap(({ row, place }) => place ? [{ row, locationId: place.id }] : []), events, links, 100)
     : [], [temporal, character, mapMarkers, events, links]);
-  const trail = stops.filter(({ t }) => t <= playhead);
-  const trailNumbers = new Map<string, string[]>();
-  trail.forEach(({ x, y }, i) => {
-    const key = `${x},${y}`;
-    const numbers = trailNumbers.get(key) ?? [];
-    numbers.push(String(i + 1));
-    trailNumbers.set(key, numbers);
-  });
+  const trail = useMemo(() => stops.filter(({ t }) => t <= playhead), [stops, playhead]);
+  const trailNumbers = useMemo(() => {
+    const mapNums = new Map<string, string[]>();
+    trail.forEach(({ x, y }, i) => {
+      const key = `${x},${y}`;
+      const numbers = mapNums.get(key) ?? [];
+      numbers.push(String(i + 1));
+      mapNums.set(key, numbers);
+    });
+    return mapNums;
+  }, [trail]);
   const pathTool = tool === "region" || tool === "route";
   const minimum = tool === "region" ? 3 : 2;
-  const preview = trace.length ? trace : hover && vertices.length ? [...vertices, hover] : vertices;
+  const preview = useMemo(
+    () => (trace.length ? trace : hover && vertices.length ? [...vertices, hover] : vertices),
+    [trace, hover, vertices],
+  );
 
   const advance = useEffectEvent(() => {
     if (!playing) return;
@@ -252,12 +265,20 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   });
 
   useEffect(() => {
+    stageRectRef.current = null;
+  }, [frame.scale, frame.origin]);
+
+  useEffect(() => {
     const el = viewport.current;
     if (!el) return;
     const onWheel = (event: WheelEvent) => {
+      stageRectRef.current = null;
       wheelActionEvent(event, el.getBoundingClientRect());
     };
-    const resize = new ResizeObserver(() => reclamp());
+    const resize = new ResizeObserver(() => {
+      stageRectRef.current = null;
+      reclamp();
+    });
     resize.observe(el);
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => {
@@ -311,10 +332,14 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     void persist(() => saveMap(attrs));
   }
 
-  function mapNormCoords(event: React.MouseEvent): { x: number; y: number } | null {
+  function mapNormCoords(event: React.MouseEvent, forceRefresh = false): { x: number; y: number } | null {
     const el = stage.current;
     if (!el) return null;
-    const rect = el.getBoundingClientRect();
+    let rect = forceRefresh ? null : stageRectRef.current;
+    if (!rect || !rect.width || !rect.height) {
+      rect = el.getBoundingClientRect();
+      stageRectRef.current = rect;
+    }
     if (!rect.width || !rect.height) return null;
     const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
     const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
@@ -605,6 +630,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     if (event.button === 1 || event.button === 2 || (event.button === 0 && spaceHeldRef.current)) {
       event.preventDefault();
       event.currentTarget.setPointerCapture(event.pointerId);
+      frame.invalidateBounds();
       panDragRef.current = { x: event.clientX, y: event.clientY };
       return;
     }
@@ -616,7 +642,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         return;
       }
 
-      const rawPt = mapNormCoords(event);
+      const rawPt = mapNormCoords(event, true);
       if (!rawPt) return;
       lastCursorNormRef.current = rawPt;
       const pt = snapCoord(rawPt);
@@ -648,6 +674,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         }
         setSelectedOpId(null);
         event.currentTarget.setPointerCapture(event.pointerId);
+        frame.invalidateBounds();
         panDragRef.current = { x: event.clientX, y: event.clientY };
         return;
       }
@@ -724,9 +751,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   }
 
   function onViewportPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    const normNow = mapNormCoords(event);
-    if (normNow) lastCursorNormRef.current = normNow;
-    // Active click-and-drag pan
+    // Active click-and-drag pan: imperative RAF DOM transform, zero getBoundingClientRect() or React re-renders
     if (panDragRef.current) {
       const dx = event.clientX - panDragRef.current.x;
       const dy = event.clientY - panDragRef.current.y;
@@ -734,7 +759,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         rightClickRef.current.moved = true;
       }
       panDragRef.current = { x: event.clientX, y: event.clientY };
-      frame.setOrigin((o) => ({ x: o.x + dx, y: o.y + dy }));
+      frame.panBy(dx, dy);
       return;
     }
 
@@ -864,6 +889,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   function onViewportPointerUp(event: React.PointerEvent<HTMLDivElement>) {
     if (panDragRef.current) {
       panDragRef.current = null;
+      frame.commitPan();
+      stageRectRef.current = null;
       return;
     }
     if (sculptingRef.current) {
@@ -1032,7 +1059,77 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     snapPoint: preset === "world" && snapBorders ? (pt) => snapVertexToGeography(getLiveWorldSim(), pt[0], pt[1]) : undefined,
   });
 
-  const visible = (id: keyof typeof layers) => layers[id].visible && layers[id].opacity > 0;
+  const visible = useCallback((id: keyof typeof layers) => layers[id].visible && layers[id].opacity > 0, [layers]);
+  const pins3D = useMemo(
+    () =>
+      markers
+        .filter((m) => m.shown && m.point.kind === "pin")
+        .map((m) => ({
+          id: m.row.id,
+          name: m.name,
+          x: m.point.x,
+          y: m.point.y,
+          selected: desk.entityId === m.row.id,
+        })),
+    [markers, desk.entityId],
+  );
+  const onSelectPin3D = useCallback((id: number) => {
+    if (temporal) setPlayingEpoch(null);
+    desk.openRecord("map_marker", id);
+  }, [temporal, desk]);
+
+  const panelHandlersRef = useRef({
+    pickEditMode,
+    pickBrushDef,
+    resetDraft,
+    deleteOpById,
+    updateSelectedOp,
+    duplicateSelectedOp,
+    undoSculpt,
+    redoSculpt,
+    startBlankMap,
+    resetSculpt,
+    selectedOpId,
+  });
+  panelHandlersRef.current = {
+    pickEditMode,
+    pickBrushDef,
+    resetDraft,
+    deleteOpById,
+    updateSelectedOp,
+    duplicateSelectedOp,
+    undoSculpt,
+    redoSculpt,
+    startBlankMap,
+    resetSculpt,
+    selectedOpId,
+  };
+  const onSelectEditModeCb = useCallback((m: EditMode) => {
+    setPanelsOpen(true);
+    panelHandlersRef.current.pickEditMode(m);
+  }, []);
+  const onSelectAtlasToolCb = useCallback((t: Tool) => {
+    setActiveToolKind("atlas");
+    setPreviewOp(null);
+    setHoveredOpId(null);
+    setTool(t);
+    panelHandlersRef.current.resetDraft();
+  }, []);
+  const onPickBrushCb = useCallback((def: BuilderToolDef) => {
+    setSelectedVariantIdx(0);
+    panelHandlersRef.current.pickBrushDef(def);
+  }, []);
+  const onDeleteOpCb = useCallback((id: string) => panelHandlersRef.current.deleteOpById(id), []);
+  const onUpdateSelectedCb = useCallback((patch: Partial<SculptOp>) => panelHandlersRef.current.updateSelectedOp(patch), []);
+  const onDuplicateSelectedCb = useCallback(() => panelHandlersRef.current.duplicateSelectedOp(), []);
+  const onDeleteSelectedCb = useCallback(() => {
+    const id = panelHandlersRef.current.selectedOpId;
+    if (id) panelHandlersRef.current.deleteOpById(id);
+  }, []);
+  const onUndoCb = useCallback(() => panelHandlersRef.current.undoSculpt(), []);
+  const onRedoCb = useCallback(() => panelHandlersRef.current.redoSculpt(), []);
+  const onStartBlankCb = useCallback(() => panelHandlersRef.current.startBlankMap(), []);
+  const onResetSeedCb = useCallback(() => panelHandlersRef.current.resetSculpt(), []);
   return (
     <>
       <AtlasSurfaceBar
@@ -1057,37 +1154,28 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             </li>
           ))}
         </ul> : viewMode !== "2d" ? <div className="atlas-board atlas-board--3d">
-          <Suspense fallback={<div className="atlas-3d-loading">Loading 3D view…</div>}>
-            <Atlas3DCanvas
-              viewMode={viewMode}
-              preset={preset}
-              seed={seed}
-              style={mapStyle}
-              setting={mapSetting}
-              lighting={lightingMood}
-              theme={worldTheme}
-              climate={worldClimate}
-              seaLevel={worldSeaLevel}
-              floor={Number(map.attrs.floor || 0)}
-              layers={map.attrs.layers}
-              features={map.attrs.features}
-              sculptOps={sculptOps}
-              imageUrl={image}
-              pins={markers
-                .filter((m) => m.shown && m.point.kind === "pin")
-                .map((m) => ({
-                  id: m.row.id,
-                  name: m.name,
-                  x: m.point.x,
-                  y: m.point.y,
-                  selected: desk.entityId === m.row.id,
-                }))}
-              onSelectPin={(id) => {
-                if (temporal) setPlaying(false);
-                desk.openRecord("map_marker", id);
-              }}
-            />
-          </Suspense>
+          <QuietBoundary fallback={<div className="atlas-3d-fallback"><p>3D view could not be loaded.</p><button type="button" className="btn sm" onClick={() => setViewMode("2d")}>Return to 2D</button></div>}>
+            <Suspense fallback={<div className="atlas-3d-loading">Loading 3D view…</div>}>
+              <Atlas3DCanvas
+                viewMode={viewMode}
+                preset={preset}
+                seed={seed}
+                style={mapStyle}
+                setting={mapSetting}
+                lighting={lightingMood}
+                theme={worldTheme}
+                climate={worldClimate}
+                seaLevel={worldSeaLevel}
+                floor={Number(map.attrs.floor || 0)}
+                layers={map.attrs.layers}
+                features={map.attrs.features}
+                sculptOps={sculptOps}
+                imageUrl={image}
+                pins={pins3D}
+                onSelectPin={onSelectPin3D}
+              />
+            </Suspense>
+          </QuietBoundary>
         </div> : <div className={`atlas-workstation${sculptMode && canEditMap && panelsOpen ? " has-panels" : ""}`}>
           <AtlasToolRail
             canEditMap={canEditMap}
@@ -1095,18 +1183,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             activeToolKind={activeToolKind}
             editMode={editMode}
             tool={tool}
-            onSelectEditMode={(m) => {
-              setPanelsOpen(true);
-              pickEditMode(m);
-            }}
-            onSelectAtlasTool={(t) => {
-              // Keep Edit mode & workstation panels open when using Pin / Region / Route / Label / Measure!
-              setActiveToolKind("atlas");
-              setPreviewOp(null);
-              setHoveredOpId(null);
-              setTool(t);
-              resetDraft();
-            }}
+            onSelectEditMode={onSelectEditModeCb}
+            onSelectAtlasTool={onSelectAtlasToolCb}
           />
           {canEditMap && sculptMode && panelsOpen ? (
             <AtlasAssetBrowser
@@ -1118,14 +1196,11 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
               autoCycleVariants={autoCycleVariants}
               sculptOps={canvasOps}
               selectedOpId={selectedOpId}
-              onPickBrush={(def) => {
-                setSelectedVariantIdx(0);
-                pickBrushDef(def);
-              }}
-              onPickVariant={(idx) => setSelectedVariantIdx(idx)}
+              onPickBrush={onPickBrushCb}
+              onPickVariant={setSelectedVariantIdx}
               onToggleAutoCycle={setAutoCycleVariants}
-              onSelectOp={(id) => setSelectedOpId(id)}
-              onDeleteOp={deleteOpById}
+              onSelectOp={setSelectedOpId}
+              onDeleteOp={onDeleteOpCb}
             />
           ) : null}
           <div className="atlas-board">
@@ -1152,7 +1227,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             }}
             onPointerLeave={() => { setHover(null); setHoveredOpId(null); if (!sculptingRef.current) setPreviewOp(null); }}
             onDragOver={(event) => { if (event.dataTransfer.types.includes("application/x-hw-location")) event.preventDefault(); }} onDrop={drop}>
-            <div className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
+            <div ref={worldRef} className="canvas-world" style={{ transform: `translate(${frame.origin.x}px, ${frame.origin.y}px) scale(${frame.scale})` }}>
               <div
                 className="map-stage"
                 ref={stage}
@@ -1251,13 +1326,13 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
             onSculptRaiseBiome={setSculptRaiseBiome}
             onSculptPicking={setSculptPicking}
             onSculptStamp={setSculptStamp}
-            onUpdateSelected={updateSelectedOp}
-            onDuplicateSelected={duplicateSelectedOp}
-            onDeleteSelected={() => { if (selectedOpId) deleteOpById(selectedOpId); }}
-            onUndo={undoSculpt}
-            onRedo={redoSculpt}
-            onStartBlank={startBlankMap}
-            onResetSeed={resetSculpt}
+            onUpdateSelected={onUpdateSelectedCb}
+            onDuplicateSelected={onDuplicateSelectedCb}
+            onDeleteSelected={onDeleteSelectedCb}
+            onUndo={onUndoCb}
+            onRedo={onRedoCb}
+            onStartBlank={onStartBlankCb}
+            onResetSeed={onResetSeedCb}
           />
         ) : null}
         </div>}

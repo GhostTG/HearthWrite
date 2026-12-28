@@ -50,7 +50,7 @@
       if (strip.classList.contains('is-dismissed')) {
         return;
       }
-      if (window.matchMedia('(max-width: 720px)').matches) {
+      if (window.matchMedia('(max-width: 767px)').matches) {
         document.documentElement.style.setProperty('--hw-feature-promo-h', strip.getBoundingClientRect().height + 'px');
       } else {
         document.documentElement.style.removeProperty('--hw-feature-promo-h');

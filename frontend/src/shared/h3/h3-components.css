@@ -173,7 +173,6 @@ html[data-hw-palette=light] .hw-h3 .grain,html[data-hw-palette=sepia] .hw-h3 .gr
 .hw-h3 .bk .cov,
 .hw-h3 .bk .cimg{
   transition:transform var(--hw-hv-out) var(--hw-hv-ease-out),box-shadow var(--hw-hv-out) var(--hw-hv-ease-out);
-  will-change:transform;
 }
 .hw-h3 .bk::after{transition:opacity var(--hw-hv-out) ease,transform var(--hw-hv-out) ease}
 .hw-h3 .bk:is(:hover,:focus-within) .cov,

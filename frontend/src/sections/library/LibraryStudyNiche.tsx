@@ -1,7 +1,7 @@
 import { LIBRARY_NICHE_COLORS } from "../../tokens/palettes/libraryScenes";
 import { useEffect, useId, useState } from "react";
 
-type RoomThemeKey = "ember" | "obsidian" | "alabaster" | "midnight" | "botanical";
+type RoomThemeKey = "ember" | "obsidian" | "alabaster" | "midnight" | "botanical" | "crimson";
 
 type NookPalette = {
   wallTop: string;
@@ -77,6 +77,15 @@ const NOOK_PALETTES: Record<RoomThemeKey, NookPalette> = {
     books: [LIBRARY_NICHE_COLORS.c165, LIBRARY_NICHE_COLORS.c166, LIBRARY_NICHE_COLORS.c167, LIBRARY_NICHE_COLORS.c168, LIBRARY_NICHE_COLORS.c169, LIBRARY_NICHE_COLORS.c170, LIBRARY_NICHE_COLORS.c171],
     ribbon: LIBRARY_NICHE_COLORS.c51, dim: LIBRARY_NICHE_COLORS.c172, dimOn: 0.06, dimOff: 0.18,
   },
+  crimson: {
+    wallTop: LIBRARY_NICHE_COLORS.cr01, wallBot: LIBRARY_NICHE_COLORS.cr02, recessTop: LIBRARY_NICHE_COLORS.cr03, recessBot: LIBRARY_NICHE_COLORS.cr04,
+    trimHi: LIBRARY_NICHE_COLORS.cr05, trimMid: LIBRARY_NICHE_COLORS.cr06, trimLo: LIBRARY_NICHE_COLORS.cr07, board: LIBRARY_NICHE_COLORS.cr08, boardHi: LIBRARY_NICHE_COLORS.cr09,
+    glowCore: LIBRARY_NICHE_COLORS.cr10, glowMid: LIBRARY_NICHE_COLORS.cr11, glowOuter: LIBRARY_NICHE_COLORS.cr12,
+    shadeHi: LIBRARY_NICHE_COLORS.cr13, shadeTop: LIBRARY_NICHE_COLORS.cr14, shadeBot: LIBRARY_NICHE_COLORS.cr15, shadeRim: LIBRARY_NICHE_COLORS.cr16,
+    brassLight: LIBRARY_NICHE_COLORS.cr17, brassMid: LIBRARY_NICHE_COLORS.cr18, brassDark: LIBRARY_NICHE_COLORS.cr19,
+    books: [LIBRARY_NICHE_COLORS.cr20, LIBRARY_NICHE_COLORS.cr21, LIBRARY_NICHE_COLORS.cr22, LIBRARY_NICHE_COLORS.cr23, LIBRARY_NICHE_COLORS.cr24, LIBRARY_NICHE_COLORS.cr25, LIBRARY_NICHE_COLORS.cr26],
+    ribbon: LIBRARY_NICHE_COLORS.cr12, dim: LIBRARY_NICHE_COLORS.cr27, dimOn: 0.4, dimOff: 0.72,
+  },
 };
 
 const LIGHT_NOOK: Partial<NookPalette> = {
@@ -102,7 +111,7 @@ function readTheme(): { room: RoomThemeKey; isLight: boolean } {
   const h = document.documentElement;
   const raw = (h.getAttribute("data-hw-theme") || "ember").toLowerCase();
   const room: RoomThemeKey =
-    raw === "obsidian" || raw === "alabaster" || raw === "midnight" || raw === "botanical" ? raw : "ember";
+    raw === "obsidian" || raw === "alabaster" || raw === "midnight" || raw === "botanical" || raw === "crimson" ? raw : "ember";
   const scheme = (h.getAttribute("data-theme") || h.getAttribute("data-hw-palette") || "dark").toLowerCase();
   return { room, isLight: room === "alabaster" ? false : scheme === "light" };
 }

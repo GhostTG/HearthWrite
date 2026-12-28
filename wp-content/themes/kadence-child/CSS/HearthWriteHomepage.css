@@ -65,10 +65,10 @@ body.hw-homepage-bleed main article:not(.hw-featured-final-card):not(.hw-home-ge
 }
 
 body.hw-homepage-bleed .hw-homepage-outer{
-  width:100vw!important;
-  max-width:none!important;
-  margin-left:calc(50% - 50vw)!important;
-  margin-right:calc(50% - 50vw)!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin-left:0!important;
+  margin-right:0!important;
   position:relative;
   box-sizing:border-box;
 }
@@ -128,10 +128,10 @@ body.hw-homepage-bleed #colophon a:hover{
 }
 
 .hw-homepage-outer{
-  width:100vw;
-  max-width:none;
-  margin-left:calc(50% - 50vw);
-  margin-right:calc(50% - 50vw);
+  width:100%;
+  max-width:100%;
+  margin-left:0;
+  margin-right:0;
   box-sizing:border-box;
   position:relative;
   overflow-x:clip;
@@ -3676,7 +3676,7 @@ body.hw-hearth-flanks-home.hw-homepage-bleed .site-header-row-container-inner{
   animation: none;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .hw-home-genre-entry__panel {
     flex-wrap: wrap;
     gap: 0.45rem 0.65rem;

@@ -168,6 +168,47 @@ function hw_infra_run_perf(HwInfra_Report $report, array $opts = []): HwInfra_Re
         },
     ];
 
+    // Warm REST route registration once so rest_api_init setup is not billed to the first REST probe.
+    if (function_exists('rest_get_server')) {
+        rest_get_server();
+    }
+
+    $rest_probe = static function (string $route): array {
+        if (!function_exists('rest_do_request') || !class_exists('WP_REST_Request')) {
+            return ['skipped' => true];
+        }
+        $prev_user_id = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+        $had_guest_cookie = array_key_exists('hw_guest_key', $_COOKIE);
+        $prev_guest_cookie = $had_guest_cookie ? $_COOKIE['hw_guest_key'] : null;
+        if ($prev_user_id !== 0 && function_exists('wp_set_current_user')) {
+            wp_set_current_user(0);
+        }
+        unset($_COOKIE['hw_guest_key']);
+        try {
+            $request = new WP_REST_Request('GET', $route);
+            $response = rest_do_request($request);
+            $status = ($response instanceof WP_REST_Response) ? (int) $response->get_status() : 0;
+            $headers = ($response instanceof WP_REST_Response) ? (array) $response->get_headers() : [];
+            $cache_hdr = (string) ($headers['X-HW-Cache'] ?? ($headers['x-hw-cache'] ?? ''));
+            return ['status' => $status, 'cache' => $cache_hdr];
+        } finally {
+            if ($had_guest_cookie) {
+                $_COOKIE['hw_guest_key'] = $prev_guest_cookie;
+            } else {
+                unset($_COOKIE['hw_guest_key']);
+            }
+            if ($prev_user_id !== 0 && function_exists('wp_set_current_user')) {
+                wp_set_current_user($prev_user_id);
+            }
+        }
+    };
+
+    $rest_probes = [
+        'rest_home' => ['route' => '/hw/v1/home', 'default_budget' => 120],
+        'rest_explore_stories' => ['route' => '/hw/v1/explore/stories', 'default_budget' => 80],
+        'rest_explore_filters' => ['route' => '/hw/v1/explore/filters', 'default_budget' => 40],
+    ];
+
     $results = [];
     foreach ($probes as $name => $fn) {
         $wpdb->queries = [];
@@ -185,6 +226,43 @@ function hw_infra_run_perf(HwInfra_Report $report, array $opts = []): HwInfra_Re
         $limit = (int) ($baseline[$name]['max_queries'] ?? 250);
         $status = $qcount > $limit ? HwInfra_Status::WARNING : HwInfra_Status::PASS;
         $report->addCheck("query_budget_{$name}", $status, "{$qcount} queries / {$results[$name]['ms']}ms (budget {$limit})");
+    }
+
+    foreach ($rest_probes as $name => $spec) {
+        $wpdb->queries = [];
+        $before = (int) $wpdb->num_queries;
+        $t0 = microtime(true);
+        $meta = [];
+        try {
+            $meta = $rest_probe($spec['route']);
+        } catch (Throwable $e) {
+            $report->addFinding(HwInfra_Status::WARNING, "Probe {$name} threw", $e->getMessage());
+        }
+        $elapsed = (microtime(true) - $t0) * 1000;
+        if (!empty($meta['skipped'])) {
+            $report->addCheck("query_budget_{$name}", HwInfra_Status::SKIP, 'requires WP REST API');
+            continue;
+        }
+        $qcount = $save && is_array($wpdb->queries) ? count($wpdb->queries) : max(0, (int) $wpdb->num_queries - $before);
+        $http_status = (int) ($meta['status'] ?? 0);
+        $cache_hdr = (string) ($meta['cache'] ?? '');
+        $results[$name] = [
+            'queries' => $qcount,
+            'ms' => (int) round($elapsed),
+            'status' => $http_status,
+            'cache' => $cache_hdr,
+        ];
+
+        $limit = (int) ($baseline[$name]['max_queries'] ?? $spec['default_budget']);
+        $check_status = ($qcount > $limit || $http_status >= 400 || $http_status === 0)
+            ? HwInfra_Status::WARNING
+            : HwInfra_Status::PASS;
+        $suffix = "HTTP {$http_status}" . ($cache_hdr !== '' ? ", cache {$cache_hdr}" : '');
+        $report->addCheck(
+            "query_budget_{$name}",
+            $check_status,
+            "{$qcount} queries / {$results[$name]['ms']}ms (budget {$limit}; {$suffix})"
+        );
     }
 
     $out_dir = HwInfra_Bootstrap::reportsDir();

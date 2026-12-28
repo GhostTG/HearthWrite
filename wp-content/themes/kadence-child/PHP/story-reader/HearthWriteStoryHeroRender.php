@@ -47,11 +47,12 @@ function hw_story_hero_shortcode_html($atts = []) {
     $summary_full = trim(wp_strip_all_tags($excerpt));
     $summary_is_long = mb_strlen($summary_full) > 160;
 
-    $cover_url = get_the_post_thumbnail_url($story_id, 'large');
-    $has_cover = (bool) $cover_url;
-    if (!$has_cover) {
-        $cover_url = 'https://via.placeholder.com/520x780?text=Hearthwrite';
-    }
+    $thumb_id = (int) get_post_thumbnail_id($story_id);
+    $cover_src = $thumb_id > 0 ? wp_get_attachment_image_src($thumb_id, 'large') : false;
+    $cover_url = is_array($cover_src) && !empty($cover_src[0]) ? (string) $cover_src[0] : '';
+    $has_cover = ($cover_url !== '');
+    $cover_w = (is_array($cover_src) && !empty($cover_src[1])) ? (int) $cover_src[1] : 520;
+    $cover_h = (is_array($cover_src) && !empty($cover_src[2])) ? (int) $cover_src[2] : 780;
     $latest_chapter = hw_hero_get_latest_chapter($story_id);
     $first_chapter = hw_hero_get_first_chapter($story_id);
 
@@ -64,8 +65,10 @@ function hw_story_hero_shortcode_html($atts = []) {
         ? (int) hw_get_last_read_chapter_id($story_id)
         : 0;
 
-    $chapters = hw_hero_get_chapters($story_id);
-    $chapter_count = (int) $chapters->found_posts;
+    $chapter_meta_rows = function_exists('hw_story_get_chapter_meta_rows')
+        ? hw_story_get_chapter_meta_rows((int) $story_id)
+        : [];
+    $chapter_count = count($chapter_meta_rows);
 
     $is_following = function_exists('hw_reader_follows_story')
         ? hw_reader_follows_story($story_id)
@@ -276,6 +279,7 @@ function hw_story_hero_shortcode_html($atts = []) {
 >
     <header class="hw-story-hero lib-slab<?php echo $has_cover ? '' : ' hw-story-hero--coverless'; ?>">
         <div class="hw-story-hero__side">
+            <?php if ($has_cover) : ?>
             <div class="hw-story-hero__cover md-well">
                 <button
                     type="button"
@@ -287,12 +291,15 @@ function hw_story_hero_shortcode_html($atts = []) {
                         class="hw-cover"
                         src="<?php echo esc_url($cover_url); ?>"
                         alt="<?php echo esc_attr($title); ?> cover"
+                        width="<?php echo esc_attr((string) $cover_w); ?>"
+                        height="<?php echo esc_attr((string) $cover_h); ?>"
                         loading="eager"
                         fetchpriority="high"
                         decoding="async"
                     >
                 </button>
             </div>
+            <?php endif; ?>
             <?php echo hw_story_clay_capstats_html($rating_weighted, (int) $clay_m['total_views'], $chapter_count, 'hw-story-capstats hw-story-hero__stats', 'hero'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         </div>
 
@@ -679,6 +686,7 @@ function hw_story_hero_shortcode_html($atts = []) {
         </div>
     </section>
 
+    <?php if ($has_cover) : ?>
     <div class="hw-cover-modal" data-hw-cover-modal aria-hidden="true">
         <div class="hw-cover-modal-backdrop" data-hw-action="close-cover-modal"></div>
 
@@ -687,9 +695,10 @@ function hw_story_hero_shortcode_html($atts = []) {
                 <?php echo hw_story_hero_safe_icon('close'); ?>
             </button>
 
-            <img src="<?php echo esc_url($cover_url); ?>" alt="<?php echo esc_attr($title); ?> cover enlarged">
+            <img src="<?php echo esc_url($cover_url); ?>" alt="<?php echo esc_attr($title); ?> cover enlarged" width="<?php echo esc_attr((string) $cover_w); ?>" height="<?php echo esc_attr((string) $cover_h); ?>" loading="lazy" decoding="async">
         </div>
     </div>
+    <?php endif; ?>
 
     <?php $hw_has_lore_map = function_exists('hw_story_has_reader_atlas') && hw_story_has_reader_atlas((int) $story_id); ?>
     <div class="hw-story-stage lib-slab">

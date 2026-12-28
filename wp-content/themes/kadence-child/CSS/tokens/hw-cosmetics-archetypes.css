@@ -273,6 +273,15 @@
   --hw-cos-midnight-acc: #e5b769;
   --hw-cos-midnight-acc2: #6c9ad6;
 
+  --hw-cos-crimson-bg: radial-gradient(circle at 50% 20%, #4a0c18, #180408);
+  --hw-cos-crimson-ground: #180408;
+  --hw-cos-crimson-panel: rgba(45, 10, 17, 0.94);
+  --hw-cos-crimson-border: rgba(240, 191, 180, 0.42);
+  --hw-cos-crimson-ink: #fbf0ef;
+  --hw-cos-crimson-muted: #d6aeb4;
+  --hw-cos-crimson-acc: #ed7b86;
+  --hw-cos-crimson-acc2: #f0bfb4;
+
   /* Editorial Foundry Rarity Hallmark Tokens (zero glowing neon AI pills) */
   --hw-rar-common-bg: #241e19;
   --hw-rar-common-ink: #c6b7a8;

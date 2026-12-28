@@ -41,6 +41,25 @@
   transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0ms linear 0ms;
 }
 
+/* Keep idle/hidden loader completely inert: zero animations, filters, or backdrop blurs. */
+.hw-page-loader:not(.is-active):not(.is-bar-only) {
+  display: none;
+}
+
+.hw-page-loader:not(.is-active):not(.is-bar-only),
+.hw-page-loader:not(.is-active):not(.is-bar-only) * {
+  animation: none !important;
+  filter: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Avoid compositing the full-screen frosted veil during the brief pre-veil bar-only phase. */
+.hw-page-loader:not(.is-active):not(.is-finishing) .hw-page-loader__veil {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* Progression stages: small ember -> kindling -> wild roaring flame */
 .hw-page-loader.is-stage-spark {
   --hw-flame-scale: 0.38;

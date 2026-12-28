@@ -56,7 +56,7 @@ export function createCrateredMoon(
 
       float moonH(vec3 p) {
         vec3 sp = p + vec3(uSeed);
-        float maria = fbm(sp * 2.2, 3) * 0.35;
+        float maria = fbm2(sp * 2.2) * 0.35;
         vec2 c1 = fastCell3D(sp * 4.2);
         vec2 c2 = fastCell3D(sp * 9.8 + 3.7);
         float bowl1 = smoothstep(0.0, 0.36, c1.x) - exp(-sq((c1.x - 0.38) / 0.055)) * 0.28;
@@ -67,14 +67,19 @@ export function createCrateredMoon(
       void main() {
         vec3 p = normalize(vLocalPos);
         vec3 L = uUseSunPos > 0.5 ? normalize(uSunPos - vWorldPos) : normalize(uSunDir);
-        vec3 up = abs(p.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-        vec3 T = normalize(cross(up, p));
-        vec3 B = cross(p, T);
-        float eps = 0.008;
         float h0 = moonH(p);
-        float hx = moonH(normalize(p + T * eps));
-        float hy = moonH(normalize(p + B * eps));
-        vec3 localN = normalize(p - ((hx - h0) / eps) * 0.08 * T - ((hy - h0) / eps) * 0.08 * B);
+        vec3 dpdx = dFdx(p);
+        vec3 dpdy = dFdy(p);
+        float dhdx = dFdx(h0);
+        float dhdy = dFdy(h0);
+        vec3 r1 = cross(dpdy, p);
+        vec3 r2 = cross(p, dpdx);
+        float det = dot(dpdx, r1);
+        vec3 localN = p;
+        if (abs(det) > 1e-9) {
+          vec3 surfGrad = sign(det) * (dhdx * r1 + dhdy * r2);
+          localN = normalize(abs(det) * p - surfGrad * 0.08);
+        }
         vec3 N = normalize(mat3(vMX, vMY, vMZ) * localN);
 
         float ndl = max(0.0, dot(N, L)) * smoothstep(-0.08, 0.18, dot(normalize(vWorldNormal), L));
@@ -251,14 +256,14 @@ export function createCinematicStar(spec: SolarStarSpec, radius: number): StarAs
 
       void main() {
         vec3 p = normalize(vLocalPos) * 4.6;
-        vec3 warp = vec3(
-          fbm(p + vec3(uTime * 0.09, -uTime * 0.06, 0.0), 3),
-          fbm(p + vec3(4.2, uTime * 0.08, -uTime * 0.07), 3),
-          fbm(p + vec3(-3.1, 2.7, uTime * 0.09), 3)
+        vec2 w2 = vec2(
+          fbm2(p + vec3(uTime * 0.09, -uTime * 0.06, 0.0)),
+          fbm2(p + vec3(4.2, uTime * 0.08, -uTime * 0.07))
         );
-        float gran = fbm(p * 1.75 + warp * 0.95, 5) * 0.5 + 0.5;
-        float fine = ridgedFbm(p * 4.4 + warp * 0.55, 4);
-        float spots = smoothstep(0.18, 0.34, fbm(p * 0.85 + vec3(1.8), 3) * 0.5 + 0.5);
+        vec3 warp = vec3(w2.x, w2.y, -w2.x * 0.65 + w2.y * 0.55);
+        float gran = fbm3(p * 1.75 + warp * 0.95) * 0.5 + 0.5;
+        float fine = ridged2(p * 4.4 + warp * 0.55);
+        float spots = smoothstep(0.18, 0.34, fbm2(p * 0.85 + vec3(1.8)) * 0.5 + 0.5);
 
         float ndv = max(0.0, dot(vNormal, vViewDir));
         float limbDark = spow(ndv, 0.65);
@@ -531,8 +536,8 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
 
         float swirlAng = ang + 5.8 / (t + 0.32) - uTime * 0.75;
         vec3 p = vec3(cos(swirlAng) * (1.8 + t * 4.5), t * 6.5, sin(swirlAng) * (1.8 + t * 4.5));
-        float f1 = fbm(p * 1.4, 4) * 0.5 + 0.5;
-        float f2 = ridgedFbm(vec3(cos(swirlAng * 1.5) * 3.0, t * 14.0, sin(swirlAng * 1.5) * 3.0), 4);
+        float f1 = fbm3(p * 1.4) * 0.5 + 0.5;
+        float f2 = ridged2(vec3(cos(swirlAng * 1.5) * 3.0, t * 14.0, sin(swirlAng * 1.5) * 3.0));
         float streaks = 0.52 + 0.48 * sin(t * 48.0 + f1 * 6.0);
 
         float env = smoothstep(0.0, 0.07, t) * spow(1.0 - t, 1.55);
@@ -590,7 +595,7 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
         if (dr < 0.002) discard;
 
         float ang = atan(p.y, p.x);
-        float swirl = fbm(vec3(cos(ang) * 3.5, sin(ang) * 3.5, r * 10.0 - uTime * 0.35), 4) * 0.5 + 0.5;
+        float swirl = fbm3(vec3(cos(ang) * 3.5, sin(ang) * 3.5, r * 10.0 - uTime * 0.35)) * 0.5 + 0.5;
 
         float upperArch = exp(-sq((r - (ehR + 0.068)) / 0.048)) * smoothstep(-0.12, 0.42, p.y / max(0.01, r));
         float lowerArch = exp(-sq((r - (ehR + 0.052)) / 0.038)) * smoothstep(-0.08, 0.48, -p.y / max(0.01, r)) * 0.56;
@@ -642,7 +647,7 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
         float ndvJet = abs(dot(normalize(vNormal), normalize(vViewDir)));
         float edge = spow(ndvJet, 2.55);
         float coreBeam = spow(ndvJet, 7.0);
-        float knot = fbm(vec3(vUv.x * 8.0, h * 11.0 - uTime * 1.1, 1.3), 3) * 0.5 + 0.5;
+        float knot = fbm2(vec3(vUv.x * 8.0, h * 11.0 - uTime * 1.1, 1.3)) * 0.5 + 0.5;
         float fade = smoothstep(0.0, 0.16, h) * spow(1.0 - h, 1.85);
         vec3 col = mix(vec3(0.28, 0.44, 1.35), vec3(1.55, 2.15, 3.0), coreBeam * (1.0 - h * 0.65));
         float alpha = (edge * 0.55 + coreBeam * 0.85) * fade * (0.42 + 0.58 * knot) * 0.68;

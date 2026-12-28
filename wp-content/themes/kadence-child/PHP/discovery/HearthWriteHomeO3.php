@@ -45,8 +45,37 @@ if (!function_exists('hw_home_o3_cards_from_ids')) {
     function hw_home_o3_cards_from_ids(array $ids, $limit) {
         $ids = array_values(array_unique(array_filter(array_map('absint', $ids))));
         if ($ids) {
-            update_postmeta_cache($ids);
-            update_object_term_cache($ids, 'story');
+            if (function_exists('hw_discovery_prime_story_caches')) {
+                hw_discovery_prime_story_caches($ids, 'story');
+            } else {
+                if (function_exists('_prime_post_caches')) {
+                    _prime_post_caches($ids, true, true);
+                }
+                update_postmeta_cache($ids);
+                update_object_term_cache($ids, 'story');
+                $thumb_ids = [];
+                $author_ids = [];
+                foreach ($ids as $sid) {
+                    $tid = absint(get_post_meta($sid, '_thumbnail_id', true));
+                    if ($tid > 0) {
+                        $thumb_ids[$tid] = $tid;
+                    }
+                    $aid = (int) get_post_field('post_author', $sid);
+                    if ($aid > 0) {
+                        $author_ids[$aid] = $aid;
+                    }
+                }
+                if ($thumb_ids) {
+                    $thumb_list = array_values($thumb_ids);
+                    if (function_exists('_prime_post_caches')) {
+                        _prime_post_caches($thumb_list, false, true);
+                    }
+                    update_meta_cache('post', $thumb_list);
+                }
+                if ($author_ids && function_exists('cache_users')) {
+                    cache_users(array_values($author_ids));
+                }
+            }
         }
         $out = [];
         foreach ($ids as $id) {
@@ -69,13 +98,14 @@ if (!function_exists('hw_home_o3_has_current_book')) {
      * featured/recent fallback cards hw_home_get_continue_reading_cards adds).
      */
     function hw_home_o3_has_current_book() {
-        if (!function_exists('hw_library_continue_items') || !function_exists('hw_current_user_or_guest_key')) {
+        if (!function_exists('hw_library_continue_items')) {
             return false;
         }
-        if (!is_user_logged_in() && empty($_COOKIE['hw_guest_key'])) {
-            return false;
-        }
-        $key = sanitize_text_field((string) hw_current_user_or_guest_key());
+        $key = function_exists('hw_peek_user_or_guest_key')
+            ? sanitize_text_field((string) hw_peek_user_or_guest_key())
+            : ((is_user_logged_in() || !empty($_COOKIE['hw_guest_key'])) && function_exists('hw_current_user_or_guest_key')
+                ? sanitize_text_field((string) hw_current_user_or_guest_key())
+                : '');
         if ($key === '') {
             return false;
         }
@@ -204,7 +234,10 @@ if (!function_exists('hw_home_o3_rising_writers')) {
         $gain = [];
         if (function_exists('hw_table_name')) {
             $ri = hw_table_name('hw_reader_interactions');
-            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $ri)) === $ri) {
+            $ri_exists = function_exists('hw_table_exists')
+                ? hw_table_exists($ri)
+                : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $ri)) === $ri);
+            if ($ri_exists) {
                 $rows = $wpdb->get_results(
                     "SELECT po.post_author AS uid, COUNT(*) AS n
                      FROM {$ri} i JOIN {$p} po ON po.ID=i.story_id
@@ -218,6 +251,12 @@ if (!function_exists('hw_home_o3_rising_writers')) {
             }
         }
         // phpcs:enable
+        $author_uids = array_values(array_unique(array_filter(array_map(static function ($row) {
+            return (int) ($row['uid'] ?? 0);
+        }, (array) $authors))));
+        if ($author_uids && function_exists('cache_users')) {
+            cache_users($author_uids);
+        }
         $list = [];
         foreach ((array) $authors as $row) {
             $uid = (int) $row['uid'];
@@ -237,19 +276,48 @@ if (!function_exists('hw_home_o3_rising_writers')) {
         usort($list, static function ($a, $b) {
             return [$b['gain'], $b['followers'], $b['readers'], $b['newest']] <=> [$a['gain'], $a['followers'], $a['readers'], $a['newest']];
         });
+        $candidates = array_slice($list, 0, max((int) $limit * 4, 16));
+        $cand_uids = array_values(array_unique(array_filter(array_map(static function ($w) {
+            return (int) ($w['uid'] ?? 0);
+        }, $candidates))));
+        $stories_by_author = [];
+        $all_story_ids = [];
+        if ($cand_uids) {
+            $placeholders = implode(',', array_fill(0, count($cand_uids), '%d'));
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Dynamic IN() placeholder list built with array_fill('%d'); all values bound via prepare().
+            $story_rows = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT ID, post_author
+                     FROM {$p}
+                     WHERE post_type = 'story' AND post_status = 'publish' AND post_author IN ({$placeholders})
+                     ORDER BY post_date DESC, ID DESC",
+                    $cand_uids
+                ),
+                ARRAY_A
+            );
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+            foreach ((array) $story_rows as $srow) {
+                $aid = (int) ($srow['post_author'] ?? 0);
+                $sid = (int) ($srow['ID'] ?? 0);
+                if ($aid <= 0 || $sid <= 0) {
+                    continue;
+                }
+                if (!isset($stories_by_author[$aid])) {
+                    $stories_by_author[$aid] = [];
+                }
+                if (count($stories_by_author[$aid]) < 3) {
+                    $stories_by_author[$aid][] = $sid;
+                    $all_story_ids[] = $sid;
+                }
+            }
+            if ($all_story_ids && function_exists('hw_discovery_prime_story_caches')) {
+                hw_discovery_prime_story_caches($all_story_ids, 'story');
+            }
+        }
         $out = [];
-        foreach ($list as $w) {
-            $q = new WP_Query([
-                'post_type' => 'story',
-                'post_status' => 'publish',
-                'author' => $w['uid'],
-                'posts_per_page' => 3,
-                'orderby' => 'date',
-                'order' => 'DESC',
-                'fields' => 'ids',
-                'no_found_rows' => true,
-            ]);
-            $newest = hw_home_o3_cards_from_ids((array) $q->posts, 1);
+        foreach ($candidates as $w) {
+            $author_story_ids = $stories_by_author[$w['uid']] ?? [];
+            $newest = $author_story_ids ? hw_home_o3_cards_from_ids($author_story_ids, 1) : [];
             if (!$newest) {
                 continue;
             }

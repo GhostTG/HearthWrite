@@ -18,7 +18,8 @@
 .hw-feature-promo-strip {
   position: fixed;
   top: var(--hw-global-nav-h, 60px);
-  transition: top 0.22s ease;
+  transform: translateY(0);
+  transition: transform 0.22s ease;
   left: 0;
   right: 0;
   z-index: 11990;
@@ -154,7 +155,7 @@ body.admin-bar.hw-feature-promo-active .hw-feature-promo-strip {
   }
 }
 
-@media (max-width: 720px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
+@media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
   :root {
     --hw-feature-promo-min-h: 48px;
   }
@@ -285,5 +286,5 @@ body.admin-bar.hw-feature-promo-active .hw-feature-promo-strip {
 }
 
 body.hw-nav-tucked .hw-feature-promo-strip {
-  top: 0;
+  transform: translateY(calc(-1 * var(--hw-global-nav-h, 60px)));
 }

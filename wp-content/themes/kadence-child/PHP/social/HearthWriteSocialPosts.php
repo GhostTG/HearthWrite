@@ -207,23 +207,26 @@ if (!function_exists('hw_social_posts_prime_caches')) {
     }
 }
 
+require_once __DIR__ . '/HearthWriteSocialPostsBatch.php';
+
 if (!function_exists('hw_social_post_dto')) {
     /**
      * @param array<string,mixed> $row
+     * @param array<string,mixed> $preload Optional batch-preloaded context from hw_social_posts_preload_context().
      * @return array<string,mixed>
      */
-    function hw_social_post_dto(array $row, $viewer_id = 0, $reason = '', $reason_code = '', $include_comments = false) {
+    function hw_social_post_dto(array $row, $viewer_id = 0, $reason = '', $reason_code = '', $include_comments = false, array $preload = []) {
         $id = (int) ($row['id'] ?? 0);
         $author_id = (int) ($row['author_id'] ?? 0);
+        $viewer_id = absint($viewer_id);
+        $has_preload = !empty($preload['preloaded']);
         $community = null;
         $cid = (int) ($row['community_id'] ?? 0);
         if ($cid > 0) {
-            $c = hw_social_community_get($cid);
+            $c = $has_preload ? ($preload['communities'][$cid] ?? null) : hw_social_community_get($cid);
             if ($c) {
                 $community = [
-                    'id' => $cid,
-                    'name' => (string) $c['name'],
-                    'slug' => (string) $c['slug'],
+                    'id' => $cid, 'name' => (string) $c['name'], 'slug' => (string) $c['slug'],
                     'url' => home_url('/communities/?hw_community=' . rawurlencode((string) $c['slug'])),
                 ];
             }
@@ -236,58 +239,43 @@ if (!function_exists('hw_social_post_dto')) {
             $terms = get_the_terms($sid, 'genre'); $genre = (!empty($terms) && !is_wp_error($terms) && !empty($terms[0]->name)) ? (string) $terms[0]->name : '';
             $story = ['id' => $sid, 'title' => get_the_title($sid) ?: '', 'url' => get_permalink($sid) ?: '', 'cover' => is_string($cover) ? $cover : '', 'genre' => $genre];
         }
-        $appreciated = false;
-        $my_vote = 0;
-        if ($viewer_id > 0) {
-            $appreciated = hw_social_has_appreciation('post', $id, $viewer_id);
-            $my_vote = hw_social_vote_mine('post', $id, $viewer_id);
-        }
+        $appreciated = ($viewer_id > 0) ? ($has_preload ? !empty($preload['appreciations'][$id]) : hw_social_has_appreciation('post', $id, $viewer_id)) : false;
+        $my_vote = ($viewer_id > 0) ? ($has_preload ? (int) ($preload['votes'][$id] ?? 0) : hw_social_vote_mine('post', $id, $viewer_id)) : 0;
         $media = json_decode((string) ($row['media_json'] ?? ''), true);
-        if (!is_array($media)) {
-            $media = [];
-        }
+        if (!is_array($media)) $media = [];
         $tags = [];
         if (!empty($media['tags']) && is_array($media['tags'])) {
             foreach ($media['tags'] as $tag) {
                 $tag = trim((string) $tag);
-                if ($tag !== '') {
-                    $tags[] = $tag;
-                }
+                if ($tag !== '') $tags[] = $tag;
             }
         }
         $can_moderate = false;
+        $community_can_moderate = null;
         if ($viewer_id > 0) {
-            $can_moderate = ((int) $author_id === (int) $viewer_id) || current_user_can('manage_options');
-            if (!$can_moderate && $cid > 0 && function_exists('hw_social_community_user_can')) {
-                $can_moderate = hw_social_community_user_can($cid, $viewer_id, 'moderate_posts');
+            $is_admin = $has_preload ? !empty($preload['is_admin']) : current_user_can('manage_options');
+            $can_moderate = ((int) $author_id === (int) $viewer_id) || $is_admin;
+            if ($cid > 0) {
+                $community_can_moderate = $has_preload
+                    ? hw_social_can_moderate_from_context($cid, $viewer_id, $preload)
+                    : (function_exists('hw_social_community_user_can') && hw_social_community_user_can($cid, $viewer_id, 'moderate_posts'));
+                if ($community_can_moderate) $can_moderate = true;
             }
         }
         $up = (int) ($row['up_count'] ?? 0);
         $down = (int) ($row['down_count'] ?? 0);
         $score = array_key_exists('score', $row) ? (int) $row['score'] : ($up - $down);
         return [
-            'id' => $id,
-            'author' => hw_social_user_card($author_id),
-            'body' => (string) ($row['body'] ?? ''),
-            'post_type' => (string) ($row['post_type'] ?? 'discussion'),
-            'audience' => (string) ($row['audience'] ?? 'public'),
-            'community' => $community,
-            'story' => $story,
-            'tags' => $tags,
-            'comment_count' => (int) ($row['comment_count'] ?? 0),
-            'appreciate_count' => (int) ($row['appreciate_count'] ?? 0),
-            'appreciated' => $appreciated,
-            'up_count' => $up,
-            'down_count' => $down,
-            'score' => $score,
-            'my_vote' => $my_vote,
-            'can_moderate' => $can_moderate,
+            'id' => $id, 'author' => hw_social_user_card($author_id), 'body' => (string) ($row['body'] ?? ''),
+            'post_type' => (string) ($row['post_type'] ?? 'discussion'), 'audience' => (string) ($row['audience'] ?? 'public'),
+            'community' => $community, 'story' => $story, 'tags' => $tags,
+            'comment_count' => (int) ($row['comment_count'] ?? 0), 'appreciate_count' => (int) ($row['appreciate_count'] ?? 0),
+            'appreciated' => $appreciated, 'up_count' => $up, 'down_count' => $down, 'score' => $score,
+            'my_vote' => $my_vote, 'can_moderate' => $can_moderate,
             'comments' => ($include_comments && function_exists('hw_social_post_comments_list'))
-                ? hw_social_post_comments_list($id, $viewer_id)
+                ? hw_social_post_comments_list($id, $viewer_id, $cid, $community_can_moderate)
                 : [],
-            'created_at' => (string) ($row['created_at'] ?? ''),
-            'reason' => $reason,
-            'reason_code' => $reason_code,
+            'created_at' => (string) ($row['created_at'] ?? ''), 'reason' => $reason, 'reason_code' => $reason_code,
             'url' => hw_social_post_permalink($id, is_array($community) ? (string) ($community['slug'] ?? '') : ''),
         ];
     }
@@ -728,76 +716,74 @@ if (!function_exists('hw_social_recalc_community_reputation')) {
 if (!function_exists('hw_social_comment_dto')) {
     /**
      * @param array<string,mixed> $row
-     * @param int $viewer_id
-     * @param int $community_id Optional community context for moderation flags.
+     * @param array<string,mixed> $preload Optional preloaded vote & moderation flags.
      * @return array<string,mixed>
      */
-    function hw_social_comment_dto(array $row, $viewer_id = 0, $community_id = 0) {
+    function hw_social_comment_dto(array $row, $viewer_id = 0, $community_id = 0, array $preload = []) {
         $id = (int) ($row['id'] ?? 0);
         $author_id = (int) ($row['author_id'] ?? 0);
         $up = (int) ($row['up_count'] ?? 0);
         $down = (int) ($row['down_count'] ?? 0);
         $viewer_id = absint($viewer_id);
         $community_id = absint($community_id);
+        $has_preload = !empty($preload['preloaded']);
         $can_moderate = false;
         if ($viewer_id > 0) {
-            $can_moderate = ($author_id === $viewer_id) || current_user_can('manage_options');
-            if (!$can_moderate && $community_id > 0 && function_exists('hw_social_community_user_can')) {
-                $can_moderate = hw_social_community_user_can($community_id, $viewer_id, 'moderate_posts');
+            $is_admin = $has_preload ? !empty($preload['is_admin']) : current_user_can('manage_options');
+            $can_moderate = ($author_id === $viewer_id) || $is_admin;
+            if (!$can_moderate && $community_id > 0) {
+                $can_moderate = ($has_preload && array_key_exists('community_can_moderate', $preload))
+                    ? !empty($preload['community_can_moderate'])
+                    : (function_exists('hw_social_community_user_can') && hw_social_community_user_can($community_id, $viewer_id, 'moderate_posts'));
             }
         }
+        $my_vote = $viewer_id > 0 ? ($has_preload ? (int) ($preload['votes'][$id] ?? 0) : hw_social_vote_mine('comment', $id, $viewer_id)) : 0;
         return [
-            'id' => $id,
-            'post_id' => (int) ($row['post_id'] ?? 0),
-            'parent_id' => (int) ($row['parent_id'] ?? 0),
-            'author' => hw_social_user_card($author_id),
-            'body' => (string) ($row['body'] ?? ''),
-            'up_count' => $up,
-            'down_count' => $down,
+            'id' => $id, 'post_id' => (int) ($row['post_id'] ?? 0), 'parent_id' => (int) ($row['parent_id'] ?? 0),
+            'author' => hw_social_user_card($author_id), 'body' => (string) ($row['body'] ?? ''),
+            'up_count' => $up, 'down_count' => $down,
             'score' => array_key_exists('score', $row) ? (int) $row['score'] : ($up - $down),
-            'my_vote' => $viewer_id > 0 ? hw_social_vote_mine('comment', $id, $viewer_id) : 0,
-            'can_moderate' => $can_moderate,
-            'created_at' => (string) ($row['created_at'] ?? ''),
+            'my_vote' => $my_vote, 'can_moderate' => $can_moderate, 'created_at' => (string) ($row['created_at'] ?? ''),
         ];
     }
 }
 
 if (!function_exists('hw_social_post_comments_list')) {
     /** @return array<int,array<string,mixed>> */
-    function hw_social_post_comments_list($post_id, $viewer_id = 0) {
+    function hw_social_post_comments_list($post_id, $viewer_id = 0, ?int $community_id = null, ?bool $viewer_can_moderate = null) {
         global $wpdb;
         $post_id = absint($post_id);
-        if ($post_id <= 0) {
-            return [];
+        $viewer_id = absint($viewer_id);
+        if ($post_id <= 0) return [];
+        if ($community_id === null) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            $community_id = (int) $wpdb->get_var($wpdb->prepare("SELECT community_id FROM %i WHERE id = %d LIMIT 1", hw_social_v2_table('hw_social_posts'), $post_id));
+        } else {
+            $community_id = absint($community_id);
         }
-        $posts = hw_social_v2_table('hw_social_posts');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $community_id = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT community_id FROM %i WHERE id = %d LIMIT 1",
-            $posts,
-            $post_id
-        ));
-        $comments = hw_social_v2_table('hw_social_post_comments');
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $rows = $wpdb->get_results(
-            $wpdb->prepare(
-                "SELECT * FROM %i WHERE post_id = %d AND status = 'visible' ORDER BY created_at ASC LIMIT 80",
-                $comments,
-                $post_id
-            ),
-            ARRAY_A
-        );
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE post_id = %d AND status = 'visible' ORDER BY created_at ASC LIMIT 80", hw_social_v2_table('hw_social_post_comments'), $post_id), ARRAY_A);
+        if (empty($rows)) return [];
         $comment_author_ids = [];
+        $comment_ids = [];
         foreach ((array) $rows as $row) {
-            if (is_array($row) && !empty($row['author_id'])) {
-                $comment_author_ids[] = (int) $row['author_id'];
-            }
+            if (is_array($row) && !empty($row['author_id'])) $comment_author_ids[] = (int) $row['author_id'];
+            if (is_array($row) && !empty($row['id'])) $comment_ids[] = (int) $row['id'];
         }
         hw_social_prime_user_caches($comment_author_ids);
-        $out = [];
-        foreach ((array) $rows as $row) {
-            $out[] = hw_social_comment_dto($row, $viewer_id, $community_id);
+        if ($viewer_can_moderate === null) {
+            $viewer_can_moderate = ($viewer_id > 0 && $community_id > 0 && function_exists('hw_social_community_user_can'))
+                ? (bool) hw_social_community_user_can($community_id, $viewer_id, 'moderate_posts')
+                : false;
         }
+        $comment_preload = [
+            'preloaded' => true,
+            'votes' => hw_social_comment_votes_batch($comment_ids, $viewer_id),
+            'is_admin' => ($viewer_id > 0 && current_user_can('manage_options')),
+            'community_can_moderate' => $viewer_can_moderate,
+        ];
+        $out = [];
+        foreach ((array) $rows as $row) $out[] = hw_social_comment_dto($row, $viewer_id, $community_id, $comment_preload);
         return $out;
     }
 }
@@ -942,10 +928,10 @@ if (!function_exists('hw_social_feed_build')) {
                 ),
                 ARRAY_A
             );
-            hw_social_posts_prime_caches((array) $rows);
+            $preload = hw_social_posts_preload_context((array) $rows, $viewer_id);
             foreach ((array) $rows as $row) {
                 $author = hw_social_user_card((int) $row['author_id']);
-                $items[] = hw_social_post_dto($row, $viewer_id, sprintf('Because you follow %s', $author['name']), 'follow_user');
+                $items[] = hw_social_post_dto($row, $viewer_id, sprintf('Because you follow %s', $author['name']), 'follow_user', false, $preload);
             }
         } elseif ($tab === 'communities' && $viewer_id > 0) {
             $memberships = hw_social_v2_table('hw_community_memberships');
@@ -964,9 +950,9 @@ if (!function_exists('hw_social_feed_build')) {
                 ),
                 ARRAY_A
             );
-            hw_social_posts_prime_caches((array) $rows);
+            $preload = hw_social_posts_preload_context((array) $rows, $viewer_id);
             foreach ((array) $rows as $row) {
-                $dto = hw_social_post_dto($row, $viewer_id, '', 'community');
+                $dto = hw_social_post_dto($row, $viewer_id, '', 'community', false, $preload);
                 $cname = $dto['community']['name'] ?? 'a community';
                 $dto['reason'] = sprintf('From %s', $cname);
                 $items[] = $dto;
@@ -1006,22 +992,24 @@ if (!function_exists('hw_social_feed_build')) {
                     ARRAY_A
                 );
             }
-            hw_social_posts_prime_caches((array) $rows);
+            $preload = hw_social_posts_preload_context((array) $rows, $viewer_id);
             foreach ((array) $rows as $row) {
                 $reason = 'Recommended for you';
                 $code = 'recommend';
-                if ($viewer_id > 0 && function_exists('hw_user_is_following') && hw_user_is_following($viewer_id, (int) $row['author_id'])) {
-                    $author = hw_social_user_card((int) $row['author_id']);
+                $aid = (int) ($row['author_id'] ?? 0);
+                $cid = (int) ($row['community_id'] ?? 0);
+                if ($viewer_id > 0 && !empty($preload['following'][$aid])) {
+                    $author = hw_social_user_card($aid);
                     $reason = sprintf('Because you follow %s', $author['name']);
                     $code = 'follow_user';
-                } elseif ((int) ($row['community_id'] ?? 0) > 0) {
-                    $c = hw_social_community_get((int) $row['community_id']);
-                    if ($c) {
+                } elseif ($cid > 0) {
+                    $c = $preload['communities'][$cid] ?? null;
+                    if (is_array($c)) {
                         $reason = sprintf('From %s', $c['name']);
                         $code = 'community';
                     }
                 }
-                $items[] = hw_social_post_dto($row, $viewer_id, $reason, $code);
+                $items[] = hw_social_post_dto($row, $viewer_id, $reason, $code, false, $preload);
             }
         }
 
@@ -1055,17 +1043,15 @@ if (!function_exists('hw_social_user_posts_list')) {
             ),
             ARRAY_A
         );
-        hw_social_posts_prime_caches((array) $rows);
+        $viewer_id = absint($viewer_id);
+        $preload = hw_social_posts_preload_context((array) $rows, $viewer_id);
         $out = [];
         foreach ((array) $rows as $row) {
             $audience = (string) ($row['audience'] ?? 'public');
-            if ($audience === 'followers' && absint($viewer_id) !== $author_id) {
-                $ok = function_exists('hw_user_is_following') && hw_user_is_following(absint($viewer_id), $author_id);
-                if (!$ok) {
-                    continue;
-                }
+            if ($audience === 'followers' && $viewer_id !== $author_id && empty($preload['following'][$author_id])) {
+                continue;
             }
-            $out[] = hw_social_post_dto($row, absint($viewer_id));
+            $out[] = hw_social_post_dto($row, $viewer_id, '', '', false, $preload);
         }
         return $out;
     }
@@ -1141,10 +1127,13 @@ if (!function_exists('hw_social_community_room_payload')) {
             ),
             ARRAY_A
         );
-        hw_social_posts_prime_caches((array) $rows);
+        $preload = hw_social_posts_preload_context((array) $rows, absint($viewer_id));
+        if (!isset($preload['communities'][(int) $c['id']])) {
+            $preload['communities'][(int) $c['id']] = $c;
+        }
         $discussion = [];
         foreach ((array) $rows as $row) {
-            $discussion[] = hw_social_post_dto($row, $viewer_id, sprintf('From %s', $dto['name']), 'community', true);
+            $discussion[] = hw_social_post_dto($row, $viewer_id, sprintf('From %s', $dto['name']), 'community', true, $preload);
         }
         $memberships = hw_social_v2_table('hw_community_memberships');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching

@@ -3,9 +3,9 @@
   "pipeline": "v4.5-crisp-studio",
   "genre": "historical",
   "title": "Historical / Gaslamp Atlas",
-  "atlasImage": "historical_atlas.png",
+  "atlasImage": "historical_atlas.webp",
   "width": 2048,
-  "height": 2817,
+  "height": 2961,
   "pxPerTile": 64,
   "count": 553,
   "sprites": [
@@ -3874,12 +3874,12 @@
       "slug": "40-oak-tree",
       "category": "core",
       "shadowKind": "silhouette",
-      "x": 1380,
-      "y": 2230,
-      "w": 84,
-      "h": 91,
-      "anchorX": 42,
-      "anchorY": 89
+      "x": 4,
+      "y": 2821,
+      "w": 128,
+      "h": 136,
+      "anchorX": 64,
+      "anchorY": 130
     },
     {
       "slug": "10-crane-se",
@@ -5612,12 +5612,12 @@
       "slug": "44-bush",
       "category": "core",
       "shadowKind": "silhouette",
-      "x": 986,
-      "y": 2710,
-      "w": 68,
-      "h": 55,
-      "anchorX": 34,
-      "anchorY": 53
+      "x": 136,
+      "y": 2821,
+      "w": 96,
+      "h": 78,
+      "anchorX": 48,
+      "anchorY": 72
     },
     {
       "slug": "12-pipes-n",

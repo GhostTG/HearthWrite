@@ -395,6 +395,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_story_volume_set_stub' => ['limit' => 20],
             'hw_save_chapter_digest_pref' => ['limit' => 30],
             'hw_author_announcement_publish' => ['limit' => 10, 'window' => 300],
+            'hw_support_submit' => ['auth' => 'public', 'nonce' => 'hw_support_nonce', 'limit' => 5, 'window' => 600],
         ];
 
         /**

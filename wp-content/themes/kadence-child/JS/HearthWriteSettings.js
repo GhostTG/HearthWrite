@@ -291,14 +291,10 @@
             var nextScheme = forcedScheme || ((json.data && json.data.scheme) || '');
             paintSite(savedTheme, nextScheme, '', json.data && json.data.resolved);
 
-            /* Keep Dark/Light color-mode tiles paired with the newly equipped theme pack */
+            /* Keep site theme radio tiles synced with the newly equipped theme pack */
             appearanceForm.querySelectorAll('[data-hw-settings-theme]').forEach(function (radio) {
-              if (radio.value === 'dark' || radio.value === 'light') {
-                radio.setAttribute('data-pack', savedTheme);
-              }
-              if ((nextScheme === 'dark' && radio.value === 'dark') || (nextScheme === 'light' && radio.value === 'light')) {
-                radio.checked = true;
-              }
+              var pack = radio.getAttribute('data-pack') || radio.value;
+              radio.checked = (pack === savedTheme);
             });
 
             root.querySelectorAll('[data-hw-settings-equip-theme]').forEach(function (b) {

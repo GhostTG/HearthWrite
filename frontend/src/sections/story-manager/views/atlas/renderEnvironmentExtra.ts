@@ -8,10 +8,16 @@ import { environmentStyleOf, simulateEnvironment } from "./environmentSim";
 import { lightingMoodOf, worldSettingOf } from "./mapModel";
 import { createPixelAtlasPattern, createPixelGroundPattern, drawPixelBridge, drawPixelRoadPolyline, settingToPixelGenre } from "./atlasPixelAtlasLoader";
 import { renderPixelEnvironmentMap } from "./pixelTileMapGenerator";
+import { renderPixelCavernMap } from "./pixelTileMapCavern";
 import { renderBuilderOps2D } from "./atlasBuilderOps";
 import { l4ContactShadow, l4GlowBloom, l4StoneBridge34, l4TimberBridge34 } from "./tier3Assets/level4Primitives";
 import { createTier3Rng, drawAtlasDegreeFrame } from "./tier3Cartography";
-import { bilinearSample, clamp, drawEnvPropUpright, drawGroundMicroDetails, drawMinecartRail, makeOffscreen, renderUnifiedTerrainPass } from "./renderEnvironment";
+import { bilinearSample, clamp, drawEnvPropUpright, drawGroundMicroDetails, drawMinecartRail, getPooledOffscreen, renderUnifiedTerrainPass } from "./renderEnvironment";
+
+let pooledMaskImg: ImageData | null = null;
+let pooledBankImg: ImageData | null = null;
+let pooledOutdoorW = 0;
+let pooledOutdoorH = 0;
 
 export function renderEnvironment(scene: Scene): void {
   const { ctx, seed, preview } = scene;
@@ -23,15 +29,18 @@ export function renderEnvironment(scene: Scene): void {
   const seedNum = Math.floor(rng() * 10000);
   const pixelGenre = settingToPixelGenre(setting);
 
-  // Use the grid-native v2 pixel-art natural generator for outdoor environments!
-  if (!sim.isSubterranean && renderPixelEnvironmentMap(ctx, pixelGenre, style, seed)) {
+  // Use the grid-native v4.5 pixel-art generator for BOTH subterranean caverns and outdoor environments!
+  const renderedPixel = sim.isSubterranean
+    ? renderPixelCavernMap(ctx, style, seed)
+    : renderPixelEnvironmentMap(ctx, pixelGenre, style, seed);
+  if (renderedPixel) {
     if (scene.sculptOps?.length) {
       renderBuilderOps2D(ctx, "dungeon", scene.sculptOps, null, {
         sceneCtx: { setting: scene.setting, lighting: scene.lighting, seed: scene.seed },
       });
     }
     if (!preview) {
-      if (mood === "dusk" || mood === "night") {
+      if (!sim.isSubterranean && (mood === "dusk" || mood === "night")) {
         ctx.save();
         ctx.fillStyle = mood === "night" ? "rgba(12, 18, 36, 0.34)" : "rgba(42, 24, 38, 0.18)";
         ctx.fillRect(0, 0, W, H);
@@ -42,15 +51,22 @@ export function renderEnvironment(scene: Scene): void {
     return;
   }
 
-  // Offscreen Normal Map + Emissive Bloom buffers for WebGL2 normal-mapped lighting
+  // Pooled offscreen Terrain, Normal Map & Emissive Bloom buffers for WebGL2 normal-mapped lighting
   const rw = preview ? W >> 1 : W;
   const rh = preview ? H >> 1 : H;
-  const terrainC = makeOffscreen(rw, rh);
-  const normalC = !preview ? makeOffscreen(W, H) : null;
-  const emissiveC = !preview ? makeOffscreen(W, H) : null;
+  const terrainC = getPooledOffscreen("env:terrain", rw, rh);
+  const normalC = !preview ? getPooledOffscreen("env:normal", W, H) : null;
+  const emissiveC = !preview ? getPooledOffscreen("env:emissive", W, H) : null;
   const tCtx = terrainC?.getContext("2d") ?? null;
   const nCtx = normalC?.getContext("2d") ?? null;
   const eCtx = emissiveC?.getContext("2d") ?? null;
+  if (tCtx) {
+    tCtx.setTransform(1, 0, 0, 1, 0, 0);
+    tCtx.globalCompositeOperation = "source-over";
+    tCtx.clearRect(0, 0, rw, rh);
+  }
+  if (nCtx) nCtx.clearRect(0, 0, W, H);
+  if (eCtx) eCtx.clearRect(0, 0, W, H);
 
   // 1. Crisp V2 Pixel-Art Outdoor Ground + Water + Trails (or Subterranean Cavern Pass)
   const groundPat = !sim.isSubterranean ? createPixelGroundPattern(ctx, pixelGenre, 64) : null;
@@ -65,9 +81,18 @@ export function renderEnvironment(scene: Scene): void {
     // Crisp 2px-quantized river bank + v2 pixel water composite
     const { waterDist, cols, rows, riverWidth } = sim;
     const riverHalfW = riverWidth * 0.5;
-    const maskImg = tCtx.createImageData(rw, rh);
+    if (pooledOutdoorW !== rw || pooledOutdoorH !== rh || !pooledMaskImg || !pooledBankImg) {
+      pooledMaskImg = tCtx.createImageData(rw, rh);
+      pooledBankImg = tCtx.createImageData(rw, rh);
+      pooledOutdoorW = rw;
+      pooledOutdoorH = rh;
+    } else {
+      pooledMaskImg.data.fill(0);
+      pooledBankImg.data.fill(0);
+    }
+    const maskImg = pooledMaskImg;
     const md = maskImg.data;
-    const bankImg = tCtx.createImageData(rw, rh);
+    const bankImg = pooledBankImg;
     const bd = bankImg.data;
     for (let py = 0; py < rh; py++) {
       const wy = (Math.floor(((py / rh) * H) / 2) * 2) + 1;

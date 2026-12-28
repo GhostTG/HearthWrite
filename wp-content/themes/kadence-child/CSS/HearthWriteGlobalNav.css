@@ -1,4 +1,3 @@
-@import url('tokens/hw-clay.css?v=39');
-@import url('tokens/hw-clay-components.css?v=42');
+/* Shared clay tokens & components are already loaded via required dep hw-reader-palettes. */
 @import url('tokens/hw-nav-clay.css?v=39');
 @import url('tokens/hw-nav-clay-dd.css?v=40');
