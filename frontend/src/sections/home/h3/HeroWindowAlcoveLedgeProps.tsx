@@ -475,7 +475,7 @@ export function HeroWindowAlcoveLedgeProps({
               <path d="M 49.4 295 L 52.3 295 L 40.0 191.5 L 36.4 191.5 Z" fill={`url(#${id("stick")})`} />
               <path d="M 36.4 191.5 L 40.0 191.5 L 39.3 186.8 L 36.8 186.8 Z" fill={HWA.c278} />
               <circle className="alcove-ember-halo" cx="38" cy="189" r="24" fill={`url(#${id("ember")})`} />
-              <ellipse className="alcove-ember-core" cx="38" cy="190" rx="3.4" ry="4.6" transform="rotate(-7 38 190)" fill={HWA.c122} />
+              <ellipse className="alcove-ember-core" cx="38" cy="190" rx="2.6" ry="3.4" fill={HWA.c122} />
               <circle className="alcove-ember-core" cx="38" cy="188.8" r="1.9" fill={HWA.c259} />
               <circle className="alcove-ember-spark alcove-ember-spark--a" cx="35" cy="184" r="1.3" fill={HWA.c260} />
               <circle className="alcove-ember-spark alcove-ember-spark--b" cx="41" cy="182" r="1.1" fill={HWA.c261} />
