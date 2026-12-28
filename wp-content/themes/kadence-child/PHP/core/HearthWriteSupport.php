@@ -138,20 +138,40 @@ if (!function_exists('hw_support_ensure_page')) {
 }
 add_action('init', 'hw_support_ensure_page', 34);
 
+if (!function_exists('hw_support_body_class')) {
+    /**
+     * Add full-bleed Clay body class on /support/.
+     *
+     * @param string[] $classes
+     * @return string[]
+     */
+    function hw_support_body_class(array $classes): array {
+        if (hw_support_is_page()) {
+            $classes[] = 'hw-support-page';
+        }
+        return $classes;
+    }
+}
+add_filter('body_class', 'hw_support_body_class');
+
 if (!function_exists('hw_support_enqueue_assets')) {
     function hw_support_enqueue_assets(): void {
         if (!hw_support_is_page()) {
             return;
         }
-        $css_rel = '/CSS/HearthWriteSupport.css';
-        $css_path = get_stylesheet_directory() . $css_rel;
+        if (function_exists('hw_enqueue_design_tokens')) {
+            hw_enqueue_design_tokens();
+        }
+        $css_rel = 'CSS/HearthWriteSupport.css';
+        $css_path = trailingslashit(get_stylesheet_directory()) . $css_rel;
         if (is_readable($css_path)) {
-            wp_enqueue_style(
-                'hw-support-style',
-                get_stylesheet_directory_uri() . $css_rel,
-                [],
-                (string) filemtime($css_path)
-            );
+            $uri = function_exists('kchw_hw_child_asset_uri')
+                ? kchw_hw_child_asset_uri($css_rel)
+                : trailingslashit(get_stylesheet_directory_uri()) . $css_rel;
+            $ver = function_exists('kchw_hw_child_asset_ver')
+                ? kchw_hw_child_asset_ver($css_rel)
+                : (string) filemtime($css_path);
+            wp_enqueue_style('hw-support-style', $uri, ['hw-reader-palettes'], $ver);
         }
     }
 }
@@ -369,116 +389,122 @@ if (!function_exists('hw_support_shortcode')) {
 
         ob_start();
         ?>
-        <div class="hw-support-page" data-hw-support-root data-ajax="<?php echo esc_url($ajax_url); ?>">
-            <header class="hw-support-hero">
-                <p class="hw-support-kicker"><?php esc_html_e('TRUST & SAFETY · SUPPORT', 'default'); ?></p>
-                <h1 class="hw-support-title"><?php esc_html_e('Support & Report Center', 'default'); ?></h1>
-                <p class="hw-support-lead">
+        <div class="hw-support" data-hw-support-root data-ajax="<?php echo esc_url($ajax_url); ?>">
+            <header class="hw-support__mast">
+                <p class="hw-support__kicker"><?php esc_html_e('TRUST & SAFETY · SUPPORT', 'default'); ?></p>
+                <h1 class="hw-support__title"><?php esc_html_e('Support & Report Center', 'default'); ?></h1>
+                <p class="hw-support__lede">
                     <?php esc_html_e('Report any story, chapter, review, user, message, copyright issue, or technical problem on HearthWrite. Every submission goes directly to our moderation queue.', 'default'); ?>
                 </p>
             </header>
 
-            <div class="hw-support-grid">
-                <section class="hw-support-card" aria-labelledby="hw-support-form-heading">
-                    <h2 id="hw-support-form-heading" class="hw-support-card__title"><?php esc_html_e('Submit a report or request', 'default'); ?></h2>
+            <div class="hw-support__grid">
+                <section class="hw-support__card" aria-labelledby="hw-support-form-heading">
+                    <div class="hw-support__card-head">
+                        <h2 id="hw-support-form-heading" class="hw-support__card-title"><?php esc_html_e('Submit a report or request', 'default'); ?></h2>
+                        <span class="hw-support__badge" data-hw-support-urgent-badge <?php echo empty($categories[$prefill_cat]['urgent']) ? 'hidden' : ''; ?>>
+                            <?php esc_html_e('Priority alert', 'default'); ?>
+                        </span>
+                    </div>
 
-                    <div class="hw-support-alert hw-support-alert--success" data-hw-support-success hidden role="status" aria-live="polite">
+                    <div class="hw-support__alert hw-support__alert--success" data-hw-support-success hidden role="status" aria-live="polite">
                         <strong data-hw-support-ticket></strong>
                         <p data-hw-support-success-msg></p>
-                        <button type="button" class="hw-support-btn hw-support-btn--ghost" data-hw-support-reset>
+                        <button type="button" class="hw-support__btn hw-support__btn--ghost" data-hw-support-reset>
                             <?php esc_html_e('Submit another report', 'default'); ?>
                         </button>
                     </div>
 
-                    <div class="hw-support-alert hw-support-alert--error" data-hw-support-error hidden role="alert"></div>
+                    <div class="hw-support__alert hw-support__alert--error" data-hw-support-error hidden role="alert"></div>
 
-                    <form class="hw-support-form" data-hw-support-form novalidate>
+                    <form class="hw-support__form" data-hw-support-form novalidate>
                         <input type="hidden" name="action" value="hw_support_submit">
                         <input type="hidden" name="nonce" value="<?php echo esc_attr($nonce); ?>">
                         <input type="hidden" name="content_ref" value="<?php echo esc_attr($prefill_ref); ?>">
-                        <div class="hw-support-hp" aria-hidden="true">
+                        <div class="hw-support__hp" aria-hidden="true">
                             <label for="hw-support-website"><?php esc_html_e('Website', 'default'); ?></label>
                             <input type="text" id="hw-support-website" name="hw_support_website" tabindex="-1" autocomplete="off">
                         </div>
 
-                        <div class="hw-support-field">
-                            <label class="hw-support-label" for="hw-support-category">
+                        <div class="hw-support__field">
+                            <label class="hw-support__label" for="hw-support-category">
                                 <?php esc_html_e('What are you reporting or asking about?', 'default'); ?>
-                                <span class="hw-support-req" aria-hidden="true">*</span>
+                                <span class="hw-support__req" aria-hidden="true">*</span>
                             </label>
-                            <select id="hw-support-category" name="category" class="hw-support-input" required data-hw-support-category>
+                            <select id="hw-support-category" name="category" class="hw-support__input hw-support__select" required data-hw-support-category>
                                 <?php foreach ($categories as $key => $cfg): ?>
                                     <option
                                         value="<?php echo esc_attr($key); ?>"
                                         data-hint="<?php echo esc_attr($cfg['hint']); ?>"
                                         data-require-target="<?php echo !empty($cfg['require_target']) ? '1' : '0'; ?>"
+                                        data-urgent="<?php echo !empty($cfg['urgent']) ? '1' : '0'; ?>"
                                         <?php selected($prefill_cat, $key); ?>
                                     >
                                         <?php echo esc_html($cfg['label']); ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
-                            <p class="hw-support-hint" data-hw-support-cat-hint>
+                            <p class="hw-support__hint" data-hw-support-cat-hint>
                                 <?php echo esc_html($categories[$prefill_cat]['hint']); ?>
                             </p>
                         </div>
 
-                        <div class="hw-support-field">
-                            <label class="hw-support-label" for="hw-support-target">
+                        <div class="hw-support__field">
+                            <label class="hw-support__label" for="hw-support-target">
                                 <?php esc_html_e('Link to the page, story, review, or username', 'default'); ?>
-                                <span class="hw-support-req" data-hw-support-target-req <?php echo empty($categories[$prefill_cat]['require_target']) ? 'hidden' : ''; ?> aria-hidden="true">*</span>
+                                <span class="hw-support__req" data-hw-support-target-req <?php echo empty($categories[$prefill_cat]['require_target']) ? 'hidden' : ''; ?> aria-hidden="true">*</span>
                             </label>
                             <input
                                 type="text"
                                 id="hw-support-target"
                                 name="target_url"
-                                class="hw-support-input"
+                                class="hw-support__input"
                                 value="<?php echo esc_attr($prefill_url); ?>"
                                 placeholder="<?php esc_attr_e('https://hearthwrite.com/story/... or @username', 'default'); ?>"
                                 maxlength="500"
                             >
                         </div>
 
-                        <div class="hw-support-field" data-hw-support-evidence-wrap <?php echo $prefill_cat === 'stolen_work' ? '' : 'hidden'; ?>>
-                            <label class="hw-support-label" for="hw-support-evidence">
+                        <div class="hw-support__field" data-hw-support-evidence-wrap <?php echo $prefill_cat === 'stolen_work' ? '' : 'hidden'; ?>>
+                            <label class="hw-support__label" for="hw-support-evidence">
                                 <?php esc_html_e('Link to original work / proof of authorship', 'default'); ?>
-                                <span class="hw-support-req" aria-hidden="true">*</span>
+                                <span class="hw-support__req" aria-hidden="true">*</span>
                             </label>
                             <input
                                 type="url"
                                 id="hw-support-evidence"
                                 name="evidence_url"
-                                class="hw-support-input"
+                                class="hw-support__input"
                                 placeholder="<?php esc_attr_e('https://...', 'default'); ?>"
                                 maxlength="500"
                             >
                         </div>
 
-                        <div class="hw-support-field">
-                            <label class="hw-support-label" for="hw-support-subject">
+                        <div class="hw-support__field">
+                            <label class="hw-support__label" for="hw-support-subject">
                                 <?php esc_html_e('Short summary', 'default'); ?>
-                                <span class="hw-support-req" aria-hidden="true">*</span>
+                                <span class="hw-support__req" aria-hidden="true">*</span>
                             </label>
                             <input
                                 type="text"
                                 id="hw-support-subject"
                                 name="subject"
-                                class="hw-support-input"
+                                class="hw-support__input"
                                 placeholder="<?php esc_attr_e('Brief description of the issue', 'default'); ?>"
                                 maxlength="160"
                                 required
                             >
                         </div>
 
-                        <div class="hw-support-field">
-                            <label class="hw-support-label" for="hw-support-details">
+                        <div class="hw-support__field">
+                            <label class="hw-support__label" for="hw-support-details">
                                 <?php esc_html_e('Details', 'default'); ?>
-                                <span class="hw-support-req" aria-hidden="true">*</span>
+                                <span class="hw-support__req" aria-hidden="true">*</span>
                             </label>
                             <textarea
                                 id="hw-support-details"
                                 name="details"
-                                class="hw-support-input hw-support-textarea"
+                                class="hw-support__input hw-support__textarea"
                                 rows="6"
                                 maxlength="4000"
                                 required
@@ -486,53 +512,53 @@ if (!function_exists('hw_support_shortcode')) {
                             ></textarea>
                         </div>
 
-                        <div class="hw-support-field">
-                            <label class="hw-support-label" for="hw-support-email">
+                        <div class="hw-support__field">
+                            <label class="hw-support__label" for="hw-support-email">
                                 <?php esc_html_e('Contact email', 'default'); ?>
                                 <?php if ($uid <= 0): ?>
-                                    <span class="hw-support-req" aria-hidden="true">*</span>
+                                    <span class="hw-support__req" aria-hidden="true">*</span>
                                 <?php endif; ?>
                             </label>
                             <input
                                 type="email"
                                 id="hw-support-email"
                                 name="contact_email"
-                                class="hw-support-input"
+                                class="hw-support__input"
                                 value="<?php echo esc_attr($prefill_email); ?>"
                                 placeholder="you@example.com"
                                 <?php echo $uid <= 0 ? 'required' : ''; ?>
                             >
-                            <p class="hw-support-hint">
+                            <p class="hw-support__hint">
                                 <?php esc_html_e('Used only if our team needs to follow up or confirm resolution.', 'default'); ?>
                             </p>
                         </div>
 
-                        <div class="hw-support-actions">
-                            <button type="submit" class="hw-support-btn hw-support-btn--primary" data-hw-support-submit>
+                        <div class="hw-support__actions">
+                            <button type="submit" class="hw-support__btn hw-support__btn--primary" data-hw-support-submit>
                                 <?php esc_html_e('Submit Report', 'default'); ?>
                             </button>
                         </div>
                     </form>
                 </section>
 
-                <aside class="hw-support-rail">
-                    <div class="hw-support-rail__block">
-                        <h3 class="hw-support-rail__title"><?php esc_html_e('What happens next', 'default'); ?></h3>
-                        <ul class="hw-support-list">
+                <aside class="hw-support__rail">
+                    <div class="hw-support__rail-card">
+                        <h3 class="hw-support__rail-title"><?php esc_html_e('How reports are handled', 'default'); ?></h3>
+                        <ul class="hw-support__list">
                             <li><?php esc_html_e('High-severity reports (copyright, harassment, DM abuse, billing) trigger immediate operator alerts.', 'default'); ?></li>
-                            <li><?php esc_html_e('Every report receives a reference ID and is logged in our moderation audit trail.', 'default'); ?></li>
-                            <li><?php esc_html_e('You can also block any user directly from their profile to stop DMs, follows, and gifting immediately.', 'default'); ?></li>
+                            <li><?php esc_html_e('Every submission receives a reference ID and is tracked in our moderation audit log.', 'default'); ?></li>
+                            <li><?php esc_html_e('You can also block any user from their profile to stop DMs, follows, and gifting immediately.', 'default'); ?></li>
                         </ul>
                     </div>
 
-                    <div class="hw-support-rail__block">
-                        <h3 class="hw-support-rail__title"><?php esc_html_e('Looking for something else?', 'default'); ?></h3>
-                        <p class="hw-support-rail__copy">
-                            <?php esc_html_e('Check the Guidebook for answers on publishing, rankings, and payouts, or post product ideas on the Suggestions board.', 'default'); ?>
+                    <div class="hw-support__rail-card">
+                        <h3 class="hw-support__rail-title"><?php esc_html_e('Looking for something else?', 'default'); ?></h3>
+                        <p class="hw-support__rail-copy">
+                            <?php esc_html_e('Check the Guidebook for answers on publishing, rankings, and payouts, or share product ideas on the Suggestions board.', 'default'); ?>
                         </p>
-                        <div class="hw-support-rail__links">
-                            <a href="<?php echo esc_url($guidebook_url); ?>" class="hw-support-link"><?php esc_html_e('Open Guidebook →', 'default'); ?></a>
-                            <a href="<?php echo esc_url($suggestions_url); ?>" class="hw-support-link"><?php esc_html_e('Feature Suggestions →', 'default'); ?></a>
+                        <div class="hw-support__rail-links">
+                            <a href="<?php echo esc_url($guidebook_url); ?>" class="hw-support__link"><?php esc_html_e('Open Guidebook →', 'default'); ?></a>
+                            <a href="<?php echo esc_url($suggestions_url); ?>" class="hw-support__link"><?php esc_html_e('Feature Suggestions →', 'default'); ?></a>
                         </div>
                     </div>
                 </aside>
@@ -546,6 +572,7 @@ if (!function_exists('hw_support_shortcode')) {
             var catSel = root.querySelector('[data-hw-support-category]');
             var catHint = root.querySelector('[data-hw-support-cat-hint]');
             var targetReq = root.querySelector('[data-hw-support-target-req]');
+            var urgentBadge = root.querySelector('[data-hw-support-urgent-badge]');
             var evidenceWrap = root.querySelector('[data-hw-support-evidence-wrap]');
             var errBox = root.querySelector('[data-hw-support-error]');
             var okBox = root.querySelector('[data-hw-support-success]');
@@ -561,6 +588,7 @@ if (!function_exists('hw_support_shortcode')) {
                 if (!opt) return;
                 if (catHint) catHint.textContent = opt.getAttribute('data-hint') || '';
                 if (targetReq) targetReq.hidden = opt.getAttribute('data-require-target') !== '1';
+                if (urgentBadge) urgentBadge.hidden = opt.getAttribute('data-urgent') !== '1';
                 if (evidenceWrap) evidenceWrap.hidden = catSel.value !== 'stolen_work';
             }
 
