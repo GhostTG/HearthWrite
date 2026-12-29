@@ -1263,28 +1263,137 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
+  .hw-profile-hybrid .steam-backdrop {
+    padding-top: 12px !important;
+  }
+  .hw-profile-hybrid[data-cos-backdrop-key] .steam-backdrop {
+    padding-top: clamp(72px, 22vw, 118px) !important;
+  }
   .hw-profile-hybrid .steam-stage {
     width: 100%;
     max-width: none;
-    padding: 0 10px;
+    padding: 0 10px calc(var(--mob-tab-h, 52px) + 18px);
     zoom: 1;
   }
   .hw-profile-hybrid .steam-panel {
     padding: 18px 14px 20px;
+    border-radius: 14px;
+    overflow: visible;
   }
+  /* Curated Mobile Profile Header & Centered Avatar Frame Showcase */
   .hw-profile-hybrid .steam-head {
-    grid-template-columns: 1fr;
-    justify-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     text-align: center;
-    gap: 16px;
+    gap: 12px;
+    padding: 6px 2px 20px;
+    overflow: visible;
   }
-  .hw-profile-hybrid .steam-head__meta,
-  .hw-profile-hybrid .steam-head__actions {
+  .hw-profile-hybrid .steam-av,
+  .hw-profile-hybrid .steam-av.pf-av {
+    width: 92px !important;
+    height: 92px !important;
+    margin: 8px auto 6px !important;
+    position: relative;
+  }
+  .hw-profile-hybrid .steam-av.has-cosmetic-frame,
+  .hw-profile-hybrid .steam-av.pf-av.has-cosmetic-frame {
+    width: 92px !important;
+    height: 92px !important;
+    margin: 44px auto 38px !important;
+    overflow: visible !important;
+  }
+  .hw-profile-hybrid .steam-head__id {
+    width: 100%;
+    justify-items: center;
+    gap: 6px;
+  }
+  .hw-profile-hybrid .steam-name {
+    font-size: clamp(26px, 7.2vw, 34px);
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+  }
+  .hw-profile-hybrid .steam-head__meta {
     justify-content: center;
+    gap: 5px 8px;
+    font-size: 12px;
+  }
+  .hw-profile-hybrid .steam-head__bio {
+    font-size: 13.5px;
+    line-height: 1.5;
+    max-width: 44ch;
+    margin: 0 auto;
+  }
+  .hw-profile-hybrid .steam-head__stats {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+    padding: 10px 8px;
+    border-radius: var(--r-card, 8px);
+    background: var(--well);
+    box-shadow: var(--recess);
+  }
+  .hw-profile-hybrid .steam-head__stat {
+    min-width: 0;
+    align-items: center;
+    text-align: center;
+  }
+  .hw-profile-hybrid .steam-head__stat b {
+    font-size: 18px;
+  }
+  .hw-profile-hybrid .steam-head__actions {
+    width: 100%;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .hw-profile-hybrid .steam-head__actions :is(a, button) {
+    min-height: 36px;
+    padding-inline: 12px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .hw-profile-hybrid .steam-crest {
+    width: 100%;
+    max-width: none;
+    padding: 12px 14px;
+  }
+  .hw-profile-hybrid .steam-tabs,
+  .hw-profile-hybrid .p2d-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 4px;
+    padding: 4px 16px 4px 4px;
+    mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--text) 88%, transparent);
+  }
+  .hw-profile-hybrid .steam-tabs::-webkit-scrollbar,
+  .hw-profile-hybrid .p2d-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .hw-profile-hybrid :is(.steam-tab, .p2d-tab) {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12.5px;
   }
   .hw-profile-hybrid .bento-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .hw-profile-hybrid .bento-tile,
+  .hw-profile-hybrid .bento-card,
+  .hw-profile-hybrid .side-box {
+    min-width: 0;
+    padding: 14px 14px;
+    overflow-x: clip;
   }
   .hw-profile-hybrid .span-1,
   .hw-profile-hybrid .span-2,
@@ -1296,24 +1405,27 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
   }
   .hw-profile-hybrid .bento-feat,
   .hw-profile-hybrid .bento-reads-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .hw-profile-hybrid .shelf-covers,
   .hw-profile-hybrid .shelf-meta {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
   .hw-profile-hybrid .shelf-plank {
     display: none;
   }
   .hw-profile-hybrid .bento-seals-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
   /* Prevent mid-word break ("Cov / ers") on Favorite stories toggle */
   .hw-profile-hybrid .fav-mode-btn {
     white-space: nowrap;
     flex: 0 0 auto;
-    min-height: 36px;
-    padding: 0 12px;
+    min-height: 34px;
+    padding: 0 11px;
+    font-size: 12px;
   }
   /* Ensure Reading Freezes heading has high contrast on dark walnut */
   .hw-profile-hybrid :is(.bento-freeze-title, .hw-freeze-title, .bento-card h3, .bento-card h4) {

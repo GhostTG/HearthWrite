@@ -859,6 +859,15 @@
   background: rgba(4, 2, 1, 0.72);
 }
 
+@media (max-width: 767px) {
+  .hw-ad-chapters__pulse {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hw-ad-chapters__structure-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
 .hw-ad-chapters__structure-modal[hidden] {
   display: none !important;
 }

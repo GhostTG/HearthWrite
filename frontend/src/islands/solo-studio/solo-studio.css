@@ -827,11 +827,50 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
+  .hw-ss {
+    overflow-x: clip;
+  }
+  .hw-ss__focal {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 14px;
+    gap: 16px;
+  }
+  .hw-ss__instrument {
+    width: 164px;
+    height: 164px;
+  }
+  .hw-ss__focal-title {
+    font-size: clamp(1.65rem, 6.8vw, 2.2rem);
+    line-height: 1.08;
+    overflow-wrap: break-word;
+  }
+  .hw-ss__config-box {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
+    gap: 10px;
+  }
+  .hw-ss__config-box :is(button, a, select) {
+    max-width: 100%;
+    white-space: nowrap;
+  }
   .hw-ss__tool-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
-  .hw-ss__speaker-pair {
-    grid-template-columns: 1fr;
+  .hw-ss__tool-strip > * {
+    min-width: 0;
+    padding: 10px;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+  .hw-ss__speaker-pair,
+  .hw-ss__grid,
+  .hw-ss-distill__options,
+  .hw-ss-distill__summary-grid,
+  .hw-ss-sprint__end-grid,
+  .hw-ss-chat__composer {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
