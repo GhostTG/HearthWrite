@@ -149,3 +149,12 @@
   object-fit: contain;
   display: block;
 }
+
+@media (max-width: 767px) {
+  .hw-profile-p2d .steam-av.has-cosmetic-frame,
+  .hw-profile-p2d .steam-av.pf-av.has-cosmetic-frame,
+  .hw-profile-hybrid .steam-av.has-cosmetic-frame,
+  .hw-profile-hybrid .steam-av.pf-av.has-cosmetic-frame {
+    margin: 44px auto 38px !important;
+  }
+}
