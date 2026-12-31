@@ -440,66 +440,6 @@
     toggleInlineSpoiler(sp);
   });
 
-  /* Per-story notification cadence dropdown + Follow visibility sync. */
-  var notifyWrap = root.querySelector("[data-hw-story-notify-wrap]");
-  if (notifyWrap) {
-    var notifySummary = notifyWrap.querySelector("[data-hw-story-notify-summary]");
-    function syncNotifyFollowVisibility() {
-      var followBtn = root.querySelector(".hw-story-follow");
-      if (!followBtn) return;
-      var active = followBtn.classList.contains("is-active") || followBtn.getAttribute("aria-pressed") === "true";
-      notifyWrap.hidden = !active;
-      if (!active) notifyWrap.open = false;
-    }
-    if ("MutationObserver" in window) {
-      root.querySelectorAll(".hw-story-follow").forEach(function (fb) {
-        new MutationObserver(syncNotifyFollowVisibility).observe(fb, {
-          attributes: true,
-          attributeFilter: ["class", "aria-pressed"]
-        });
-      });
-    }
-    notifyWrap.addEventListener("click", function (ev) {
-      var modeBtn = ev.target.closest("[data-hw-story-notify-mode]");
-      if (!modeBtn) return;
-      ev.preventDefault();
-      var mode = modeBtn.getAttribute("data-hw-story-notify-mode") || "instant";
-      var restUrl = notifyWrap.getAttribute("data-rest-url") || "";
-      var nonce = notifyWrap.getAttribute("data-nonce") || "";
-      var restNonce = notifyWrap.getAttribute("data-rest-nonce") || "";
-      var storyId = notifyWrap.getAttribute("data-story-id") || "0";
-      if (!restUrl) return;
-      notifyWrap.querySelectorAll("[data-hw-story-notify-mode]").forEach(function (b) {
-        var on = b === modeBtn;
-        b.classList.toggle("is-active", on);
-        b.setAttribute("aria-checked", on ? "true" : "false");
-      });
-      if (notifySummary) {
-        notifySummary.textContent =
-          mode === "digest" ? "Alerts \u00b7 Weekly" : mode === "mute" ? "Alerts \u00b7 Muted" : "Alerts \u00b7 Instant";
-      }
-      notifyWrap.open = false;
-      var headers = { "Content-Type": "application/json" };
-      if (nonce) headers["X-HW-Nonce"] = nonce;
-      if (restNonce) headers["X-WP-Nonce"] = restNonce;
-      fetch(restUrl, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: headers,
-        body: JSON.stringify({ story_id: Number(storyId), mode: mode })
-      }).then(function (r) { return r.json(); }).then(function (data) {
-        if (data && data.label && notifySummary) {
-          notifySummary.textContent = data.label;
-        }
-      }).catch(function () {});
-    });
-    document.addEventListener("click", function (ev) {
-      if (notifyWrap.open && !notifyWrap.contains(ev.target)) {
-        notifyWrap.open = false;
-      }
-    });
-  }
-
   /* Live scheduled chapter countdown refresh. */
   function refreshScheduledReleasePills() {
     var pills = root.querySelectorAll("[data-hw-release-ts]");

@@ -24,6 +24,14 @@ export type H3Story = {
   slug: string;
   spine: H3Spine | null;
   cloth: [string, string];
+  has_atlas?: boolean;
+  sponsored?: boolean;
+  campaign_id?: number;
+  imp_token?: string;
+  click_token?: string;
+  hook?: string;
+  sponsor_label?: string;
+  read_now_url?: string;
 };
 
 export type H3HeroMeta = {

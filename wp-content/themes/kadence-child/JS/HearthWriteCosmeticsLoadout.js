@@ -66,29 +66,10 @@
   }
 
   function badgeSvg(assetKey, size) {
-    var key = String(assetKey || "").toLowerCase();
+    if (typeof window.hwCosmeticsBadgeSvg === "function") {
+      return window.hwCosmeticsBadgeSvg(assetKey, size);
+    }
     var s = Math.max(14, Math.min(64, Number(size) || 36));
-    if (key === "creator-hearth" || key === "creator_hearth") {
-      return (
-        '<svg class="hw-cosmetic-badge__svg hw-cosmetic-badge__svg--creator-hearth" width="' + s + '" height="' + s + '" viewBox="0 0 36 36" fill="none" aria-hidden="true">' +
-        '<polygon points="18,2.5 31,9.8 31,26.2 18,33.5 5,26.2 5,9.8" fill="var(--well)" stroke="var(--clink)" stroke-width="2"/>' +
-        '<polygon points="18,6.2 27.5,11.6 27.5,24.4 18,29.8 8.5,24.4 8.5,11.6" fill="none" stroke="var(--cline)" stroke-width="1"/>' +
-        '<path d="M18 9.2C21.4 13.6 23 17 22 20.6C21.2 23.4 19.6 24.8 18 24.8C16.4 24.8 14.8 23.4 14 20.6C13 17 14.6 13.6 18 9.2Z" fill="var(--cbtn)"/>' +
-        '<path d="M18 14.2L20.4 20.6L18 23.2L15.6 20.6L18 14.2Z" fill="var(--pri-ink)" opacity="0.9"/>' +
-        '<circle cx="18" cy="19.6" r="1.15" fill="var(--cbtn)"/>' +
-        "</svg>"
-      );
-    }
-    if (key === "spark-reader" || key === "spark_reader") {
-      return (
-        '<svg class="hw-cosmetic-badge__svg hw-cosmetic-badge__svg--spark-reader" width="' + s + '" height="' + s + '" viewBox="0 0 36 36" fill="none" aria-hidden="true">' +
-        '<circle cx="18" cy="18" r="15.5" fill="var(--well)" stroke="var(--clink)" stroke-width="2"/>' +
-        '<path d="M9.5 23.2C12.2 21.8 15.2 21.8 18 23.5C20.8 21.8 23.8 21.8 26.5 23.2V14.8C23.8 13.5 20.8 13.7 18 15.6C15.2 13.7 12.2 13.5 9.5 14.8V23.2Z" fill="var(--surface)" stroke="var(--clink)" stroke-width="1.5" stroke-linejoin="round"/>' +
-        '<path d="M18 15.6V23.5" stroke="var(--cline)" stroke-width="1.2"/>' +
-        '<path d="M18 5.8L19.4 9.6L23.2 11L19.4 12.4L18 16.2L16.6 12.4L12.8 11L16.6 9.6L18 5.8Z" fill="var(--cbtn)"/>' +
-        "</svg>"
-      );
-    }
     return (
       '<svg class="hw-cosmetic-badge__svg hw-cosmetic-badge__svg--seal" width="' + s + '" height="' + s + '" viewBox="0 0 36 36" fill="none" aria-hidden="true">' +
       '<polygon points="18,3 30.5,10.2 30.5,25.8 18,33 5.5,25.8 5.5,10.2" fill="var(--well)" stroke="var(--clink)" stroke-width="2"/>' +
@@ -111,20 +92,23 @@
         "</span>"
       );
     }
-    if (key === "username_fx" && slot.state !== "empty" && slot.active_key) {
+    if ((key === "nameplate_kit" || key === "username_fx") && slot.state !== "empty" && slot.active_key) {
       return '<span class="m2c-slot__uname-sample hw-uname--' + esc(slot.active_key) + '">' + esc(uname) + "</span>";
     }
     if (key === "badge" && slot.state !== "empty" && !img) {
       return '<span class="m2c-pv-badge__medallion is-slot" aria-hidden="true">' + badgeSvg(slot.active_key, 38) + "</span>";
     }
-    if (key === "reader_divider" && slot.state !== "empty" && !img) {
+    if ((key === "reader_kit" || key === "reader_divider") && slot.state !== "empty" && !img) {
       return '<span class="m2c-pv-divider is-slot" aria-hidden="true"><span class="m2c-pv-divider__line"></span><span class="m2c-pv-divider__glyph">✦</span><span class="m2c-pv-divider__line is-short"></span></span>';
     }
     if (key === "reader_paper" && slot.state !== "empty") {
       return '<span class="m2c-pv-paper is-slot" aria-hidden="true"><span class="m2c-pv-paper__excerpt">Aa · Prose</span></span>';
     }
-    if ((key === "typing_fx" || key === "action_fx") && slot.state !== "empty") {
+    if ((key === "interaction_fx" || key === "typing_fx" || key === "action_fx") && slot.state !== "empty" && !img) {
       return '<span class="m2c-pv-fx is-slot" aria-hidden="true"><span class="m2c-pv-fx__sparks"><i></i><i></i><i></i></span></span>';
+    }
+    if ((key === "container_style" || key === "shelf_style" || key === "spotlight_fx") && slot.state !== "empty" && !img) {
+      return '<span class="m2c-slot__glyph" aria-hidden="true">✦</span>';
     }
     if (img) {
       var cover = key === "room_theme" || slot.part_key === "window" ? " is-cover" : "";
@@ -156,6 +140,17 @@
             var conflict = slot.conflict_note
               ? '<div class="m2c-slot__conflict">' + esc(slot.conflict_note) + "</div>"
               : "";
+            var partKeys = (snapshot && snapshot.toggleable_parts && snapshot.toggleable_parts[slot.key]) || [];
+            var partMap = (snapshot && snapshot.part_prefs && snapshot.part_prefs.parts && snapshot.part_prefs.parts[slot.key]) || {};
+            var partsHtml = "";
+            if (state !== "empty" && partKeys.length) {
+              partsHtml = '<div class="m2c-slot__parts" data-hw-slot-parts="' + esc(slot.key) + '">' +
+                partKeys.map(function (pk) {
+                  var pOn = !(pk in partMap) || !!partMap[pk];
+                  return '<label class="m2c-part-chip' + (pOn ? " is-on" : "") + '"><input type="checkbox" data-hw-cosmetic-part="' + esc(pk) + '" data-category="' + esc(slot.key) + '"' + (pOn ? " checked" : "") + " /><span>" + esc(pk.replace(/_/g, " ")) + "</span></label>";
+                }).join("") +
+                "</div>";
+            }
             return (
               '<article class="md-well m2c-slot is-' + esc(state) + '" data-hw-slot-card="' + esc(slot.key) + '">' +
               '<div class="m2c-slot__thumb">' + renderSlotThumb(slot) + "</div>" +
@@ -167,6 +162,7 @@
               '<div class="m2c-slot__name">' + esc(slot.active_name) + "</div>" +
               '<div class="m2c-slot__rule">' + esc(slot.rule) + "</div>" +
               conflict +
+              partsHtml +
               "</div>" +
               '<div class="m2c-slot__foot">' +
               '<span class="m2c-slot__owned">' + esc(String(slot.owned_count || 0)) + " owned</span>" +
@@ -408,18 +404,18 @@
           thumb =
             '<span class="m2c-slot__av-wrap"><img class="m2c-slot__av" src="' + esc(avatar) + '" alt="" width="44" height="44" />' +
             '<img class="m2c-slot__av-frame" src="' + esc(opt.image_url) + '" alt="" style="--hw-frame-scale:' + esc(fScale) + '" /></span>';
-        } else if (slot.key === "username_fx" && opt.asset_key) {
+        } else if ((slot.key === "nameplate_kit" || slot.key === "username_fx") && opt.asset_key) {
           var unameOpt = (snapshot && snapshot.user && snapshot.user.name) || "Reader";
           thumb = '<span class="m2c-slot__uname-sample hw-uname--' + esc(opt.asset_key) + '">' + esc(unameOpt) + "</span>";
         } else if (slot.key === "badge" && !opt.image_url) {
           thumb = '<span class="m2c-pv-badge__medallion is-slot" aria-hidden="true">' + badgeSvg(opt.asset_key, 38) + "</span>";
         } else if (opt.image_url) {
           thumb = '<img class="m2c-slot__img" src="' + esc(opt.image_url) + '" alt="" />';
-        } else if (slot.key === "reader_divider") {
+        } else if (slot.key === "reader_kit" || slot.key === "reader_divider") {
           thumb = '<span class="m2c-pv-divider is-slot" aria-hidden="true"><span class="m2c-pv-divider__line"></span><span class="m2c-pv-divider__glyph">✦</span><span class="m2c-pv-divider__line is-short"></span></span>';
         } else if (slot.key === "reader_paper") {
           thumb = '<span class="m2c-pv-paper is-slot" aria-hidden="true"><span class="m2c-pv-paper__excerpt">Aa · Prose</span></span>';
-        } else if (slot.key === "typing_fx" || slot.key === "action_fx") {
+        } else if (slot.key === "interaction_fx" || slot.key === "typing_fx" || slot.key === "action_fx") {
           thumb = '<span class="m2c-pv-fx is-slot" aria-hidden="true"><span class="m2c-pv-fx__sparks"><i></i><i></i><i></i></span></span>';
         }
         cards.push(
@@ -592,6 +588,24 @@
           }
           showMsg((cfg.i18n && cfg.i18n.unequipped) || "Unequipped.", true);
           refreshLoadout("");
+        });
+      });
+    });
+    scope.querySelectorAll("[data-hw-cosmetic-part]").forEach(function (inp) {
+      if (inp.dataset.hwBoundPart) return;
+      inp.dataset.hwBoundPart = "1";
+      inp.addEventListener("change", function () {
+        var cat = inp.getAttribute("data-category") || "";
+        var part = inp.getAttribute("data-hw-cosmetic-part") || "";
+        if (!cat || !part) return;
+        var chip = inp.closest(".m2c-part-chip");
+        if (chip) chip.classList.toggle("is-on", inp.checked);
+        post("hw_cosmetics_toggle_part", { category: cat, part: part, enabled: inp.checked ? "1" : "0" }).then(function (res) {
+          if (!res || !res.success) {
+            inp.checked = !inp.checked;
+            if (chip) chip.classList.toggle("is-on", inp.checked);
+            showMsg((res && res.data && res.data.message) || "Could not toggle cosmetic part.", false);
+          }
         });
       });
     });

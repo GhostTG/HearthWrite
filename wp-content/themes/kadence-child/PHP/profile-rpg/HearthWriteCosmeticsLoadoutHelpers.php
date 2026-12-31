@@ -96,8 +96,7 @@ if (!function_exists('hw_cosmetics_render_loadout_panel')) {
 
                     <div class="md-well m2c-stage__card m2c-stage__fx" data-hw-stage-fx>
                         <div class="m2c-stage__card-head">
-                            <h3><?php esc_html_e('Reader & Cursor Activation', 'default'); ?></h3>
-                            <span class="md-chip" data-hw-stage-cursor-label><?php echo esc_html($cursor['label']); ?></span>
+                            <h3><?php esc_html_e('Reader Style', 'default'); ?></h3>
                         </div>
                         <div class="m2c-stage__reader-card<?php echo !empty($pv['paper_key']) ? ' is-paper-' . esc_attr(sanitize_html_class((string) $pv['paper_key'])) : ''; ?>" data-hw-stage-divider>
                             <div class="m2c-stage__reader-meta">
@@ -115,25 +114,6 @@ if (!function_exists('hw_cosmetics_render_loadout_panel')) {
                                 <?php endif; ?>
                             </div>
                             <p class="m2c-stage__reader-prose is-muted"><?php esc_html_e('Outside, rain tapped along the walnut sill.', 'default'); ?></p>
-                        </div>
-                        <div class="m2c-stage__cursor-pad<?php echo ($cursor['scope'] ?? 'activities') !== 'off' ? ' is-active' : ''; ?>" data-hw-cursor-pad tabindex="0" role="button" aria-label="<?php esc_attr_e('Interactive cursor spark preview pad', 'default'); ?>">
-                            <div class="m2c-stage__cursor-pad-top">
-                                <span class="m2c-part-chip is-on"><b><?php esc_html_e('Cursor FX:', 'default'); ?></b><span data-hw-stage-typing-name><?php echo esc_html((string) ($pv['typing_name'] ?? __('Ember Sparks', 'default'))); ?></span></span>
-                                <span class="m2c-part-chip<?php echo !empty($pv['action_key']) ? ' is-on' : ''; ?>"><b><?php esc_html_e('Action:', 'default'); ?></b><span data-hw-stage-action-name><?php echo esc_html((string) ($pv['action_name'] ?? __('Default', 'default'))); ?></span></span>
-                            </div>
-                            <div class="m2c-stage__cursor-pad-desc" data-hw-stage-cursor-desc><?php echo esc_html((string) ($cursor['description'] ?? '')); ?></div>
-                            <div class="m2c-stage__cursor-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-                        </div>
-                        <div class="m2c-stage__cursor-bar">
-                            <div class="m2c-cursor-seg" role="radiogroup" aria-label="<?php esc_attr_e('Cursor spark activation', 'default'); ?>">
-                                <?php foreach ($cursor['labels'] as $ckey => $clabel) : ?>
-                                    <label class="m2c-cursor-opt">
-                                        <input type="radio" name="hw_loadout_cursor_fx" value="<?php echo esc_attr($ckey); ?>" <?php checked($cursor['scope'], $ckey); ?> data-hw-loadout-cursor />
-                                        <span><?php echo esc_html($clabel); ?></span>
-                                    </label>
-                                <?php endforeach; ?>
-                            </div>
-                            <button type="button" class="cbtn sm m2c-spark-test" data-hw-spark-test><?php esc_html_e('Test sparks', 'default'); ?></button>
                         </div>
                     </div>
                 </div>
@@ -171,7 +151,7 @@ if (!function_exists('hw_cosmetics_render_loadout_panel')) {
                 </div>
             </div>
         </div>
-        <script type="application/json" data-hw-loadout-json><?php echo wp_json_encode($snap); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></script>
+        <script type="application/json" data-hw-loadout-json><?php echo wp_json_encode($snap, JSON_HEX_TAG | JSON_HEX_AMP); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></script>
         <?php
         return (string) ob_get_clean();
     }
@@ -209,16 +189,18 @@ if (!function_exists('hw_cosmetics_render_loadout_groups')) {
                                         <img class="m2c-slot__av" src="<?php echo esc_url($avatar); ?>" alt="" width="44" height="44" loading="lazy" decoding="async" />
                                         <img class="m2c-slot__av-frame" src="<?php echo esc_url($img); ?>" alt="" style="--hw-frame-scale:<?php echo esc_attr(sprintf('%.2f', $scale)); ?>" loading="lazy" decoding="async" />
                                     </span>
-                                <?php elseif ($skey === 'username_fx' && $state !== 'empty' && !empty($slot['active_key'])) : ?>
+                                <?php elseif (($skey === 'nameplate_kit' || $skey === 'username_fx') && $state !== 'empty' && !empty($slot['active_key'])) : ?>
                                     <span class="m2c-slot__uname-sample hw-uname--<?php echo esc_attr(sanitize_html_class((string) $slot['active_key'])); ?>"><?php echo esc_html($uname); ?></span>
                                 <?php elseif ($skey === 'badge' && $state !== 'empty' && $img === '' && function_exists('hw_cosmetics_badge_svg')) : ?>
                                     <span class="m2c-pv-badge__medallion is-slot" aria-hidden="true"><?php echo hw_cosmetics_badge_svg((string) ($slot['active_key'] ?? ''), 38); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-                                <?php elseif ($skey === 'reader_divider' && $state !== 'empty' && $img === '') : ?>
+                                <?php elseif (($skey === 'reader_kit' || $skey === 'reader_divider') && $state !== 'empty' && $img === '') : ?>
                                     <span class="m2c-pv-divider is-slot" aria-hidden="true"><span class="m2c-pv-divider__line"></span><span class="m2c-pv-divider__glyph">✦</span><span class="m2c-pv-divider__line is-short"></span></span>
                                 <?php elseif ($skey === 'reader_paper' && $state !== 'empty') : ?>
                                     <span class="m2c-pv-paper is-slot" aria-hidden="true"><span class="m2c-pv-paper__excerpt"><?php esc_html_e('Aa · Prose', 'default'); ?></span></span>
-                                <?php elseif (($skey === 'typing_fx' || $skey === 'action_fx') && $state !== 'empty') : ?>
+                                <?php elseif (($skey === 'interaction_fx' || $skey === 'typing_fx' || $skey === 'action_fx') && $state !== 'empty' && $img === '') : ?>
                                     <span class="m2c-pv-fx is-slot" aria-hidden="true"><span class="m2c-pv-fx__sparks"><i></i><i></i><i></i></span></span>
+                                <?php elseif (in_array($skey, ['container_style', 'shelf_style', 'spotlight_fx'], true) && $state !== 'empty' && $img === '') : ?>
+                                    <span class="m2c-slot__glyph" aria-hidden="true">✦</span>
                                 <?php elseif ($img !== '') : ?>
                                     <img class="m2c-slot__img<?php echo ($skey === 'room_theme' || $part_key === 'window') ? ' is-cover' : ''; ?>" src="<?php echo esc_url($img); ?>" alt="" loading="lazy" decoding="async" />
                                 <?php elseif ($slot['kind'] === 'theme_part' && !empty($sw['bg'])) : ?>
@@ -240,6 +222,22 @@ if (!function_exists('hw_cosmetics_render_loadout_groups')) {
                                 <div class="m2c-slot__rule"><?php echo esc_html((string) $slot['rule']); ?></div>
                                 <?php if (!empty($slot['conflict_note'])) : ?>
                                     <div class="m2c-slot__conflict"><?php echo esc_html((string) $slot['conflict_note']); ?></div>
+                                <?php endif; ?>
+                                <?php
+                                $slot_parts = is_array($snap['toggleable_parts'][$skey] ?? null) ? $snap['toggleable_parts'][$skey] : [];
+                                $slot_part_prefs = is_array($snap['part_prefs']['parts'][$skey] ?? null) ? $snap['part_prefs']['parts'][$skey] : [];
+                                if ($state !== 'empty' && $slot_parts !== []) :
+                                    ?>
+                                    <div class="m2c-slot__parts" data-hw-slot-parts="<?php echo esc_attr($skey); ?>">
+                                        <?php foreach ($slot_parts as $pkey) :
+                                            $p_on = !array_key_exists($pkey, $slot_part_prefs) || !empty($slot_part_prefs[$pkey]);
+                                            ?>
+                                            <label class="m2c-part-chip<?php echo $p_on ? ' is-on' : ''; ?>">
+                                                <input type="checkbox" data-hw-cosmetic-part="<?php echo esc_attr($pkey); ?>" data-category="<?php echo esc_attr($skey); ?>" <?php checked($p_on); ?> />
+                                                <span><?php echo esc_html(ucwords(str_replace('_', ' ', (string) $pkey))); ?></span>
+                                            </label>
+                                        <?php endforeach; ?>
+                                    </div>
                                 <?php endif; ?>
                             </div>
                             <div class="m2c-slot__foot">

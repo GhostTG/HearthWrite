@@ -508,6 +508,9 @@ if (!function_exists('hw_stripe_create_embers_checkout_session')) {
         if (!$pack) {
             return ['ok' => false, 'url' => '', 'id' => '', 'error' => 'unknown_pack'];
         }
+        if (function_exists('hw_embers_user_is_frozen') && hw_embers_user_is_frozen($user_id)) {
+            return ['ok' => false, 'url' => '', 'id' => '', 'error' => 'account_frozen'];
+        }
         if (!hw_monetization_stripe_configured()) {
             if (function_exists('hw_embers_test_checkout_enabled') && hw_embers_test_checkout_enabled()) {
                 $fulfilled = function_exists('hw_embers_fulfill_test_pack')
@@ -708,7 +711,7 @@ if (!function_exists('hw_stripe_connect_onboard_link')) {
         $payout_return_base = $custom_return !== ''
             ? $custom_return
             : (function_exists('hw_author_dashboard_panel_url')
-                ? add_query_arg('mono_tab', 'payouts', hw_author_dashboard_panel_url('monetization'))
+                ? add_query_arg('hw_mono_tab', 'payouts', hw_author_dashboard_panel_url('monetization'))
                 : home_url('/wallet/#payouts'));
         $link = hw_stripe_api_request('POST', 'account_links', [
             'account' => $account_id,
@@ -739,6 +742,7 @@ if (!function_exists('hw_stripe_withdrawable_entry_types')) {
             'ad_revshare_credit',
             'arc_download_credit',
             'author_cosmetic_credit',
+            'cosmetic_split',
             'payout_reverse',
         ];
     }
@@ -773,6 +777,16 @@ if (!function_exists('hw_stripe_compute_withdrawable_from_rows')) {
                 }
                 continue;
             }
+            if ($type === 'spend') {
+                $meta_raw = (string) ($row['meta_json'] ?? '');
+                if ($meta_raw !== '' && strpos($meta_raw, 'payout') !== false) {
+                    $meta = json_decode($meta_raw, true);
+                    if (is_array($meta) && ($meta['reason'] ?? '') === 'payout') {
+                        $total -= $amt;
+                    }
+                }
+                continue;
+            }
             if ($type === 'payout' || $type === 'escrow_hold') {
                 $total -= $amt;
             }
@@ -800,7 +814,7 @@ if (!function_exists('hw_stripe_withdrawable_embers')) {
             return 0;
         }
         $credit_types = hw_stripe_withdrawable_entry_types();
-        $query_types = array_merge($credit_types, ['grant', 'payout', 'escrow_hold']);
+        $query_types = array_merge($credit_types, ['grant', 'payout', 'escrow_hold', 'spend']);
         $type_placeholders = implode(',', array_fill(0, count($query_types), '%s'));
         $params = array_merge([$tbl, $user_id], $query_types);
         // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders match $query_types.
@@ -809,6 +823,7 @@ if (!function_exists('hw_stripe_withdrawable_embers')) {
                 "SELECT entry_type, amount_cents, meta_json
                  FROM %i
                  WHERE account_id = %d
+                   AND account_type IN ('embers', 'ember_payable')
                    AND entry_type IN ({$type_placeholders})",
                 $params
             ),
@@ -837,6 +852,9 @@ if (!function_exists('hw_stripe_request_payout')) {
                 : max(1, (int) apply_filters('hw_stripe_payout_min_embers', 2000, $user_id)));
         if ($user_id <= 0 || $amount_embers < $min) {
             return ['ok' => false, 'error' => 'below_minimum', 'transfer_id' => '', 'balance' => 0];
+        }
+        if (function_exists('hw_embers_user_is_frozen') && hw_embers_user_is_frozen($user_id)) {
+            return ['ok' => false, 'error' => 'account_frozen', 'transfer_id' => '', 'balance' => 0];
         }
         $status = hw_stripe_connect_status_summary($user_id);
         if (empty($status['onboarded']) || $status['account_id'] === '') {
@@ -871,13 +889,33 @@ if (!function_exists('hw_stripe_request_payout')) {
         $ref = !empty($opts['idempotency_key'])
             ? sanitize_text_field((string) $opts['idempotency_key'])
             : ('payout:' . $user_id . ':' . time() . ':' . wp_generate_password(8, false));
-        $debit = function_exists('hw_embers_spend')
-            ? hw_embers_spend($user_id, $amount_embers, 'payout', $ref)
-            : ['ok' => false, 'message' => 'no_spend'];
+        $hard_sql = function_exists('hw_ledger_hard_ember_sql')
+            ? hw_ledger_hard_ember_sql()
+            : "(entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend') OR meta_json LIKE '%\"hard\":true%' OR meta_json LIKE '%\"hard\": true%')";
+        $debit = function_exists('hw_ledger_debit')
+            ? hw_ledger_debit([
+                'account_type' => defined('HW_EMBERS_ACCOUNT') ? HW_EMBERS_ACCOUNT : 'embers',
+                'account_id' => $user_id,
+                'entry_type' => 'payout',
+                'amount' => $amount_embers,
+                'currency' => defined('HW_EMBERS_CURRENCY') ? HW_EMBERS_CURRENCY : 'EMB',
+                'key' => $ref,
+                'meta' => [
+                    'reason' => 'payout',
+                    'hard' => true,
+                    'fee_bps' => $bps,
+                    'early_fee_cents' => $early_fee_cents,
+                    'transfer_cents' => $transfer_cents,
+                ],
+                'account_types' => function_exists('hw_embers_legacy_account_types') ? hw_embers_legacy_account_types() : ['embers'],
+                'currencies' => function_exists('hw_embers_legacy_currencies') ? hw_embers_legacy_currencies() : ['EMB'],
+                'balance_extra' => $hard_sql,
+            ])
+            : ['ok' => false, 'error' => 'no_ledger'];
         if (empty($debit['ok'])) {
             return [
                 'ok' => false,
-                'error' => (string) ($debit['message'] ?? 'debit_failed'),
+                'error' => (string) ($debit['error'] ?? ($debit['message'] ?? 'debit_failed')),
                 'transfer_id' => '',
                 'balance' => function_exists('hw_embers_balance') ? (int) hw_embers_balance($user_id) : 0,
             ];
@@ -895,8 +933,13 @@ if (!function_exists('hw_stripe_request_payout')) {
             ],
         ], $ref);
         if (empty($transfer['ok'])) {
-            // Best-effort reverse: grant back the Embers.
-            if (function_exists('hw_embers_grant')) {
+            // Best-effort reverse: credit back as payout_reverse so withdrawable quota restores accurately.
+            if (function_exists('hw_embers_ledger_write')) {
+                hw_embers_ledger_write($user_id, 'payout_reverse', $amount_embers, $ref . ':reverse', [
+                    'reason' => 'payout_reverse',
+                    'hard' => true,
+                ]);
+            } elseif (function_exists('hw_embers_grant')) {
                 hw_embers_grant($user_id, $amount_embers, 'payout_reverse', $ref . ':reverse');
             }
             return [

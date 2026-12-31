@@ -9,6 +9,9 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/HearthWriteLibraryStats.php';
+require_once __DIR__ . '/HearthWriteReaderBookmarks.php';
+
 if (!function_exists('hw_library_react_enabled')) {
     function hw_library_react_enabled() {
         if (function_exists('hw_react_flag_enabled')) {
@@ -50,64 +53,6 @@ if (!function_exists('hw_library_react_card_dto')) {
     }
 }
 
-if (!function_exists('hw_library_table_exists')) {
-    function hw_library_table_exists($table) {
-        $table = (string) $table;
-        if ($table === '') return false;
-        if (function_exists('hw_table_exists')) return (bool) hw_table_exists($table);
-        static $tables = [];
-        if (isset($tables[$table])) return $tables[$table];
-        global $wpdb;
-        $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
-        return $tables[$table] = (is_string($found) && $found === $table);
-    }
-}
-
-if (!function_exists('hw_library_sum_chapter_word_counts')) {
-    /**
-     * Sum chapter word counts via SQL SUM over hw_chapter_word_count with safe fallback.
-     *
-     * @param list<int> $chapter_ids
-     * @return int
-     */
-    function hw_library_sum_chapter_word_counts(array $chapter_ids) {
-        global $wpdb;
-        $ids = array_values(array_unique(array_filter(array_map('absint', $chapter_ids))));
-        if ($ids === []) return 0;
-        $total = 0;
-        $missing = [];
-        foreach (array_chunk($ids, 250) as $chunk) {
-            $ph = implode(',', array_fill(0, count($chunk), '%d'));
-            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- IN placeholders bound via $chunk.
-            $agg = $wpdb->get_row($wpdb->prepare("SELECT SUM(CAST(pm.meta_value AS UNSIGNED)) AS words, COUNT(DISTINCT pm.post_id) AS cnt FROM {$wpdb->postmeta} pm WHERE pm.meta_key = 'hw_chapter_word_count' AND pm.post_id IN ({$ph})", $chunk), ARRAY_A);
-            $total += max(0, (int) ($agg['words'] ?? 0));
-            if ((int) ($agg['cnt'] ?? 0) < count($chunk)) {
-                // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-                $present = array_map('intval', (array) $wpdb->get_col($wpdb->prepare("SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key = 'hw_chapter_word_count' AND post_id IN ({$ph})", $chunk)));
-                $missing = array_merge($missing, array_diff($chunk, $present));
-            }
-        }
-        if ($missing !== []) {
-            $fallback_ids = array_slice(array_values(array_unique($missing)), 0, 20);
-            if (function_exists('_prime_post_caches')) _prime_post_caches($fallback_ids, false, true);
-            foreach ($fallback_ids as $cid) {
-                $wc = str_word_count(wp_strip_all_tags((string) get_post_field('post_content', $cid)));
-                $total += max(0, $wc);
-            }
-        }
-        return $total;
-    }
-}
-
-if (!function_exists('hw_library_invalidate_weekly_stats_cache')) {
-    function hw_library_invalidate_weekly_stats_cache($story_id = 0, $chapter_id = 0, $reader_key = '') {
-        $rk = is_string($reader_key) && $reader_key !== '' ? $reader_key : (function_exists('hw_current_user_or_guest_key') ? (string) hw_current_user_or_guest_key() : '');
-        if ($rk !== '') delete_transient('hw_lib_weekly_' . md5($rk));
-    }
-    add_action('hw_tracking_chapter_completed', 'hw_library_invalidate_weekly_stats_cache', 10, 3);
-    add_action('hw_tracking_chapter_opened', 'hw_library_invalidate_weekly_stats_cache', 10, 3);
-}
-
 if (!function_exists('hw_library_react_cards_from_ids')) {
     /**
      * @param list<int> $ids
@@ -132,454 +77,6 @@ if (!function_exists('hw_library_react_cards_from_ids')) {
     }
 }
 
-if (!function_exists('hw_library_build_weekly_stats')) {
-    /**
-     * Weekly reading activity, streak, and Reader Path summary for the Library dashboard.
-     *
-     * @param string $reader
-     * @param list<array<string,mixed>> $shelves
-     * @return array<string,mixed>
-     */
-    function hw_library_build_weekly_stats($reader, array $shelves) {
-        $uid = get_current_user_id();
-        $stories_completed = 0;
-        foreach ($shelves as $sh) {
-            if (($sh['id'] ?? '') === 'completed' && is_array($sh['stories'] ?? null)) {
-                $stories_completed = count($sh['stories']);
-                break;
-            }
-        }
-        $cache_key = $reader !== '' ? ('hw_lib_weekly_' . md5((string) $reader)) : '';
-        if ($cache_key !== '') {
-            $cached = get_transient($cache_key);
-            if (is_array($cached)) {
-                $cached['stories_completed'] = $stories_completed;
-                return $cached;
-            }
-        }
-
-        $days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-        $minutes_by_day = [];
-        foreach ($days as $d) {
-            $minutes_by_day[] = ['label' => $d, 'minutes' => 0, 'active' => false];
-        }
-
-        $streak_current = 0;
-        $streak_best = 0;
-        $streak_freezes = 0;
-        if ($uid > 0 && function_exists('hw_streak_get_status')) {
-            $st = hw_streak_get_status($uid, 'read');
-            if (is_array($st)) {
-                $streak_current = max(0, (int) ($st['current'] ?? 0));
-                $streak_best = max($streak_current, (int) ($st['longest'] ?? 0));
-                $streak_freezes = max(0, (int) ($st['freezes'] ?? 0));
-            }
-        }
-
-        $chapters_week = 0;
-        $words_week = 0;
-        $minutes_total = 0;
-        $week_start = gmdate('Y-m-d 00:00:00', strtotime('monday this week'));
-
-        global $wpdb;
-        if ($reader !== '' && function_exists('hw_tracking_table')) {
-            // 1. Real daily reading minutes from hw_tracking_sessions (Mon–Sun this week).
-            $sess_tbl = hw_tracking_table('hw_tracking_sessions');
-            if (hw_library_table_exists($sess_tbl)) {
-                $sess_rows = $wpdb->get_results($wpdb->prepare(
-                    "SELECT DATE(last_activity_at) AS d, SUM(seconds_spent) AS secs
-                     FROM %i
-                     WHERE reader_key = %s AND last_activity_at >= %s
-                     GROUP BY DATE(last_activity_at)",
-                    $sess_tbl,
-                    $reader,
-                    $week_start
-                ), ARRAY_A);
-                foreach ($sess_rows ?: [] as $sr) {
-                    $ts = strtotime((string) ($sr['d'] ?? ''));
-                    if ($ts === false) {
-                        continue;
-                    }
-                    $dow = ((int) gmdate('N', $ts)) - 1;
-                    if (isset($minutes_by_day[$dow])) {
-                        $mins = max(1, (int) round(((int) ($sr['secs'] ?? 0)) / 60));
-                        $minutes_by_day[$dow]['minutes'] += $mins;
-                        $minutes_by_day[$dow]['active'] = true;
-                        $minutes_total += $mins;
-                    }
-                }
-            }
-
-            // 2. Real chapters & words read this week from hw_tracking_state.
-            $state_tbl = hw_tracking_table('hw_tracking_state');
-            if (hw_library_table_exists($state_tbl)) {
-                $ch_rows = $wpdb->get_results($wpdb->prepare(
-                    "SELECT chapter_id, active_seconds, updated_at
-                     FROM %i
-                     WHERE reader_key = %s AND updated_at >= %s AND chapter_id > 0",
-                    $state_tbl,
-                    $reader,
-                    $week_start
-                ), ARRAY_A);
-                $seen_ch = [];
-                foreach ($ch_rows ?: [] as $cr) {
-                    $cid = (int) ($cr['chapter_id'] ?? 0);
-                    if ($cid <= 0 || isset($seen_ch[$cid])) {
-                        continue;
-                    }
-                    $seen_ch[$cid] = true;
-                    $chapters_week++;
-                    if ($minutes_total === 0) {
-                        $secs = max(60, (int) ($cr['active_seconds'] ?? 0));
-                        $ts = strtotime((string) ($cr['updated_at'] ?? ''));
-                        $dow = $ts !== false ? (((int) gmdate('N', $ts)) - 1) : (((int) gmdate('N')) - 1);
-                        if (isset($minutes_by_day[$dow])) {
-                            $mins = max(1, (int) round($secs / 60));
-                            $minutes_by_day[$dow]['minutes'] += $mins;
-                            $minutes_by_day[$dow]['active'] = true;
-                            $minutes_total += $mins;
-                        }
-                    }
-                }
-                if ($seen_ch !== []) {
-                    $words_week = hw_library_sum_chapter_word_counts(array_keys($seen_ch));
-                }
-            }
-        }
-
-        $xp = ($uid > 0 && function_exists('hw_progression_get_xp'))
-            ? max(0, (int) hw_progression_get_xp($uid, 'reader'))
-            : 0;
-        $ranks = [
-            ['min' => 0, 'tier' => 'Tier I', 'name' => 'Wayfarer', 'next' => 'Page Turner', 'cap' => 500],
-            ['min' => 500, 'tier' => 'Tier II', 'name' => 'Page Turner', 'next' => 'Lantern Bearer', 'cap' => 1500],
-            ['min' => 1500, 'tier' => 'Tier III', 'name' => 'Lantern Bearer', 'next' => 'Archivist', 'cap' => 3000],
-            ['min' => 3000, 'tier' => 'Tier IV', 'name' => 'Archivist', 'next' => 'Chronicler', 'cap' => 6000],
-            ['min' => 6000, 'tier' => 'Tier V', 'name' => 'Chronicler', 'next' => 'Hearthkeeper', 'cap' => 12000],
-        ];
-        $cur_rank = $ranks[0];
-        foreach ($ranks as $r) {
-            if ($xp >= $r['min']) {
-                $cur_rank = $r;
-            }
-        }
-        $xp_to_next = max(0, $cur_rank['cap'] - $xp);
-        $seal_target = 25;
-        $seal_current = min($seal_target, $chapters_week > 0 ? $chapters_week : $stories_completed);
-
-        // All-time reading totals + 84-day reading heatmap + most read stories + top genres
-        $all_time_minutes = $minutes_total;
-        $all_time_chapters = $chapters_week;
-        $all_time_words = $words_week;
-        $heatmap_map = [];
-        $most_read = [];
-        $heat_start = gmdate('Y-m-d 00:00:00', strtotime('-181 days'));
-
-        $build_most_read = static function (array $rows) {
-            $ids = array_values(array_filter(array_map('absint', array_column($rows, 'story_id'))));
-            if ($ids !== [] && function_exists('hw_discovery_prime_story_caches')) {
-                hw_discovery_prime_story_caches($ids, 'story');
-            }
-            $out = [];
-            foreach ($rows as $mr) {
-                $sid = (int) ($mr['story_id'] ?? 0);
-                if ($sid <= 0 || get_post_type($sid) !== 'story') continue;
-                $dto = hw_library_react_card_dto($sid);
-                $out[] = [
-                    'id' => $sid, 'title' => (string) ($dto['title'] ?? get_the_title($sid)),
-                    'author' => (string) ($dto['author'] ?? ''), 'cover' => (string) ($dto['cover'] ?? ''),
-                    'url' => (string) ($dto['url'] ?? get_permalink($sid)),
-                    'minutes' => max(1, (int) round(((int) ($mr['secs'] ?? 0)) / 60)),
-                    'chapters' => max(1, (int) ($mr['chs'] ?? 0)),
-                ];
-            }
-            return $out;
-        };
-
-        if ($reader !== '' && function_exists('hw_tracking_table')) {
-            $sess_tbl = hw_tracking_table('hw_tracking_sessions');
-            if (hw_library_table_exists($sess_tbl)) {
-                $total_secs = (int) $wpdb->get_var($wpdb->prepare("SELECT COALESCE(SUM(seconds_spent), 0) FROM %i WHERE reader_key = %s", $sess_tbl, $reader));
-                $all_time_minutes = max($all_time_minutes, (int) round($total_secs / 60));
-                $hm_rows = $wpdb->get_results($wpdb->prepare("SELECT DATE(last_activity_at) AS d, SUM(seconds_spent) AS secs FROM %i WHERE reader_key = %s AND last_activity_at >= %s GROUP BY DATE(last_activity_at)", $sess_tbl, $reader, $heat_start), ARRAY_A);
-                foreach ($hm_rows ?: [] as $hr) {
-                    $dk = (string) ($hr['d'] ?? '');
-                    if ($dk !== '') $heatmap_map[$dk] = ($heatmap_map[$dk] ?? 0) + max(1, (int) round(((int) ($hr['secs'] ?? 0)) / 60));
-                }
-                $mr_rows = $wpdb->get_results($wpdb->prepare("SELECT story_id, SUM(seconds_spent) AS secs, SUM(chapters_opened) AS chs FROM %i WHERE reader_key = %s AND story_id > 0 GROUP BY story_id ORDER BY secs DESC, chs DESC LIMIT 5", $sess_tbl, $reader), ARRAY_A);
-                $most_read = $build_most_read($mr_rows ?: []);
-            }
-            $state_tbl = hw_tracking_table('hw_tracking_state');
-            if (hw_library_table_exists($state_tbl)) {
-                $all_cids = $wpdb->get_col($wpdb->prepare("SELECT DISTINCT chapter_id FROM %i WHERE reader_key = %s AND chapter_id > 0 LIMIT 500", $state_tbl, $reader));
-                if (is_array($all_cids) && $all_cids !== []) {
-                    $all_time_chapters = max($all_time_chapters, count($all_cids));
-                    $all_time_words = max($all_time_words, hw_library_sum_chapter_word_counts($all_cids));
-                }
-                $st_days = $wpdb->get_results($wpdb->prepare("SELECT DATE(updated_at) AS d, COUNT(DISTINCT chapter_id) AS chs, SUM(active_seconds) AS secs FROM %i WHERE reader_key = %s AND updated_at >= %s GROUP BY DATE(updated_at)", $state_tbl, $reader, $heat_start), ARRAY_A);
-                foreach ($st_days ?: [] as $sd) {
-                    $dk = (string) ($sd['d'] ?? '');
-                    if ($dk !== '' && empty($heatmap_map[$dk])) {
-                        $heatmap_map[$dk] = max(1, max((int) round(((int) ($sd['secs'] ?? 0)) / 60), (int) ($sd['chs'] ?? 1) * 2));
-                    }
-                }
-                if ($most_read === []) {
-                    $mr_st = $wpdb->get_results($wpdb->prepare("SELECT story_id, COUNT(DISTINCT chapter_id) AS chs, SUM(active_seconds) AS secs FROM %i WHERE reader_key = %s AND story_id > 0 GROUP BY story_id ORDER BY chs DESC, secs DESC LIMIT 5", $state_tbl, $reader), ARRAY_A);
-                    $most_read = $build_most_read($mr_st ?: []);
-                }
-            }
-        }
-
-        // Build contiguous 182-day (26-week) heatmap array oldest -> today
-        $heatmap = [];
-        for ($offset = 181; $offset >= 0; $offset--) {
-            $d_str = gmdate('Y-m-d', strtotime("-{$offset} days"));
-            $mins = (int) ($heatmap_map[$d_str] ?? 0);
-            $level = 0;
-            if ($mins >= 45) {
-                $level = 4;
-            } elseif ($mins >= 20) {
-                $level = 3;
-            } elseif ($mins >= 8) {
-                $level = 2;
-            } elseif ($mins > 0) {
-                $level = 1;
-            }
-            $heatmap[] = [
-                'date' => $d_str,
-                'minutes' => $mins,
-                'level' => $level,
-            ];
-        }
-
-        $genre_tally = [];
-        $tag_tally = [];
-        $seen_story_ids = [];
-        foreach ($shelves as $sh) {
-            $sh_stories = is_array($sh['stories'] ?? null) ? $sh['stories'] : [];
-            foreach ($sh_stories as $st) {
-                $sid = (int) ($st['id'] ?? 0);
-                if ($sid <= 0 || isset($seen_story_ids[$sid])) {
-                    continue;
-                }
-                $seen_story_ids[$sid] = true;
-                $g = trim((string) ($st['genre'] ?? ''));
-                if ($g !== '') {
-                    $genre_tally[$g] = ($genre_tally[$g] ?? 0) + 1;
-                }
-                if (taxonomy_exists('story_tag')) {
-                    $terms = get_the_terms($sid, 'story_tag');
-                    if (is_array($terms)) {
-                        foreach ($terms as $t) {
-                            $tn = trim((string) $t->name);
-                            if ($tn !== '') {
-                                $tag_tally[$tn] = ($tag_tally[$tn] ?? 0) + 1;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        arsort($genre_tally);
-        $top_genres = [];
-        foreach (array_slice($genre_tally, 0, 5, true) as $g_name => $g_cnt) {
-            $top_genres[] = ['name' => (string) $g_name, 'count' => (int) $g_cnt];
-        }
-        arsort($tag_tally);
-        $top_tags = [];
-        foreach (array_slice($tag_tally, 0, 6, true) as $t_name => $t_cnt) {
-            $top_tags[] = ['name' => (string) $t_name, 'count' => (int) $t_cnt];
-        }
-
-        $result = [
-            'minutes_total' => $minutes_total,
-            'minutes_delta_pct' => null,
-            'minutes_by_day' => $minutes_by_day,
-            'streak_current' => $streak_current,
-            'streak_best' => $streak_best,
-            'streak_freezes' => $streak_freezes,
-            'chapters_week' => $chapters_week,
-            'words_week' => $words_week,
-            'stories_completed' => $stories_completed,
-            'all_time_minutes' => $all_time_minutes,
-            'all_time_chapters' => $all_time_chapters,
-            'all_time_words' => $all_time_words,
-            'heatmap' => $heatmap,
-            'most_read' => $most_read,
-            'top_genres' => $top_genres,
-            'top_tags' => $top_tags,
-            'reader_path' => [
-                'tier_label' => 'Hearthside · ' . $cur_rank['tier'],
-                'rank_name' => $cur_rank['name'],
-                'xp' => $xp,
-                'next_rank_name' => $cur_rank['next'],
-                'xp_to_next' => $xp_to_next,
-                'seal_label' => 'Next Seal: ' . $cur_rank['next'],
-                'seal_current' => $seal_current,
-                'seal_target' => $seal_target,
-            ],
-        ];
-        if ($cache_key !== '') {
-            set_transient($cache_key, $result, 5 * MINUTE_IN_SECONDS);
-        }
-        return $result;
-    }
-}
-
-if (!function_exists('hw_library_build_activity_history')) {
-    /**
-     * Chronological history of the logged-in user's posts, comments, and reviews.
-     *
-     * @return list<array<string,mixed>>
-     */
-    function hw_library_build_activity_history() {
-        $uid = get_current_user_id();
-        if ($uid <= 0) {
-            return [];
-        }
-        if (function_exists('cache_users')) {
-            cache_users([$uid]);
-        }
-        global $wpdb;
-        $items = [];
-
-        // 1. Story Reviews (hw_story_reviews)
-        $revs = [];
-        if (function_exists('hw_review_store_table')) {
-            $rev_tbl = hw_review_store_table();
-            if (hw_library_table_exists($rev_tbl)) {
-                $revs = (array) $wpdb->get_results($wpdb->prepare(
-                    "SELECT review_id, story_id, rating_overall, review_html, created_at
-                     FROM %i WHERE user_id = %d ORDER BY created_at DESC LIMIT 30",
-                    $rev_tbl,
-                    $uid
-                ), ARRAY_A);
-            }
-        }
-        // 4. WordPress Chapter / Story Comments (fetched before priming posts so titles/permalinks batch)
-        $wp_comments = get_comments([
-            'user_id' => $uid,
-            'status' => 'approve',
-            'number' => 30,
-            'orderby' => 'comment_date_gmt',
-            'order' => 'DESC',
-        ]);
-        $prime_post_ids = [];
-        foreach ($revs as $r) {
-            $sid = absint($r['story_id'] ?? 0);
-            if ($sid > 0) $prime_post_ids[] = $sid;
-        }
-        if (is_array($wp_comments)) {
-            foreach ($wp_comments as $wc) {
-                $pid = absint($wc->comment_post_ID);
-                if ($pid > 0) $prime_post_ids[] = $pid;
-            }
-        }
-        $prime_post_ids = array_values(array_unique($prime_post_ids));
-        if ($prime_post_ids !== [] && function_exists('_prime_post_caches')) {
-            _prime_post_caches($prime_post_ids, false, true);
-        }
-        foreach ($revs as $r) {
-            $sid = (int) ($r['story_id'] ?? 0);
-            $stitle = $sid > 0 ? (string) get_the_title($sid) : __('Story review', 'default');
-            $excerpt = wp_trim_words(wp_strip_all_tags((string) ($r['review_html'] ?? '')), 30, '…');
-            $items[] = [
-                'id' => 'rev:' . (int) ($r['review_id'] ?? 0),
-                'kind' => 'review',
-                'title' => $stitle,
-                'context' => __('Story review', 'default'),
-                'excerpt' => $excerpt,
-                'rating' => (float) ($r['rating_overall'] ?? 0),
-                'url' => $sid > 0 ? (string) get_permalink($sid) : '',
-                'created_at' => (string) ($r['created_at'] ?? ''),
-            ];
-        }
-
-        // 2. Social / Community Posts (hw_social_posts)
-        $posts_tbl = $wpdb->prefix . 'hw_social_posts';
-        $comm_tbl = $wpdb->prefix . 'hw_social_communities';
-        if (hw_library_table_exists($posts_tbl)) {
-            $has_comm = hw_library_table_exists($comm_tbl);
-            $prows = $has_comm
-                ? $wpdb->get_results($wpdb->prepare(
-                    "SELECT p.id, p.body, p.community_id, p.created_at, c.name AS comm_name, c.slug AS comm_slug
-                     FROM %i p LEFT JOIN %i c ON c.id = p.community_id
-                     WHERE p.author_id = %d AND p.status = 'visible' ORDER BY p.created_at DESC LIMIT 30",
-                    $posts_tbl,
-                    $comm_tbl,
-                    $uid
-                ), ARRAY_A)
-                : $wpdb->get_results($wpdb->prepare(
-                    "SELECT id, body, community_id, created_at FROM %i
-                     WHERE author_id = %d AND status = 'visible' ORDER BY created_at DESC LIMIT 30",
-                    $posts_tbl,
-                    $uid
-                ), ARRAY_A);
-            foreach ($prows ?: [] as $p) {
-                $pid = (int) ($p['id'] ?? 0);
-                $cname = trim((string) ($p['comm_name'] ?? ''));
-                $cslug = trim((string) ($p['comm_slug'] ?? ''));
-                $url = $cslug !== '' ? add_query_arg('hw_community', $cslug, home_url('/communities/')) : home_url('/social/');
-                $excerpt = wp_trim_words(wp_strip_all_tags((string) ($p['body'] ?? '')), 30, '…');
-                $items[] = [
-                    'id' => 'post:' . $pid,
-                    'kind' => 'post',
-                    'title' => $cname !== '' ? $cname : __('Community post', 'default'),
-                    'context' => $cname !== '' ? __('Community post', 'default') : __('Social feed', 'default'),
-                    'excerpt' => $excerpt,
-                    'rating' => null,
-                    'url' => $url,
-                    'created_at' => (string) ($p['created_at'] ?? ''),
-                ];
-            }
-        }
-
-        // 3. Social Comments (hw_social_comments)
-        $scomm_tbl = $wpdb->prefix . 'hw_social_comments';
-        if (hw_library_table_exists($scomm_tbl)) {
-            $scrows = $wpdb->get_results($wpdb->prepare(
-                "SELECT id, post_id, body, created_at FROM %i
-                 WHERE author_id = %d AND status = 'visible' ORDER BY created_at DESC LIMIT 30",
-                $scomm_tbl,
-                $uid
-            ), ARRAY_A);
-            foreach ($scrows ?: [] as $sc) {
-                $items[] = [
-                    'id' => 'scomm:' . (int) ($sc['id'] ?? 0),
-                    'kind' => 'comment',
-                    'title' => __('Discussion reply', 'default'),
-                    'context' => __('Community comment', 'default'),
-                    'excerpt' => wp_trim_words(wp_strip_all_tags((string) ($sc['body'] ?? '')), 30, '…'),
-                    'rating' => null,
-                    'url' => home_url('/social/'),
-                    'created_at' => (string) ($sc['created_at'] ?? ''),
-                ];
-            }
-        }
-
-        if (is_array($wp_comments)) {
-            foreach ($wp_comments as $wc) {
-                $pid = (int) $wc->comment_post_ID;
-                $items[] = [
-                    'id' => 'wpcomm:' . (int) $wc->comment_ID,
-                    'kind' => 'comment',
-                    'title' => $pid > 0 ? (string) get_the_title($pid) : __('Comment', 'default'),
-                    'context' => __('Chapter / Story comment', 'default'),
-                    'excerpt' => wp_trim_words(wp_strip_all_tags((string) $wc->comment_content), 30, '…'),
-                    'rating' => null,
-                    'url' => (string) get_comment_link($wc),
-                    'created_at' => (string) $wc->comment_date_gmt,
-                ];
-            }
-        }
-
-        usort($items, static function ($a, $b) {
-            return strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? ''));
-        });
-        return array_slice($items, 0, 80);
-    }
-}
-
 if (!function_exists('hw_library_build_public_payload')) {
     /**
      * Cookie-aware library payload. No card_html.
@@ -599,14 +96,17 @@ if (!function_exists('hw_library_build_public_payload')) {
         $cont_raw = [];
         $cont_seen = [];
         $shelf_ids = [];
+        $follow_rows = [];
         $history_ids = [];
         if ($reader !== '' && function_exists('hw_table_name')) {
             $itbl = hw_table_name('hw_reader_interactions');
             if (hw_library_table_exists($itbl)) {
-                $crows = $wpdb->get_results($wpdb->prepare("SELECT story_id, updated_at FROM %i WHERE reader_key=%s AND interaction_type='chapter_progress' AND story_id>0 ORDER BY updated_at DESC LIMIT 12", $itbl, $reader), ARRAY_A);
+                $crows = $wpdb->get_results($wpdb->prepare("SELECT story_id, updated_at FROM %i WHERE reader_key=%s AND interaction_type='chapter_progress' AND story_id>0 ORDER BY updated_at DESC LIMIT 20", $itbl, $reader), ARRAY_A);
                 foreach ($crows ?: [] as $r) { $sid = absint($r['story_id'] ?? 0); if ($sid > 0 && !isset($cont_seen[$sid])) { $cont_seen[$sid] = true; $cont_raw[] = ['story_id' => $sid, 'last_at' => (string) ($r['updated_at'] ?? '')]; } }
                 $srows = $wpdb->get_results($wpdb->prepare("SELECT story_id, interaction_value FROM %i WHERE reader_key=%s AND interaction_type='reader_status' AND story_id>0 ORDER BY updated_at DESC LIMIT 500", $itbl, $reader), ARRAY_A);
                 foreach ($srows ?: [] as $r) { $k = sanitize_key((string) ($r['interaction_value'] ?? '')); $sid = absint($r['story_id'] ?? 0); if (isset($shelf_defs[$k]) && $sid > 0) $shelf_ids[$k][] = $sid; }
+                $frows = $wpdb->get_results($wpdb->prepare("SELECT story_id, updated_at FROM %i WHERE reader_key=%s AND interaction_type='follow' AND story_id>0 ORDER BY updated_at DESC LIMIT 200", $itbl, $reader), ARRAY_A);
+                foreach ($frows ?: [] as $r) { $sid = absint($r['story_id'] ?? 0); if ($sid > 0) $follow_rows[$sid] = (string) ($r['updated_at'] ?? ''); }
             }
             if (count($cont_raw) < 12 && function_exists('hw_tracking_table')) {
                 $stbl = hw_tracking_table('hw_tracking_state');
@@ -624,23 +124,157 @@ if (!function_exists('hw_library_build_public_payload')) {
             }
         }
         $raw_lists = function_exists('hw_get_user_custom_lists') ? hw_get_user_custom_lists() : [];
-        $all_sids = array_merge(array_column($cont_raw, 'story_id'), $history_ids);
+        $all_sids = array_merge(array_column($cont_raw, 'story_id'), $history_ids, array_keys($follow_rows));
         foreach ($shelf_ids as $sids) $all_sids = array_merge($all_sids, $sids);
         foreach ($raw_lists as $list) if (is_array($list)) $all_sids = array_merge($all_sids, array_map('absint', (array) ($list['stories'] ?? [])));
         $all_sids = array_values(array_unique(array_filter(array_map('absint', $all_sids))));
         if ($all_sids !== [] && function_exists('hw_discovery_prime_story_caches')) hw_discovery_prime_story_caches($all_sids, 'story');
 
+        // Batch-fetch bookmarks + chapter progress maps for active/followed/continue stories.
+        $bookmarks_by_story = ($reader !== '' && function_exists('hw_reader_bookmark_get_all_for_reader'))
+            ? hw_reader_bookmark_get_all_for_reader($reader)
+            : [];
+        $update_candidate_ids = array_values(array_unique(array_merge(
+            array_column($cont_raw, 'story_id'),
+            $shelf_ids['currently_reading'] ?? [],
+            $shelf_ids['want_to_read'] ?? [],
+            $shelf_ids['on_hold'] ?? [],
+            array_keys($follow_rows)
+        )));
+        $chapters_map = hw_library_batch_story_chapters_map($update_candidate_ids);
+        if ($update_candidate_ids !== [] && $reader !== '' && function_exists('hw_prime_continue_reading_cache')) {
+            hw_prime_continue_reading_cache($update_candidate_ids, $reader);
+        }
+
+        // Batch-fetch reader completion/milestone fraction per (story_id, chapter_id) from hw_tracking_state.
+        $state_frac_map = [];
+        if ($reader !== '' && $update_candidate_ids !== [] && function_exists('hw_tracking_table')) {
+            $stbl = hw_tracking_table('hw_tracking_state');
+            if (hw_library_table_exists($stbl)) {
+                $ph = implode(',', array_fill(0, count($update_candidate_ids), '%d'));
+                $st_params = array_merge([$stbl, $reader], $update_candidate_ids);
+                // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Dynamic IN() placeholder list built with array_fill('%d'); all values bound via prepare().
+                $st_rows = $wpdb->get_results($wpdb->prepare(
+                    "SELECT story_id, chapter_id, completed, milestone_reached FROM %i WHERE reader_key = %s AND story_id IN ({$ph})",
+                    $st_params
+                ), ARRAY_A);
+                // phpcs:enable
+                foreach ($st_rows ?: [] as $sr) {
+                    $key_sc = ((int) $sr['story_id']) . ':' . ((int) $sr['chapter_id']);
+                    if (!empty($sr['completed'])) {
+                        $state_frac_map[$key_sc] = 1.0;
+                    } elseif (!empty($sr['milestone_reached'])) {
+                        $state_frac_map[$key_sc] = min(0.95, max(0.0, ((int) $sr['milestone_reached']) / 100.0));
+                    }
+                }
+            }
+        }
+
+        // Helper computing canonical floor progress + unread count for any candidate story.
+        $progress_for = static function (int $sid) use ($chapters_map, $state_frac_map, $follow_rows): array {
+            $ch_list = $chapters_map[$sid] ?? [];
+            $ch_ids = array_column($ch_list, 'id');
+            $last_ch = function_exists('hw_get_last_read_chapter_id') ? absint(hw_get_last_read_chapter_id($sid)) : 0;
+            $frac = $last_ch > 0 ? (float) ($state_frac_map[$sid . ':' . $last_ch] ?? 0.0) : 0.0;
+            $calc = function_exists('hw_library_compute_progress_from_ids')
+                ? hw_library_compute_progress_from_ids($last_ch, $ch_ids, $frac)
+                : ['progress_pct' => 0, 'chapters_read' => 0, 'total_chapters' => count($ch_ids), 'unread_chapters' => 0, 'next_unread_id' => 0, 'chapter_ord' => 0];
+            $latest = $ch_list !== [] ? $ch_list[count($ch_list) - 1] : null;
+            $unread = (int) $calc['unread_chapters'];
+            $next_id = (int) $calc['next_unread_id'];
+            // If reader followed the story but hasn't opened a chapter yet, only count chapters published since follow.
+            if ($last_ch <= 0 && isset($follow_rows[$sid]) && $follow_rows[$sid] !== '') {
+                $follow_ts = strtotime($follow_rows[$sid]);
+                $new_since = 0;
+                $first_new_id = 0;
+                foreach ($ch_list as $ch) {
+                    $cts = strtotime((string) ($ch['date_gmt'] ?? '') . ' UTC');
+                    if ($follow_ts && $cts && $cts > $follow_ts) {
+                        $new_since++;
+                        if ($first_new_id === 0) {
+                            $first_new_id = (int) $ch['id'];
+                        }
+                    }
+                }
+                $unread = $new_since;
+                $next_id = $first_new_id;
+            }
+            return [
+                'progress_pct' => (int) $calc['progress_pct'],
+                'total_chapters' => (int) $calc['total_chapters'],
+                'unread_chapters' => $unread,
+                'next_unread_url' => $next_id > 0 ? (string) get_permalink($next_id) : '',
+                'latest_chapter_id' => $latest ? (int) $latest['id'] : 0,
+                'latest_chapter_title' => $latest ? (string) $latest['title'] : '',
+                'latest_chapter_at' => $latest ? (string) $latest['date_gmt'] : '',
+                'latest_chapter_url' => $latest ? (string) get_permalink((int) $latest['id']) : '',
+            ];
+        };
+
         $continue = [];
-        $cont_ids = array_values(array_filter(array_map('absint', array_column($cont_raw, 'story_id'))));
-        if ($cont_ids !== [] && $reader !== '' && function_exists('hw_prime_continue_reading_cache')) hw_prime_continue_reading_cache($cont_ids, $reader);
         foreach ($cont_raw as $raw) {
             $sid = (int) ($raw['story_id'] ?? 0);
             if ($sid <= 0 || get_post_type($sid) !== 'story') continue;
             $card = function_exists('hw_home_build_fast_continue_card')
                 ? hw_home_build_fast_continue_card($sid, (string) ($raw['last_at'] ?? ''))
                 : (function_exists('hw_home_build_continue_card') ? hw_home_build_continue_card($sid, (string) ($raw['last_at'] ?? '')) : null);
-            if (is_array($card) && !empty($card['id'])) $continue[] = $card;
+            if (is_array($card) && !empty($card['id'])) {
+                $pinfo = $progress_for($sid);
+                $card['progress'] = $pinfo['progress_pct'];
+                $card['total_chapters'] = $pinfo['total_chapters'];
+                $card['unread_chapters'] = $pinfo['unread_chapters'];
+                $card['next_unread_url'] = $pinfo['next_unread_url'];
+                $card['latest_chapter_title'] = $pinfo['latest_chapter_title'];
+                $card['latest_chapter_at'] = $pinfo['latest_chapter_at'];
+                if (isset($bookmarks_by_story[(string) $sid])) {
+                    $card['bookmark'] = $bookmarks_by_story[(string) $sid];
+                }
+                $continue[] = $card;
+            }
         }
+
+        // Build Updates feed (followed + active reading stories sorted by latest chapter release).
+        $updates = [];
+        $update_pool_ids = array_values(array_unique(array_merge(
+            array_keys($follow_rows),
+            $shelf_ids['currently_reading'] ?? [],
+            array_column($cont_raw, 'story_id')
+        )));
+        $dropped_set = array_fill_keys($shelf_ids['dropped'] ?? [], true);
+        foreach ($update_pool_ids as $sid) {
+            if ($sid <= 0 || isset($dropped_set[$sid]) || get_post_type($sid) !== 'story' || get_post_status($sid) !== 'publish') {
+                continue;
+            }
+            $pinfo = $progress_for($sid);
+            if ($pinfo['latest_chapter_id'] <= 0) {
+                continue;
+            }
+            $dto = hw_library_react_card_dto($sid);
+            if (!is_array($dto) || empty($dto['id'])) {
+                continue;
+            }
+            $updates[] = [
+                'story' => $dto,
+                'unread_chapters' => $pinfo['unread_chapters'],
+                'total_chapters' => $pinfo['total_chapters'],
+                'progress' => $pinfo['progress_pct'],
+                'latest_chapter_id' => $pinfo['latest_chapter_id'],
+                'latest_chapter_title' => $pinfo['latest_chapter_title'],
+                'latest_chapter_at' => $pinfo['latest_chapter_at'],
+                'read_url' => $pinfo['next_unread_url'] !== '' ? $pinfo['next_unread_url'] : ($pinfo['latest_chapter_url'] ?: (string) ($dto['url'] ?? '')),
+                'bookmark' => $bookmarks_by_story[(string) $sid] ?? null,
+            ];
+        }
+        usort($updates, static function ($a, $b) {
+            $ua = (int) ($a['unread_chapters'] ?? 0) > 0 ? 1 : 0;
+            $ub = (int) ($b['unread_chapters'] ?? 0) > 0 ? 1 : 0;
+            if ($ua !== $ub) {
+                return $ub <=> $ua;
+            }
+            return strcmp((string) ($b['latest_chapter_at'] ?? ''), (string) ($a['latest_chapter_at'] ?? ''));
+        });
+        $updates = array_slice($updates, 0, 50);
+
         $shelves = [];
         foreach ($shelf_defs as $key => $title) {
             $shelves[] = ['id' => $key, 'title' => $title, 'stories' => hw_library_react_cards_from_ids($shelf_ids[$key] ?? [], 80)];
@@ -664,6 +298,8 @@ if (!function_exists('hw_library_build_public_payload')) {
         $nav_urls = function_exists('hw_global_nav_urls') ? hw_global_nav_urls() : [];
         return [
             'continue_items' => $continue,
+            'updates' => $updates,
+            'bookmarks' => (object) $bookmarks_by_story,
             'shelves' => $shelves,
             'history' => hw_library_react_cards_from_ids($history_ids, 80),
             'lists' => $lists,
@@ -757,6 +393,26 @@ add_action('wp_enqueue_scripts', static function () {
     hw_library_prepare_react_island_assets();
 }, 40);
 
+/**
+ * Kick the Library REST payload fetch during <head> so it overlaps CSS/JS
+ * instead of waiting for the React island bundle to boot.
+ */
+add_action('wp_head', static function () {
+    if (!function_exists('hw_library_react_shell_active') || !hw_library_react_shell_active()) {
+        return;
+    }
+    $nonce = wp_create_nonce('wp_rest');
+    $base = rest_url('hw/v1/library');
+    $authed = add_query_arg('_wpnonce', $nonce, $base);
+    echo '<link rel="preload" href="' . esc_url($authed) . '" as="fetch" crossorigin="use-credentials">' . "\n";
+    $js = '(function(){var h={Accept:"application/json","X-WP-Nonce":' . wp_json_encode($nonce) . '};'
+        . 'var p=fetch(' . wp_json_encode($authed) . ',{credentials:"include",headers:h})'
+        . '.then(function(r){if(!r.ok)throw new Error("library "+r.status);return r.json();})'
+        . '.then(function(d){return{ok:true,data:d};},function(e){return{ok:false,err:e};});'
+        . 'window.__hwLibraryPrefetch={url:' . wp_json_encode($base) . ',promise:p};})();';
+    echo '<script id="hw-library-payload-prefetch">' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}, 2);
+
 add_action('rest_api_init', static function () {
     register_rest_route('hw/v1', '/library', [
         'methods' => WP_REST_Server::READABLE,
@@ -764,7 +420,11 @@ add_action('rest_api_init', static function () {
             if (!function_exists('hw_library_build_public_payload')) {
                 return new WP_Error('hw_library_missing', __('Library payload unavailable', 'default'), ['status' => 500]);
             }
-            return rest_ensure_response(hw_library_build_public_payload());
+            $response = new WP_REST_Response(hw_library_build_public_payload(), 200);
+            $response->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+            $response->header('Pragma', 'no-cache');
+            $response->header('Vary', 'Cookie');
+            return $response;
         },
         'permission_callback' => '__return_true',
     ]);

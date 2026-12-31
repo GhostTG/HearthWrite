@@ -551,6 +551,11 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
                     $cos_active_pack_title = is_array($cos_active_pack) ? (string) ($cos_active_pack['title'] ?? $cos_active_pack_id) : '';
 
                     $pack_style_map = [
+                        'sakura-shrine' => 'sakura',
+                        'astral-orrery' => 'orrery',
+                        'neon-signal-1989' => 'signal',
+                        'tiffany-conservatory' => 'tiffany',
+                        'kintsugi-ink-ember' => 'kintsugi',
                         'cozy-meadow' => 'cozy',
                         'pastel-cliffs' => 'pastel',
                         'pixel-dusk' => 'pixel',

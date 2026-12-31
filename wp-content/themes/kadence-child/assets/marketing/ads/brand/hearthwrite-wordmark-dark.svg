@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 88" width="360" height="88">
+  <rect width="360" height="88" rx="12" fill="#140d0a"/>
+  <defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e87747"/><stop offset="1" stop-color="#b85c3a"/></linearGradient></defs>
+  <g transform="translate(26,14) scale(0.92)">
+    <path fill="url(#fl)" d="M24 2c3 10 14 16 14 32 0 10-6 18-14 18S10 44 10 34c0-7 4-11 6-15 1 5 3 8 6 9-2-9 0-17 2-26z"/>
+    <rect x="6" y="56" width="36" height="5" rx="2.5" fill="#b85c3a"/>
+  </g>
+  <text x="86" y="58" fill="#fff4e6" font-family="'Cormorant Garamond', Georgia, serif" font-weight="600" font-size="46" letter-spacing="0.5">HearthWrite</text>
+</svg>

@@ -5,7 +5,7 @@ import { useCinematicViewport } from "../../shared/h3/cinematicViewport";
 import { Button } from "../../primitives/Button";
 import { Text } from "../../primitives/Text";
 import type { CardDTO } from "../../types/card";
-import type { LibraryListDTO, LibraryPayload, LibraryTabId } from "../../types/library";
+import type { LibraryListDTO, LibraryPayload, LibraryShelfDTO } from "../../types/library";
 import {
   LibraryActivityModal,
   LibraryFullStatsModal,
@@ -14,11 +14,22 @@ import {
 import { LibraryListCta } from "./LibraryListCta";
 import { ArrowRightIcon } from "./libraryIcons";
 import { LibraryListsSlab } from "./LibraryListsSlab";
+import { LibraryPhoneListsPanel } from "./LibraryPhoneListsPanel";
 import { LibraryProgressCard } from "./LibraryProgressCard";
 import { LibraryReadingSlab } from "./LibraryReadingSlab";
-import { Ledge } from "./LibraryShelfSlab";
+import { LibraryShelfSlab } from "./LibraryShelfSlab";
 import { LibraryWeeklyDash } from "./LibraryWeeklyDash";
-import { removeStoryFromShelf } from "./libraryActions";
+import {
+  deleteLibraryList,
+  removeStoryFromCustomList,
+  removeStoryFromShelf,
+  reorderLibraryList,
+  setStoryShelfStatus,
+  toggleStoryInCustomList,
+  updateLibraryList,
+  type ShelfStatusId,
+  type UpdateLibraryListPatch,
+} from "./libraryActions";
 import {
   PHONE_LABELS,
   PHONE_TAB_IDS,
@@ -27,11 +38,15 @@ import {
   buildReadingEntries,
   continueProgressMap,
   isRemovableTab,
+  isStatusShelfTab,
+  matchesLibraryQuery,
   progressForStory,
   shelvedStoryCount,
   sortStories,
   storiesForTab,
   tabFromQuery,
+  type LibraryPayloadExt,
+  type LibraryTabExtId,
   type SortId,
 } from "./libraryShelfData";
 import "./library-app.css";
@@ -46,9 +61,11 @@ type LibraryAppProps = {
 };
 
 export function LibraryApp({ payload, boot = null, forcePhone = false }: LibraryAppProps) {
+  const extPayload = payload as LibraryPayloadExt;
   const phoneHook = usePhone();
   const phone = forcePhone || phoneHook;
-  const [tab, setTab] = useState<LibraryTabId>(() => tabFromQuery(phone));
+  const hasUpdates = (extPayload.updates ?? []).length > 0;
+  const [tab, setTab] = useState<LibraryTabExtId>(() => tabFromQuery(phone, hasUpdates));
   const [panelPhase, setPanelPhase] = useState<"in" | "out">("in");
   const panelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shelfRef = useRef<HTMLElement>(null);
@@ -56,16 +73,27 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
   const phoneTabsRef = useRef<HTMLDivElement>(null);
   const [morePhoneTabs, setMorePhoneTabs] = useState(false);
   useCinematicViewport(stageRef);
+
   const [lists, setLists] = useState<LibraryListDTO[]>(() => payload.lists ?? []);
   const [prevPayloadLists, setPrevPayloadLists] = useState(payload.lists);
   if (payload.lists !== prevPayloadLists) {
     setPrevPayloadLists(payload.lists);
     setLists(payload.lists ?? []);
   }
+
+  const [shelves, setShelves] = useState<LibraryShelfDTO[]>(() => payload.shelves ?? []);
+  const [prevPayloadShelves, setPrevPayloadShelves] = useState(payload.shelves);
+  if (payload.shelves !== prevPayloadShelves) {
+    setPrevPayloadShelves(payload.shelves);
+    setShelves(payload.shelves ?? []);
+  }
+
   const [hidden, setHidden] = useState<ReadonlySet<number>>(() => new Set());
   const [menuStoryId, setMenuStoryId] = useState<number | null>(null);
   const [sortOpen, setSortOpen] = useState(false);
   const [sort, setSort] = useState<SortId>("default");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [focusedListId, setFocusedListId] = useState<string | null>(null);
   const [statsModalOpen, setStatsModalOpen] = useState(false);
   const [activityModalOpen, setActivityModalOpen] = useState(false);
   const [readingHistoryOpen, setReadingHistoryOpen] = useState(false);
@@ -74,37 +102,46 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
 
   const exploreUrl = payload.explore_url || "/explore/";
   const loggedIn = Boolean(payload.flags?.logged_in);
+  const updates = useMemo(() => extPayload.updates ?? [], [extPayload.updates]);
+  const bookmarks = useMemo(() => extPayload.bookmarks ?? {}, [extPayload.bookmarks]);
+  const updatesByStoryId = useMemo(() => {
+    const map = new Map<number, (typeof updates)[number]>();
+    for (const u of updates) map.set(u.story.id, u);
+    return map;
+  }, [updates]);
   const continueById = useMemo(
-    () => continueProgressMap(payload.continue_items ?? []),
-    [payload.continue_items],
+    () => continueProgressMap(extPayload.continue_items ?? []),
+    [extPayload.continue_items],
   );
   const readingEntries = useMemo(
-    () => buildReadingEntries(payload, continueById),
-    [payload, continueById],
+    () => buildReadingEntries(extPayload, shelves, continueById),
+    [extPayload, shelves, continueById],
   );
   const stories = useMemo(() => {
-    const rows = storiesForTab(payload, tab);
+    const rows = storiesForTab(extPayload, shelves, tab);
     return isRemovableTab(tab) ? rows.filter((s) => !hidden.has(s.id)) : rows;
-  }, [payload, tab, hidden]);
+  }, [extPayload, shelves, tab, hidden]);
   const progressOf = (story: CardDTO) => progressForStory(story, tab, continueById);
   const sortedStories = useMemo(
     () => sortStories(stories, sort, (story) => progressForStory(story, tab, continueById)),
     [stories, sort, tab, continueById],
   );
-  const shelvedCount = shelvedStoryCount(payload, hidden);
-  const desktopShelves = useMemo(() => {
-    const order = ["want_to_read", "completed", "on_hold", "dropped"];
-    const byId = new Map((payload.shelves ?? []).map((s) => [s.id, s]));
-    return order
-      .map((id) => {
-        const s = byId.get(id);
-        if (!s) return null;
-        const visible = (s.stories ?? []).filter((st) => st.id > 0 && !st.is_dummy && !hidden.has(st.id));
-        if (!visible.length) return null;
-        return { id: s.id, title: s.title, stories: visible };
-      })
-      .filter((row): row is { id: string; title: string; stories: CardDTO[] } => Boolean(row));
-  }, [payload.shelves, hidden]);
+  const shelvedCount = shelvedStoryCount(shelves, hidden);
+
+  const desktopTabCounts = useMemo<Partial<Record<LibraryTabExtId, number>>>(() => {
+    const unreadUpdates = updates.filter((u) => u.unread_chapters > 0).length;
+    const byId = new Map(shelves.map((s) => [s.id, (s.stories ?? []).filter((st) => st.id > 0 && !st.is_dummy && !hidden.has(st.id)).length]));
+    return {
+      updates: unreadUpdates > 0 ? unreadUpdates : updates.length,
+      want_to_read: byId.get("want_to_read") ?? 0,
+      completed: byId.get("completed") ?? 0,
+      on_hold: byId.get("on_hold") ?? 0,
+      dropped: byId.get("dropped") ?? 0,
+      history: (payload.history ?? []).filter((s) => s.id > 0 && !s.is_dummy).length,
+      lists: lists.length,
+    };
+  }, [updates, shelves, hidden, payload.history, lists.length]);
+
   const activeMeta = TAB_META.find((row) => row.id === tab) ?? TAB_META[0];
   const phoneTabs = TAB_META.filter((def) => PHONE_TAB_IDS.includes(def.id));
 
@@ -126,8 +163,11 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
   }, [phone]);
 
   const phoneStories = useMemo(
-    () => sortedStories.filter((s) => s.id > 0 && !s.is_dummy),
-    [sortedStories],
+    () =>
+      sortedStories.filter(
+        (s) => s.id > 0 && !s.is_dummy && matchesLibraryQuery(s, searchQuery),
+      ),
+    [sortedStories, searchQuery],
   );
 
   useEffect(() => {
@@ -146,7 +186,7 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
     }, 2600);
   };
 
-  const selectTab = (next: LibraryTabId) => {
+  const selectTab = (next: LibraryTabExtId) => {
     if (next === tab) return;
     setMenuStoryId(null);
     setSort("default");
@@ -167,16 +207,45 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
     }, 160);
   };
 
-  const openLists = () => {
+  const openLists = (listId?: string) => {
+    setFocusedListId(listId ?? null);
     selectTab("lists");
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    shelfRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    window.setTimeout(() => {
+      const target =
+        (listId && document.getElementById(`hw-lib-list-${listId}`)) || shelfRef.current;
+      target?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    }, 180);
+  };
+
+  const moveStoryStatus = async (story: CardDTO, nextStatus: Exclude<ShelfStatusId, "none">) => {
+    const prevShelves = shelves;
+    setShelves((cur) =>
+      cur.map((sh) => {
+        const without = (sh.stories ?? []).filter((s) => s.id !== story.id);
+        if (sh.id === nextStatus) {
+          return { ...sh, stories: [story, ...without] };
+        }
+        return { ...sh, stories: without };
+      }),
+    );
+    const ok = await setStoryShelfStatus(story.id, nextStatus, boot);
+    if (ok) {
+      const label = TAB_META.find((t) => t.id === nextStatus)?.label || nextStatus;
+      showToast(`Moved "${story.title}" to ${label}`);
+      return;
+    }
+    setShelves(prevShelves);
+    showToast("Could not update that shelf. Try again.", "err");
   };
 
   const removeStory = async (story: CardDTO) => {
     setHidden((prev) => new Set(prev).add(story.id));
     const ok = await removeStoryFromShelf(story.id, boot);
     if (ok) {
+      setShelves((cur) =>
+        cur.map((sh) => ({ ...sh, stories: (sh.stories ?? []).filter((s) => s.id !== story.id) })),
+      );
       showToast(`Removed "${story.title}" from your shelf`);
       return;
     }
@@ -188,8 +257,135 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
     showToast("Could not update that shelf. Try again.", "err");
   };
 
+  const handleUpdateList = async (listId: string, patch: UpdateLibraryListPatch) => {
+    const prevLists = lists;
+    setLists((cur) =>
+      cur.map((l) => {
+        if (l.id !== listId) return l;
+        const nextNotes = { ...(l.notes ?? {}) };
+        if (patch.story_id && patch.note !== undefined) {
+          if (patch.note) nextNotes[String(patch.story_id)] = patch.note;
+          else delete nextNotes[String(patch.story_id)];
+        }
+        return {
+          ...l,
+          is_public: patch.is_public !== undefined ? patch.is_public : l.is_public,
+          description: patch.description !== undefined ? patch.description : l.description,
+          title: patch.title !== undefined ? patch.title : l.title,
+          notes: nextNotes,
+        };
+      }),
+    );
+    const res = await updateLibraryList(listId, patch, boot);
+    if (!res.ok) {
+      setLists(prevLists);
+      showToast("Could not update that list. Try again.", "err");
+      return;
+    }
+    if (res.share_url) {
+      setLists((cur) =>
+        cur.map((l) => (l.id === listId ? { ...l, share_url: res.share_url } : l)),
+      );
+    }
+    if (patch.is_public !== undefined) {
+      showToast(patch.is_public ? "Rec List is now public and shareable" : "List set to private");
+    } else if (patch.description !== undefined) {
+      showToast("Saved list blurb");
+    } else if (patch.story_id !== undefined) {
+      showToast("Saved recommendation note");
+    }
+  };
+
+  const handleDeleteList = async (listId: string) => {
+    const target = lists.find((l) => l.id === listId);
+    const prevLists = lists;
+    setLists((cur) => cur.filter((l) => l.id !== listId));
+    const ok = await deleteLibraryList(listId, boot);
+    if (ok) {
+      showToast(`Deleted "${target?.title || "list"}"`);
+      return;
+    }
+    setLists(prevLists);
+    showToast("Could not delete that list. Try again.", "err");
+  };
+
+  const handleRemoveFromList = async (listId: string, story: CardDTO) => {
+    const prevLists = lists;
+    setLists((cur) =>
+      cur.map((l) =>
+        l.id === listId
+          ? { ...l, stories: (l.stories ?? []).filter((s) => s.id !== story.id) }
+          : l,
+      ),
+    );
+    const ok = await removeStoryFromCustomList(listId, story.id, boot);
+    if (ok) {
+      showToast(`Removed "${story.title}" from list`);
+      return;
+    }
+    setLists(prevLists);
+    showToast("Could not remove story from list.", "err");
+  };
+
+  const handleToggleStoryInList = async (listId: string, story: CardDTO) => {
+    const prevLists = lists;
+    const list = lists.find((l) => l.id === listId);
+    const exists = Boolean(list?.stories?.some((s) => s.id === story.id));
+    setLists((cur) =>
+      cur.map((l) => {
+        if (l.id !== listId) return l;
+        const nextStories = exists
+          ? (l.stories ?? []).filter((s) => s.id !== story.id)
+          : [...(l.stories ?? []), story];
+        return { ...l, stories: nextStories };
+      }),
+    );
+    const res = await toggleStoryInCustomList(listId, story.id, boot);
+    if (res.ok) {
+      showToast(
+        exists
+          ? `Removed "${story.title}" from ${list?.title || "list"}`
+          : `Added "${story.title}" to ${list?.title || "list"}`,
+      );
+      return;
+    }
+    setLists(prevLists);
+    showToast("Could not update that custom list.", "err");
+  };
+
+  const handleReorderList = async (listId: string, orderedStoryIds: number[]) => {
+    const prevLists = lists;
+    setLists((cur) =>
+      cur.map((l) => {
+        if (l.id !== listId) return l;
+        const byId = new Map((l.stories ?? []).map((s) => [s.id, s]));
+        const reordered = orderedStoryIds
+          .map((id) => byId.get(id))
+          .filter((s): s is CardDTO => Boolean(s));
+        return { ...l, stories: reordered };
+      }),
+    );
+    const ok = await reorderLibraryList(listId, orderedStoryIds, boot);
+    if (!ok) {
+      setLists(prevLists);
+      showToast("Could not save list order.", "err");
+    }
+  };
+
+  const handleCopyShareUrl = async (shareUrl: string) => {
+    const full = shareUrl.startsWith("http")
+      ? shareUrl
+      : `${window.location.origin}${shareUrl.startsWith("/") ? "" : "/"}${shareUrl}`;
+    try {
+      await navigator.clipboard.writeText(full);
+      showToast("Share link copied to clipboard");
+    } catch {
+      showToast(full);
+    }
+  };
+
   const phoneSectionTitle = PHONE_LABELS[tab] || activeMeta.label;
-  const phoneCount = phoneStories.length;
+  const phoneCount = tab === "lists" ? lists.length : phoneStories.length;
 
   return (
     <div
@@ -218,12 +414,18 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
                 aria-label="Library lists"
                 onScroll={(event) => {
                   const scroller = event.currentTarget;
-                  setMorePhoneTabs(scroller.scrollLeft < scroller.scrollWidth - scroller.clientWidth - 1);
+                  setMorePhoneTabs(
+                    scroller.scrollLeft < scroller.scrollWidth - scroller.clientWidth - 1,
+                  );
                 }}
               >
                 {phoneTabs.map((def) => {
                   const selected = tab === def.id;
                   const label = PHONE_LABELS[def.id] || def.label;
+                  const unreadPill =
+                    def.id === "updates"
+                      ? updates.filter((u) => u.unread_chapters > 0).length
+                      : 0;
                   return (
                     <button
                       key={def.id}
@@ -236,6 +438,7 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
                       onClick={() => selectTab(def.id)}
                     >
                       {label}
+                      {unreadPill > 0 ? ` (${unreadPill})` : ""}
                     </button>
                   );
                 })}
@@ -245,14 +448,31 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
                 className="hw-library-app__phone-tabs-next"
                 aria-label="Scroll to more library lists"
                 disabled={!morePhoneTabs}
-                onClick={() => phoneTabsRef.current?.scrollBy({
-                  left: phoneTabsRef.current.clientWidth,
-                  behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-                })}
+                onClick={() =>
+                  phoneTabsRef.current?.scrollBy({
+                    left: phoneTabsRef.current.clientWidth,
+                    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                      ? "auto"
+                      : "smooth",
+                  })
+                }
               >
                 <ArrowRightIcon />
               </button>
             </div>
+
+            {tab !== "lists" ? (
+              <div className="hw-lib-phone-search">
+                <input
+                  type="search"
+                  className="hw-library-app__input"
+                  value={searchQuery}
+                  aria-label="Filter library stories"
+                  placeholder="Filter by title, author, genre…"
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+            ) : null}
 
             <div
               key={`phone-${tab}`}
@@ -260,55 +480,107 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
               role="tabpanel"
               id={`hw-lib-phone-panel-${tab}`}
               aria-labelledby={`hw-lib-phone-tab-${tab}`}
-              data-hw-section={tab === "history" ? "library.history" : "library.shelves"}
+              data-hw-section={
+                tab === "history"
+                  ? "library.history"
+                  : tab === "lists"
+                    ? "library.lists"
+                    : tab === "updates"
+                      ? "library.updates"
+                      : "library.shelves"
+              }
             >
               <header className="hw-library-app__section-head">
                 <div className="hw-library-app__section-head-row">
                   <div className="hw-library-app__section-copy">
                     <h2 className="hw-library-app__section-title">{phoneSectionTitle}</h2>
                     <p className="hw-library-app__section-count">
-                      {phoneCount} {phoneCount === 1 ? "story" : "stories"}
+                      {phoneCount}{" "}
+                      {tab === "lists"
+                        ? phoneCount === 1
+                          ? "list"
+                          : "lists"
+                        : phoneCount === 1
+                          ? "story"
+                          : "stories"}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="hw-library-app__section-filter"
-                    aria-label="Sort this list"
-                    onClick={() => setSortOpen(true)}
-                  >
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                      <path
-                        d="M4 7h10M4 12h16M4 17h7"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                      />
-                      <circle cx="17.5" cy="7" r="1.5" fill="currentColor" />
-                      <circle cx="10.5" cy="17" r="1.5" fill="currentColor" />
-                    </svg>
-                  </button>
+                  {tab !== "lists" ? (
+                    <button
+                      type="button"
+                      className="hw-library-app__section-filter"
+                      aria-label="Sort this list"
+                      onClick={() => setSortOpen(true)}
+                    >
+                      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                        <path
+                          d="M4 7h10M4 12h16M4 17h7"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                        />
+                        <circle cx="17.5" cy="7" r="1.5" fill="currentColor" />
+                        <circle cx="10.5" cy="17" r="1.5" fill="currentColor" />
+                      </svg>
+                    </button>
+                  ) : null}
                 </div>
               </header>
 
-              {phoneStories.length ? (
+              {tab === "lists" ? (
+                <LibraryPhoneListsPanel
+                  lists={lists}
+                  focusedListId={focusedListId}
+                  loggedIn={loggedIn}
+                  onUpdateList={(id, patch) => void handleUpdateList(id, patch)}
+                  onDeleteList={(id) => void handleDeleteList(id)}
+                  onRemoveFromList={(id, st) => void handleRemoveFromList(id, st)}
+                  onReorderList={(id, order) => void handleReorderList(id, order)}
+                  onCopyShareUrl={(url) => void handleCopyShareUrl(url)}
+                />
+              ) : phoneStories.length ? (
                 <ul className="hw-library-progress-list">
-                  {phoneStories.map((story) => (
-                    <li key={story.id}>
-                      <LibraryProgressCard
-                        story={story}
-                        progress={progressOf(story)}
-                        menuOpen={menuStoryId === story.id}
-                        onOpenMenu={() => setMenuStoryId(story.id)}
-                        onCloseMenu={() => setMenuStoryId(null)}
-                      />
-                    </li>
-                  ))}
+                  {phoneStories.map((story) => {
+                    const upd = updatesByStoryId.get(story.id);
+                    const cont = continueById.get(story.id);
+                    const unread = upd?.unread_chapters ?? cont?.unread_chapters ?? 0;
+                    const nextUrl = upd?.read_url || cont?.next_unread_url;
+                    const bm = upd?.bookmark ?? cont?.bookmark ?? bookmarks[String(story.id)] ?? null;
+                    return (
+                      <li key={story.id}>
+                        <LibraryProgressCard
+                          story={story}
+                          progress={
+                            tab === "updates" && upd
+                              ? {
+                                  progress: upd.progress,
+                                  chapterLabel: upd.latest_chapter_title || "Latest chapter",
+                                }
+                              : progressOf(story)
+                          }
+                          menuOpen={menuStoryId === story.id}
+                          onOpenMenu={() => setMenuStoryId(story.id)}
+                          onCloseMenu={() => setMenuStoryId(null)}
+                          currentShelf={isStatusShelfTab(tab) ? tab : null}
+                          unreadChapters={unread}
+                          nextUnreadUrl={nextUrl}
+                          bookmark={bm}
+                          lists={lists}
+                          onMoveStatus={(st, next) => void moveStoryStatus(st, next)}
+                          onRemove={isRemovableTab(tab) ? (st) => void removeStory(st) : undefined}
+                          onToggleList={(lid, st) => void handleToggleStoryInList(lid, st)}
+                        />
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <div className="hw-library-app__empty">
                   <Text variant="meta" as="p">
-                    {activeMeta.empty}
+                    {searchQuery.trim()
+                      ? `No stories matching "${searchQuery.trim()}".`
+                      : activeMeta.empty}
                   </Text>
                   <Button href={exploreUrl} variant="ghost">
                     Browse stories
@@ -324,16 +596,22 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
               onToast={showToast}
             />
 
-            {lists.length ? (
+            {tab !== "lists" && lists.length ? (
               <div className="hw-library-app__custom-lists" aria-label="Your custom lists">
                 {lists.map((list) => (
-                  <div key={list.id} className="hw-library-app__custom-list-row">
+                  <button
+                    key={list.id}
+                    type="button"
+                    className="hw-library-app__custom-list-row hw-lib-phone-list-btn"
+                    onClick={() => openLists(list.id)}
+                  >
                     <strong>{list.title || "Untitled list"}</strong>
                     <span>
                       {(list.stories ?? []).length}{" "}
                       {(list.stories ?? []).length === 1 ? "story" : "stories"}
+                      {list.is_public ? " · Public" : ""}
                     </span>
-                  </div>
+                  </button>
                 ))}
               </div>
             ) : null}
@@ -347,29 +625,31 @@ export function LibraryApp({ payload, boot = null, forcePhone = false }: Library
               onOpenReadingHistory={() => setReadingHistoryOpen(true)}
             />
             <LibraryReadingSlab entries={readingEntries} exploreUrl={exploreUrl} />
-            {desktopShelves.map((shelfRow) => (
-              <section
-                key={shelfRow.id}
-                className="lib-slab"
-                data-hw-section={`library.shelf.${shelfRow.id}`}
-                aria-label={shelfRow.title}
-              >
-                <header className="csh">
-                  <h2 className="cst">{shelfRow.title}</h2>
-                  <div className="cshr">
-                    <span className="clay-pill lib-count">
-                      {shelfRow.stories.length} {shelfRow.stories.length === 1 ? "story" : "stories"}
-                    </span>
-                  </div>
-                </header>
-                <Ledge
-                  label={shelfRow.title}
-                  stories={shelfRow.stories}
-                  removable
-                  onRemove={(story) => void removeStory(story)}
-                />
-              </section>
-            ))}
+            <LibraryShelfSlab
+              slabRef={shelfRef}
+              tab={tab === "currently_reading" || tab === "all" ? "want_to_read" : tab}
+              onTab={selectTab}
+              panelPhase={panelPhase}
+              counts={desktopTabCounts}
+              stories={sortedStories}
+              updates={updates}
+              lists={lists}
+              bookmarks={bookmarks}
+              sort={sort}
+              onSort={setSort}
+              searchQuery={searchQuery}
+              onSearchQuery={setSearchQuery}
+              focusedListId={focusedListId}
+              onRemove={(story) => void removeStory(story)}
+              onMoveStatus={(story, next) => void moveStoryStatus(story, next)}
+              onUpdateList={(listId, patch) => void handleUpdateList(listId, patch)}
+              onDeleteList={(listId) => void handleDeleteList(listId)}
+              onRemoveFromList={(listId, story) => void handleRemoveFromList(listId, story)}
+              onReorderList={(listId, orderedIds) => void handleReorderList(listId, orderedIds)}
+              onCopyShareUrl={(url) => void handleCopyShareUrl(url)}
+              loggedIn={loggedIn}
+              exploreUrl={exploreUrl}
+            />
             <LibraryListsSlab
               lists={lists}
               boot={boot}

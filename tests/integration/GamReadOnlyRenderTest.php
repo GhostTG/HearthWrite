@@ -80,4 +80,30 @@ final class GamReadOnlyRenderTest extends HearthwriteTestCase {
         $this->assertFalse(function_exists('hw_progression_calling_xp_amount'));
         $this->assertFalse(function_exists('hw_progression_calling_verb_map'));
     }
+
+    public function test_profile_rpg_shortcode_is_read_only_and_preserves_pending_unlocks(): void {
+        $this->assertTrue(function_exists('hw_profile_rpg_shortcode'));
+        $this->become_user($this->user_id);
+        update_user_meta($this->user_id, 'hw_reader_genre_prefs', ['fantasy']);
+        update_user_meta($this->user_id, 'hw_progression_pending_unlocks', [[
+            'type' => 'badge',
+            'family' => 'reader_chapters',
+            'tier' => 1,
+            'title' => 'Chapter Path',
+            'metal' => 'Bronze',
+            'track' => 'reader',
+            'at' => time(),
+        ]]);
+
+        $this->start_write_counter();
+        $html = hw_profile_rpg_shortcode(['user' => $this->user_id]);
+        $this->stop_write_counter();
+
+        $this->assertSame(0, $this->writes, 'Profile GET render must perform zero DB writes (no daily visit grant or pending unlock wipe).');
+        $still_pending = get_user_meta($this->user_id, 'hw_progression_pending_unlocks', true);
+        $this->assertIsArray($still_pending);
+        $this->assertCount(1, $still_pending, 'Pending badge unlocks must remain intact until POST ack.');
+        $this->assertStringContainsString('Chapter Path', $html);
+        $this->assertStringNotContainsString('data-pending="[]"', $html);
+    }
 }

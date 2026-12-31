@@ -792,3 +792,91 @@ body.hw-distraction-free .hw-rd-main.hw-chapter-main {
 .hw-rd-reset__btn[hidden] {
   display: none !important;
 }
+
+/* ---------- Web-Serial / LitRPG Prose Blocks: Callouts & Spoilers (Clay tokens only) ---------- */
+.hw-rd .hw-chapter-body aside.hw-chapter-callout {
+  margin: 1.6em 0;
+  padding: 16px 20px;
+  border: 1px solid var(--cline);
+  border-inline-start: 3px solid var(--cbtn);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+}
+
+.hw-rd .hw-chapter-body aside.hw-chapter-callout > :first-child {
+  margin-top: 0;
+}
+
+.hw-rd .hw-chapter-body aside.hw-chapter-callout > :last-child {
+  margin-bottom: 0;
+}
+
+.hw-rd .hw-chapter-body aside.hw-chapter-callout[data-hw-callout="system"] {
+  border-inline-start-color: var(--info, var(--clink));
+  background: color-mix(in srgb, var(--info, var(--cbtn)) 9%, var(--surface));
+  font-family: var(--ui);
+}
+
+.hw-rd .hw-chapter-body aside.hw-chapter-callout[data-hw-callout="lore"] {
+  border-inline-start-color: var(--gold, var(--cbtn));
+  background: color-mix(in srgb, var(--gold, var(--cbtn)) 10%, var(--surface));
+  font-family: var(--acc);
+}
+
+.hw-rd .hw-chapter-body aside.hw-chapter-callout[data-hw-callout="letter"] {
+  border-inline-start-color: var(--clink);
+  background: var(--well);
+  box-shadow: var(--recess);
+  font-family: var(--acc);
+  font-style: italic;
+}
+
+.hw-rd .hw-chapter-body aside.hw-chapter-callout[data-hw-callout="notice"] {
+  border-inline-start-color: var(--cbtn);
+  background: color-mix(in srgb, var(--cbtn) 10%, var(--surface));
+  font-family: var(--ui);
+}
+
+.hw-rd .hw-chapter-body details.hw-chapter-spoiler {
+  margin: 1.5em 0;
+  padding: 12px 16px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+}
+
+.hw-rd .hw-chapter-body details.hw-chapter-spoiler > summary {
+  font: 600 0.92em/1.4 var(--ui);
+  color: var(--clink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.hw-rd .hw-chapter-body details.hw-chapter-spoiler > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hw-rd .hw-chapter-body details.hw-chapter-spoiler > summary::before {
+  content: "▸ ";
+  display: inline-block;
+  margin-inline-end: 4px;
+  color: var(--muted);
+}
+
+.hw-rd .hw-chapter-body details.hw-chapter-spoiler[open] > summary::before {
+  content: "▾ ";
+}
+
+.hw-rd .hw-chapter-body details.hw-chapter-spoiler[open] > summary {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--cline);
+}
+
+.hw-rd .hw-chapter-body details.hw-chapter-spoiler > :last-child {
+  margin-bottom: 0;
+}

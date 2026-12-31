@@ -178,16 +178,20 @@ html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .rail-frame > .cplank {
   gap: 20px;
   border-bottom: 1px solid var(--cline-soft);
   margin-bottom: 14px;
-  padding-bottom: 10px;
+  padding-bottom: 0;
 }
 .hw-h3 .bg-tabs-scroll {
   display: flex;
   align-items: baseline;
   gap: 26px;
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
   min-width: 0;
-  padding-bottom: 2px;
+  padding-top: 4px;
+  margin-top: -4px;
+  margin-bottom: -1px;
 }
 .hw-h3 .bg-tabs-scroll::-webkit-scrollbar { display: none; }
 .hw-h3 .bg-tab {
@@ -195,7 +199,7 @@ html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .rail-frame > .cplank {
   flex: none;
   border: 0;
   background: transparent;
-  padding: 0;
+  padding: 0 0 12px;
   cursor: pointer;
   font: 600 22px / 1 var(--disp);
   color: var(--faint);
@@ -213,7 +217,7 @@ html.hw-h3-home .hw-h3 .W .shelf.ssh.clay-rail .rail-frame > .cplank {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -11px;
+  bottom: 0;
   height: 2.5px;
   border-radius: 2px;
   background: var(--pri-shine);

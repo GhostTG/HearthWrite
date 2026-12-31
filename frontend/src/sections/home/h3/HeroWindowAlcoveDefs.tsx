@@ -108,17 +108,18 @@ export function HeroWindowAlcoveDefs({
             <stop offset="88%" stopColor={isLight ? HWA.c337 : HWA.c338} stopOpacity="0.40" />
             <stop offset="100%" stopColor={isLight ? HWA.c339 : HWA.c340} stopOpacity="0.26" />
           </linearGradient>
-          <linearGradient id={id("c9WoodMulV")} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor={c9.mulV0} />
-            <stop offset="28%" stopColor={c9.mulV1} />
-            <stop offset="72%" stopColor={c9.mulV2} />
-            <stop offset="100%" stopColor={c9.mulV3} />
+          <linearGradient id={id("c9RecessL")} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor={c9.archShadow} stopOpacity={isLight ? "0.28" : "0.66"} />
+            <stop offset="100%" stopColor={c9.archShadow} stopOpacity="0" />
           </linearGradient>
-          <linearGradient id={id("c9WoodMulH")} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={c9.mulH0} />
-            <stop offset="30%" stopColor={c9.mulH1} />
-            <stop offset="74%" stopColor={c9.mulH2} />
-            <stop offset="100%" stopColor={c9.mulH3} />
+          <linearGradient id={id("c9RecessT")} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={c9.archShadow} stopOpacity={isLight ? "0.26" : "0.64"} />
+            <stop offset="100%" stopColor={c9.archShadow} stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id={id("c9Keystone")} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor={c9.archOut0} />
+            <stop offset="56%" stopColor={c9.archOut1} />
+            <stop offset="100%" stopColor={c9.archOut2} />
           </linearGradient>
           <linearGradient id={id("c9BayDeck")} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={c9.bay0} stopOpacity="1" />
@@ -484,20 +485,10 @@ export function HeroWindowAlcoveDefs({
             <stop offset="100%" stopColor={HWA.c123} stopOpacity="0" />
           </radialGradient>
           <linearGradient id={id("smoke")} x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0%" stopColor={isLight ? HWA.c240 : HWA.c124} stopOpacity={isLight ? "0.48" : "0.42"} />
-            <stop offset="52%" stopColor={isLight ? HWA.c241 : HWA.c125} stopOpacity={isLight ? "0.24" : "0.18"} />
+            <stop offset="0%" stopColor={isLight ? HWA.c240 : HWA.c124} stopOpacity={isLight ? "0.42" : "0.36"} />
+            <stop offset="52%" stopColor={isLight ? HWA.c241 : HWA.c125} stopOpacity={isLight ? "0.20" : "0.15"} />
             <stop offset="100%" stopColor={isLight ? HWA.c241 : HWA.c125} stopOpacity="0" />
           </linearGradient>
-          <filter id={id("bs")} x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="1.6" />
-          </filter>
-          {/* Pass-through stubs: live feTurbulence/feSpecularLighting caused severe laptop GPU/CPU compositor stalls */}
-          <filter id={id("phongBrass")} x="0%" y="0%" width="100%" height="100%">
-            <feOffset dx="0" dy="0" />
-          </filter>
-          <filter id={id("stonewareBump")} x="0%" y="0%" width="100%" height="100%">
-            <feOffset dx="0" dy="0" />
-          </filter>
         </>
       )}
 
@@ -513,12 +504,11 @@ export function HeroWindowAlcoveDefs({
         <stop offset="35%" stopColor={HWA.c45} stopOpacity="0.02" />
         <stop offset="100%" stopColor={HWA.c45} stopOpacity="0" />
       </linearGradient>
-      <filter id={id("bsoft")} x="-30%" y="-30%" width="160%" height="160%">
-        <feGaussianBlur stdDeviation="5" />
-      </filter>
-      <filter id={id("b2")} x="-30%" y="-40%" width="160%" height="180%">
-        <feGaussianBlur stdDeviation="1.8" />
-      </filter>
+      <radialGradient id={id("softShadow")} cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stopColor={HWA.c24} stopOpacity="0.82" />
+        <stop offset="60%" stopColor={HWA.c24} stopOpacity="0.34" />
+        <stop offset="100%" stopColor={HWA.c24} stopOpacity="0" />
+      </radialGradient>
       <clipPath id={id("arch")}>
         <path d="M 110 354 L 110 208 C 110 134 158 88 226 88 L 226 354 Z" />
       </clipPath>

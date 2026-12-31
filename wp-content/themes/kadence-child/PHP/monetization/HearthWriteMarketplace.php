@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('HW_MARKETPLACE_DB_VERSION')) {
-    define('HW_MARKETPLACE_DB_VERSION', '1.1.0');
+    define('HW_MARKETPLACE_DB_VERSION', '1.2.0');
 }
 
 if (!function_exists('hw_marketplace_table')) {
@@ -56,6 +56,11 @@ if (!function_exists('hw_marketplace_install_tables')) {
             bidder_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
             story_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
             amount_embers INT NOT NULL DEFAULT 0,
+            remaining_micro_embers BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            impressions BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            clicks BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            attributed_follows INT UNSIGNED NOT NULL DEFAULT 0,
+            attributed_reads INT UNSIGNED NOT NULL DEFAULT 0,
             status VARCHAR(24) NOT NULL DEFAULT 'open',
             period_start DATETIME NULL,
             period_end DATETIME NULL,
@@ -65,6 +70,7 @@ if (!function_exists('hw_marketplace_install_tables')) {
             PRIMARY KEY (id),
             UNIQUE KEY uniq_bid_key (idempotency_key),
             KEY idx_slot_status (slot_id, status),
+            KEY idx_status_period (status, period_start, period_end),
             KEY idx_bidder (bidder_id),
             KEY idx_story (story_id)
         ) {$charset};");
@@ -94,10 +100,15 @@ if (!function_exists('hw_marketplace_install_tables')) {
             bid_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
             slot_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
             viewer_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            viewer_key VARCHAR(64) NOT NULL DEFAULT '',
+            surface VARCHAR(32) NOT NULL DEFAULT '',
+            story_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
             event_type VARCHAR(24) NOT NULL DEFAULT 'impression',
             created_at DATETIME NOT NULL,
             PRIMARY KEY (id),
             KEY idx_bid (bid_id),
+            KEY idx_bid_viewer_day (bid_id, viewer_key, event_type, created_at),
+            KEY idx_story_event (story_id, event_type, created_at),
             KEY idx_slot_created (slot_id, created_at),
             KEY idx_viewer (viewer_id)
         ) {$charset};");

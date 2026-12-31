@@ -31,7 +31,26 @@ final class AdCampaignTest extends HearthwriteTestCase {
             'post_status' => 'publish',
             'post_author' => $this->author_id,
             'post_title' => 'Campaign Story',
+            'post_excerpt' => 'A disgraced cartographer discovers a shifting lantern city.',
         ]);
+        update_post_meta($this->story_id, 'hw_story_synopsis', 'A disgraced cartographer discovers a shifting lantern city.');
+        update_post_meta($this->story_id, 'hw_story_content_rating', 'teen');
+        $cover_id = (int) self::factory()->post->create([
+            'post_type' => 'attachment',
+            'post_status' => 'inherit',
+            'post_author' => $this->author_id,
+            'post_mime_type' => 'image/jpeg',
+        ]);
+        update_post_meta($this->story_id, '_thumbnail_id', $cover_id);
+        update_post_meta($this->story_id, 'cover_image_id', $cover_id);
+        $ch1_id = (int) self::factory()->post->create([
+            'post_type' => 'chapter',
+            'post_status' => 'publish',
+            'post_author' => $this->author_id,
+            'post_title' => 'Chapter 1',
+            'post_content' => str_repeat('lantern ', 350),
+        ]);
+        update_post_meta($ch1_id, 'story', $this->story_id);
         hw_embers_credit_purchase(
             $this->author_id,
             5000,
@@ -62,16 +81,16 @@ final class AdCampaignTest extends HearthwriteTestCase {
         $this->assertLessThan(500, (int) $result['campaign']['remaining_embers']);
     }
 
-    public function test_cancel_refunds_remaining_delivery_budget() {
+    public function test_cancel_refunds_full_gross_at_zero_impressions_and_unspent_after_delivery() {
         $created = hw_ad_campaign_create($this->author_id, $this->story_id, 'in_feed_card', 7, 500);
-        $this->assertTrue($created['ok']);
+        $this->assertTrue($created['ok'], (string) ($created['message'] ?? ''));
         $after_launch = hw_embers_balance($this->author_id);
-        $remaining = (int) $created['campaign']['remaining_embers'];
 
+        // Zero-impression cancel returns 100% of gross Embers paid.
         $cancelled = hw_ad_campaign_set_status($this->author_id, (int) $created['campaign']['id'], 'cancel');
         $this->assertTrue($cancelled['ok'], (string) ($cancelled['message'] ?? ''));
         $this->assertSame('cancelled', $cancelled['campaign']['status']);
-        $this->assertSame($after_launch + $remaining, hw_embers_balance($this->author_id));
+        $this->assertSame($after_launch + 500, hw_embers_balance($this->author_id));
     }
 
     public function test_community_contribute_funds_a_story_pool() {

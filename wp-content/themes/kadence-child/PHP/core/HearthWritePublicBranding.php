@@ -204,10 +204,15 @@ if (!function_exists('hw_public_branding_register')) {
         add_filter('the_generator', '__return_empty_string', 20);
         remove_action('wp_head', 'wp_generator');
         remove_action('wp_head', 'wp_oembed_add_discovery_links');
+        remove_action('wp_head', 'wp_shortlink_wp_head');
+        remove_action('wp_head', 'rsd_link');
+        remove_action('wp_head', 'wlwmanifest_link');
+        remove_action('template_redirect', 'wp_shortlink_header', 11);
         // After priority-0 callbacks that re-add these, and before the default priority-10 print.
         add_action('wp_head', static function () {
             remove_action('wp_head', 'wp_generator');
             remove_action('wp_head', 'wp_oembed_add_discovery_links');
+            remove_action('wp_head', 'wp_shortlink_wp_head');
         }, 1);
 
         add_filter('oembed_response_data', 'hw_public_branding_oembed_response', 20, 4);

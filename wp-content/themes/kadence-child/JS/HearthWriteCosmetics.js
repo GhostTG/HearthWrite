@@ -103,6 +103,7 @@
         shop.innerHTML = renderShopCards(res.data.items);
         bindCardActions(shop);
         initShopGalleries(shop);
+        initLazyAnimatedPosters(shop);
       }
     });
   }
@@ -216,6 +217,7 @@
       "</svg>"
     );
   }
+  window.hwCosmeticsBadgeSvg = badgeSvg;
 
   function resolveStyleKey(item) {
     var explicit = String((item && item.meta && item.meta.style) || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
@@ -388,16 +390,21 @@
     var shape = cardShape(item, isRoom);
     var pvImg = item.theme_url || item.frame_url || item.badge_url || item.image_url || (item.meta && item.meta.image_url) || "";
     var pvScale = Number((item && item.meta && item.meta.frame_scale) || 1.72).toFixed(2);
+    var canGift = mode === "shop" && !isRoom && item.price > 0 && item.source_type !== "grant" && item.source_type !== "free" && item.source_type !== "earned";
+    var buyMetaAttrs =
+      ' data-buy-name="' + escapeHtml(item.name || "") + '"' +
+      ' data-buy-price="' + escapeHtml(price) + '"' +
+      ' data-buy-giftable="' + (canGift ? "1" : "0") + '"';
     var action = "";
     if (mode === "shop") {
       if (isRoom) {
         action = '<button type="button" class="cbtn sm' + (item.equipped ? "" : " pri") + '" data-hw-room-theme-equip="' + escapeHtml(item.pack_id || "") + '"' + (item.equipped ? " disabled" : "") + ">" + (item.equipped ? "Equipped" : "Equip") + "</button>";
       } else if (owned) action = '<button type="button" class="cbtn sm" disabled>Owned</button>';
       else if (item.purchasable && pack && item.pack_id) {
-        action = '<button type="button" class="cbtn pri sm" data-hw-buy-pack="' + escapeHtml(item.pack_id) + '">' + escapeHtml(i18n.buy || "Buy") + "</button>";
+        action = '<button type="button" class="cbtn pri sm" data-hw-buy-pack="' + escapeHtml(item.pack_id) + '"' + buyMetaAttrs + ">" + escapeHtml(i18n.buy || "Buy") + "</button>";
       } else if (item.purchasable) {
         var buyLabel = item.source_type === "free" && !item.price ? "Claim" : (i18n.buy || "Buy");
-        action = '<button type="button" class="cbtn pri sm" data-hw-buy="' + item.id + '">' + escapeHtml(buyLabel) + "</button>";
+        action = '<button type="button" class="cbtn pri sm" data-hw-buy="' + item.id + '"' + buyMetaAttrs + ">" + escapeHtml(buyLabel) + "</button>";
       }
       else action = '<span class="m2c-note">' + (item.source_type === "earned" || item.source_type === "author_tied" ? "Unlock" : "Soon") + "</span>";
     } else if (item.equipped) {
@@ -425,9 +432,11 @@
       escapeHtml(i18n.preview || "Preview") +
       "</button>";
     var styleKey = resolveStyleKey(item);
-    var cardClass = (isRoom ? "m2c-theme-card" : pack ? "m2c-pk" : "md-well m2c-it") + " m2c-card-themed m2c-s--" + escapeHtml(styleKey) + " m2c-tier--" + rarity;
+    var isAnimated = !!(item && (item.animated || (item.meta && item.meta.animated)));
+    var cardClass = (isRoom ? "m2c-theme-card" : pack ? "m2c-pk" : "md-well m2c-it") + " m2c-card-themed m2c-s--" + escapeHtml(styleKey) + " m2c-tier--" + rarity + (isAnimated ? " is-animated-media" : "");
+    var isProrated = !!(item && item.is_prorated && item.catalog_price > item.price && item.price > 0);
     var priceHtml = price
-      ? '<span class="m2c-p">' + escapeHtml(price) + "</span>"
+      ? '<span class="m2c-p">' + (isProrated ? '<s class="m2c-p__orig">' + escapeHtml(formatNum(item.catalog_price)) + "</s> " : "") + escapeHtml(price) + (isProrated ? '<em class="m2c-p__pro">Prorated</em>' : "") + "</span>"
       : (isRoom ? '<span class="m2c-p">Free</span>' : (item.source_type === "grant" ? '<span class="m2c-note">Founding Author</span>' : ""));
     return (
       '<article class="' + cardClass + (item.equipped ? " eq on" : "") + '" data-item-id="' + item.id + '"' +
@@ -435,7 +444,8 @@
       ' data-category="' + escapeHtml(item.category || "") + '"' +
       ' data-style="' + escapeHtml(styleKey) + '"' +
       ' data-rarity="' + rarity + '"' +
-      ' data-shape="' + shape + '">' +
+      ' data-shape="' + shape + '"' +
+      (isAnimated ? ' data-animated="1"' : "") + ">" +
       '<div class="m2c-pv m2c-pv--' + shape + '">' + preview + "</div>" +
       '<div class="m2c-card-body">' +
       '<div class="m2c-meta-row">' + renderRarityTag(rarity) + "</div>" +
@@ -513,23 +523,49 @@
     return false;
   }
 
+  function maybeOpenShortfallTopup(res, opener, retryFn) {
+    var shortfall = res && res.data && Number(res.data.shortfall || 0);
+    if (shortfall > 0 && window.HWCheckout && typeof window.HWCheckout.openForShortfall === "function") {
+      window.HWCheckout.openForShortfall(shortfall, opener, {
+        onSuccess: function () {
+          if (typeof retryFn === "function") retryFn();
+        },
+      });
+      return true;
+    }
+    return false;
+  }
+
   function bindCardActions(scope) {
     (scope || root).querySelectorAll("[data-hw-buy]").forEach(function (btn) {
+      if (btn.dataset.hwBoundBuy) return;
+      btn.dataset.hwBoundBuy = "1";
       btn.addEventListener("click", function () {
         if (requireLoginIfGuest()) return;
         var id = btn.getAttribute("data-hw-buy");
-        btn.disabled = true;
-        post("hw_cosmetics_purchase", { item_id: id }).then(function (res) {
-          btn.disabled = false;
-          if (!res || !res.success) {
-            showMsg((res && res.data && res.data.message) || cfg.i18n.error, false);
-            if (res && res.data && res.data.balances) setBalances(res.data.balances);
-            return;
-          }
-          showMsg(cfg.i18n.bought || "Added to inventory.", true);
-          setBalances(res.data.balances);
-          filterShop();
-          refreshInventory();
+        var doBuy = function () {
+          btn.disabled = true;
+          post("hw_cosmetics_purchase", { item_id: id }).then(function (res) {
+            btn.disabled = false;
+            if (!res || !res.success) {
+              if (res && res.data && res.data.balances) setBalances(res.data.balances);
+              if (maybeOpenShortfallTopup(res, btn, doBuy)) return;
+              showMsg((res && res.data && res.data.message) || cfg.i18n.error, false);
+              return;
+            }
+            showMsg(cfg.i18n.bought || "Added to inventory.", true);
+            setBalances(res.data.balances);
+            filterShop();
+            refreshInventory();
+          });
+        };
+        openBuyConfirmModal({
+          itemId: id,
+          packId: "",
+          name: btn.getAttribute("data-buy-name") || (btn.closest("article") && btn.closest("article").querySelector("h3") ? btn.closest("article").querySelector("h3").textContent : "Cosmetic"),
+          price: btn.getAttribute("data-buy-price") || "",
+          giftable: btn.getAttribute("data-buy-giftable") === "1",
+          onConfirm: doBuy,
         });
       });
     });
@@ -641,24 +677,46 @@
       if (btn.dataset.hwBoundBuyPack) return;
       btn.dataset.hwBoundBuyPack = "1";
       btn.addEventListener("click", function () {
+        if (requireLoginIfGuest()) return;
         var packId = btn.getAttribute("data-hw-buy-pack") || "";
         if (!packId) return;
-        btn.disabled = true;
-        showMsg("");
-        post("hw_cosmetics_purchase_pack", { pack_id: packId }).then(function (json) {
-          if (json && json.data && json.data.balances) setBalances(json.data.balances);
-          if (!json || !json.success) {
+        var doBuyPack = function () {
+          btn.disabled = true;
+          showMsg("");
+          post("hw_cosmetics_purchase_pack", { pack_id: packId }).then(function (json) {
+            if (json && json.data && json.data.balances) setBalances(json.data.balances);
+            if (!json || !json.success) {
+              btn.disabled = false;
+              if (maybeOpenShortfallTopup(json, btn, doBuyPack)) return;
+              showMsg((json && json.data && json.data.message) || (cfg.i18n && cfg.i18n.error) || "Purchase failed.", false);
+              return;
+            }
+            btn.classList.remove("pri");
+            btn.textContent = (cfg.i18n && cfg.i18n.owned) || "Owned";
+            showMsg((cfg.i18n && cfg.i18n.bought) || "Added to your inventory.", true);
+            filterShop();
+            refreshInventory();
+          }).catch(function () {
             btn.disabled = false;
-            showMsg((json && json.data && json.data.message) || (cfg.i18n && cfg.i18n.error) || "Purchase failed.", false);
-            return;
-          }
-          btn.classList.remove("pri");
-          btn.textContent = (cfg.i18n && cfg.i18n.owned) || "Owned";
-          showMsg((cfg.i18n && cfg.i18n.bought) || "Added to your inventory.", true);
-        }).catch(function () {
-          btn.disabled = false;
-          showMsg((cfg.i18n && cfg.i18n.error) || "Something went wrong.", false);
+            showMsg((cfg.i18n && cfg.i18n.error) || "Something went wrong.", false);
+          });
+        };
+        openBuyConfirmModal({
+          itemId: "0",
+          packId: packId,
+          name: btn.getAttribute("data-buy-name") || (btn.closest("article") && btn.closest("article").querySelector("h3") ? btn.closest("article").querySelector("h3").textContent : "Grand Bundle"),
+          price: btn.getAttribute("data-buy-price") || "",
+          giftable: btn.getAttribute("data-buy-giftable") === "1",
+          onConfirm: doBuyPack,
         });
+      });
+    });
+    (scope || root).querySelectorAll("[data-hw-gift-open]").forEach(function (btn) {
+      if (btn.dataset.hwBoundGift) return;
+      btn.dataset.hwBoundGift = "1";
+      btn.addEventListener("click", function () {
+        if (requireLoginIfGuest()) return;
+        openGiftModal(btn);
       });
     });
     (scope || root).querySelectorAll("[data-hw-preview]").forEach(function (btn) {
@@ -1434,7 +1492,7 @@
     if (footEl) {
       footEl.innerHTML = "";
       var card = btn.closest("article");
-      var primaryBtn = card ? card.querySelector("[data-hw-buy], [data-hw-equip], [data-hw-equip-pack], [data-hw-unequip], [data-hw-room-theme-equip]") : null;
+      var primaryBtn = card ? card.querySelector("[data-hw-buy], [data-hw-buy-pack], [data-hw-equip], [data-hw-equip-pack], [data-hw-unequip], [data-hw-room-theme-equip]") : null;
       if (primaryBtn && !primaryBtn.disabled) {
         var clone = primaryBtn.cloneNode(true);
         clone.classList.remove("m2-block", "pri");
@@ -1632,7 +1690,259 @@
     });
   }
 
+  /* Second-confirmation Purchase Modal (with embedded Gift to a Friend option) */
+  var buyModal = root.querySelector("[data-hw-buy-modal]");
+  var pendingBuyAction = null;
+  var pendingBuyMeta = null;
+  function closeBuyModal() {
+    if (!buyModal) return;
+    buyModal.hidden = true;
+    pendingBuyAction = null;
+    pendingBuyMeta = null;
+    if (!giftModal || giftModal.hidden) document.body.style.overflow = "";
+  }
+  function openBuyConfirmModal(opts) {
+    if (!buyModal) {
+      if (opts && typeof opts.onConfirm === "function") opts.onConfirm();
+      return;
+    }
+    pendingBuyAction = opts && typeof opts.onConfirm === "function" ? opts.onConfirm : null;
+    pendingBuyMeta = opts || null;
+    var lblEl = buyModal.querySelector("[data-hw-buy-item-label]");
+    var noteEl = buyModal.querySelector("[data-hw-buy-note]");
+    var confirmBtn = buyModal.querySelector("[data-hw-buy-confirm]");
+    var giftBtnEl = buyModal.querySelector("[data-hw-buy-gift]");
+    var name = (opts && opts.name) || "Cosmetic";
+    var price = (opts && opts.price) || "";
+    var isFree = !price || /^free$/i.test(price.trim());
+    if (lblEl) lblEl.textContent = name + (price ? " · " + price : "");
+    if (noteEl) {
+      noteEl.textContent = opts && opts.giftable
+        ? "Confirm to add this cosmetic to your inventory, or send it as a gift to a friend."
+        : (isFree ? "Confirm to claim this free cosmetic into your inventory." : "Confirm to add this cosmetic to your inventory.");
+    }
+    if (confirmBtn) confirmBtn.textContent = isFree ? "Confirm Claim" : "Confirm Purchase";
+    if (giftBtnEl) giftBtnEl.hidden = !(opts && opts.giftable && giftModal);
+    buyModal.hidden = false;
+    document.body.style.overflow = "hidden";
+    if (confirmBtn) confirmBtn.focus();
+  }
+  if (buyModal) {
+    buyModal.querySelectorAll("[data-hw-buy-close]").forEach(function (el) {
+      el.addEventListener("click", closeBuyModal);
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !buyModal.hidden) closeBuyModal();
+    });
+    var buyConfirmBtn = buyModal.querySelector("[data-hw-buy-confirm]");
+    if (buyConfirmBtn) {
+      buyConfirmBtn.addEventListener("click", function () {
+        var fn = pendingBuyAction;
+        closeBuyModal();
+        if (typeof fn === "function") fn();
+      });
+    }
+    var buyGiftBtn = buyModal.querySelector("[data-hw-buy-gift]");
+    if (buyGiftBtn) {
+      buyGiftBtn.addEventListener("click", function () {
+        var meta = pendingBuyMeta;
+        closeBuyModal();
+        if (!meta) return;
+        var fakeBtn = {
+          getAttribute: function (k) {
+            if (k === "data-gift-item-id") return String(meta.itemId || "0");
+            if (k === "data-gift-pack-id") return String(meta.packId || "");
+            if (k === "data-gift-name") return String(meta.name || "Cosmetic");
+            if (k === "data-gift-price") return String(meta.price || "");
+            return "";
+          },
+        };
+        openGiftModal(fakeBtn);
+      });
+    }
+  }
+
+  /* Gift-to-Friend modal (reuses hw_wisps_lookup_user + hw_cosmetics_gift) */
+  var giftModal = root.querySelector("[data-hw-gift-modal]");
+  function closeGiftModal() {
+    if (!giftModal) return;
+    giftModal.hidden = true;
+    document.body.style.overflow = "";
+  }
+  function setGiftMsg(text, ok) {
+    var el = giftModal && giftModal.querySelector("[data-hw-gift-msg]");
+    if (!el) return;
+    el.hidden = !text;
+    el.textContent = text || "";
+    el.classList.toggle("is-ok", !!ok);
+  }
+  function openGiftModal(btn) {
+    if (!giftModal) return;
+    var itemId = btn.getAttribute("data-gift-item-id") || "0";
+    var packId = btn.getAttribute("data-gift-pack-id") || "";
+    var name = btn.getAttribute("data-gift-name") || "Cosmetic";
+    var price = btn.getAttribute("data-gift-price") || "";
+    var idInp = giftModal.querySelector("[data-hw-gift-item-id]");
+    var pkInp = giftModal.querySelector("[data-hw-gift-pack-id]");
+    var recInp = giftModal.querySelector("[data-hw-gift-recipient-id]");
+    var userInp = giftModal.querySelector("[data-hw-gift-username]");
+    var noteInp = giftModal.querySelector("[data-hw-gift-note]");
+    var recBox = giftModal.querySelector("[data-hw-gift-recipient]");
+    var lblEl = giftModal.querySelector("[data-hw-gift-item-label]");
+    var subBtn = giftModal.querySelector("[data-hw-gift-submit]");
+    if (idInp) idInp.value = itemId;
+    if (pkInp) pkInp.value = packId;
+    if (recInp) recInp.value = "0";
+    if (userInp) userInp.value = "";
+    if (noteInp) noteInp.value = "";
+    if (recBox) { recBox.hidden = true; recBox.innerHTML = ""; }
+    if (lblEl) lblEl.textContent = name + (price ? " · " + price : "");
+    if (subBtn) subBtn.disabled = true;
+    setGiftMsg("", false);
+    giftModal.hidden = false;
+    document.body.style.overflow = "hidden";
+    if (userInp) userInp.focus();
+  }
+  if (giftModal) {
+    giftModal.querySelectorAll("[data-hw-gift-close]").forEach(function (el) {
+      el.addEventListener("click", closeGiftModal);
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !giftModal.hidden) closeGiftModal();
+    });
+    var findBtn = giftModal.querySelector("[data-hw-gift-find]");
+    var userInp = giftModal.querySelector("[data-hw-gift-username]");
+    var recInp = giftModal.querySelector("[data-hw-gift-recipient-id]");
+    var recBox = giftModal.querySelector("[data-hw-gift-recipient]");
+    var subBtn = giftModal.querySelector("[data-hw-gift-submit]");
+    var giftForm = giftModal.querySelector("[data-hw-gift-form]");
+
+    function lookupRecipient() {
+      var q = userInp ? userInp.value.trim() : "";
+      if (!q) { setGiftMsg("Enter a username to find.", false); return; }
+      if (findBtn) findBtn.disabled = true;
+      setGiftMsg("", false);
+      post("hw_wisps_lookup_user", { username: q, query: q }).then(function (res) {
+        if (findBtn) findBtn.disabled = false;
+        if (!res || !res.success || !res.data || !res.data.user) {
+          if (recInp) recInp.value = "0";
+          if (recBox) { recBox.hidden = true; recBox.innerHTML = ""; }
+          if (subBtn) subBtn.disabled = true;
+          setGiftMsg((res && res.data && res.data.message) || "Member not found.", false);
+          return;
+        }
+        var u = res.data.user;
+        if (recInp) recInp.value = String(u.id || 0);
+        if (recBox) {
+          recBox.innerHTML =
+            (u.avatar ? '<img src="' + escapeHtml(u.avatar) + '" alt="" />' : "") +
+            "<div><strong>" + escapeHtml(u.display_name || u.login) + "</strong><br /><small>@" + escapeHtml(u.login || "") + "</small></div>";
+          recBox.hidden = false;
+        }
+        if (subBtn) subBtn.disabled = false;
+      }).catch(function () {
+        if (findBtn) findBtn.disabled = false;
+        setGiftMsg("Lookup failed.", false);
+      });
+    }
+    if (findBtn) findBtn.addEventListener("click", lookupRecipient);
+    if (userInp) {
+      userInp.addEventListener("input", function () {
+        if (recInp) recInp.value = "0";
+        if (subBtn) subBtn.disabled = true;
+      });
+    }
+    if (giftForm) {
+      giftForm.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var rid = Number((recInp && recInp.value) || 0);
+        if (!rid) { lookupRecipient(); return; }
+        var sendGift = function () {
+          if (subBtn) subBtn.disabled = true;
+          setGiftMsg("", false);
+          post("hw_cosmetics_gift", {
+            item_id: (giftModal.querySelector("[data-hw-gift-item-id]") || {}).value || "0",
+            pack_id: (giftModal.querySelector("[data-hw-gift-pack-id]") || {}).value || "",
+            recipient_id: String(rid),
+            note: (giftModal.querySelector("[data-hw-gift-note]") || {}).value || "",
+          }).then(function (res) {
+            if (res && res.data && res.data.balances) setBalances(res.data.balances);
+            if (!res || !res.success) {
+              if (subBtn) subBtn.disabled = false;
+              if (maybeOpenShortfallTopup(res, subBtn, sendGift)) return;
+              setGiftMsg((res && res.data && res.data.message) || "Gift failed.", false);
+              return;
+            }
+            showMsg((res.data && res.data.message) || "Gift sent!", true);
+            closeGiftModal();
+          }).catch(function () {
+            if (subBtn) subBtn.disabled = false;
+            setGiftMsg("Gift failed.", false);
+          });
+        };
+        sendGift();
+      });
+    }
+  }
+
+  /* Lightweight static first-frame poster for heavy animated WebP shop cards
+     (keeps idle shop cards crisp at low CPU and respects prefers-reduced-motion) */
+  function freezeAnimatedImg(img) {
+    if (!img || img.dataset.hwPosterBuilt === "1") return;
+    var parent = img.parentElement;
+    if (!parent || !img.naturalWidth || !img.naturalHeight) return;
+    try {
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.min(img.naturalWidth, 420);
+      canvas.height = Math.max(1, Math.round((img.naturalHeight / img.naturalWidth) * canvas.width));
+      var ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      var poster = document.createElement("img");
+      poster.className = "m2c-anim-poster";
+      poster.src = canvas.toDataURL("image/webp", 0.78);
+      poster.alt = "";
+      poster.setAttribute("aria-hidden", "true");
+      if (getComputedStyle(parent).position === "static") {
+        parent.style.position = "relative";
+      }
+      parent.appendChild(poster);
+      img.dataset.hwPosterBuilt = "1";
+    } catch (e) {
+      /* ignore tainted/unsupported canvas */
+    }
+  }
+
+  function initLazyAnimatedPosters(scope) {
+    var cards = (scope || root).querySelectorAll('article[data-animated="1"]');
+    if (!cards.length) return;
+    cards.forEach(function (card) {
+      card.querySelectorAll(".m2c-pk-scene__bg, .m2c-shop-backdrop img, .m2c-pk-av__frame").forEach(function (img) {
+        if (img.complete && img.naturalWidth > 0) {
+          freezeAnimatedImg(img);
+        } else {
+          img.addEventListener("load", function () { freezeAnimatedImg(img); }, { once: true });
+        }
+      });
+    });
+  }
+
+  function focusHighlightedItem() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var hid = params.get("highlight");
+      if (!hid) return;
+      var card = root.querySelector('article[data-item-id="' + hid.replace(/[^0-9]/g, "") + '"]');
+      if (card) {
+        card.classList.add("is-highlighted-item");
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    } catch (e) {}
+  }
+
   bindCardActions(root);
   initShopGalleries(root);
   initCategoryPills();
+  initLazyAnimatedPosters(root);
+  focusHighlightedItem();
 })();

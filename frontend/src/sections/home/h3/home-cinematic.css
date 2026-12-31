@@ -295,9 +295,9 @@ html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
   50% { opacity: 1; transform: scale(1.42); }
 }
 @keyframes hw-alcove-flare {
-  0% { opacity: 0.9; transform: scale(1); }
-  25% { opacity: 1; transform: scale(2.1); }
-  100% { opacity: 0.85; transform: scale(1); }
+  0% { opacity: 0.72; transform: scale(0.92); }
+  24% { opacity: 1; transform: scale(1.48); }
+  100% { opacity: 0.65; transform: scale(0.84); }
 }
 @keyframes hw-alcove-moon {
   0%, 100% { opacity: 0.72; }
@@ -316,52 +316,71 @@ html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
   0%, 100% { opacity: 0.74; }
   50% { opacity: 0.96; }
 }
-@keyframes hw-alcove-win-shimmer {
-  0% { opacity: 0; transform: translate3d(-96px, 0, 0); }
-  28% { opacity: 0.92; }
-  100% { opacity: 0; transform: translate3d(116px, 0, 0); }
+@keyframes hw-alcove-ember-thunder {
+  0%, 100% { opacity: 0; }
+  18% { opacity: 0.42; }
+  36% { opacity: 0.14; }
+  54% { opacity: 0.28; }
+}
+@keyframes hw-alcove-day-birds {
+  0% { opacity: 0; transform: translate3d(-12px, 10px, 0) scale(0.92); }
+  18% { opacity: 0.88; }
+  82% { opacity: 0.78; }
+  100% { opacity: 0; transform: translate3d(58px, -22px, 0) scale(0.76); }
 }
 @keyframes hw-alcove-core-flare {
   0% { transform: scale(1); }
-  25% { transform: scale(1.28); }
+  24% { transform: scale(1.24); }
   100% { transform: scale(1); }
 }
 
+.hw-h3 .hero.cin .alcove-scene {
+  contain: layout style;
+}
+.hw-h3 .hero.cin .alcove-scene-svg {
+  contain: layout style;
+}
 .hw-h3 .hero.cin .alcove-rain--a {
   animation: hw-alcove-rain 2.1s linear infinite;
+  will-change: transform, opacity;
 }
 .hw-h3 .hero.cin .alcove-rain--b {
   animation: hw-alcove-rain 2.7s linear 1.05s infinite;
+  will-change: transform, opacity;
 }
 .hw-h3 .hero.cin .alcove-smoke--a {
   transform-box: fill-box;
   transform-origin: 50% 100%;
   animation: hw-alcove-smoke 4.4s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 .hw-h3 .hero.cin .alcove-smoke--b {
   transform-box: fill-box;
   transform-origin: 50% 100%;
   animation: hw-alcove-smoke 5.4s ease-in-out 1.6s infinite;
+  will-change: transform, opacity;
 }
 .hw-h3 .hero.cin .alcove-smoke--c {
   transform-box: fill-box;
   transform-origin: 50% 100%;
   animation: hw-alcove-smoke 3.8s ease-in-out 0.8s infinite;
+  will-change: transform, opacity;
 }
 .hw-h3 .hero.cin .alcove-ember-halo {
   transform-box: fill-box;
   transform-origin: 50% 50%;
   animation: hw-alcove-ember 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 .hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-ember-halo {
-  animation: hw-alcove-flare 1.15s var(--hw-ease-out, ease-out) 1;
+  animation: hw-alcove-flare 1.4s var(--hw-ease-out, ease-out) 1 forwards;
 }
 .hw-h3 .hero.cin .alcove-ember-core {
   transform-box: fill-box;
   transform-origin: 50% 50%;
 }
 .hw-h3 .hero.cin .alcove-scene.is-flaring .alcove-ember-core {
-  animation: hw-alcove-core-flare 1.15s var(--hw-ease-out, ease-out) 1;
+  animation: hw-alcove-core-flare 1.4s var(--hw-ease-out, ease-out) 1 forwards;
 }
 .hw-h3 .hero.cin .alcove-moon-halo {
   animation: hw-alcove-moon 6.5s ease-in-out infinite;
@@ -376,12 +395,19 @@ html.hw-h3-home #hw-home-root .hw-h3 .hero.cin button.s7.on:hover,
 .hw-h3 .hero.cin .alcove-dust-mote--a { animation: hw-alcove-dust-mote 7.2s ease-in-out infinite; }
 .hw-h3 .hero.cin .alcove-dust-mote--b { animation: hw-alcove-dust-mote 8.8s ease-in-out 2.1s infinite; }
 .hw-h3 .hero.cin .alcove-dust-mote--c { animation: hw-alcove-dust-mote 6.6s ease-in-out 3.8s infinite; }
-.hw-h3 .hero.cin .alcove-win-shimmer {
+.hw-h3 .hero.cin .alcove-ember-thunder,
+.hw-h3 .hero.cin .alcove-day-birds {
   opacity: 0;
   pointer-events: none;
 }
-.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-win-shimmer {
-  animation: hw-alcove-win-shimmer 1.15s var(--hw-ease-out, ease-out) 1;
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-ember-thunder {
+  animation: hw-alcove-ember-thunder 1.1s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-day-birds {
+  animation: hw-alcove-day-birds 1.45s ease-out 1;
+}
+.hw-h3 .hero.cin .alcove-scene.is-win-burst .alcove-spire-glow {
+  animation: hw-alcove-moon 1.2s ease-out 1;
 }
 
 /* Interactive window & theme-specific ambient + click animations */

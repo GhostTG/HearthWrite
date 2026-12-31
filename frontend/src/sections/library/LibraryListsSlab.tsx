@@ -11,7 +11,7 @@ type LibraryListsSlabProps = {
   boot?: WpLibraryBootstrap | null;
   loggedIn: boolean;
   onCreated: (list: LibraryListDTO) => void;
-  onOpenLists: () => void;
+  onOpenLists: (listId?: string) => void;
   onToast: (message: string, tone?: "ok" | "err") => void;
 };
 
@@ -55,7 +55,7 @@ export function LibraryListsSlab({
             New list
           </button>
           {lists.length ? (
-            <button type="button" className="clay-pill section-link" onClick={onOpenLists}>
+            <button type="button" className="clay-pill section-link" onClick={() => onOpenLists()}>
               View all
               <ArrowRightIcon />
             </button>
@@ -109,7 +109,7 @@ export function LibraryListsSlab({
             const items = (list.stories ?? []).filter((s) => s.id > 0 && !s.is_dummy);
             const total = (list.stories ?? []).length;
             return (
-              <button key={list.id} type="button" className="lchip" onClick={onOpenLists}>
+              <button key={list.id} type="button" className="lchip" onClick={() => onOpenLists(list.id)}>
                 <span className="lstack" aria-hidden="true">
                   {items.slice(0, 4).map((story) => (
                     <span key={story.id} className="ccv th">

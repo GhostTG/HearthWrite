@@ -160,7 +160,7 @@ if (!function_exists('hw_progression_render_path_modal')) {
     function hw_progression_render_path_modal($track, array $tier, $streak, array $badges) {
         $track = $track === 'author' ? 'author' : 'reader';
         $is_author = $track === 'author';
-        $label = $is_author ? __('Hearthwright', 'default') : __('Hearthside', 'default');
+        $label = $is_author ? __('Emberwright', 'default') : __('Wanderer', 'default');
         $modal_id = 'hw-prog-path-' . $track;
         $title_id = $modal_id . '-title';
         $pct = function_exists('hw_progression_seal_pct') ? hw_progression_seal_pct($tier) : 0;
@@ -386,7 +386,7 @@ if (!function_exists('hw_progression_render_seal')) {
      */
     function hw_progression_render_seal($track, array $tier, $streak = 0, $active = true, $clickable = false) {
         $is_author = $track === 'author';
-        $label = $is_author ? __('Hearthwright', 'default') : __('Hearthside', 'default');
+        $label = $is_author ? __('Emberwright', 'default') : __('Wanderer', 'default');
         $icon = $is_author ? 'quill' : 'compass';
         $xp = (int) ($tier['xp'] ?? 0);
         $pct = hw_progression_seal_pct($tier);
@@ -559,81 +559,150 @@ if (!function_exists('hw_progression_render_trust_aside')) {
     }
 }
 
+if (!function_exists('hw_progression_render_wisp_reward')) {
+    /**
+     * Render a quest Wisp reward readout with HearthWrite's canonical Wisp icon and label.
+     *
+     * @param int $amount
+     * @return string
+     */
+    function hw_progression_render_wisp_reward($amount) {
+        $amount = max(0, (int) $amount);
+        $unit = function_exists('hw_wisps_label')
+            ? hw_wisps_label($amount !== 1)
+            : _n('Wisp', 'Wisps', $amount, 'default');
+        $icon = function_exists('hw_currency_icon_svg')
+            ? hw_currency_icon_svg('wisp', 'hw-prog-quest__wisp-icon')
+            : '';
+        return '<span class="hw-prog-quest__xp">'
+            . $icon
+            . '<span class="hw-prog-quest__xp-val">'
+            . esc_html(sprintf(__('+%1$d %2$s', 'default'), $amount, $unit))
+            . '</span>'
+            . '</span>';
+    }
+}
+
 if (!function_exists('hw_progression_render_quest_panel')) {
-    function hw_progression_render_quest_panel(array $quests) {
+    /**
+     * Render Daily & Weekly Jobs panel (inline on Profile or slide-over drawer on Library/Studio).
+     *
+     * @param array<string,mixed> $quests
+     * @param array<string,mixed> $opts   Optional: ['context' => 'inline'|'drawer']
+     */
+    function hw_progression_render_quest_panel(array $quests, array $opts = []) {
         if (empty($quests['daily']) && empty($quests['weekly'])) {
             return '';
         }
-        $reader_cap = function_exists('hw_progression_daily_remaining')
-            ? hw_progression_daily_remaining(get_current_user_id(), 'reader')
-            : null;
-        $author_cap = function_exists('hw_progression_daily_remaining')
-            ? hw_progression_daily_remaining(get_current_user_id(), 'author')
-            : null;
+        $is_drawer = in_array(($opts['context'] ?? 'inline'), ['drawer', 'modal'], true);
+        $uid = get_current_user_id();
+        $reader_cap = function_exists('hw_progression_daily_remaining') ? hw_progression_daily_remaining($uid, 'reader') : null;
+        $author_cap = function_exists('hw_progression_daily_remaining') ? hw_progression_daily_remaining($uid, 'author') : null;
+        $summary = hw_progression_quest_completion_summary($quests);
+        $d_pct = $summary['daily_total'] > 0 ? (int) round(100 * $summary['daily_done'] / $summary['daily_total']) : 0;
+        $w_pct = $summary['weekly_total'] > 0 ? (int) round(100 * $summary['weekly_done'] / $summary['weekly_total']) : 0;
+        $d_secs = (int) ($quests['daily_reset_secs'] ?? 0);
+        $w_secs = (int) ($quests['weekly_reset_secs'] ?? 0);
+        $chest = isset($quests['weekly_chest']) && is_array($quests['weekly_chest']) ? $quests['weekly_chest'] : null;
+        $wisp_plural = function_exists('hw_wisps_label') ? hw_wisps_label(true) : __('Wisps', 'default');
+        $check_svg = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true" focusable="false"><path d="M2.2 6.3L4.8 8.9 9.8 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         ob_start();
         ?>
-        <section class="hw-prog-aside-card hw-prog-quests">
-            <div class="hw-prog-aside-card__head">
-                <?php echo hw_progression_render_icon('chart'); // phpcs:ignore ?>
-                <h3><?php esc_html_e('Daily goals', 'default'); ?></h3>
-                <span class="hw-prog-quests__reset"><?php echo esc_html(hw_progression_quest_reset_label('daily')); ?></span>
-            </div>
-            <p class="hw-prog-quests__hint"><?php esc_html_e('Personal Progress goals — separate from jobs on the Job Board.', 'default'); ?></p>
-            <?php if (is_array($reader_cap)) : ?>
-                <p class="hw-prog-cap" role="status">
-                    <?php
-                    echo esc_html(sprintf(
-                        /* translators: 1: remaining, 2: cap */
-                        __('Hearthside XP today: %1$d / %2$d left', 'default'),
-                        (int) $reader_cap['remaining'],
-                        (int) $reader_cap['cap']
-                    ));
-                    ?>
-                </p>
-            <?php endif; ?>
-            <ul class="hw-prog-quest-list">
-                <?php foreach ($quests['daily'] as $q) : ?>
-                    <li class="hw-prog-quest<?php echo !empty($q['done']) ? ' is-done' : ''; ?>">
-                        <span class="hw-prog-quest__check" aria-hidden="true"><?php echo !empty($q['done']) ? '✓' : ''; ?></span>
-                        <span class="hw-prog-quest__label"><?php echo esc_html((string) $q['label']); ?></span>
-                        <span class="hw-prog-quest__xp"><?php
-                            echo !empty($q['bonus'])
-                                ? esc_html(sprintf(/* translators: %d: xp */ __('+%d bonus', 'default'), (int) $q['xp']))
-                                : esc_html('+' . (int) $q['xp']);
-                        ?></span>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-            <?php if (!empty($quests['weekly'])) : ?>
-                <div class="hw-prog-quests__weekly">
-                    <div class="hw-prog-aside-card__subhead">
-                        <h4><?php esc_html_e('Weekly goals', 'default'); ?></h4>
-                        <span class="hw-prog-quests__reset"><?php echo esc_html(hw_progression_quest_reset_label('weekly')); ?></span>
+        <section class="hw-prog-aside-card hw-prog-quests<?php echo $is_drawer ? ' hw-prog-quests--drawer' : ''; ?>" data-hw-quest-card>
+            <div class="hw-prog-quest-group hw-prog-quest-group--daily">
+                <div class="hw-prog-aside-card__head">
+                    <div class="hw-prog-quest-group__title-wrap">
+                        <?php if (!$is_drawer) : ?>
+                            <?php echo hw_progression_render_icon('chart'); // phpcs:ignore ?>
+                        <?php endif; ?>
+                        <h3><?php echo $is_drawer ? esc_html__('Daily Jobs', 'default') : esc_html__("Today's Jobs", 'default'); ?></h3>
+                        <span class="hw-prog-quest-group__count<?php echo ($summary['daily_total'] > 0 && $summary['daily_done'] >= $summary['daily_total']) ? ' is-complete' : ''; ?>">
+                            <?php echo esc_html($summary['daily_done'] . '/' . $summary['daily_total']); ?>
+                        </span>
                     </div>
-                    <?php if (is_array($author_cap) && (int) ($author_cap['earned'] ?? 0) > 0) : ?>
-                        <p class="hw-prog-cap hw-prog-cap--author" role="status">
-                            <?php
-                            echo esc_html(sprintf(
-                                __('Hearthwright XP today: %1$d / %2$d left', 'default'),
-                                (int) $author_cap['remaining'],
-                                (int) $author_cap['cap']
-                            ));
-                            ?>
-                        </p>
+                    <span class="hw-prog-quests__reset"<?php echo $d_secs > 0 ? ' data-hw-quest-reset-secs="' . esc_attr((string) $d_secs) . '"' : ''; ?>><?php echo esc_html(hw_progression_quest_reset_label('daily')); ?></span>
+                </div>
+                <div class="hw-prog-quest-bar" role="progressbar" aria-label="<?php esc_attr_e('Daily jobs progress', 'default'); ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr((string) $d_pct); ?>"><span style="width:<?php echo esc_attr((string) $d_pct); ?>%"></span></div>
+                <?php if (is_array($reader_cap)) : ?>
+                    <p class="hw-prog-cap" role="status"><?php echo esc_html(sprintf(__('Wanderer XP today: %1$d / %2$d left', 'default'), (int) $reader_cap['remaining'], (int) $reader_cap['cap'])); ?></p>
+                <?php endif; ?>
+                <ul class="hw-prog-quest-list">
+                    <?php foreach ($quests['daily'] as $q) :
+                        $reward_amt = (int) ($q['wisps'] ?? $q['xp'] ?? 0);
+                        $is_done = !empty($q['done']);
+                        ?>
+                        <li class="hw-prog-quest<?php echo $is_done ? ' is-done' : ''; ?>">
+                            <span class="hw-prog-quest__check" aria-hidden="true"><?php echo $is_done ? $check_svg : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                            <span class="hw-prog-quest__label"><?php echo esc_html((string) $q['label']); ?></span>
+                            <?php echo hw_progression_render_wisp_reward($reward_amt); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+            <?php if (!empty($quests['weekly'])) : ?>
+                <div class="hw-prog-quest-group hw-prog-quest-group--weekly hw-prog-quests__weekly">
+                    <div class="hw-prog-aside-card__subhead">
+                        <div class="hw-prog-quest-group__title-wrap">
+                            <h4><?php esc_html_e('Weekly Jobs', 'default'); ?></h4>
+                            <span class="hw-prog-quest-group__count<?php echo ($summary['weekly_total'] > 0 && $summary['weekly_done'] >= $summary['weekly_total']) ? ' is-complete' : ''; ?>">
+                                <?php echo esc_html($summary['weekly_done'] . '/' . $summary['weekly_total']); ?>
+                            </span>
+                        </div>
+                        <span class="hw-prog-quests__reset"<?php echo $w_secs > 0 ? ' data-hw-quest-reset-secs="' . esc_attr((string) $w_secs) . '"' : ''; ?>><?php echo esc_html(hw_progression_quest_reset_label('weekly')); ?></span>
+                    </div>
+                    <div class="hw-prog-quest-bar" role="progressbar" aria-label="<?php esc_attr_e('Weekly jobs progress', 'default'); ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?php echo esc_attr((string) $w_pct); ?>"><span style="width:<?php echo esc_attr((string) $w_pct); ?>%"></span></div>
+                    <?php if (is_array($author_cap) && (($quests['role'] ?? '') === 'author' || (int) ($author_cap['earned'] ?? 0) > 0)) : ?>
+                        <p class="hw-prog-cap hw-prog-cap--author" role="status"><?php echo esc_html(sprintf(__('Emberwright XP today: %1$d / %2$d left', 'default'), (int) $author_cap['remaining'], (int) $author_cap['cap'])); ?></p>
                     <?php endif; ?>
                     <ul class="hw-prog-quest-list">
-                        <?php foreach ($quests['weekly'] as $q) : ?>
-                            <li class="hw-prog-quest<?php echo !empty($q['done']) ? ' is-done' : ''; ?>">
-                                <span class="hw-prog-quest__check" aria-hidden="true"><?php echo !empty($q['done']) ? '✓' : ''; ?></span>
+                        <?php foreach ($quests['weekly'] as $q) :
+                            $reward_amt = (int) ($q['wisps'] ?? $q['xp'] ?? 0);
+                            $is_done = !empty($q['done']);
+                            ?>
+                            <li class="hw-prog-quest<?php echo $is_done ? ' is-done' : ''; ?>">
+                                <span class="hw-prog-quest__check" aria-hidden="true"><?php echo $is_done ? $check_svg : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                                 <span class="hw-prog-quest__label"><?php echo esc_html((string) $q['label']); ?></span>
-                                <span class="hw-prog-quest__xp"><?php
-                                    echo !empty($q['bonus'])
-                                        ? esc_html(sprintf(__('+%d bonus', 'default'), (int) $q['xp']))
-                                        : esc_html('+' . (int) $q['xp']);
-                                ?></span>
+                                <?php echo hw_progression_render_wisp_reward($reward_amt); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                             </li>
                         <?php endforeach; ?>
                     </ul>
+                    <?php if ($chest) :
+                        $wisp_reward = (int) ($chest['reward_wisps'] ?? 75);
+                        $is_claimed = !empty($chest['claimed']);
+                        $is_eligible = !empty($chest['eligible']);
+                        $chest_icon = function_exists('hw_currency_icon_svg') ? hw_currency_icon_svg('wisp', 'hw-prog-quest-chest__wisp') : '';
+                        ?>
+                        <div class="hw-prog-quest-chest<?php echo $is_claimed ? ' is-claimed' : ''; ?><?php echo $is_eligible ? ' is-eligible' : ''; ?>" data-hw-weekly-chest>
+                            <div class="hw-prog-quest-chest__row">
+                                <div class="hw-prog-quest-chest__copy">
+                                    <span class="hw-prog-quest-chest__title">
+                                        <span><?php esc_html_e('Weekly Chest', 'default'); ?></span>
+                                        <span class="hw-prog-quest-chest__reward">
+                                            <?php echo $chest_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                            <span><?php echo esc_html(sprintf(__('+%1$d %2$s', 'default'), $wisp_reward, $wisp_plural)); ?></span>
+                                        </span>
+                                    </span>
+                                    <span class="hw-prog-quest-chest__desc">
+                                        <?php
+                                        echo $is_claimed
+                                            ? esc_html__('Collected for this week.', 'default')
+                                            : ($is_eligible
+                                                ? esc_html__('All weekly jobs finished — ready to claim.', 'default')
+                                                : esc_html__('Finish all weekly jobs to unlock.', 'default'));
+                                        ?>
+                                    </span>
+                                </div>
+                                <?php if ($is_claimed) : ?>
+                                    <button type="button" class="hw-prog-quest-chest__btn is-claimed" disabled><?php esc_html_e('Claimed ✓', 'default'); ?></button>
+                                <?php elseif ($is_eligible) : ?>
+                                    <button type="button" class="hw-prog-quest-chest__btn" data-hw-claim-weekly-chest><?php echo esc_html(sprintf(__('Claim +%1$d %2$s', 'default'), $wisp_reward, $wisp_plural)); ?></button>
+                                <?php else : ?>
+                                    <span class="hw-prog-quest-chest__progress"><?php echo esc_html($summary['weekly_done'] . '/' . $summary['weekly_total']); ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <p class="hw-prog-quest-chest__msg" data-hw-weekly-chest-msg hidden aria-live="polite"></p>
+                        </div>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
         </section>
@@ -661,7 +730,7 @@ if (!function_exists('hw_progression_render_paths_locked')) {
             <p><?php
                 echo esc_html(sprintf(
                     /* translators: %d: chapter count */
-                    __('Finish %d chapters (or publish a story) to unlock Hearthside & Hearthwright seals — or enable them now.', 'default'),
+                    __('Finish %d chapters (or publish a story) to unlock Wanderer & Emberwright seals — or enable them now.', 'default'),
                     max(1, $need)
                 ));
             ?></p>
@@ -760,34 +829,28 @@ if (!function_exists('hw_progression_render_streak_freezes_card')) {
                 <p class="hw-prog-freezes__msg" data-hw-freeze-msg aria-live="polite"></p>
                 <script>
                 (function () {
-                  var root = document.querySelector('[data-hw-streak-freezes]');
-                  if (!root || root.dataset.bound) return;
-                  root.dataset.bound = '1';
-                  root.addEventListener('click', function (ev) {
-                    var btn = ev.target && ev.target.closest('[data-hw-buy-freeze]');
-                    if (!btn || btn.disabled) return;
-                    var currency = btn.getAttribute('data-hw-buy-freeze');
-                    var msg = root.querySelector('[data-hw-freeze-msg]');
-                    btn.disabled = true;
-                    var fd = new FormData();
-                    fd.append('action', 'hw_streak_buy_freeze');
-                    fd.append('kind', root.getAttribute('data-kind') || 'read');
-                    fd.append('currency', currency || 'wisps');
-                    fd.append('nonce', root.getAttribute('data-nonce') || '');
-                    fetch(<?php echo wp_json_encode(admin_url('admin-ajax.php')); ?>, { method: 'POST', credentials: 'same-origin', body: fd })
-                      .then(function (r) { return r.json(); })
-                      .then(function (j) {
-                        if (j && j.success) {
-                          window.location.reload();
-                        } else {
+                  document.querySelectorAll('[data-hw-streak-freezes]').forEach(function (root) {
+                    if (root.dataset.bound) return;
+                    root.dataset.bound = '1';
+                    root.addEventListener('click', function (ev) {
+                      var btn = ev.target && ev.target.closest('[data-hw-buy-freeze]');
+                      if (!btn || btn.disabled) return;
+                      var msg = root.querySelector('[data-hw-freeze-msg]');
+                      btn.disabled = true;
+                      var fd = new FormData();
+                      fd.append('action', 'hw_streak_buy_freeze');
+                      fd.append('kind', root.getAttribute('data-kind') || 'read');
+                      fd.append('currency', btn.getAttribute('data-hw-buy-freeze') || 'wisps');
+                      fd.append('nonce', root.getAttribute('data-nonce') || '');
+                      fetch(<?php echo wp_json_encode(admin_url('admin-ajax.php')); ?>, { method: 'POST', credentials: 'same-origin', body: fd })
+                        .then(function (r) { return r.json(); })
+                        .then(function (j) {
+                          if (j && j.success) { window.location.reload(); return; }
                           btn.disabled = false;
                           if (msg) msg.textContent = (j && j.data && j.data.message) ? j.data.message : 'Unable to bank freeze.';
-                        }
-                      })
-                      .catch(function () {
-                        btn.disabled = false;
-                        if (msg) msg.textContent = 'Network error.';
-                      });
+                        })
+                        .catch(function () { btn.disabled = false; if (msg) msg.textContent = 'Network error.'; });
+                    });
                   });
                 })();
                 </script>

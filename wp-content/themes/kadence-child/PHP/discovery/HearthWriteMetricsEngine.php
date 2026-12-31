@@ -268,6 +268,9 @@ function hw_metrics_after_interaction_change($story_id) {
             hw_calculate_story_metrics($story_id);
         } else {
             update_post_meta((int) $story_id, 'hw_metrics_dirty', 1);
+            if (function_exists('hw_tracking_dirty_queue_enqueue')) {
+                hw_tracking_dirty_queue_enqueue((int) $story_id, 'metrics');
+            }
         }
     }
 }
@@ -318,8 +321,96 @@ function hw_ajax_recalculate_story_metrics() {
 add_action('wp_ajax_hw_recalculate_story_metrics', 'hw_ajax_recalculate_story_metrics');
 
 /* ============================================================
-   DAILY RECALCULATION EVENT
+   DIRTY-BATCH & DAILY RECALCULATION EVENTS
 ============================================================ */
+
+if (!function_exists('hw_metrics_add_cron_intervals')) {
+    function hw_metrics_add_cron_intervals($schedules) {
+        if (!isset($schedules['fifteen_minutes'])) {
+            $schedules['fifteen_minutes'] = [
+                'interval' => 15 * MINUTE_IN_SECONDS,
+                'display' => 'Every 15 Minutes',
+            ];
+        }
+        return $schedules;
+    }
+}
+add_filter('cron_schedules', 'hw_metrics_add_cron_intervals', 1);
+
+if (!function_exists('hw_metrics_process_dirty_batch')) {
+    /**
+     * Drain queued `metrics` rows from `hw_dirty_queue` (plus any legacy
+     * `hw_metrics_dirty` post meta) in bounded chunks under a build lock.
+     *
+     * @param int $limit
+     * @return int Number of stories recalculated.
+     */
+    function hw_metrics_process_dirty_batch(int $limit = 75): int {
+        $limit = max(1, min(300, $limit));
+        $lock = '';
+        if (function_exists('hw_build_lock_acquire')) {
+            $ttl = defined('MINUTE_IN_SECONDS') ? (3 * MINUTE_IN_SECONDS) : 180;
+            $lock = (string) hw_build_lock_acquire('metrics_dirty', $ttl);
+            if ($lock === '') {
+                return 0;
+            }
+        }
+
+        try {
+            $batch = [];
+            if (function_exists('hw_tracking_dirty_queue_claim')) {
+                $batch = hw_tracking_dirty_queue_claim('metrics', $limit);
+            }
+            $remaining = $limit - count($batch);
+            if ($remaining > 0) {
+                $legacy = get_posts([
+                    'post_type' => 'story',
+                    'post_status' => 'publish',
+                    'posts_per_page' => $remaining,
+                    'fields' => 'ids',
+                    'no_found_rows' => true,
+                    'update_post_meta_cache' => false,
+                    'update_post_term_cache' => false,
+                    'meta_key' => 'hw_metrics_dirty',
+                    'meta_value' => '1',
+                ]);
+                foreach ((array) $legacy as $lsid) {
+                    $lsid = absint($lsid);
+                    if ($lsid > 0 && !in_array($lsid, $batch, true)) {
+                        $batch[] = $lsid;
+                    }
+                }
+            }
+            if (empty($batch)) {
+                return 0;
+            }
+            if (function_exists('update_meta_cache')) {
+                update_meta_cache('post', $batch);
+            }
+            $processed = 0;
+            foreach ($batch as $story_id) {
+                hw_calculate_story_metrics((int) $story_id);
+                delete_post_meta((int) $story_id, 'hw_metrics_dirty');
+                $processed++;
+            }
+            return $processed;
+        } finally {
+            if ($lock !== '' && function_exists('hw_build_lock_release')) {
+                hw_build_lock_release('metrics_dirty', $lock);
+            }
+        }
+    }
+}
+
+function hw_schedule_metrics_dirty_cron() {
+    if (!wp_next_scheduled('hw_metrics_process_dirty_cron')) {
+        wp_schedule_event(time() + 120, 'fifteen_minutes', 'hw_metrics_process_dirty_cron');
+    }
+}
+add_action('init', 'hw_schedule_metrics_dirty_cron', 25);
+add_action('hw_metrics_process_dirty_cron', static function (): void {
+    hw_metrics_process_dirty_batch(75);
+});
 
 function hw_schedule_daily_metrics_recalc() {
     if (!wp_next_scheduled('hw_daily_metrics_recalc')) {
@@ -329,15 +420,53 @@ function hw_schedule_daily_metrics_recalc() {
 add_action('wp', 'hw_schedule_daily_metrics_recalc');
 
 function hw_run_daily_metrics_recalc() {
-    $stories = new WP_Query([
-        'post_type' => 'story',
-        'post_status' => 'publish',
-        'posts_per_page' => -1,
-        'fields' => 'ids'
-    ]);
+    $lock = '';
+    if (function_exists('hw_build_lock_acquire')) {
+        $ttl = defined('MINUTE_IN_SECONDS') ? (10 * MINUTE_IN_SECONDS) : 600;
+        $lock = (string) hw_build_lock_acquire('metrics_daily', $ttl);
+        if ($lock === '') {
+            return 0;
+        }
+    }
 
-    foreach ($stories->posts as $story_id) {
-        hw_calculate_story_metrics($story_id);
+    try {
+        $page_size = 100;
+        $max_pages = 500;
+        $processed = 0;
+        for ($paged = 1; $paged <= $max_pages; $paged++) {
+            $ids = get_posts([
+                'post_type' => 'story',
+                'post_status' => 'publish',
+                'posts_per_page' => $page_size,
+                'paged' => $paged,
+                'orderby' => 'ID',
+                'order' => 'ASC',
+                'fields' => 'ids',
+                'no_found_rows' => true,
+                'update_post_meta_cache' => false,
+                'update_post_term_cache' => false,
+            ]);
+            $ids = array_values(array_filter(array_map('absint', (array) $ids)));
+            if (empty($ids)) {
+                break;
+            }
+            if (function_exists('update_meta_cache')) {
+                update_meta_cache('post', $ids);
+            }
+            foreach ($ids as $story_id) {
+                hw_calculate_story_metrics($story_id);
+                delete_post_meta($story_id, 'hw_metrics_dirty');
+                $processed++;
+            }
+            if (count($ids) < $page_size) {
+                break;
+            }
+        }
+        return $processed;
+    } finally {
+        if ($lock !== '' && function_exists('hw_build_lock_release')) {
+            hw_build_lock_release('metrics_daily', $lock);
+        }
     }
 }
 add_action('hw_daily_metrics_recalc', 'hw_run_daily_metrics_recalc');

@@ -1,11 +1,14 @@
 /** Dedicated mobile Home composition (≤767px portrait & short touch landscape). */
-import { useMemo, useRef, useState, type TouchEvent } from "react";
+import { useCallback, useMemo, useRef, useState, type TouchEvent } from "react";
+import { fireAdClickBeacon, PromoCard, useAdViewabilityBeacon, type PromoCardDTO } from "../../../components/PromoCard";
 import { getWpBootstrap } from "../../../islands/home/bootstrap";
+import { insertPromoSlots } from "../../../lib/insertPromoSlots";
 import type { CardDTO } from "../../../types/card";
 import type { HomePayload } from "../../../types/home";
 import { FollowGlyph, FollowingGlyph } from "../../../shared/h3/icons";
 import { CoverFace, formatCompact } from "../../../shared/h3/shelf";
 import { useWantToReadKit } from "../../../shared/h3/wantToReadKit";
+import { BecauseYouReadSection } from "./BecauseYouReadSection";
 import { decode, tidyCaps, type H3Genre, type H3HeroMeta, type H3Story } from "./h3data";
 import { exploreUrl, homeUrl } from "./homeH3Urls";
 
@@ -16,12 +19,15 @@ type Props = {
   genres: H3Genre[];
   storiesMap: Record<string, H3Story>;
   newWeek: CardDTO[];
+  promos?: PromoCardDTO[];
   trending: CardDTO[];
   trendingRanked: boolean;
   latestAll: CardDTO[];
   latestFollowed: CardDTO[];
   loggedIn: boolean;
   loginUrl: string;
+  restUrl?: string;
+  restNonce?: string;
 };
 
 const clean = (raw?: string | null) => decode(raw).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -33,12 +39,15 @@ export function HomeMobile({
   genres,
   storiesMap,
   newWeek,
+  promos = [],
   trending,
   trendingRanked,
   latestAll,
   latestFollowed,
   loggedIn,
   loginUrl,
+  restUrl,
+  restNonce,
 }: Props) {
   const kit = useWantToReadKit();
   const [idx, setIdx] = useState(0);
@@ -68,10 +77,20 @@ export function HomeMobile({
   const cur = total ? ((idx % total) + total) % total : 0;
   const hero = heroStories[cur];
   const hm = hero ? heroMeta[String(hero.id)] : undefined;
+  const heroSponsored = Boolean(hero && (hero.sponsored || (hero.campaign_id && hero.campaign_id > 0) || hero.imp_token));
   const curGenre = gTabs.find((t) => t.genre.slug === genreSlug) ?? gTabs[0];
   const updates = updTab === "following" ? latestFollowed : latestAll;
   const pr = payload.prompt;
   const baseEx = exploreUrl();
+
+  const heroImpToken = heroSponsored ? String(hero?.imp_token || "") : "";
+  const heroClickToken = heroSponsored ? String(hero?.click_token || "") : "";
+  const heroBeaconRef = useAdViewabilityBeacon(heroImpToken || undefined, { surface: "home", restUrl });
+
+  const onHeroSponsoredClick = useCallback(() => {
+    if (!heroClickToken) return;
+    fireAdClickBeacon(heroClickToken, { surface: "home", restUrl });
+  }, [heroClickToken, restUrl]);
 
   const bmkBtn = (card: CardDTO, cls: string, iconOnly = true) => {
     if (!kit?.active || card.id <= 0 || card.is_dummy) return null;
@@ -94,15 +113,27 @@ export function HomeMobile({
     );
   };
 
-  const renderRail = (title: string, href: string, hrefLabel: string, items: CardDTO[]) =>
-    items.length ? (
+  const renderRail = (title: string, href: string, hrefLabel: string, items: CardDTO[], railPromos?: PromoCardDTO[]) => {
+    if (!items.length) return null;
+    const slots = railPromos?.length
+      ? insertPromoSlots(items.slice(0, 10), railPromos, { every: 4, offset: 3, max: 2, section: "home_mobile" })
+      : items.slice(0, 10).map((item) => ({ kind: "organic" as const, item }));
+    return (
       <section className="hw-mob-sec" aria-label={title}>
         <div className="hw-mob-sec__head">
           <h2 className="hw-mob-sec__title">{title}</h2>
           <a className="hw-mob-see-all" href={href}>{hrefLabel} ›</a>
         </div>
         <div className="hw-mob-rail">
-          {items.slice(0, 10).map((s) => {
+          {slots.map((slot, i) => {
+            if (slot.kind === "promo") {
+              return (
+                <div className="hw-mob-promo-slot" key={`mpromo-${slot.item.id}-${i}`}>
+                  <PromoCard promo={slot.item} surface="home" restUrl={restUrl} />
+                </div>
+              );
+            }
+            const s = slot.item;
             const rt = Number(s.rating || 0);
             const ch = Math.max(0, Math.round(Number(s.chapters) || 0));
             return (
@@ -117,12 +148,14 @@ export function HomeMobile({
                   {rt > 0 && ch > 0 ? <span>·</span> : null}
                   {ch > 0 ? <span>{ch} ch</span> : rt <= 0 && s.views > 0 ? <span>{formatCompact(s.views)} views</span> : null}
                 </span>
+                {s.has_atlas ? <span className="hw-atlas-pill">Interactive Atlas</span> : null}
               </a>
             );
           })}
         </div>
       </section>
-    ) : null;
+    );
+  };
 
   const onSwipeStart = (e: TouchEvent<HTMLElement>) => { touchX.current = e.touches[0]?.clientX ?? null; };
   const onSwipeEnd = (e: TouchEvent<HTMLElement>) => {
@@ -152,24 +185,25 @@ export function HomeMobile({
       ) : null}
 
       {hero ? (
-        <section className="hw-mob-hero-wrap" aria-label="Featured stories" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
+        <section ref={heroBeaconRef} className="hw-mob-hero-wrap" aria-label="Featured stories" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
           <div className="hw-mob-hero">
-            <a className="hw-mob-hero__cov" href={hero.url} aria-label={decode(hero.title)}>
+            <a className="hw-mob-hero__cov" href={hero.url} aria-label={decode(hero.title)} onClick={onHeroSponsoredClick}>
               <CoverFace s={hero} w={96} priority />
             </a>
             <div className="hw-mob-hero__copy">
-              <h1 className="hw-mob-hero__title"><a href={hero.url}>{decode(hero.title)}</a></h1>
+              {heroSponsored ? <span className="hw-mob-sponsored">{decode(hero.sponsor_label || "Sponsored")}</span> : null}
+              <h1 className="hw-mob-hero__title"><a href={hero.url} onClick={onHeroSponsoredClick}>{decode(hero.title)}</a></h1>
               {hero.author ? <div className="hw-mob-hero__au">by {decode(hero.author)}</div> : null}
               <div className="hw-mob-hero__meta">
                 {Number(hero.rating) > 0 ? <span className="hw-mob-star">★ {Number(hero.rating).toFixed(1)}</span> : null}
                 {Number(hm?.chapter_count || hero.chapters) > 0 ? <span>· {Math.round(Number(hm?.chapter_count || hero.chapters))} ch</span> : null}
                 {(hero.genres?.[0]?.name || hero.genre) ? <span className="hw-mob-pill-mini">{decode(hero.genres?.[0]?.name || hero.genre)}</span> : null}
               </div>
-              {hero.excerpt ? <p className="hw-mob-hero__desc">{clean(hero.excerpt)}</p> : null}
+              {(hero.hook || hero.excerpt) ? <p className="hw-mob-hero__desc">{clean(hero.hook || hero.excerpt)}</p> : null}
             </div>
           </div>
           <div className="hw-mob-hero__acts">
-            <a className="hw-mob-btn-pri" href={hm?.read_url || hero.url || "#"}>{hm?.opened ? "Continue Reading" : "Start Reading"}</a>
+            <a className="hw-mob-btn-pri" href={(heroSponsored && hero.read_now_url) || hm?.read_url || hero.url || "#"} onClick={onHeroSponsoredClick}>{hm?.opened ? "Continue Reading" : "Start Reading"}</a>
             {bmkBtn(hero as unknown as CardDTO, "hw-mob-btn-sec", false)}
           </div>
           {total > 1 ? (
@@ -182,7 +216,16 @@ export function HomeMobile({
         </section>
       ) : null}
 
-      {renderRail("New this week", baseEx, "See all", newWeek)}
+      {renderRail("New this week", baseEx, "See all", newWeek, promos)}
+
+      <BecauseYouReadSection
+        becauseYouRead={payload.because_you_read}
+        forYou={payload.for_you}
+        loggedIn={loggedIn}
+        restUrl={restUrl}
+        restNonce={restNonce}
+        mobile
+      />
 
       {curGenre ? (
         <section className="hw-mob-sec hw-mob-sec--genres" aria-label="Browse by genre">

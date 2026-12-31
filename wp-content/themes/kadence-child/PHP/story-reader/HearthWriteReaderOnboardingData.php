@@ -17,14 +17,103 @@ if (!function_exists('hw_reader_onboarding_icon')) {
     }
 }
 
+if (!function_exists('hw_reader_onboarding_genre_icon_key')) {
+    /**
+     * Resolve a genre slug or icon hint to a canonical HearthWrite pack icon key.
+     */
+    function hw_reader_onboarding_genre_icon_key(string $icon_hint = '', string $slug = ''): string {
+        $hint = sanitize_key($icon_hint);
+        if ($hint === 'genre-scifi') {
+            $hint = 'genre-sci-fi';
+        }
+        $valid = [
+            'genre-fantasy',
+            'genre-sci-fi',
+            'genre-romance',
+            'genre-mystery',
+            'genre-thriller',
+            'genre-horror',
+            'genre-adventure',
+            'genre-action',
+            'genre-drama',
+            'genre-comedy',
+        ];
+        if (in_array($hint, $valid, true)) {
+            return $hint;
+        }
+        $key = sanitize_title($slug);
+        if ($key !== '' && function_exists('hw_collections_genre_bucket_key') && function_exists('hw_collections_genre_icon_name')) {
+            $bucket = (string) hw_collections_genre_bucket_key($key);
+            if ($bucket !== '') {
+                $resolved = sanitize_key((string) hw_collections_genre_icon_name($bucket));
+                if ($resolved === 'genre-scifi') {
+                    $resolved = 'genre-sci-fi';
+                }
+                if (in_array($resolved, $valid, true)) {
+                    return $resolved;
+                }
+            }
+        }
+        $fallback_map = [
+            'fantasy' => 'genre-fantasy',
+            'urban-fantasy' => 'genre-fantasy',
+            'cozy-fantasy' => 'genre-fantasy',
+            'progression-fantasy' => 'genre-fantasy',
+            'progression' => 'genre-fantasy',
+            'litrpg' => 'genre-fantasy',
+            'sci-fi' => 'genre-sci-fi',
+            'scifi' => 'genre-sci-fi',
+            'science-fiction' => 'genre-sci-fi',
+            'steampunk' => 'genre-sci-fi',
+            'dystopian' => 'genre-sci-fi',
+            'romance' => 'genre-romance',
+            'mystery' => 'genre-mystery',
+            'thriller' => 'genre-thriller',
+            'horror' => 'genre-horror',
+            'supernatural' => 'genre-horror',
+            'adventure' => 'genre-adventure',
+            'action' => 'genre-action',
+            'drama' => 'genre-drama',
+            'historical' => 'genre-drama',
+            'slice-of-life' => 'genre-drama',
+            'poetry' => 'genre-drama',
+            'comedy' => 'genre-comedy',
+        ];
+        return $fallback_map[$key] ?? 'genre-adventure';
+    }
+}
+
+if (!function_exists('hw_reader_onboarding_genre_icon_html')) {
+    /**
+     * Render the actual utilized HearthWrite gradient SVG genre icon via hw_pack_icon_html().
+     */
+    function hw_reader_onboarding_genre_icon_html(string $icon_hint = '', string $slug = '', int $size = 26, string $extra_class = ''): string {
+        $pack_key = hw_reader_onboarding_genre_icon_key($icon_hint, $slug);
+        if (function_exists('hw_pack_icon_html')) {
+            $html = (string) hw_pack_icon_html($pack_key, trim('m2o-genre-pack-ico ' . $extra_class), $size);
+            if ($html !== '') {
+                return $html;
+            }
+        }
+        if (function_exists('hw_icon')) {
+            return (string) hw_icon($pack_key, trim('m2o-genre-pack-ico ' . $extra_class));
+        }
+        return '';
+    }
+}
+
 if (!function_exists('hw_reader_onboarding_initials')) {
     function hw_reader_onboarding_initials(string $name): string {
-        $parts = preg_split('/\s+/', trim($name)) ?: [];
+        $clean = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', trim($name));
+        $parts = preg_split('/\s+/', trim((string) $clean)) ?: [];
         $letters = '';
         foreach (array_slice($parts, 0, 2) as $part) {
+            if ($part === '') {
+                continue;
+            }
             $letters .= function_exists('mb_substr') ? mb_substr((string) $part, 0, 1) : substr((string) $part, 0, 1);
         }
-        $letters = strtoupper($letters);
+        $letters = function_exists('mb_strtoupper') ? mb_strtoupper($letters) : strtoupper($letters);
         return $letters !== '' ? $letters : 'HW';
     }
 }
@@ -80,9 +169,52 @@ if (!function_exists('hw_reader_onboarding_cover')) {
     }
 }
 
+if (!function_exists('hw_reader_onboarding_genre_tagline')) {
+    /**
+     * Short atmospheric tagline for a genre tile.
+     */
+    function hw_reader_onboarding_genre_tagline(string $slug): string {
+        $map = [
+            'fantasy' => __('Realms, magic & myth', 'default'),
+            'sci-fi' => __('Stars, futures & wonder', 'default'),
+            'science-fiction' => __('Stars, futures & wonder', 'default'),
+            'romance' => __('Slow burns & heartbeats', 'default'),
+            'mystery' => __('Clues, shadows & secrets', 'default'),
+            'thriller' => __('Tension at every turn', 'default'),
+            'horror' => __('Lanterns in the dark', 'default'),
+            'litrpg' => __('Levels, quests & progression', 'default'),
+            'progression' => __('Grind, growth & mastery', 'default'),
+            'progression-fantasy' => __('Grind, growth & mastery', 'default'),
+            'slice-of-life' => __('Quiet moments & warmth', 'default'),
+            'historical' => __('Eras past, vividly told', 'default'),
+            'adventure' => __('Open roads & daring', 'default'),
+            'action' => __('Steel, speed & stakes', 'default'),
+            'comedy' => __('Wit, charm & levity', 'default'),
+            'drama' => __('Deep stakes & human arcs', 'default'),
+            'urban-fantasy' => __('Hidden magic in city lights', 'default'),
+            'cozy-fantasy' => __('Warm hearths & gentle quests', 'default'),
+            'steampunk' => __('Brass, steam & clockwork', 'default'),
+            'dystopian' => __('Fractured worlds & defiance', 'default'),
+            'supernatural' => __('Beyond the veil', 'default'),
+            'poetry' => __('Verse, rhythm & cadence', 'default'),
+        ];
+        $key = sanitize_title($slug);
+        return $map[$key] ?? __('Original serials & tales', 'default');
+    }
+}
+
+if (!function_exists('hw_reader_onboarding_dye_index')) {
+    /**
+     * Deterministic cloth-binding tone bucket (1-6) for coverless stories.
+     */
+    function hw_reader_onboarding_dye_index(int $story_id): int {
+        return (($story_id * 7 + 3) % 6) + 1;
+    }
+}
+
 if (!function_exists('hw_reader_onboarding_genre_tiles')) {
     /**
-     * @return list<array{slug:string,name:string,icon:string}>
+     * @return list<array{slug:string,name:string,icon:string,tagline:string}>
      */
     function hw_reader_onboarding_genre_tiles(): array {
         $terms = function_exists('hw_homepage_genre_entry_tiles') ? hw_homepage_genre_entry_tiles(8) : [];
@@ -100,7 +232,8 @@ if (!function_exists('hw_reader_onboarding_genre_tiles')) {
                 $tiles[] = [
                     'slug' => $slug,
                     'name' => $name,
-                    'icon' => sanitize_key((string) ($term['icon'] ?? 'book')),
+                    'icon' => hw_reader_onboarding_genre_icon_key((string) ($term['icon'] ?? ''), $slug),
+                    'tagline' => hw_reader_onboarding_genre_tagline($slug),
                 ];
             }
         }
@@ -120,7 +253,7 @@ if (!function_exists('hw_reader_onboarding_story_ids')) {
         $query = [
             'post_type' => 'story',
             'post_status' => 'publish',
-            'numberposts' => 12,
+            'numberposts' => 16,
             'orderby' => 'modified',
             'order' => 'DESC',
             'fields' => 'ids',
@@ -171,7 +304,7 @@ if (!function_exists('hw_reader_onboarding_story_ids')) {
 if (!function_exists('hw_reader_onboarding_story_rows')) {
     /**
      * @param list<int> $story_ids
-     * @return list<array{id:int,title:string,cover:string,genres:list<string>,genre:string,tags:list<string>,tag_slugs:list<string>,status:string}>
+     * @return list<array{id:int,title:string,author:string,excerpt:string,cover:string,dye:int,genres:list<string>,genre:string,genre_slug:string,genre_icon:string,tags:list<string>,tag_slugs:list<string>,status:string}>
      */
     function hw_reader_onboarding_story_rows(int $viewer_id, array $story_ids): array {
         $ids = [];
@@ -204,6 +337,7 @@ if (!function_exists('hw_reader_onboarding_story_rows')) {
             }
             $genre_slugs = [];
             $genre_name = '';
+            $primary_genre_slug = '';
             $genre_terms = taxonomy_exists($genre_tax) ? get_the_terms($story_id, $genre_tax) : [];
             if (is_array($genre_terms)) {
                 foreach ($genre_terms as $term) {
@@ -213,6 +347,7 @@ if (!function_exists('hw_reader_onboarding_story_rows')) {
                     $genre_slugs[] = (string) $term->slug;
                     if ($genre_name === '') {
                         $genre_name = (string) $term->name;
+                        $primary_genre_slug = (string) $term->slug;
                     }
                 }
             }
@@ -235,12 +370,24 @@ if (!function_exists('hw_reader_onboarding_story_rows')) {
             if ($status === 'none') {
                 $status = '';
             }
+            $author_id = (int) get_post_field('post_author', $story_id);
+            $author_name = $author_id > 0 ? trim((string) get_the_author_meta('display_name', $author_id)) : '';
+            $raw_excerpt = trim((string) get_post_field('post_excerpt', $story_id));
+            if ($raw_excerpt === '') {
+                $raw_excerpt = wp_strip_all_tags((string) get_post_field('post_content', $story_id));
+            }
+            $excerpt = $raw_excerpt !== '' ? wp_trim_words($raw_excerpt, 18, '…') : '';
             $rows[] = [
                 'id' => $story_id,
                 'title' => $title,
+                'author' => $author_name,
+                'excerpt' => $excerpt,
                 'cover' => hw_reader_onboarding_cover($story_id),
+                'dye' => hw_reader_onboarding_dye_index($story_id),
                 'genres' => $genre_slugs,
                 'genre' => $genre_name,
+                'genre_slug' => $primary_genre_slug,
+                'genre_icon' => hw_reader_onboarding_genre_icon_key('', $primary_genre_slug),
                 'tags' => $tag_names,
                 'tag_slugs' => $tag_slugs,
                 'status' => $status,
@@ -298,7 +445,7 @@ if (!function_exists('hw_reader_onboarding_writers')) {
      * Writers of the shared story list. Follow state is hw_user_is_following only.
      *
      * @param list<int> $story_ids
-     * @return list<array{id:int,name:string,initials:string,avatar:string,followers:int,following:bool,cover:string}>
+     * @return list<array{id:int,name:string,initials:string,avatar:string,followers:int,following:bool,cover:string,dye:int,featured_title:string,featured_genre:string,featured_genre_slug:string,featured_genre_icon:string,bio:string}>
      */
     function hw_reader_onboarding_writers(int $user_id, array $story_ids): array {
         if (!function_exists('hw_social_messaging_enabled') || !hw_social_messaging_enabled()) {
@@ -315,7 +462,7 @@ if (!function_exists('hw_reader_onboarding_writers')) {
                 continue;
             }
             $picked[$writer_id] = $story_id;
-            if (count($picked) >= 8) {
+            if (count($picked) >= 6) {
                 break;
             }
         }
@@ -327,6 +474,7 @@ if (!function_exists('hw_reader_onboarding_writers')) {
             cache_users($writer_ids);
         }
         $follower_counts = hw_reader_onboarding_follower_counts($writer_ids);
+        $genre_tax = hw_reader_onboarding_taxonomy('genre');
         $writers = [];
         foreach ($picked as $writer_id => $story_id) {
             $writer_id = (int) $writer_id;
@@ -338,6 +486,20 @@ if (!function_exists('hw_reader_onboarding_writers')) {
             if ($name === '') {
                 continue;
             }
+            $bio = function_exists('hw_profile_get_bio')
+                ? trim((string) hw_profile_get_bio($writer_id))
+                : trim((string) get_user_meta($writer_id, 'hw_profile_bio', true));
+            $bio = $bio !== '' ? wp_trim_words(wp_strip_all_tags($bio), 14, '…') : '';
+            $featured_title = trim((string) get_the_title((int) $story_id));
+            $featured_genre = '';
+            $featured_genre_slug = '';
+            if (taxonomy_exists($genre_tax)) {
+                $gterms = get_the_terms((int) $story_id, $genre_tax);
+                if (is_array($gterms) && !empty($gterms[0]) && $gterms[0] instanceof WP_Term) {
+                    $featured_genre = (string) $gterms[0]->name;
+                    $featured_genre_slug = (string) $gterms[0]->slug;
+                }
+            }
             $writers[] = [
                 'id' => $writer_id,
                 'name' => $name,
@@ -346,6 +508,12 @@ if (!function_exists('hw_reader_onboarding_writers')) {
                 'followers' => (int) ($follower_counts[$writer_id] ?? 0),
                 'following' => function_exists('hw_user_is_following') && hw_user_is_following($user_id, $writer_id),
                 'cover' => hw_reader_onboarding_cover((int) $story_id),
+                'dye' => hw_reader_onboarding_dye_index((int) $story_id),
+                'featured_title' => $featured_title,
+                'featured_genre' => $featured_genre,
+                'featured_genre_slug' => $featured_genre_slug,
+                'featured_genre_icon' => hw_reader_onboarding_genre_icon_key('', $featured_genre_slug),
+                'bio' => $bio,
             ];
         }
         return $writers;

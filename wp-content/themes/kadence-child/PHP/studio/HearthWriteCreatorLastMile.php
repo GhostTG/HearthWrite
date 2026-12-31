@@ -24,6 +24,8 @@ if (!function_exists('hw_creator_email_dispatch_enabled')) {
 
 if (!function_exists('hw_story_volume_stub_map')) {
     /**
+     * Read-only legacy fallback map for stories that stored stubbed volumes in story meta.
+     *
      * @return array<int,array{stubbed:bool,retail_url:string,updated_at:string}>
      */
     function hw_story_volume_stub_map(int $story_id): array {
@@ -35,34 +37,93 @@ if (!function_exists('hw_story_volume_stub_map')) {
     }
 }
 
+if (!function_exists('hw_story_resolve_volume_stub_info')) {
+    /**
+     * Resolve stub info for a story/volume from HearthWriteStubbedVolumes (`hw_volume_stub_info`)
+     * as the single source of truth, with read-only fallback to legacy `hw_story_stubbed_volumes` meta.
+     *
+     * Accepts `$volume_id === 0` (any stubbed volume in the story), a real `story_volume` post ID,
+     * or a 1-based `volume_number` matching a `story_volume` post of `$story_id`.
+     *
+     * @return array{stubbed:bool,store_url:string,store_label:string}
+     */
+    function hw_story_resolve_volume_stub_info(int $story_id, int $volume_id): array {
+        $none = ['stubbed' => false, 'store_url' => '', 'store_label' => ''];
+
+        if (function_exists('hw_volume_stub_info')) {
+            if ($volume_id > 0 && function_exists('get_post_type') && get_post_type($volume_id) === 'story_volume') {
+                $info = hw_volume_stub_info($volume_id);
+                if (!empty($info['stubbed'])) {
+                    return [
+                        'stubbed' => true,
+                        'store_url' => (string) ($info['store_url'] ?? ''),
+                        'store_label' => (string) ($info['store_label'] ?? ''),
+                    ];
+                }
+            }
+
+            if ($story_id > 0 && function_exists('hw_story_get_volumes')) {
+                $volumes = hw_story_get_volumes($story_id, ['publish', 'draft', 'pending', 'private']);
+                foreach ($volumes as $vol) {
+                    $vid = (int) ($vol['id'] ?? 0);
+                    $vnum = (int) ($vol['number'] ?? 0);
+                    if ($vid <= 0) {
+                        continue;
+                    }
+                    if ($volume_id !== 0 && $vid !== $volume_id && $vnum !== $volume_id) {
+                        continue;
+                    }
+                    $info = hw_volume_stub_info($vid);
+                    if (!empty($info['stubbed'])) {
+                        return [
+                            'stubbed' => true,
+                            'store_url' => (string) ($info['store_url'] ?? ''),
+                            'store_label' => (string) ($info['store_label'] ?? ''),
+                        ];
+                    }
+                }
+            }
+        }
+
+        // Read-only fallback for legacy story-level meta written prior to unification.
+        $map = hw_story_volume_stub_map($story_id);
+        if ($volume_id === 0) {
+            foreach ($map as $row) {
+                if (is_array($row) && !empty($row['stubbed'])) {
+                    return [
+                        'stubbed' => true,
+                        'store_url' => (string) ($row['retail_url'] ?? ''),
+                        'store_label' => '',
+                    ];
+                }
+            }
+            return $none;
+        }
+        if (!empty($map[$volume_id]['stubbed'])) {
+            return [
+                'stubbed' => true,
+                'store_url' => (string) ($map[$volume_id]['retail_url'] ?? ''),
+                'store_label' => '',
+            ];
+        }
+        return $none;
+    }
+}
+
 if (!function_exists('hw_story_is_volume_stubbed')) {
     function hw_story_is_volume_stubbed(int $story_id, int $volume_id): bool {
-        $map = hw_story_volume_stub_map($story_id);
-        return !empty($map[$volume_id]['stubbed']);
+        $info = hw_story_resolve_volume_stub_info($story_id, $volume_id);
+        return !empty($info['stubbed']);
     }
 }
 
 if (!function_exists('hw_story_toc_stub_badge_html')) {
     function hw_story_toc_stub_badge_html(int $story_id, int $volume_id): string {
-        $map = hw_story_volume_stub_map($story_id);
-        if ($volume_id === 0) {
-            $entry = null;
-            foreach ($map as $row) {
-                if (is_array($row) && !empty($row['stubbed'])) {
-                    $entry = $row;
-                    break;
-                }
-            }
-            if ($entry === null) {
-                return '';
-            }
-            $url = (string) ($entry['retail_url'] ?? '');
-        } else {
-            if (empty($map[$volume_id]['stubbed'])) {
-                return '';
-            }
-            $url = (string) ($map[$volume_id]['retail_url'] ?? '');
+        $info = hw_story_resolve_volume_stub_info($story_id, $volume_id);
+        if (empty($info['stubbed'])) {
+            return '';
         }
+        $url = (string) ($info['store_url'] ?? '');
         $label = function_exists('__') ? __('In stores', 'default') : 'In stores';
         if ($url !== '' && function_exists('esc_url') && function_exists('esc_html')) {
             return '<a class="hw-membership-widget__badge" href="' . esc_url($url) . '" target="_blank" rel="noopener noreferrer">' . esc_html($label) . '</a>';
@@ -123,106 +184,99 @@ if (!function_exists('hw_creator_build_crosspost_html')) {
     }
 }
 
-if (function_exists('add_action')) {
-    add_action('wp_ajax_hw_story_set_volume_stub', static function () {
-        check_ajax_referer('hw_author_dash_nonce', 'nonce');
-        $uid = get_current_user_id();
-        $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
-        $vol = isset($_POST['volume_id']) ? max(1, min(99, absint($_POST['volume_id']))) : 1;
-        $stubbed = !empty($_POST['stubbed']);
-        $retail_url = isset($_POST['retail_url']) ? esc_url_raw(wp_unslash((string) $_POST['retail_url'])) : '';
-        if ($uid <= 0 || $story_id <= 0 || (int) get_post_field('post_author', $story_id) !== $uid) {
-            wp_send_json_error(['message' => __('Unauthorized.', 'default')], 403);
+if (!function_exists('hw_author_build_subscribers_csv')) {
+    /**
+     * Build the opt-in subscriber CSV for an author from deduplicated `hw_reader_interactions`
+     * (`interaction_type = 'follow'`) across all of the author's stories.
+     *
+     * Email is included ONLY for followers who explicitly opted in via `hw_allow_author_email_export === '1'`.
+     *
+     * @return array{csv:string,count:int,rows:list<array{0:string,1:string,2:string,3:string}>}
+     */
+    function hw_author_build_subscribers_csv(int $author_id): array {
+        $rows = [['user_id', 'display_name', 'email', 'digest_cadence']];
+        if ($author_id <= 0) {
+            return ['csv' => '"user_id","display_name","email","digest_cadence"', 'count' => 0, 'rows' => $rows];
         }
-        $map = hw_story_volume_stub_map($story_id);
-        $map[$vol] = [
-            'stubbed' => $stubbed,
-            'retail_url' => $retail_url,
-            'updated_at' => current_time('mysql'),
-        ];
-        update_post_meta($story_id, 'hw_story_stubbed_volumes', $map);
-        wp_send_json_success(['volume_id' => $vol, 'stubbed' => $stubbed, 'retail_url' => $retail_url]);
-    });
 
-    add_action('wp_ajax_hw_reader_set_digest_cadence', static function () {
-        check_ajax_referer('hw_settings_nonce', 'nonce');
-        $uid = get_current_user_id();
-        if ($uid <= 0) {
-            wp_send_json_error(['message' => __('Sign in required.', 'default')], 401);
-        }
-        $raw = isset($_POST['cadence']) ? sanitize_key(wp_unslash((string) $_POST['cadence'])) : 'weekly';
-        $cadence = hw_reader_sanitize_digest_cadence($raw);
-        update_user_meta($uid, 'hw_digest_cadence', $cadence);
-        wp_send_json_success(['cadence' => $cadence]);
-    });
-
-    add_action('wp_ajax_hw_author_export_subscribers_csv', static function () {
-        check_ajax_referer('hw_author_dash_nonce', 'nonce');
-        $uid = get_current_user_id();
-        if ($uid <= 0) {
-            wp_send_json_error(['message' => __('Sign in required.', 'default')], 401);
-        }
         global $wpdb;
-        $rows = [['user_id', 'display_name', 'digest_cadence']];
-        if (is_object($wpdb) && function_exists('hw_table_name')) {
-            $follows = hw_table_name('hw_author_follows');
-            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $follows)) === $follows) {
-                $ids = $wpdb->get_col($wpdb->prepare(
-                    "SELECT DISTINCT follower_id FROM %i WHERE author_id = %d LIMIT 5000",
-                    $follows,
-                    $uid
+        $story_ids = function_exists('get_posts') ? get_posts([
+            'post_type' => 'story',
+            'author' => $author_id,
+            'post_status' => ['publish', 'draft', 'pending', 'private'],
+            'posts_per_page' => 500,
+            'fields' => 'ids',
+            'no_found_rows' => true,
+        ]) : [];
+        $story_ids = array_values(array_unique(array_filter(array_map('absint', (array) $story_ids))));
+
+        if ($story_ids !== [] && is_object($wpdb)) {
+            $inter_table = function_exists('hw_table_name')
+                ? hw_table_name('hw_reader_interactions')
+                : ($wpdb->prefix . 'hw_reader_interactions');
+            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $inter_table)) === $inter_table) {
+                $in = implode(',', array_fill(0, count($story_ids), '%d'));
+                $params = array_merge([$inter_table], $story_ids, [$wpdb->esc_like('user_') . '%']);
+                // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+                $reader_keys = $wpdb->get_col($wpdb->prepare(
+                    "SELECT DISTINCT reader_key FROM %i
+                     WHERE interaction_type = 'follow' AND story_id IN ({$in}) AND reader_key LIKE %s
+                     LIMIT 5000",
+                    $params
                 ));
-                if (is_array($ids)) {
-                    foreach ($ids as $fid) {
-                        $u = get_userdata((int) $fid);
+                // phpcs:enable
+                $seen_uids = [];
+                if (is_array($reader_keys)) {
+                    foreach ($reader_keys as $rk) {
+                        $fid = absint(substr((string) $rk, 5));
+                        if ($fid <= 0 || $fid === $author_id || isset($seen_uids[$fid])) {
+                            continue;
+                        }
+                        $seen_uids[$fid] = true;
+                        $u = get_userdata($fid);
                         if (!$u) {
                             continue;
                         }
-                        $cad = hw_reader_sanitize_digest_cadence((string) get_user_meta((int) $fid, 'hw_digest_cadence', true));
-                        if ($cad === 'off') {
-                            continue;
+                        $cad = function_exists('hw_digest_user_cadence')
+                            ? hw_digest_user_cadence($fid)
+                            : sanitize_key((string) get_user_meta($fid, 'hw_email_chapter_digest', true));
+                        if (!in_array($cad, ['off', 'daily', 'weekly'], true)) {
+                            $cad = 'off';
                         }
-                        $rows[] = [(string) $u->ID, (string) $u->display_name, $cad];
+                        $opt_in = (string) get_user_meta($fid, 'hw_allow_author_email_export', true) === '1';
+                        $email = $opt_in ? sanitize_email((string) $u->user_email) : '';
+                        $rows[] = [(string) $u->ID, (string) $u->display_name, $email, $cad];
                     }
                 }
             }
         }
+
         $lines = [];
         foreach ($rows as $r) {
             $lines[] = implode(',', array_map(static function (string $cell): string {
                 return '"' . str_replace('"', '""', $cell) . '"';
             }, $r));
         }
-        wp_send_json_success(['csv' => implode("
-", $lines), 'count' => count($rows) - 1]);
-    });
+        return [
+            'csv' => implode("\n", $lines),
+            'count' => count($rows) - 1,
+            'rows' => $rows,
+        ];
+    }
+}
 
-    add_action('wp_ajax_hw_author_send_announcement', static function () {
+if (function_exists('add_action')) {
+    add_action('wp_ajax_hw_author_export_subscribers_csv', static function () {
         check_ajax_referer('hw_author_dash_nonce', 'nonce');
         $uid = get_current_user_id();
         if ($uid <= 0) {
             wp_send_json_error(['message' => __('Sign in required.', 'default')], 401);
         }
-        $subject = isset($_POST['subject']) ? sanitize_text_field(wp_unslash((string) $_POST['subject'])) : '';
-        $body = isset($_POST['body']) ? sanitize_textarea_field(wp_unslash((string) $_POST['body'])) : '';
-        if ($subject === '' || $body === '') {
-            wp_send_json_error(['message' => __('Subject and message are required.', 'default')], 400);
-        }
-        $queue = get_user_meta($uid, 'hw_author_announcements_log', true);
-        $queue = is_array($queue) ? $queue : [];
-        $dispatched = hw_creator_email_dispatch_enabled();
-        $queue[] = [
-            'subject' => $subject,
-            'body' => $body,
-            'dispatched' => $dispatched,
-            'created_at' => current_time('mysql'),
-        ];
-        update_user_meta($uid, 'hw_author_announcements_log', array_slice($queue, -20));
+        $result = hw_author_build_subscribers_csv($uid);
         wp_send_json_success([
-            'dispatched' => $dispatched,
-            'message' => $dispatched
-                ? __('Announcement queued for subscriber email delivery.', 'default')
-                : __('Announcement saved as draft (site email dispatch is currently off).', 'default'),
+            'csv' => $result['csv'],
+            'count' => $result['count'],
+            'filename' => 'hearthwrite-subscribers-' . gmdate('Ymd') . '.csv',
         ]);
     });
 

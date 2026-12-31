@@ -600,3 +600,89 @@
   height: 100%;
   background: linear-gradient(155deg, var(--control), var(--well));
 }
+
+/* Proration badge, Gift-to-Friend modal, Loadout part toggles & Reduced Motion */
+.hw-cosmetics .m2c-p__orig {
+  color: var(--v3-muted, var(--muted));
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.78;
+}
+.hw-cosmetics .m2c-p__pro {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--v3-acc, var(--cbtn)) 22%, var(--v3-panel, var(--well)));
+  color: var(--v3-acc, var(--clink));
+  border: 1px solid color-mix(in srgb, var(--v3-acc, var(--cbtn)) 45%, transparent);
+}
+.hw-cosmetics .m2c-gift-modal[hidden] { display: none; }
+.hw-cosmetics .m2c-gift-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.hw-cosmetics .m2c-gift-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--room) 76%, transparent);
+  backdrop-filter: blur(4px);
+}
+.hw-cosmetics .m2c-gift-modal__panel {
+  position: relative;
+  z-index: 1;
+  width: min(440px, 100%);
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--cline);
+}
+.hw-cosmetics .m2c-gift-modal__item { font: 600 13.5px/1.35 var(--ui); color: var(--muted); }
+.hw-cosmetics .m2c-gift-form { display: grid; gap: 10px; }
+.hw-cosmetics .m2c-gift-field { display: grid; gap: 5px; font: 700 12px/1 var(--ui); color: var(--muted); }
+.hw-cosmetics .m2c-gift-field input {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: var(--well);
+  color: var(--text);
+  font: 600 13.5px/1 var(--ui);
+}
+.hw-cosmetics .m2c-gift-lookup { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.hw-cosmetics .m2c-gift-recipient { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+.hw-cosmetics .m2c-gift-recipient[hidden] { display: none; }
+.hw-cosmetics .m2c-gift-recipient img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+.hw-cosmetics .m2c-gift-actions { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.hw-cosmetics .m2c-slot__parts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.hw-cosmetics .m2c-slot__parts .m2c-part-chip { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.hw-cosmetics .m2c-slot__parts input { margin: 0; accent-color: var(--cbtn); }
+.hw-cosmetics .is-highlighted-item { outline: 2px solid var(--cbtn); outline-offset: 2px; }
+.hw-cosmetics .m2c-anim-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: inherit;
+  pointer-events: none;
+  z-index: 2;
+  transition: opacity 0.16s ease;
+}
+.hw-cosmetics .is-animated-media:hover .m2c-anim-poster,
+.hw-cosmetics .is-animated-media:focus-within .m2c-anim-poster { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .hw-cosmetics .m2c-card-themed,
+  .hw-cosmetics .m2c-anim-poster { transition: none; animation: none; }
+  .hw-cosmetics .m2c-card-themed:hover { transform: none; }
+  .hw-cosmetics .is-animated-media:hover .m2c-anim-poster,
+  .hw-cosmetics .is-animated-media:focus-within .m2c-anim-poster { opacity: 1; }
+}

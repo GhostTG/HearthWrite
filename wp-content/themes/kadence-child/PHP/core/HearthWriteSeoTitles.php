@@ -9,6 +9,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/HearthWriteSeoCanonicalRss.php';
+
 if (!function_exists('hw_seo_document_separator')) {
     function hw_seo_document_separator() {
         return (string) apply_filters('document_title_separator', '-');
@@ -113,6 +115,11 @@ if (!function_exists('hw_seo_explore_sort_title_labels')) {
             'most_followed' => __('Most Followed', 'default'),
             'recently_updated' => __('Recently Updated', 'default'),
             'new' => __('New', 'default'),
+            'breakout' => __('Breakout', 'default'),
+            'fresh_ink' => __('Fresh Ink', 'default'),
+            'most_shelved' => __('Most Shelved', 'default'),
+            'completed' => __('Completed', 'default'),
+            'weekend_reads' => __('Weekend Reads', 'default'),
         ];
     }
 }
@@ -248,8 +255,11 @@ if (!function_exists('hw_seo_explore_description')) {
     }
 }
 
-if (!function_exists('hw_seo_communities_is_hub')) {
-    function hw_seo_communities_is_hub() {
+if (!function_exists('hw_seo_communities_is_page')) {
+    /**
+     * True on the /communities/ page regardless of hw_space query param.
+     */
+    function hw_seo_communities_is_page(): bool {
         if (!is_singular('page')) {
             return false;
         }
@@ -257,8 +267,32 @@ if (!function_exists('hw_seo_communities_is_hub')) {
         if (!($post instanceof WP_Post)) {
             return false;
         }
-        if ($post->post_name !== 'communities'
-            && !has_shortcode((string) $post->post_content, 'hearthwrite_communities')) {
+        return $post->post_name === 'communities'
+            || has_shortcode((string) $post->post_content, 'hearthwrite_communities');
+    }
+}
+
+if (!function_exists('hw_seo_communities_story_space_id')) {
+    /**
+     * Story ID when viewing a story-specific community room (?hw_space=story&hw_space_id=N).
+     */
+    function hw_seo_communities_story_space_id(): int {
+        if (!hw_seo_communities_is_page()) {
+            return 0;
+        }
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only query params
+        $space = isset($_GET['hw_space']) ? sanitize_key((string) wp_unslash($_GET['hw_space'])) : '';
+        if ($space !== 'story') {
+            return 0;
+        }
+        return isset($_GET['hw_space_id']) ? absint(wp_unslash($_GET['hw_space_id'])) : 0;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+    }
+}
+
+if (!function_exists('hw_seo_communities_is_hub')) {
+    function hw_seo_communities_is_hub() {
+        if (!hw_seo_communities_is_page()) {
             return false;
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
@@ -367,6 +401,14 @@ if (!function_exists('hw_seo_resolve_title_part')) {
         if (function_exists('hw_explore_is_page') && hw_explore_is_page()) {
             return hw_seo_explore_title();
         }
+        $story_space_id = hw_seo_communities_story_space_id();
+        if ($story_space_id > 0 && get_post_status($story_space_id) === 'publish') {
+            return sprintf(
+                /* translators: %s: story title */
+                __('%s — Community', 'default'),
+                (string) get_the_title($story_space_id)
+            );
+        }
         if (hw_seo_communities_is_hub()) {
             return hw_seo_communities_title();
         }
@@ -409,6 +451,19 @@ if (!function_exists('hw_seo_resolve_description')) {
         }
         if (function_exists('hw_explore_is_page') && hw_explore_is_page()) {
             return hw_seo_explore_description();
+        }
+        $story_space_id = hw_seo_communities_story_space_id();
+        if ($story_space_id > 0 && get_post_status($story_space_id) === 'publish') {
+            $story_title = (string) get_the_title($story_space_id);
+            $story_desc = hw_seo_story_description($story_space_id, false);
+            if ($story_desc !== '') {
+                return hw_seo_trim_plain($story_title . ' community — ' . $story_desc, 165);
+            }
+            return sprintf(
+                /* translators: %s: story title */
+                __('Reader theories, chapter threads, and discussions for %s on Hearthwrite.', 'default'),
+                $story_title
+            );
         }
         if (hw_seo_communities_is_hub()) {
             return hw_seo_communities_description();
@@ -527,7 +582,7 @@ if (!function_exists('hw_seo_story_meta_line')) {
         if ($chapters > 0) {
             $bits[] = sprintf(_n('%d chapter', '%d chapters', $chapters, 'default'), $chapters);
         }
-        $rating = (float) get_post_meta($story_id, 'average_rating', true);
+        $rating = hw_seo_story_rating_value($story_id);
         if ($rating >= 0.5) {
             $bits[] = number_format_i18n($rating, 1) . ' ★';
         }
@@ -545,10 +600,16 @@ if (!function_exists('hw_seo_story_description')) {
             return '';
         }
         $meta_line = $include_meta ? hw_seo_story_meta_line($story_id) : '';
-        $excerpt = (string) get_the_excerpt($story_id);
+        $excerpt = '';
+        if (function_exists('hw_story_synopsis_text')) {
+            $excerpt = trim(wp_strip_all_tags((string) hw_story_synopsis_text($story_id)));
+        }
         if ($excerpt === '') {
-            foreach (['blurb', 'hw_blurb', 'synopsis'] as $key) {
-                $meta = (string) get_post_meta($story_id, $key, true);
+            $excerpt = trim(wp_strip_all_tags((string) get_the_excerpt($story_id)));
+        }
+        if ($excerpt === '') {
+            foreach (['hw_story_synopsis', 'synopsis', 'blurb', 'hw_blurb'] as $key) {
+                $meta = trim(wp_strip_all_tags((string) get_post_meta($story_id, $key, true)));
                 if ($meta !== '') {
                     $excerpt = $meta;
                     break;
@@ -579,6 +640,16 @@ if (!function_exists('hw_seo_chapter_description')) {
         }
         $story_id = hw_seo_chapter_story_id($chapter_id);
         $story = $story_id > 0 ? get_the_title($story_id) : '';
+        if (function_exists('hw_chapter_is_gated') && hw_chapter_is_gated($chapter_id)) {
+            if ($story !== '') {
+                return sprintf(
+                    /* translators: %s: story title */
+                    __('An advance chapter of %s on Hearthwrite.', 'default'),
+                    $story
+                );
+            }
+            return __('An advance chapter on Hearthwrite.', 'default');
+        }
         $excerpt = hw_seo_trim_plain((string) get_the_excerpt($chapter_id), 140);
         if ($excerpt === '') {
             $excerpt = hw_seo_trim_plain((string) get_post_field('post_content', $chapter_id), 140);
@@ -614,7 +685,7 @@ if (!function_exists('hw_seo_profile_user_id')) {
 if (!function_exists('hw_seo_profile_description')) {
     function hw_seo_profile_description() {
         $uid = hw_seo_profile_user_id();
-        if ($uid <= 0) {
+        if ($uid <= 0 || !hw_seo_profile_is_public($uid)) {
             return __('Member profiles on Hearthwrite.', 'default');
         }
         $bio = '';
@@ -642,7 +713,7 @@ if (!function_exists('hw_seo_profile_description')) {
 
 if (!function_exists('hw_seo_is_private_surface')) {
     /**
-     * Account / money / inbox surfaces should not be indexed.
+     * Account / money / inbox / search / private-profile surfaces should not be indexed.
      */
     function hw_seo_is_private_surface() {
         if (function_exists('hw_author_dashboard_is_studio_page') && hw_author_dashboard_is_studio_page()) {
@@ -663,6 +734,21 @@ if (!function_exists('hw_seo_is_private_surface')) {
         if (function_exists('hw_cosmetics_is_page') && hw_cosmetics_is_page()) {
             return true;
         }
+        if (function_exists('hw_library_is_page') && hw_library_is_page()) {
+            return true;
+        }
+        if (function_exists('hw_auth_is_login_page') && hw_auth_is_login_page()) {
+            return true;
+        }
+        if (function_exists('hw_explore_is_page') && hw_explore_is_page() && hw_seo_explore_request_search() !== '') {
+            return true;
+        }
+        if (function_exists('hw_profile_is_page') && hw_profile_is_page()) {
+            $uid = hw_seo_profile_user_id();
+            if ($uid > 0 && !hw_seo_profile_is_public($uid)) {
+                return true;
+            }
+        }
         if (!is_singular('page')) {
             return false;
         }
@@ -670,7 +756,42 @@ if (!function_exists('hw_seo_is_private_surface')) {
         if (!($post instanceof WP_Post)) {
             return false;
         }
-        return in_array((string) $post->post_name, ['wallet', 'settings', 'studio', 'messages', 'notifications', 'cosmetics', 'contests', 'for-authors'], true);
+        return in_array(
+            (string) $post->post_name,
+            [
+                'wallet',
+                'settings',
+                'studio',
+                'messages',
+                'notifications',
+                'cosmetics',
+                'library',
+                'login',
+                'register',
+                'creator-onboarding',
+                'contests', 'for-authors',
+            ],
+            true
+        );
+    }
+}
+
+if (!function_exists('hw_seo_rank_math_description_guard')) {
+    /**
+     * Suppress Rank Math's meta description whenever HearthWrite outputs one.
+     *
+     * @param mixed $description
+     * @return mixed
+     */
+    function hw_seo_rank_math_description_guard($description) {
+        if (is_admin()) {
+            return $description;
+        }
+        $desc = hw_seo_resolve_description();
+        if (is_string($desc) && $desc !== '') {
+            return '';
+        }
+        return $description;
     }
 }
 
@@ -686,10 +807,12 @@ if (!function_exists('hw_seo_title_parts_filter')) {
         return $parts;
     }
 }
-add_filter('document_title_parts', 'hw_seo_title_parts_filter', 20);
 
 if (!function_exists('hw_seo_meta_description_output')) {
     function hw_seo_meta_description_output() {
+        if (is_admin() || hw_seo_is_private_surface()) {
+            return;
+        }
         $desc = hw_seo_resolve_description();
         if ($desc === null || $desc === '') {
             return;
@@ -697,7 +820,52 @@ if (!function_exists('hw_seo_meta_description_output')) {
         echo '<meta name="description" content="' . esc_attr($desc) . '" />' . "\n";
     }
 }
-add_action('wp_head', 'hw_seo_meta_description_output', 2);
+
+if (!function_exists('hw_seo_og_card_version')) {
+    /**
+     * Compute a lightweight cache-busting version token for dynamic OG cards.
+     *
+     * @param string     $kind
+     * @param int|string $id
+     * @param string     $slug
+     */
+    function hw_seo_og_card_version($kind, $id = 0, $slug = ''): string {
+        $kind = sanitize_key((string) $kind);
+        $id = absint($id);
+        $slug = sanitize_title((string) $slug);
+
+        if (($kind === 'story' || $kind === 'story_community') && $id > 0) {
+            $mod = (int) get_post_modified_time('U', true, $id);
+            $thumb = (int) get_post_thumbnail_id($id);
+            return ($mod > 0 ? (string) $mod : '1') . ($thumb > 0 ? '-' . $thumb : '');
+        }
+        if ($kind === 'chapter' && $id > 0) {
+            $mod = (int) get_post_modified_time('U', true, $id);
+            $sid = hw_seo_chapter_story_id($id);
+            $thumb = $sid > 0 ? (int) get_post_thumbnail_id($sid) : 0;
+            return ($mod > 0 ? (string) $mod : '1') . ($thumb > 0 ? '-' . $thumb : '');
+        }
+        if ($kind === 'rec_list' && $id > 0 && function_exists('hw_get_public_rec_list')) {
+            $rec = hw_get_public_rec_list($id, false);
+            if (is_array($rec) && !empty($rec['updated_at'])) {
+                $ts = strtotime((string) $rec['updated_at']);
+                if ($ts) {
+                    return (string) $ts;
+                }
+            }
+            return '1';
+        }
+        if ($kind === 'profile' && $id > 0) {
+            if (!hw_seo_profile_is_public($id)) {
+                return 'private';
+            }
+            $name = (string) get_the_author_meta('display_name', $id);
+            $bio = (string) get_user_meta($id, 'hw_profile_bio', true);
+            return substr(md5($name . '|' . $bio), 0, 10);
+        }
+        return '1';
+    }
+}
 
 if (!function_exists('hw_seo_og_card_url')) {
     /**
@@ -705,81 +873,114 @@ if (!function_exists('hw_seo_og_card_url')) {
      * @return mixed
      */
     function hw_seo_og_card_url(array $args) {
+        if (!isset($args['v']) || (string) $args['v'] === '') {
+            $ver = hw_seo_og_card_version(
+                (string) ($args['kind'] ?? 'site'),
+                isset($args['id']) ? (int) $args['id'] : 0,
+                (string) ($args['slug'] ?? '')
+            );
+            if ($ver !== '' && $ver !== 'private') {
+                $args['v'] = $ver;
+            }
+        }
         return add_query_arg($args, rest_url('hearthwrite/v1/og-card'));
     }
 }
 
-if (!function_exists('hw_seo_open_graph_output')) {
-    function hw_seo_open_graph_output() {
-        if (is_admin() || hw_seo_is_private_surface()) {
-            return;
-        }
+if (!function_exists('hw_seo_open_graph_context')) {
+    /**
+     * Resolve Open Graph & Twitter card fields for the active request.
+     * Separated from printing so surface routing (such as hw_space=story) is unit-testable.
+     *
+     * @return array<string,mixed>
+     */
+    function hw_seo_open_graph_context(): array {
         $title = wp_get_document_title();
         $desc = hw_seo_resolve_description();
-        $url = '';
+        $url = hw_seo_canonical_url();
         $image = '';
         $is_og_card = false;
         $type = 'website';
+        $extra = [];
+
+        $story_space_id = hw_seo_communities_story_space_id();
 
         if (is_singular('story')) {
             $id = (int) get_the_ID();
-            $url = (string) get_permalink($id);
+            $url = hw_seo_build_canonical_url((string) get_permalink($id));
             $type = 'book';
-            $image = hw_seo_og_card_url(['kind' => 'story', 'id' => $id]);
+            $image = (string) hw_seo_og_card_url(['kind' => 'story', 'id' => $id]);
             $is_og_card = true;
             if ($desc === null || $desc === '') {
                 $desc = hw_seo_story_description($id);
             }
+            $author_id = (int) get_post_field('post_author', $id);
+            if ($author_id > 0) {
+                $author_val = (hw_seo_profile_is_public($author_id) && function_exists('hw_profile_url_for_user'))
+                    ? (string) hw_profile_url_for_user($author_id)
+                    : (string) get_the_author_meta('display_name', $author_id);
+                if ($author_val !== '') {
+                    $extra['book:author'] = $author_val;
+                }
+            }
+            $release_date = (string) get_the_date('c', $id);
+            if ($release_date !== '') {
+                $extra['book:release_date'] = $release_date;
+            }
         } elseif (is_singular('chapter')) {
             $id = (int) get_the_ID();
-            $url = (string) get_permalink($id);
+            $url = hw_seo_build_canonical_url((string) get_permalink($id));
             $type = 'article';
-            $image = hw_seo_og_card_url(['kind' => 'chapter', 'id' => $id]);
+            $image = (string) hw_seo_og_card_url(['kind' => 'chapter', 'id' => $id]);
             $is_og_card = true;
             if ($desc === null || $desc === '') {
                 $desc = hw_seo_chapter_description($id);
             }
+            $pub = (string) get_the_date('c', $id);
+            $mod = (string) get_the_modified_date('c', $id);
+            if ($pub !== '') {
+                $extra['article:published_time'] = $pub;
+            }
+            if ($mod !== '') {
+                $extra['article:modified_time'] = $mod;
+            }
         } elseif (function_exists('hw_profile_is_page') && hw_profile_is_page()) {
             $uid = hw_seo_profile_user_id();
-            $url = function_exists('hw_profile_url_for_user') && $uid > 0
-                ? (string) hw_profile_url_for_user($uid)
-                : home_url('/profile/');
-            $type = 'profile';
-            if ($uid > 0) {
-                $image = hw_seo_og_card_url(['kind' => 'profile', 'id' => $uid]);
+            $is_public = $uid > 0 && hw_seo_profile_is_public($uid);
+            $url = hw_seo_canonical_url();
+            $type = $is_public ? 'profile' : 'website';
+            if ($is_public) {
+                $image = (string) hw_seo_og_card_url(['kind' => 'profile', 'id' => $uid]);
+                $is_og_card = true;
+            } else {
+                $image = (string) hw_seo_og_card_url(['kind' => 'site']);
                 $is_og_card = true;
             }
         } elseif (hw_seo_collections_hub_is_page()) {
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
-            $rec_id = isset($_GET['rec_list']) ? absint($_GET['rec_list']) : 0;
+            $rec_id = isset($_GET['rec_list']) ? absint(wp_unslash($_GET['rec_list'])) : 0;
+            $url = hw_seo_canonical_url();
             if ($rec_id > 0) {
-                $url = function_exists('hw_custom_list_share_url')
-                    ? hw_custom_list_share_url($rec_id)
-                    : add_query_arg('rec_list', $rec_id, home_url('/collections/'));
-                $image = hw_seo_og_card_url(['kind' => 'rec_list', 'id' => $rec_id]);
+                $image = (string) hw_seo_og_card_url(['kind' => 'rec_list', 'id' => $rec_id]);
                 $is_og_card = true;
             } else {
-                $url = home_url('/collections/');
-                $image = hw_seo_og_card_url(['kind' => 'site', 'slug' => 'collections']);
+                $image = (string) hw_seo_og_card_url(['kind' => 'site', 'slug' => 'collections']);
                 $is_og_card = true;
             }
+        } elseif ($story_space_id > 0) {
+            // Checked BEFORE hw_seo_communities_is_hub() because hw_space=story disables hub check.
+            $url = hw_seo_canonical_url();
+            $image = (string) hw_seo_og_card_url(['kind' => 'story_community', 'id' => $story_space_id]);
+            $is_og_card = true;
         } elseif (hw_seo_communities_is_hub()) {
-            $url = home_url(add_query_arg([]));
-            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only query params
+            $url = hw_seo_canonical_url();
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
             $comm_slug = isset($_GET['hw_community']) ? sanitize_title((string) wp_unslash($_GET['hw_community'])) : '';
-            $space_id = (isset($_GET['hw_space']) && $_GET['hw_space'] === 'story' && isset($_GET['hw_space_id']))
-                ? absint($_GET['hw_space_id'])
-                : 0;
-            // phpcs:enable WordPress.Security.NonceVerification.Recommended
-            if ($space_id > 0) {
-                $image = hw_seo_og_card_url(['kind' => 'story_community', 'id' => $space_id]);
-            } else {
-                $image = hw_seo_og_card_url(['kind' => 'community', 'slug' => $comm_slug !== '' ? $comm_slug : 'hub']);
-            }
+            $image = (string) hw_seo_og_card_url(['kind' => 'community', 'slug' => $comm_slug !== '' ? $comm_slug : 'hub']);
             $is_og_card = true;
         } else {
-            $url = home_url(add_query_arg([]));
-            $image = hw_seo_og_card_url(['kind' => 'site']);
+            $url = hw_seo_canonical_url();
+            $image = (string) hw_seo_og_card_url(['kind' => 'site']);
             $is_og_card = true;
         }
 
@@ -795,19 +996,66 @@ if (!function_exists('hw_seo_open_graph_output')) {
         }
 
         $site = hw_seo_site_name();
+        $locale = function_exists('get_locale') ? (string) get_locale() : 'en_US';
+        if ($locale === '') {
+            $locale = 'en_US';
+        }
+        $twitter_site = (string) apply_filters('hw_seo_twitter_site', '@hearthwrite');
+        $image_alt = $title !== ''
+            ? ($site !== '' && stripos($title, $site) === false ? ($title . ' — ' . $site) : $title)
+            : $site;
+
+        return [
+            'site' => $site,
+            'locale' => $locale,
+            'type' => $type,
+            'title' => (string) $title,
+            'description' => is_string($desc) ? $desc : '',
+            'url' => (string) $url,
+            'image' => (string) $image,
+            'image_alt' => (string) $image_alt,
+            'is_og_card' => $is_og_card,
+            'twitter_site' => trim($twitter_site),
+            'extra' => $extra,
+        ];
+    }
+}
+
+if (!function_exists('hw_seo_open_graph_output')) {
+    function hw_seo_open_graph_output() {
+        if (is_admin() || hw_seo_is_private_surface()) {
+            return;
+        }
+        $ctx = hw_seo_open_graph_context();
+        $site = (string) $ctx['site'];
+        $locale = (string) $ctx['locale'];
+        $type = (string) $ctx['type'];
+        $title = (string) $ctx['title'];
+        $desc = (string) $ctx['description'];
+        $url = (string) $ctx['url'];
+        $image = (string) $ctx['image'];
+        $image_alt = (string) $ctx['image_alt'];
+        $is_og_card = !empty($ctx['is_og_card']);
+        $twitter_site = (string) $ctx['twitter_site'];
+        $extra = is_array($ctx['extra']) ? $ctx['extra'] : [];
+
         echo '<meta name="theme-color" id="hw-theme-color" content="' . esc_attr(function_exists('hw_ui_theme_color_hex') ? hw_ui_theme_color_hex() : '#2b1a14') . '" />' . "\n";
         echo '<meta property="og:site_name" content="' . esc_attr($site) . '" />' . "\n";
+        echo '<meta property="og:locale" content="' . esc_attr($locale) . '" />' . "\n";
         echo '<meta property="og:type" content="' . esc_attr($type) . '" />' . "\n";
         echo '<meta property="og:title" content="' . esc_attr($title) . '" />' . "\n";
         if ($url !== '') {
             echo '<meta property="og:url" content="' . esc_url($url) . '" />' . "\n";
         }
-        if (is_string($desc) && $desc !== '') {
+        if ($desc !== '') {
             echo '<meta property="og:description" content="' . esc_attr($desc) . '" />' . "\n";
             echo '<meta name="twitter:description" content="' . esc_attr($desc) . '" />' . "\n";
         }
         if ($image !== '') {
             echo '<meta property="og:image" content="' . esc_url($image) . '" />' . "\n";
+            if ($image_alt !== '') {
+                echo '<meta property="og:image:alt" content="' . esc_attr($image_alt) . '" />' . "\n";
+            }
             if ($is_og_card) {
                 echo '<meta property="og:image:width" content="1200" />' . "\n";
                 echo '<meta property="og:image:height" content="630" />' . "\n";
@@ -815,11 +1063,19 @@ if (!function_exists('hw_seo_open_graph_output')) {
             }
             echo '<meta name="twitter:image" content="' . esc_url($image) . '" />' . "\n";
         }
+        foreach ($extra as $prop => $val) {
+            if (!is_string($val) || $val === '') {
+                continue;
+            }
+            echo '<meta property="' . esc_attr((string) $prop) . '" content="' . esc_attr($val) . '" />' . "\n";
+        }
         echo '<meta name="twitter:card" content="' . esc_attr($image !== '' ? 'summary_large_image' : 'summary') . '" />' . "\n";
+        if ($twitter_site !== '') {
+            echo '<meta name="twitter:site" content="' . esc_attr($twitter_site) . '" />' . "\n";
+        }
         echo '<meta name="twitter:title" content="' . esc_attr($title) . '" />' . "\n";
     }
 }
-add_action('wp_head', 'hw_seo_open_graph_output', 3);
 
 require_once __DIR__ . '/HearthWriteSeoTitlesHelpers.php';
 
@@ -839,7 +1095,6 @@ if (!function_exists('hw_seo_robots_filter')) {
         return $robots;
     }
 }
-add_filter('wp_robots', 'hw_seo_robots_filter', 20);
 
 if (!function_exists('hw_seo_client_payload')) {
     /**
@@ -855,6 +1110,52 @@ if (!function_exists('hw_seo_client_payload')) {
         ];
     }
 }
+
+if (!function_exists('hw_seo_register_hooks')) {
+    function hw_seo_register_hooks(): void {
+        if (!function_exists('add_filter') || !function_exists('add_action')) {
+            return;
+        }
+
+        add_filter('document_title_parts', 'hw_seo_title_parts_filter', 20);
+        add_filter('get_canonical_url', 'hw_seo_filter_canonical_url', 20, 2);
+        add_filter('wp_robots', 'hw_seo_robots_filter', 20);
+
+        // Deduplicate WP core rel_canonical so exactly one canonical tag prints.
+        if (function_exists('remove_action')) {
+            remove_action('wp_head', 'rel_canonical');
+        }
+        add_action('wp_head', static function () {
+            if (function_exists('remove_action')) {
+                remove_action('wp_head', 'rel_canonical');
+            }
+            // Prevent Rank Math Open Graph actions from emitting duplicate OG/Twitter tags.
+            if (function_exists('remove_all_actions')) {
+                remove_all_actions('rank_math/opengraph/facebook');
+                remove_all_actions('rank_math/opengraph/twitter');
+            }
+        }, 0);
+
+        add_action('wp_head', 'hw_seo_canonical_output', 2);
+        add_action('wp_head', 'hw_seo_meta_description_output', 2);
+        add_action('wp_head', 'hw_seo_open_graph_output', 3);
+        add_action('wp_head', 'hw_seo_story_feed_link_output', 4);
+
+        // Rank Math deduplication guards so activating Rank Math never emits duplicate tags.
+        add_filter('rank_math/opengraph/facebook', '__return_false', 99);
+        add_filter('rank_math/opengraph/twitter', '__return_false', 99);
+        add_filter('rank_math/json_ld', '__return_empty_array', 99);
+        add_filter('rank_math/frontend/description', 'hw_seo_rank_math_description_guard', 99);
+        add_filter('rank_math/frontend/canonical', '__return_false', 99);
+
+        // Per-story chapter RSS feed routing.
+        add_action('init', 'hw_seo_story_feed_register_routes', 9);
+        add_filter('query_vars', 'hw_seo_story_feed_query_vars');
+        add_action('parse_request', 'hw_seo_story_feed_parse_request', 1);
+        add_action('template_redirect', 'hw_seo_render_story_feed', 1);
+    }
+}
+hw_seo_register_hooks();
 
 require_once function_exists('kchw_hw_resolve_php_path')
     ? kchw_hw_resolve_php_path('HearthWriteHoldingPages.php')

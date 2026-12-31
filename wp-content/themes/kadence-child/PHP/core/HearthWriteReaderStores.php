@@ -178,9 +178,12 @@ if (!function_exists('hw_reader_keyed_stores')) {
                     'return_24h' => 'greatest',
                     'return_3d' => 'greatest',
                     'return_7d' => 'greatest',
+                    'bookmark_scroll_y' => 'bookmark_newer',
+                    'bookmark_para_idx' => 'bookmark_newer',
+                    'bookmark_saved_at' => 'greatest',
                     'updated_at' => 'newer',
                 ],
-                'note' => 'Progress is a high-water mark: reading as a guest then logging in must never move a reader backwards.',
+                'note' => 'Progress is a high-water mark: reading as a guest then logging in must never move a reader backwards. Saved scroll bookmarks merge by newest bookmark_saved_at.',
             ],
 
             'hw_tracking_sessions' => [
@@ -434,7 +437,8 @@ if (!function_exists('hw_reader_store_merge')) {
         );
         $params[] = $from_key;
 
-        $on_duplicate = hw_reader_store_on_duplicate($table, (array) $store['merge']);
+        $merge_rules = array_intersect_key((array) $store['merge'], array_flip($columns));
+        $on_duplicate = hw_reader_store_on_duplicate($table, $merge_rules);
         if ($strategy === 'upsert' && $on_duplicate !== '') {
             $sql .= ' ON DUPLICATE KEY UPDATE ' . $on_duplicate;
         }
@@ -484,6 +488,13 @@ if (!function_exists('hw_reader_store_on_duplicate')) {
                     break;
                 case 'positive':
                     $parts[] = sprintf('%1$s=IF(VALUES(%1$s)>0,VALUES(%1$s),%2$s.%1$s)', $column, $table);
+                    break;
+                case 'bookmark_newer':
+                    $parts[] = sprintf(
+                        "%1\$s=IF(VALUES(bookmark_saved_at) IS NOT NULL AND COALESCE(VALUES(bookmark_saved_at),'1970-01-01 00:00:00')>=COALESCE(%2\$s.bookmark_saved_at,'1970-01-01 00:00:00'),VALUES(%1\$s),%2\$s.%1\$s)",
+                        $column,
+                        $table
+                    );
                     break;
                 case 'newer':
                 default:
@@ -633,25 +644,35 @@ if (!function_exists('hw_reader_store_merge_lists')) {
         $has_items = $items !== ''
             && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $items)) === $items;
 
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $list_cols = hw_reader_store_columns($table);
+        $has_desc = in_array('description', $list_cols, true);
+        $select_list_cols = $has_desc ? 'id,label,description' : 'id,label';
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Static allowlisted column list.
         $guest_lists = (array) $wpdb->get_results(
-            $wpdb->prepare("SELECT id,label FROM %i WHERE reader_key=%s", $table, $from_key),
+            $wpdb->prepare("SELECT {$select_list_cols} FROM %i WHERE reader_key=%s", $table, $from_key),
             ARRAY_A
         );
+        // phpcs:enable
         if (!$guest_lists) {
             return 0;
         }
 
+        $item_cols = $has_items ? hw_reader_store_columns($items) : [];
+        $has_note = in_array('note', $item_cols, true);
+        $has_pos = in_array('position', $item_cols, true);
+
         $moved = 0;
         foreach ($guest_lists as $list) {
             $guest_id = (int) $list['id'];
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            $target_id = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT id FROM %i WHERE reader_key=%s AND label=%s LIMIT 1",
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Static allowlisted column list.
+            $target_row = $wpdb->get_row($wpdb->prepare(
+                "SELECT {$select_list_cols} FROM %i WHERE reader_key=%s AND label=%s LIMIT 1",
                 $table,
                 $to_key,
                 (string) $list['label']
-            ));
+            ), ARRAY_A);
+            // phpcs:enable
+            $target_id = (int) ($target_row['id'] ?? 0);
 
             if ($target_id <= 0) {
                 $wpdb->update($table, ['reader_key' => $to_key], ['id' => $guest_id], ['%s'], ['%d']);
@@ -659,20 +680,56 @@ if (!function_exists('hw_reader_store_merge_lists')) {
                 continue;
             }
 
+            if ($has_desc && trim((string) ($target_row['description'] ?? '')) === '' && trim((string) ($list['description'] ?? '')) !== '') {
+                $wpdb->update(
+                    $table,
+                    ['description' => (string) $list['description']],
+                    ['id' => $target_id],
+                    ['%s'],
+                    ['%d']
+                );
+            }
+
             if ($has_items) {
                 // Same derived-table rule as everywhere else: this reads and
-                // writes hw_reader_list_items in one statement.
-                // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-                $wpdb->query($wpdb->prepare(
-                    "INSERT IGNORE INTO %i (list_id,story_id,created_at)
-                     SELECT %d,story_id,created_at FROM (
-                       SELECT story_id,created_at FROM %i WHERE list_id=%d
-                     ) AS _hw_merge_src",
-                    $items,
-                    $target_id,
-                    $items,
-                    $guest_id
-                ));
+                // writes hw_reader_list_items in one statement while preserving
+                // per-story rec notes and item ordering positions.
+                $extra_cols = [];
+                if ($has_note) {
+                    $extra_cols[] = 'note';
+                }
+                if ($has_pos) {
+                    $extra_cols[] = 'position';
+                }
+                $col_suffix = $extra_cols !== [] ? (',' . implode(',', $extra_cols)) : '';
+                if ($has_note) {
+                    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Static allowlisted column suffix.
+                    $wpdb->query($wpdb->prepare(
+                        "INSERT INTO %i (list_id,story_id,created_at{$col_suffix})
+                         SELECT %d,story_id,created_at{$col_suffix} FROM (
+                           SELECT story_id,created_at{$col_suffix} FROM %i WHERE list_id=%d
+                         ) AS _hw_merge_src
+                         ON DUPLICATE KEY UPDATE note=IF(COALESCE(note,'')='', VALUES(note), note)",
+                        $items,
+                        $target_id,
+                        $items,
+                        $guest_id
+                    ));
+                    // phpcs:enable
+                } else {
+                    // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Static allowlisted column suffix.
+                    $wpdb->query($wpdb->prepare(
+                        "INSERT IGNORE INTO %i (list_id,story_id,created_at{$col_suffix})
+                         SELECT %d,story_id,created_at{$col_suffix} FROM (
+                           SELECT story_id,created_at{$col_suffix} FROM %i WHERE list_id=%d
+                         ) AS _hw_merge_src",
+                        $items,
+                        $target_id,
+                        $items,
+                        $guest_id
+                    ));
+                    // phpcs:enable
+                }
                 $wpdb->delete($items, ['list_id' => $guest_id], ['%d']);
             }
 

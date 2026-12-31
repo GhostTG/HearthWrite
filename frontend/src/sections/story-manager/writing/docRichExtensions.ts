@@ -2,6 +2,7 @@ import { Mark, Node, mergeAttributes } from "@tiptap/core";
 
 export type InlineFontKey = "lora" | "display" | "sans" | "mono";
 export type TextColorKey = "ember" | "gold" | "sage" | "slate" | "crimson" | "violet" | "muted";
+export type CalloutTone = "system" | "lore" | "letter" | "notice";
 
 export type ChartItem = { label: string; value: number };
 
@@ -25,6 +26,15 @@ declare module "@tiptap/core" {
     };
     docChart: {
       insertDocChart: (attrs: { title: string; items: ChartItem[] }) => ReturnType;
+    };
+    docCallout: {
+      insertDocCallout: (tone?: CalloutTone) => ReturnType;
+      setDocCalloutTone: (tone: CalloutTone) => ReturnType;
+      unsetDocCallout: () => ReturnType;
+    };
+    docSpoiler: {
+      insertDocSpoiler: (summary?: string) => ReturnType;
+      unsetDocSpoiler: () => ReturnType;
     };
   }
 }
@@ -347,6 +357,148 @@ export const DocChart = Node.create({
               itemsJson: JSON.stringify(items.slice(0, 12)),
             },
           }),
+    };
+  },
+});
+
+/* ============================================================================
+   6. LITRPG / WEB-SERIAL CALLOUT BLOCK (<aside data-hw-callout="...">)
+============================================================================ */
+const VALID_CALLOUT_TONES: ReadonlySet<string> = new Set(["system", "lore", "letter", "notice"]);
+
+function normalizeCalloutTone(raw: string | null | undefined): CalloutTone {
+  const key = (raw || "").trim().toLowerCase();
+  return (VALID_CALLOUT_TONES.has(key) ? key : "system") as CalloutTone;
+}
+
+export const DocCallout = Node.create({
+  name: "docCallout",
+  group: "block",
+  content: "block+",
+  defining: true,
+  addAttributes() {
+    return {
+      tone: {
+        default: "system",
+        parseHTML: (el) => normalizeCalloutTone(el.getAttribute("data-hw-callout")),
+        renderHTML: (attrs) => ({ "data-hw-callout": normalizeCalloutTone(String(attrs.tone || "system")) }),
+      },
+    };
+  },
+  parseHTML() {
+    return [
+      { tag: "aside.hw-chapter-callout" },
+      { tag: "aside[data-hw-callout]" },
+    ];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["aside", mergeAttributes(HTMLAttributes, { class: "hw-chapter-callout" }), 0];
+  },
+  addCommands() {
+    return {
+      insertDocCallout:
+        (tone: CalloutTone = "system") =>
+        ({ state, commands }) => {
+          const clean = normalizeCalloutTone(tone);
+          if (!state.selection.empty && commands.wrapIn(this.name, { tone: clean })) {
+            return true;
+          }
+          return commands.insertContent({
+            type: this.name,
+            attrs: { tone: clean },
+            content: [{ type: "paragraph" }],
+          });
+        },
+      setDocCalloutTone:
+        (tone: CalloutTone) =>
+        ({ commands }) =>
+          commands.updateAttributes(this.name, { tone: normalizeCalloutTone(tone) }),
+      unsetDocCallout:
+        () =>
+        ({ commands }) =>
+          commands.lift(this.name),
+    };
+  },
+});
+
+/* ============================================================================
+   7. SPOILER DISCLOSURE BLOCK (<details class="hw-chapter-spoiler">)
+============================================================================ */
+export const DocSpoilerSummary = Node.create({
+  name: "docSpoilerSummary",
+  content: "inline*",
+  defining: true,
+  isolating: true,
+  parseHTML() {
+    return [
+      { tag: "details.hw-chapter-spoiler > summary" },
+      { tag: "summary" },
+    ];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["summary", mergeAttributes(HTMLAttributes), 0];
+  },
+});
+
+export const DocSpoiler = Node.create({
+  name: "docSpoiler",
+  group: "block",
+  content: "docSpoilerSummary block+",
+  defining: true,
+  parseHTML() {
+    return [
+      { tag: "details.hw-chapter-spoiler" },
+      { tag: "details" },
+    ];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["details", mergeAttributes(HTMLAttributes, { class: "hw-chapter-spoiler" }), 0];
+  },
+  addNodeView() {
+    return () => {
+      const dom = document.createElement("details");
+      dom.className = "hw-chapter-spoiler";
+      dom.open = true;
+      return { dom, contentDOM: dom };
+    };
+  },
+  addCommands() {
+    return {
+      insertDocSpoiler:
+        (summary = "Spoiler") =>
+        ({ commands }) =>
+          commands.insertContent({
+            type: this.name,
+            content: [
+              {
+                type: "docSpoilerSummary",
+                content: [{ type: "text", text: summary.trim() || "Spoiler" }],
+              },
+              { type: "paragraph" },
+            ],
+          }),
+      unsetDocSpoiler:
+        () =>
+        ({ state, tr, dispatch }) => {
+          const { $from } = state.selection;
+          for (let depth = $from.depth; depth > 0; depth--) {
+            const node = $from.node(depth);
+            if (node.type.name === this.name) {
+              const kept = [];
+              for (let i = 0; i < node.childCount; i++) {
+                const child = node.child(i);
+                if (child.type.name !== "docSpoilerSummary") {
+                  kept.push(child);
+                }
+              }
+              if (dispatch) {
+                tr.replaceWith($from.before(depth), $from.after(depth), kept);
+              }
+              return true;
+            }
+          }
+          return false;
+        },
     };
   },
 });

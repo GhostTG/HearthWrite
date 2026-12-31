@@ -135,6 +135,7 @@ body.hw-author-dashboard-page main.site-main > header {
 .hw-author-dash,
 .hw-author-dashboard-shell {
   --hw-dash-sidebar-w: 230px;
+  --hw-studio-max-w: 1344px;
   --hw-dash-border: var(--cline);
   --hw-dash-panel: var(--surface);
   --hw-dash-text: var(--text);
@@ -143,8 +144,8 @@ body.hw-author-dashboard-page main.site-main > header {
   --hw-dash-flame: var(--cbtn);
   display: block;
   width: 100%;
-  max-width: none;
-  margin: 0;
+  max-width: var(--hw-studio-max-w);
+  margin: 0 auto;
   padding: 8px var(--gx, 48px) 48px;
   min-height: calc(100vh - var(--hw-global-nav-h, 68px) - 24px);
   box-sizing: border-box;
@@ -2678,7 +2679,9 @@ body.hw-author-dashboard-page main.site-main > header {
 @media (max-width: 1320px) {
   .hw-author-dash,
   .hw-author-dashboard-shell {
-    width: var(--hw-layout-content);
+    width: 100%;
+    max-width: var(--hw-studio-max-w, 1344px);
+    margin-inline: auto;
   }
 
   .hw-ad-hero-grid {
@@ -3597,6 +3600,23 @@ body.hw-author-dashboard-page main.site-main > header {
 
 .hw-studio-slab__head {
   border-bottom: 0;
+}
+
+@media (min-width: 901px) and (max-width: 1440px) {
+  .hw-author-dash,
+  .hw-author-dashboard-shell {
+    --hw-dash-sidebar-w: clamp(192px, 15.5vw, 218px);
+    max-width: var(--hw-studio-max-w, 1344px);
+    margin-inline: auto;
+    padding-inline: clamp(18px, 2.5vw, 34px);
+  }
+  .hw-author-dash__cols {
+    gap: clamp(16px, 1.8vw, 22px);
+  }
+  .hw-studio-grid {
+    grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+    gap: 18px;
+  }
 }
 
 @media (max-width: 1060px) {

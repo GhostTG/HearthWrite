@@ -9,6 +9,50 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!function_exists('hw_story_hero_trust_badges_html')) {
+    /**
+     * Render restrained Clay AI-disclosure tag and (when earned) the
+     * "Human Verified" badge for the Story Hero meta row.
+     */
+    function hw_story_hero_trust_badges_html(int $story_id): string {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return '';
+        }
+        $disclosure = function_exists('hw_story_get_ai_disclosure')
+            ? hw_story_get_ai_disclosure($story_id)
+            : (sanitize_key((string) get_post_meta($story_id, 'hw_story_ai_disclosure', true)) ?: 'human_written');
+        $disclosure_label = function_exists('hw_story_ai_disclosure_label')
+            ? hw_story_ai_disclosure_label($disclosure)
+            : ($disclosure === 'ai_generated'
+                ? __('AI-Generated', 'default')
+                : ($disclosure === 'ai_assisted_editing'
+                    ? __('AI-Assisted Editing', 'default')
+                    : __('Human Written', 'default')));
+
+        $human_verified = function_exists('hw_story_is_human_verified')
+            ? hw_story_is_human_verified($story_id)
+            : ($disclosure === 'human_written' && (string) get_post_meta($story_id, 'hw_story_human_verified', true) === '1');
+
+        $out = '<span class="hw-story-status hw-story-ai-disclosure hw-story-ai-disclosure--' . esc_attr($disclosure) . '" data-hw-ai-disclosure="' . esc_attr($disclosure) . '">'
+            . esc_html($disclosure_label)
+            . '</span>';
+
+        if ($human_verified) {
+            $shield_svg = '<svg class="hw-story-status__icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+                . '<path d="M8 1.5l5 2v4.3c0 3.2-2.1 5.6-5 6.7-2.9-1.1-5-3.5-5-6.7V3.5l5-2z"/>'
+                . '<path d="M5.6 8.2l1.6 1.6 3.3-3.4"/>'
+                . '</svg>';
+            $out .= '<span class="hw-story-status hw-story-human-verified" data-hw-human-verified="1">'
+                . $shield_svg
+                . esc_html__('Human Verified', 'default')
+                . '</span>';
+        }
+
+        return $out;
+    }
+}
+
 if (!function_exists('hw_story_hero_render_secondary_tabs_and_script')) {
     /**
      * @param int                 $story_id

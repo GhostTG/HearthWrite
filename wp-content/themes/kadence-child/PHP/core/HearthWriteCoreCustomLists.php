@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('HW_CUSTOM_LISTS_VERSION')) {
-    define('HW_CUSTOM_LISTS_VERSION', '1.2.0');
+    define('HW_CUSTOM_LISTS_VERSION', '1.3.0');
 }
 
 /** @return void */
@@ -18,7 +18,7 @@ function hw_custom_lists_ensure_rec_columns() {
         return;
     }
     $checked = true;
-    if (function_exists('hw_schema_is_current') && hw_schema_is_current()) {
+    if (get_option('hw_custom_lists_schema_v', '') === HW_CUSTOM_LISTS_VERSION) {
         return;
     }
     global $wpdb;
@@ -45,10 +45,16 @@ function hw_custom_lists_ensure_rec_columns() {
         : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $items_table)) === $items_table);
     if ($items_ok) {
         $icols = $wpdb->get_col($wpdb->prepare('SHOW COLUMNS FROM %i', $items_table));
-        if (is_array($icols) && !in_array('note', $icols, true)) {
-            $wpdb->query($wpdb->prepare("ALTER TABLE %i ADD COLUMN note VARCHAR(280) NOT NULL DEFAULT '' AFTER story_id", $items_table));
+        if (is_array($icols)) {
+            if (!in_array('note', $icols, true)) {
+                $wpdb->query($wpdb->prepare("ALTER TABLE %i ADD COLUMN note VARCHAR(280) NOT NULL DEFAULT '' AFTER story_id", $items_table));
+            }
+            if (!in_array('position', $icols, true)) {
+                $wpdb->query($wpdb->prepare("ALTER TABLE %i ADD COLUMN position INT NOT NULL DEFAULT 0 AFTER note", $items_table));
+            }
         }
     }
+    update_option('hw_custom_lists_schema_v', HW_CUSTOM_LISTS_VERSION, false);
 }
 
 /**
@@ -127,7 +133,7 @@ function hw_get_user_custom_lists() {
     $item_params = array_merge([$items_table], $ids);
     $items = $wpdb->get_results(
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Dynamic IN() placeholder list built with array_fill('%d'); all values bound via prepare().
-        $wpdb->prepare("SELECT list_id, story_id, note FROM %i WHERE list_id IN ({$in})", $item_params),
+        $wpdb->prepare("SELECT list_id, story_id, note, position FROM %i WHERE list_id IN ({$in}) ORDER BY position ASC, created_at ASC, id ASC", $item_params),
         ARRAY_A
     );
     $stories_by_list = [];
@@ -234,11 +240,17 @@ function hw_toggle_story_in_custom_list($story_id, $list_id) {
         $wpdb->delete($items_table, ['list_id' => $raw_list_id, 'story_id' => $story_id], ['%d', '%d']);
         $active = false;
     } else {
-        $wpdb->insert($items_table, ['list_id' => $raw_list_id, 'story_id' => $story_id, 'created_at' => current_time('mysql')], ['%d', '%d', '%s']);
+        hw_custom_lists_ensure_rec_columns();
+        $max_pos = (int) $wpdb->get_var($wpdb->prepare("SELECT COALESCE(MAX(position), 0) FROM %i WHERE list_id=%d", $items_table, $raw_list_id));
+        $wpdb->insert(
+            $items_table,
+            ['list_id' => $raw_list_id, 'story_id' => $story_id, 'position' => $max_pos + 1, 'created_at' => current_time('mysql')],
+            ['%d', '%d', '%d', '%s']
+        );
         update_post_meta($story_id, 'hw_custom_list_add_count', (int) get_post_meta($story_id, 'hw_custom_list_add_count', true) + 1);
         $active = true;
     }
-    $stories = $wpdb->get_col($wpdb->prepare("SELECT story_id FROM %i WHERE list_id=%d", $items_table, $raw_list_id));
+    $stories = $wpdb->get_col($wpdb->prepare("SELECT story_id FROM %i WHERE list_id=%d ORDER BY position ASC, created_at ASC, id ASC", $items_table, $raw_list_id));
     $list_row = $wpdb->get_row($wpdb->prepare("SELECT label, created_at FROM %i WHERE id=%d LIMIT 1", $lists_table, $raw_list_id), ARRAY_A);
     $list = [
         'id' => 'list_' . $raw_list_id,
@@ -321,6 +333,98 @@ function hw_ajax_create_custom_list() {
 }
 add_action('wp_ajax_hw_create_custom_list', 'hw_ajax_create_custom_list');
 add_action('wp_ajax_nopriv_hw_create_custom_list', 'hw_ajax_create_custom_list');
+
+/* ============================================================
+   DELETE & REORDER CUSTOM LISTS
+============================================================ */
+
+/**
+ * Permanently delete a custom list and its items for the current reader.
+ *
+ * @param int|string $list_id
+ * @return bool
+ */
+function hw_delete_custom_list($list_id) {
+    global $wpdb;
+    $raw_list_id = hw_parse_custom_list_id($list_id);
+    if ($raw_list_id <= 0) {
+        return false;
+    }
+    $lists_table = hw_table_name('hw_reader_lists');
+    $items_table = hw_table_name('hw_reader_list_items');
+    $reader_key = hw_lists_reader_key();
+    $owner = (int) $wpdb->get_var(
+        $wpdb->prepare("SELECT COUNT(*) FROM %i WHERE id = %d AND reader_key = %s", $lists_table, $raw_list_id, $reader_key)
+    );
+    if ($owner <= 0) {
+        return false;
+    }
+    $wpdb->delete($items_table, ['list_id' => $raw_list_id], ['%d']);
+    $deleted = $wpdb->delete($lists_table, ['id' => $raw_list_id, 'reader_key' => $reader_key], ['%d', '%s']);
+    return (bool) $deleted;
+}
+
+/**
+ * Persist explicit story order (`position` 1..N) for a reader-owned custom list.
+ *
+ * @param int|string        $list_id
+ * @param array<int, mixed> $ordered_story_ids
+ * @return bool
+ */
+function hw_reorder_custom_list_items($list_id, array $ordered_story_ids) {
+    hw_custom_lists_ensure_rec_columns();
+    global $wpdb;
+    $raw_list_id = hw_parse_custom_list_id($list_id);
+    if ($raw_list_id <= 0) {
+        return false;
+    }
+    $lists_table = hw_table_name('hw_reader_lists');
+    $items_table = hw_table_name('hw_reader_list_items');
+    $reader_key = hw_lists_reader_key();
+    $owner = (int) $wpdb->get_var(
+        $wpdb->prepare("SELECT COUNT(*) FROM %i WHERE id = %d AND reader_key = %s", $lists_table, $raw_list_id, $reader_key)
+    );
+    if ($owner <= 0) {
+        return false;
+    }
+    $clean_ids = array_values(array_unique(array_filter(array_map('absint', $ordered_story_ids))));
+    $pos = 1;
+    foreach ($clean_ids as $sid) {
+        $wpdb->update(
+            $items_table,
+            ['position' => $pos],
+            ['list_id' => $raw_list_id, 'story_id' => $sid],
+            ['%d'],
+            ['%d', '%d']
+        );
+        $pos++;
+    }
+    $wpdb->update($lists_table, ['updated_at' => current_time('mysql')], ['id' => $raw_list_id, 'reader_key' => $reader_key], ['%s'], ['%d', '%s']);
+    return true;
+}
+
+/** @return void */
+function hw_ajax_delete_custom_list() {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('delete_list', 20, 300);
+    }
+    $list_id = isset($_POST['list_id']) ? sanitize_text_field(wp_unslash((string) $_POST['list_id'])) : '';
+    $raw_id = hw_parse_custom_list_id($list_id);
+    if ($raw_id <= 0) {
+        wp_send_json_error(['message' => __('Invalid list.', 'default')], 400);
+    }
+    if (!hw_delete_custom_list($raw_id)) {
+        wp_send_json_error(['message' => __('List not found or you do not own it.', 'default')], 403);
+    }
+    wp_send_json_success([
+        'deleted' => true,
+        'list_id' => 'list_' . $raw_id,
+        'raw_id' => $raw_id,
+    ]);
+}
+add_action('wp_ajax_hw_delete_custom_list', 'hw_ajax_delete_custom_list');
+add_action('wp_ajax_nopriv_hw_delete_custom_list', 'hw_ajax_delete_custom_list');
 
 /* ============================================================
    AJAX: TOGGLE STORY IN CUSTOM LIST
@@ -479,7 +583,7 @@ function hw_get_public_rec_list($raw_id, $allow_owner_preview = true) {
         return null;
     }
     $items = $wpdb->get_results(
-        $wpdb->prepare("SELECT story_id, note FROM %i WHERE list_id = %d ORDER BY created_at ASC, id ASC LIMIT 60", $items_table, $raw_id),
+        $wpdb->prepare("SELECT story_id, note, position FROM %i WHERE list_id = %d ORDER BY position ASC, created_at ASC, id ASC LIMIT 60", $items_table, $raw_id),
         ARRAY_A
     );
     $story_ids = [];
@@ -556,17 +660,25 @@ function hw_list_public_rec_lists($limit = 8) {
     return $out;
 }
 
+/**
+ * Shared REST permission check for custom list mutations (WP REST nonce or hw_story_nonce).
+ *
+ * @param WP_REST_Request $req
+ * @return bool
+ */
+function hw_custom_lists_rest_nonce_ok(WP_REST_Request $req) {
+    $wp_nonce = (string) $req->get_header('X-WP-Nonce');
+    if ($wp_nonce !== '' && wp_verify_nonce($wp_nonce, 'wp_rest')) {
+        return true;
+    }
+    $nonce = (string) ($req->get_header('X-HW-Nonce') ?: $req->get_param('nonce'));
+    return $nonce !== '' && (bool) wp_verify_nonce($nonce, 'hw_story_nonce');
+}
+
 add_action('rest_api_init', static function () {
     register_rest_route('hearthwrite/v1', '/lists/update', [
         'methods' => 'POST',
-        'permission_callback' => static function (WP_REST_Request $req) {
-            $wp_nonce = (string) $req->get_header('X-WP-Nonce');
-            if ($wp_nonce !== '' && wp_verify_nonce($wp_nonce, 'wp_rest')) {
-                return true;
-            }
-            $nonce = (string) ($req->get_header('X-HW-Nonce') ?: $req->get_param('nonce'));
-            return $nonce !== '' && (bool) wp_verify_nonce($nonce, 'hw_story_nonce');
-        },
+        'permission_callback' => 'hw_custom_lists_rest_nonce_ok',
         'callback' => static function (WP_REST_Request $req) {
             hw_custom_lists_ensure_rec_columns();
             if (function_exists('hw_rate_limit_allow') && !hw_rate_limit_allow('custom_list_update', 40, 60)) {
@@ -604,27 +716,62 @@ add_action('rest_api_init', static function () {
                 }
             }
             $wpdb->update($lists_table, $updates, ['id' => $raw_id, 'reader_key' => $reader_key], $formats, ['%d', '%s']);
-
             if ($req->has_param('story_id') && $req->has_param('note')) {
                 $sid = absint($req->get_param('story_id'));
                 $note = mb_substr(sanitize_text_field((string) $req->get_param('note')), 0, 280);
                 if ($sid > 0) {
-                    $wpdb->update(
-                        $items_table,
-                        ['note' => $note],
-                        ['list_id' => $raw_id, 'story_id' => $sid],
-                        ['%s'],
-                        ['%d', '%d']
-                    );
+                    $wpdb->update($items_table, ['note' => $note], ['list_id' => $raw_id, 'story_id' => $sid], ['%s'], ['%d', '%d']);
                 }
             }
-
+            if ($req->has_param('remove_story_id')) {
+                $rem_sid = absint($req->get_param('remove_story_id'));
+                if ($rem_sid > 0) {
+                    $wpdb->delete($items_table, ['list_id' => $raw_id, 'story_id' => $rem_sid], ['%d', '%d']);
+                }
+            }
+            if ($req->has_param('order') && is_array($req->get_param('order'))) {
+                hw_reorder_custom_list_items($raw_id, (array) $req->get_param('order'));
+            }
             $all = hw_get_user_custom_lists();
-            $updated = $all['list_' . $raw_id] ?? null;
-            return rest_ensure_response([
-                'ok' => true,
-                'list' => $updated,
-            ]);
+            return rest_ensure_response(['ok' => true, 'list' => $all['list_' . $raw_id] ?? null]);
+        },
+    ]);
+
+    register_rest_route('hearthwrite/v1', '/lists/delete', [
+        'methods' => 'POST',
+        'permission_callback' => 'hw_custom_lists_rest_nonce_ok',
+        'callback' => static function (WP_REST_Request $req) {
+            if (function_exists('hw_rate_limit_allow') && !hw_rate_limit_allow('custom_list_delete', 20, 300)) {
+                return new WP_Error('rate_limited', __('Too many requests; try again shortly.', 'default'), ['status' => 429]);
+            }
+            $raw_id = hw_parse_custom_list_id($req->get_param('list_id'));
+            if ($raw_id <= 0) {
+                return new WP_Error('invalid_list', __('Invalid list.', 'default'), ['status' => 400]);
+            }
+            if (!hw_delete_custom_list($raw_id)) {
+                return new WP_Error('forbidden', __('List not found or you do not own this list.', 'default'), ['status' => 403]);
+            }
+            return rest_ensure_response(['ok' => true, 'deleted' => true, 'list_id' => 'list_' . $raw_id, 'raw_id' => $raw_id]);
+        },
+    ]);
+
+    register_rest_route('hearthwrite/v1', '/lists/reorder', [
+        'methods' => 'POST',
+        'permission_callback' => 'hw_custom_lists_rest_nonce_ok',
+        'callback' => static function (WP_REST_Request $req) {
+            if (function_exists('hw_rate_limit_allow') && !hw_rate_limit_allow('custom_list_reorder', 40, 60)) {
+                return new WP_Error('rate_limited', __('Too many updates; try again shortly.', 'default'), ['status' => 429]);
+            }
+            $raw_id = hw_parse_custom_list_id($req->get_param('list_id'));
+            $order = $req->get_param('order');
+            if ($raw_id <= 0 || !is_array($order)) {
+                return new WP_Error('invalid_params', __('Invalid list or story order.', 'default'), ['status' => 400]);
+            }
+            if (!hw_reorder_custom_list_items($raw_id, $order)) {
+                return new WP_Error('forbidden', __('You do not own this list.', 'default'), ['status' => 403]);
+            }
+            $all = hw_get_user_custom_lists();
+            return rest_ensure_response(['ok' => true, 'list' => $all['list_' . $raw_id] ?? null]);
         },
     ]);
 

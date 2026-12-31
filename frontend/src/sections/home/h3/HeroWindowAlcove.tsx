@@ -83,12 +83,13 @@ export function HeroWindowAlcove() {
   const triggerProp = () => {
     setPropActive(false);
     if (propTimer.current !== null) window.clearTimeout(propTimer.current);
+    const duration = state.propTheme === "ember" ? 1400 : 2400;
     requestAnimationFrame(() => {
       setPropActive(true);
       propTimer.current = window.setTimeout(() => {
         setPropActive(false);
         propTimer.current = null;
-      }, 2400);
+      }, duration);
     });
   };
 

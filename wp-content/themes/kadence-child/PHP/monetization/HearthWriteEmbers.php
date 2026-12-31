@@ -50,9 +50,9 @@ if (!function_exists('hw_embers_ledger_table')) {
 }
 
 if (!function_exists('hw_embers_legacy_account_types')) {
-    /** Hard Embers account types only (post-Wisps cutover). @return list<string> */
+    /** Hard Embers account types (dual-reads legacy ember_payable until migration 0020 runs). @return list<string> */
     function hw_embers_legacy_account_types() {
-        return ['embers'];
+        return ['embers', 'ember_payable'];
     }
 }
 
@@ -223,22 +223,21 @@ if (!function_exists('hw_embers_balance')) {
         // reconciliation CLI, so a spend cannot be authorized against one
         // definition of "balance" and audited against another.
         $case = hw_ledger_balance_sql();
-        $params = array_merge([$tbl, $user_id], $types, $currencies, ['%"hard":true%', '%"hard": true%']);
+        $hard_sql = function_exists('hw_ledger_hard_ember_sql')
+            ? hw_ledger_hard_ember_sql()
+            : "(entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend') OR meta_json LIKE '%\"hard\":true%' OR meta_json LIKE '%\"hard\": true%')";
+        $params = array_merge([$tbl, $user_id], $types, $currencies);
 
         // Clamped for display only. hw_ledger_raw_balance() is the auditable
         // figure — a negative balance here would render as an empty wallet.
-        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $case is static SQL from hw_ledger_balance_sql() and IN placeholders are bound via $params.
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $case/$hard_sql are static SQL and IN placeholders are bound via $params.
         $balance = (int) $wpdb->get_var(
             $wpdb->prepare(
                 "SELECT COALESCE(SUM({$case}), 0) FROM %i
                 WHERE account_id = %d
                 AND account_type IN ({$type_placeholders})
                 AND currency IN ({$cur_placeholders})
-                AND (
-                    entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend')
-                    OR meta_json LIKE %s
-                    OR meta_json LIKE %s
-                )",
+                AND {$hard_sql}",
                 $params
             )
         );
@@ -308,6 +307,14 @@ if (!function_exists('hw_embers_spend')) {
             $fail['message'] = __('Embers are unavailable.', 'default');
             return $fail;
         }
+        if (function_exists('hw_embers_user_is_frozen') && hw_embers_user_is_frozen($user_id)) {
+            return [
+                'ok' => false,
+                'balance' => hw_embers_balance($user_id),
+                'error' => 'account_frozen',
+                'message' => __('Ember spending is temporarily frozen pending account review.', 'default'),
+            ];
+        }
 
         $ref = $ref !== '' ? $ref : hw_embers_fallback_key('spend', $reason, $user_id);
         $meta = array_merge(
@@ -318,6 +325,9 @@ if (!function_exists('hw_embers_spend')) {
         // The funds check is inside the INSERT rather than a separate
         // hw_embers_can_debit() call above it. Read-then-write let two
         // concurrent spends both pass the check and both write.
+        $hard_sql = function_exists('hw_ledger_hard_ember_sql')
+            ? hw_ledger_hard_ember_sql()
+            : "(entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend') OR meta_json LIKE '%\"hard\":true%' OR meta_json LIKE '%\"hard\": true%')";
         $result = hw_ledger_debit([
             'account_type' => HW_EMBERS_ACCOUNT,
             'account_id' => $user_id,
@@ -328,7 +338,7 @@ if (!function_exists('hw_embers_spend')) {
             'meta' => $meta,
             'account_types' => hw_embers_legacy_account_types(),
             'currencies' => hw_embers_legacy_currencies(),
-            'balance_extra' => "(entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend') OR meta_json LIKE '%\"hard\":true%' OR meta_json LIKE '%\"hard\": true%')",
+            'balance_extra' => $hard_sql,
         ]);
 
         if (empty($result['ok'])) {
@@ -422,59 +432,7 @@ if (!function_exists('hw_wallet_peer_activity_label')) {
     }
 }
 
-if (!function_exists('hw_embers_activity_label')) {
-    function hw_embers_activity_label($entry_type, $meta = []) {
-        $reason = sanitize_key((string) ($meta['reason'] ?? ''));
-        $embers = function_exists('hw_embers_label') ? hw_embers_label(true) : __('Embers', 'default');
-        if ($reason === 'peer_send') {
-            return function_exists('hw_wallet_peer_activity_label')
-                ? hw_wallet_peer_activity_label($embers, 'send', $meta)
-                : __('Sent Embers to a member', 'default');
-        }
-        if ($reason === 'peer_receive' || sanitize_key((string) $entry_type) === 'peer_receive') {
-            return function_exists('hw_wallet_peer_activity_label')
-                ? hw_wallet_peer_activity_label($embers, 'receive', $meta)
-                : __('Received Embers from a member', 'default');
-        }
-        if ($reason === 'peer_refund' || $reason === 'peer_reverse') {
-            return function_exists('hw_wallet_peer_activity_label')
-                ? hw_wallet_peer_activity_label($embers, 'refund', $meta)
-                : __('Ember transfer restored', 'default');
-        }
-        $map = [
-            'daily_visit' => __('Daily hearth visit', 'default'),
-            'engagement' => __('Reading engagement', 'default'),
-            'hearth_gift' => __('Offered to the Hearth', 'default'),
-            'dev_grant' => __('Developer grant', 'default'),
-            'grant' => __('Ember grant', 'default'),
-        ];
-        if ($reason !== '' && isset($map[$reason])) {
-            return $map[$reason];
-        }
-        switch (sanitize_key((string) $entry_type)) {
-            case 'grant':
-                return __('Earned Embers', 'default');
-            case 'spend':
-                return __('Spent Embers', 'default');
-            case 'listing_fee':
-                return __('Jobs Board listing fee', 'default');
-            case 'escrow_hold':
-                return __('Jobs Board stake held', 'default');
-            case 'escrow_release':
-                return __('Jobs Board reward received', 'default');
-            case 'escrow_refund':
-                return __('Jobs Board stake returned', 'default');
-            case 'platform_fee':
-                return __('Platform fee', 'default');
-            case 'purchase':
-            case 'webhook_credit':
-            case 'stripe_credit':
-                return __('Purchased Embers', 'default');
-            default:
-                return __('Ember activity', 'default');
-        }
-    }
-}
+/* hw_embers_activity_label() lives in HearthWriteEmbersExt.php */
 
 if (!function_exists('hw_embers_recent_activity')) {
     /**
@@ -495,10 +453,14 @@ if (!function_exists('hw_embers_recent_activity')) {
         $currencies = hw_embers_legacy_currencies();
         $type_placeholders = implode(',', array_fill(0, count($types), '%s'));
         $cur_placeholders = implode(',', array_fill(0, count($currencies), '%s'));
+        $hard_sql = function_exists('hw_ledger_hard_ember_sql')
+            ? hw_ledger_hard_ember_sql()
+            : "(entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend') OR meta_json LIKE '%\"hard\":true%' OR meta_json LIKE '%\"hard\": true%')";
         $sql = "SELECT id, entry_type, amount_cents, meta_json, created_at FROM %i
             WHERE account_id=%d
             AND account_type IN ({$type_placeholders})
             AND currency IN ({$cur_placeholders})
+            AND {$hard_sql}
             ORDER BY id DESC LIMIT %d";
         $params = array_merge([$tbl, $user_id], $types, $currencies, [$limit]);
         // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
@@ -517,9 +479,13 @@ if (!function_exists('hw_embers_recent_activity')) {
             }
             $type = (string) ($row['entry_type'] ?? '');
             $amount = (int) ($row['amount_cents'] ?? 0);
-            $signed = in_array($type, ['spend', 'escrow_hold', 'listing_fee'], true) ? -$amount : $amount;
+            $is_debit = function_exists('hw_ledger_is_debit_entry_type')
+                ? hw_ledger_is_debit_entry_type($type)
+                : in_array($type, ['spend', 'escrow_hold', 'listing_fee', 'payout', 'peer_send', 'tip', 'refund_clawback', 'dispute_clawback', 'pack_refund'], true);
+            $signed = $is_debit ? -abs($amount) : abs($amount);
             $out[] = [
                 'id' => (int) ($row['id'] ?? 0),
+                'currency' => 'embers',
                 'entry_type' => $type,
                 'amount' => $signed,
                 'label' => hw_embers_activity_label($type, $meta),
@@ -554,8 +520,25 @@ if (!function_exists('hw_embers_wallet_summary')) {
             'recent' => (static function ($uid) {
                 $merged = array_merge(hw_embers_recent_activity($uid, 8), function_exists('hw_wisps_recent_activity') ? hw_wisps_recent_activity($uid, 8) : []);
                 usort($merged, static fn ($a, $b) => ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0)));
-                return array_slice($merged, 0, 8);
+                $deduped = [];
+                $seen = [];
+                foreach ($merged as $item) {
+                    $id = (int) ($item['id'] ?? 0);
+                    if ($id > 0 && isset($seen[$id])) {
+                        continue;
+                    }
+                    if ($id > 0) {
+                        $seen[$id] = true;
+                    }
+                    $deduped[] = $item;
+                    if (count($deduped) >= 8) {
+                        break;
+                    }
+                }
+                return $deduped;
             })($user_id),
+            'frozen' => function_exists('hw_embers_user_is_frozen') && hw_embers_user_is_frozen($user_id),
+            'deficit_debt' => function_exists('hw_embers_user_debt') ? hw_embers_user_debt($user_id) : 0,
         ];
         if (function_exists('hw_hearthcoin_poster_daily_cap')) {
             $summary['budget_daily'] = [
@@ -673,7 +656,7 @@ if (!function_exists('hw_embers_render_wallet_card')) {
                     <span class="hw-embers-wallet__unit"><?php echo esc_html($wisps_label); ?></span>
                 </p>
             </div>
-            <p class="hw-embers-wallet__hint"><?php esc_html_e('Embers are purchased. Wisps are earned — use them for overlay boosts or send them to other members.', 'default'); ?></p>
+            <p class="hw-embers-wallet__hint"><?php esc_html_e('Embers are purchased to support authors and unlock items. Wisps are earned free — spend them on cosmetics or gift them to other members.', 'default'); ?></p>
             <div class="hw-embers-wallet__cap" role="status">
                 <span><?php esc_html_e('Wisps earn today', 'default'); ?></span>
                 <span data-hw-embers-earn-remaining><?php echo esc_html((string) (int) ($earn['remaining'] ?? 0)); ?></span>
@@ -778,6 +761,10 @@ if (!function_exists('hw_embers_peer_transfer')) {
         }
         if (!hw_embers_enabled()) {
             $fail['message'] = __('Embers transfers are unavailable.', 'default');
+            return $fail;
+        }
+        if (function_exists('hw_embers_user_is_frozen') && hw_embers_user_is_frozen($from_id)) {
+            $fail['message'] = __('Ember spending is temporarily frozen pending account review.', 'default');
             return $fail;
         }
         if (function_exists('hw_user_block_either_way') && hw_user_block_either_way($from_id, $to_id)) {
@@ -963,3 +950,5 @@ if (defined('WP_DEBUG') && WP_DEBUG && is_admin()) {
         wp_send_json_success(['wallet' => hw_embers_wallet_summary($uid)]);
     });
 }
+
+require_once __DIR__ . '/HearthWriteEmbersExt.php';

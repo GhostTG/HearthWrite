@@ -2,6 +2,7 @@ import type { CardDTO } from "./card";
 import type { GenreBucket } from "./genre";
 import type { PromoCardDTO } from "../components/PromoCard";
 import type { PromoInsertRules } from "../lib/insertPromoSlots";
+import type { BecauseYouReadDTO } from "./home";
 
 export type RankedCardDTO = CardDTO & {
   rank: number;
@@ -119,5 +120,6 @@ export type CollectionsPayload = {
   genre_spotlight?: GenreSpotlightDTO;
   promos?: PromoCardDTO[];
   promo_rules?: PromoInsertRules;
+  because_you_read?: BecauseYouReadDTO | null;
   flags: CollectionsFlags;
 };

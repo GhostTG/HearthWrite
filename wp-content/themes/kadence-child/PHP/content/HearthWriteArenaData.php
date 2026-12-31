@@ -49,8 +49,20 @@ function hw_arena_get_active_prompt() {
     return !empty($ids[0]) ? $ids[0] : null;
 }
 
+/**
+ * True when user opted out of public leaderboards via hw_leaderboard_opt_out === '1'.
+ */
+function hw_arena_user_opted_out_of_leaderboard($user_id) {
+    $user_id = (int) $user_id;
+    if ($user_id <= 0) {
+        return false;
+    }
+    return (string) get_user_meta($user_id, 'hw_leaderboard_opt_out', true) === '1';
+}
+
 function hw_arena_word_count($text) {
-    $text = trim(wp_strip_all_tags((string) $text));
+    $raw = function_exists('hw_arena_strip_inline_markup') ? hw_arena_strip_inline_markup((string) $text) : (string) $text;
+    $text = trim(wp_strip_all_tags($raw));
     if ($text === '') {
         return 0;
     }
@@ -61,7 +73,8 @@ function hw_arena_word_count($text) {
  * First sentence (or short lead) for correspondence-style cards.
  */
 function hw_arena_opening_line($content, $max_chars = 220) {
-    $plain = trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags((string) $content)));
+    $raw = function_exists('hw_arena_strip_inline_markup') ? hw_arena_strip_inline_markup((string) $content) : (string) $content;
+    $plain = trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags($raw)));
     if ($plain === '') {
         return '';
     }
@@ -136,14 +149,17 @@ function hw_arena_get_user_submission($prompt_id, $user_id) {
 }
 
 /**
+ * @param array<string,mixed> $extra Optional: linked_story_id, content_warnings
  * @return int|false
  */
-function hw_arena_save_submission($prompt_id, $user_id, $title, $content, $status = 'draft', $submission_id = 0) {
+function hw_arena_save_submission($prompt_id, $user_id, $title, $content, $status = 'draft', $submission_id = 0, array $extra = []) {
     global $wpdb;
     if (!function_exists('hw_table_name')) {
         return false;
     }
-    $cfg = hw_arena_config();
+    if (function_exists('hw_arena_ensure_submission_columns')) {
+        hw_arena_ensure_submission_columns();
+    }
     $prompt_id = (int) $prompt_id;
     $user_id = (int) $user_id;
     $title = hw_arena_sanitize_title($title);
@@ -153,6 +169,12 @@ function hw_arena_save_submission($prompt_id, $user_id, $title, $content, $statu
     if (!in_array($status, ['draft', 'submitted', 'published', 'hidden'], true)) {
         $status = 'draft';
     }
+    $has_linked = array_key_exists('linked_story_id', $extra);
+    $linked_story_id = $has_linked
+        ? (function_exists('hw_arena_validate_linked_story_id') ? hw_arena_validate_linked_story_id((int) $extra['linked_story_id'], $user_id) : max(0, (int) $extra['linked_story_id']))
+        : null;
+    $has_warnings = array_key_exists('content_warnings', $extra);
+    $warnings_csv = $has_warnings ? implode(',', hw_arena_sanitize_content_warnings($extra['content_warnings'])) : null;
     $now = current_time('mysql');
     $t = hw_table_name('hw_prompt_submissions');
 
@@ -161,11 +183,7 @@ function hw_arena_save_submission($prompt_id, $user_id, $title, $content, $statu
         if (!$existing || (int) $existing['user_id'] !== $user_id || (int) $existing['prompt_id'] !== $prompt_id) {
             return false;
         }
-        if (in_array((string) $existing['status'], ['hidden'], true)) {
-            return false;
-        }
-        // Wave 1 integrity: published entries are frozen (no title/body edits).
-        if ((string) $existing['status'] === 'published') {
+        if (in_array((string) $existing['status'], ['hidden', 'published'], true)) {
             return false;
         }
         $data = [
@@ -175,14 +193,20 @@ function hw_arena_save_submission($prompt_id, $user_id, $title, $content, $statu
             'updated_at' => $now,
         ];
         $formats = ['%s', '%s', '%d', '%s'];
+        if ($linked_story_id !== null) {
+            $data['linked_story_id'] = $linked_story_id;
+            $formats[] = '%d';
+        }
+        if ($warnings_csv !== null) {
+            $data['content_warnings'] = $warnings_csv;
+            $formats[] = '%s';
+        }
         if ($status === 'published' || $status === 'submitted') {
             $data['status'] = 'published';
             $formats[] = '%s';
-            if (empty($existing['submitted_at'])) {
-                $data['submitted_at'] = $now;
-                $formats[] = '%s';
-            }
-        } elseif ($status === 'draft' && (string) $existing['status'] === 'draft') {
+            $data['submitted_at'] = $now;
+            $formats[] = '%s';
+        } elseif ($status === 'draft' && in_array((string) $existing['status'], ['draft', 'withdrawn'], true)) {
             $data['status'] = 'draft';
             $formats[] = '%s';
         }
@@ -192,6 +216,8 @@ function hw_arena_save_submission($prompt_id, $user_id, $title, $content, $statu
         }
         if (($status === 'published' || $status === 'submitted') && (string) $existing['status'] !== 'published') {
             hw_arena_recount_prompt_submissions($prompt_id);
+            delete_transient('hw_arena_lb_' . $prompt_id);
+            delete_transient('hw_arena_lb_alltime');
             if (function_exists('hw_arena_ensure_entry_discussion_topic')) {
                 hw_arena_ensure_entry_discussion_topic($submission_id);
             }
@@ -199,10 +225,10 @@ function hw_arena_save_submission($prompt_id, $user_id, $title, $content, $statu
         return $submission_id;
     }
 
-    // One row per user per prompt — update existing draft if present.
+    // One row per user per prompt — update existing draft/withdrawn row if present.
     $existing = hw_arena_get_user_submission($prompt_id, $user_id);
     if ($existing) {
-        return hw_arena_save_submission($prompt_id, $user_id, $title, $content, $status, (int) $existing['id']);
+        return hw_arena_save_submission($prompt_id, $user_id, $title, $content, $status, (int) $existing['id'], $extra);
     }
 
     $insert = [
@@ -215,10 +241,12 @@ function hw_arena_save_submission($prompt_id, $user_id, $title, $content, $statu
         'points_earned' => 0,
         'featured' => 0,
         'word_count' => $words,
+        'linked_story_id' => (int) ($linked_story_id ?? 0),
+        'content_warnings' => (string) ($warnings_csv ?? ''),
         'created_at' => $now,
         'updated_at' => $now,
     ];
-    $formats = ['%d', '%d', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%s', '%s'];
+    $formats = ['%d', '%d', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s'];
     if ($insert['status'] === 'published') {
         $insert['submitted_at'] = $now;
         $formats[] = '%s';
@@ -230,6 +258,8 @@ function hw_arena_save_submission($prompt_id, $user_id, $title, $content, $statu
     $id = (int) $wpdb->insert_id;
     if ($insert['status'] === 'published') {
         hw_arena_recount_prompt_submissions($prompt_id);
+        delete_transient('hw_arena_lb_' . $prompt_id);
+        delete_transient('hw_arena_lb_alltime');
         if (function_exists('hw_arena_ensure_entry_discussion_topic')) {
             hw_arena_ensure_entry_discussion_topic($id);
         }
@@ -247,7 +277,12 @@ function hw_arena_recount_prompt_submissions($prompt_id) {
         $prompt_id
     ));
     update_post_meta($prompt_id, 'hw_prompt_submission_count', $count);
-    delete_transient('hw_arena_home_card');
+    if (function_exists('hw_arena_bust_home_card_cache')) {
+        hw_arena_bust_home_card_cache();
+    } else {
+        delete_transient('hw_arena_home_card_v5');
+        delete_transient('hw_arena_home_card');
+    }
     return $count;
 }
 
@@ -272,7 +307,12 @@ function hw_arena_recount_submission_votes($submission_id) {
         update_post_meta($prompt_id, 'hw_prompt_vote_total', $total);
         delete_transient('hw_arena_lb_' . $prompt_id);
         delete_transient('hw_arena_lb_alltime');
-        delete_transient('hw_arena_home_card');
+        if (function_exists('hw_arena_bust_home_card_cache')) {
+            hw_arena_bust_home_card_cache();
+        } else {
+            delete_transient('hw_arena_home_card_v5');
+            delete_transient('hw_arena_home_card');
+        }
     }
     return $count;
 }
@@ -364,12 +404,14 @@ function hw_arena_toggle_vote($submission_id, $user_id) {
 }
 
 /**
+ * @param bool $include_opted_out Pass true only for internal non-public calculations.
  * @return list<array<string,mixed>>
  */
-function hw_arena_build_leaderboard($prompt_id, $limit = 25) {
+function hw_arena_build_leaderboard($prompt_id, $limit = 25, $include_opted_out = false) {
     global $wpdb;
     $prompt_id = (int) $prompt_id;
     $limit = max(1, min(100, (int) $limit));
+    $fetch_limit = $include_opted_out ? $limit : min(250, $limit + 50);
     $t = hw_table_name('hw_prompt_submissions');
     $rows = $wpdb->get_results($wpdb->prepare(
         "SELECT id, user_id, title, vote_count, points_earned, featured, word_count, submitted_at
@@ -379,13 +421,16 @@ function hw_arena_build_leaderboard($prompt_id, $limit = 25) {
          LIMIT %d",
         $t,
         $prompt_id,
-        $limit
+        $fetch_limit
     ), ARRAY_A);
     $out = [];
     $rank = 0;
     foreach ((array) $rows as $row) {
-        $rank++;
         $uid = (int) $row['user_id'];
+        if (!$include_opted_out && hw_arena_user_opted_out_of_leaderboard($uid)) {
+            continue;
+        }
+        $rank++;
         $user = get_userdata($uid);
         $out[] = [
             'rank' => $rank,
@@ -398,12 +443,15 @@ function hw_arena_build_leaderboard($prompt_id, $limit = 25) {
             'featured' => (int) $row['featured'],
             'word_count' => (int) $row['word_count'],
         ];
+        if (count($out) >= $limit) {
+            break;
+        }
     }
     return $out;
 }
 
 /**
- * All-time writers by total votes received on published entries.
+ * All-time writers by total votes received on published entries (honors hw_leaderboard_opt_out).
  *
  * @return list<array{rank:int,user_id:int,display_name:string,vote_count:int,responses:int,profile_url:string}>
  */
@@ -413,6 +461,7 @@ function hw_arena_build_alltime_leaderboard($limit = 25) {
     if (!function_exists('hw_table_name')) {
         return [];
     }
+    $fetch_limit = min(250, $limit + 50);
     $t = hw_table_name('hw_prompt_submissions');
     $rows = $wpdb->get_results($wpdb->prepare(
         "SELECT user_id,
@@ -424,16 +473,16 @@ function hw_arena_build_alltime_leaderboard($limit = 25) {
          ORDER BY vote_total DESC, response_count DESC, user_id ASC
          LIMIT %d",
         $t,
-        $limit
+        $fetch_limit
     ), ARRAY_A);
     $out = [];
     $rank = 0;
     foreach ((array) $rows as $row) {
-        $rank++;
         $uid = (int) ($row['user_id'] ?? 0);
-        if ($uid <= 0) {
+        if ($uid <= 0 || hw_arena_user_opted_out_of_leaderboard($uid)) {
             continue;
         }
+        $rank++;
         $user = get_userdata($uid);
         $profile_url = function_exists('hw_profile_url_for_user')
             ? hw_profile_url_for_user($uid)
@@ -446,6 +495,9 @@ function hw_arena_build_alltime_leaderboard($limit = 25) {
             'responses' => (int) ($row['response_count'] ?? 0),
             'profile_url' => (string) $profile_url,
         ];
+        if (count($out) >= $limit) {
+            break;
+        }
     }
     return $out;
 }
@@ -459,10 +511,10 @@ function hw_arena_list_submissions($prompt_id, $args = []) {
     $page = max(1, (int) ($args['page'] ?? 1));
     $per = max(1, min(40, (int) ($args['per_page'] ?? 12)));
     $offset = ($page - 1) * $per;
-    $is_recent = ($args['order'] ?? 'votes') === 'recent';
+    $order = sanitize_key((string) ($args['order'] ?? 'votes'));
     $t = hw_table_name('hw_prompt_submissions');
-    $rows = $is_recent
-        ? $wpdb->get_results(
+    if ($order === 'recent') {
+        $rows = $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT * FROM %i WHERE prompt_id = %d AND status = 'published' ORDER BY submitted_at DESC, id DESC LIMIT %d OFFSET %d",
                 $t,
@@ -471,8 +523,24 @@ function hw_arena_list_submissions($prompt_id, $args = []) {
                 $offset
             ),
             ARRAY_A
-        )
-        : $wpdb->get_results(
+        );
+    } elseif ($order === 'fair') {
+        $seed = isset($args['fair_seed'])
+            ? (int) $args['fair_seed']
+            : hw_arena_fair_shuffle_seed($prompt_id, get_current_user_id());
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT * FROM %i WHERE prompt_id = %d AND status = 'published' ORDER BY vote_count ASC, CRC32(CONCAT(%d, ':', id)) ASC, id ASC LIMIT %d OFFSET %d",
+                $t,
+                $prompt_id,
+                $seed,
+                $per,
+                $offset
+            ),
+            ARRAY_A
+        );
+    } else {
+        $rows = $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT * FROM %i WHERE prompt_id = %d AND status = 'published' ORDER BY vote_count DESC, submitted_at ASC, id ASC LIMIT %d OFFSET %d",
                 $t,
@@ -482,7 +550,73 @@ function hw_arena_list_submissions($prompt_id, $args = []) {
             ),
             ARRAY_A
         );
+    }
     return is_array($rows) ? $rows : [];
+}
+
+/**
+ * List featured submissions for a prompt (for archive week highlights).
+ *
+ * @return list<array<string,mixed>>
+ */
+function hw_arena_list_featured_submissions($prompt_id, $limit = 12) {
+    global $wpdb;
+    $prompt_id = (int) $prompt_id;
+    $limit = max(1, min(24, (int) $limit));
+    if ($prompt_id <= 0 || !function_exists('hw_table_name')) {
+        return [];
+    }
+    $t = hw_table_name('hw_prompt_submissions');
+    $rows = $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT * FROM %i WHERE prompt_id = %d AND status = 'published' AND featured = 1 ORDER BY vote_count DESC, id ASC LIMIT %d",
+            $t,
+            $prompt_id,
+            $limit
+        ),
+        ARRAY_A
+    );
+    return is_array($rows) ? $rows : [];
+}
+
+/**
+ * Hydrate live comment_count on submission rows in 1 batched query (zero N+1).
+ *
+ * @param list<array<string,mixed>> $submissions
+ * @return list<array<string,mixed>>
+ */
+function hw_arena_hydrate_comment_counts(array $submissions) {
+    if (!$submissions) {
+        return [];
+    }
+    $ids = [];
+    foreach ($submissions as $row) {
+        $sid = (int) ($row['id'] ?? 0);
+        if ($sid > 0) {
+            $ids[$sid] = $sid;
+        }
+    }
+    $counts = [];
+    global $wpdb;
+    if ($ids && isset($wpdb) && is_object($wpdb) && function_exists('hw_community_table')) {
+        $topics_t = hw_community_table('hw_community_topics');
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topics_t)) === $topics_t) {
+            $id_list = array_values($ids);
+            $placeholders = implode(',', array_fill(0, count($id_list), '%d'));
+            $params = array_merge([$topics_t], $id_list);
+            $sql = "SELECT scope_id, COALESCE(SUM(reply_count), 0) AS c FROM %i WHERE scope_type = 'prompt_entry' AND status <> 'hidden' AND scope_id IN ({$placeholders}) GROUP BY scope_id";
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+            $rows = $wpdb->get_results($wpdb->prepare($sql, $params), ARRAY_A);
+            foreach ((array) $rows as $r) {
+                $counts[(int) ($r['scope_id'] ?? 0)] = max(0, (int) ($r['c'] ?? 0));
+            }
+        }
+    }
+    foreach ($submissions as $idx => $row) {
+        $sid = (int) ($row['id'] ?? 0);
+        $submissions[$idx]['comment_count'] = (int) ($counts[$sid] ?? ($row['comment_count'] ?? 0));
+    }
+    return $submissions;
 }
 
 /**
@@ -615,13 +749,16 @@ function hw_arena_get_homepage_card() {
 }
 
 /**
+ * @param int $limit
+ * @param int $page  1-indexed archive page.
  * @return list<WP_Post>
  */
-function hw_arena_list_archive_prompts($limit = 12) {
+function hw_arena_list_archive_prompts($limit = 12, $page = 1) {
     return get_posts([
         'post_type' => HW_ARENA_CPT,
         'post_status' => 'publish',
         'posts_per_page' => max(1, min(50, (int) $limit)),
+        'paged' => max(1, (int) $page),
         'meta_query' => [
             [
                 'key' => 'hw_prompt_status',
@@ -633,6 +770,27 @@ function hw_arena_list_archive_prompts($limit = 12) {
         'meta_key' => 'hw_prompt_ends_at',
         'order' => 'DESC',
     ]);
+}
+
+/**
+ * Total closed/archived prompt weeks for Archive pagination.
+ */
+function hw_arena_count_archive_prompts() {
+    $q = new WP_Query([
+        'post_type' => HW_ARENA_CPT,
+        'post_status' => 'publish',
+        'posts_per_page' => 1,
+        'fields' => 'ids',
+        'no_found_rows' => false,
+        'meta_query' => [
+            [
+                'key' => 'hw_prompt_status',
+                'value' => ['closed', 'archived'],
+                'compare' => 'IN',
+            ],
+        ],
+    ]);
+    return max(0, (int) $q->found_posts);
 }
 
 function hw_arena_set_featured($submission_id, $featured = true) {
@@ -770,207 +928,27 @@ function hw_arena_report_submission($submission_id, $reporter_id, $reason = '') 
         ],
         ['%d', '%d', '%d', '%s', '%s', '%s']
     );
-    return $ok ? (int) $wpdb->insert_id : false;
-}
-
-/**
- * @return list<array<string,mixed>>
- */
-function hw_arena_list_open_reports($limit = 50) {
-    global $wpdb;
-    if (!function_exists('hw_table_name')) {
-        return [];
-    }
-    $t = hw_table_name('hw_prompt_reports');
-    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) {
-        return [];
-    }
-    $limit = max(1, min(100, (int) $limit));
-    $rows = $wpdb->get_results(
-        $wpdb->prepare(
-            "SELECT * FROM %i WHERE status = 'open' ORDER BY created_at DESC LIMIT %d",
-            $t,
-            $limit
-        ),
-        ARRAY_A
-    );
-    return is_array($rows) ? $rows : [];
-}
-
-/**
- * @return list<array<string,mixed>>
- */
-function hw_arena_admin_list_submissions($args = []) {
-    global $wpdb;
-    if (!function_exists('hw_table_name')) {
-        return [];
-    }
-    $t = hw_table_name('hw_prompt_submissions');
-    $status = sanitize_key((string) ($args['status'] ?? ''));
-    $prompt_id = (int) ($args['prompt_id'] ?? 0);
-    $limit = max(1, min(100, (int) ($args['limit'] ?? 40)));
-    $where = ['1=1'];
-    $params = [];
-    if ($status !== '' && in_array($status, ['draft', 'published', 'hidden'], true)) {
-        $where[] = 'status=%s';
-        $params[] = $status;
-    } else {
-        $where[] = "status IN ('published','hidden')";
-    }
-    if ($prompt_id > 0) {
-        $where[] = 'prompt_id=%d';
-        $params[] = $prompt_id;
-    }
-    $sql = 'SELECT * FROM ' . $t . ' WHERE ' . implode(' AND ', $where) . ' ORDER BY updated_at DESC, id DESC LIMIT %d';
-    $params[] = $limit;
-    // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-    $rows = $wpdb->get_results($wpdb->prepare($sql, $params), ARRAY_A);
-    return is_array($rows) ? $rows : [];
-}
-
-function hw_arena_resolve_report($report_id, $admin_id, $status = 'resolved') {
-    global $wpdb;
-    $report_id = (int) $report_id;
-    $admin_id = (int) $admin_id;
-    $status = sanitize_key($status);
-    if (!in_array($status, ['resolved', 'dismissed'], true)) {
-        $status = 'resolved';
-    }
-    if (!function_exists('hw_table_name') || $report_id <= 0) {
-        return false;
-    }
-    $t = hw_table_name('hw_prompt_reports');
-    return false !== $wpdb->update(
-        $t,
-        [
-            'status' => $status,
-            'resolved_at' => current_time('mysql'),
-            'resolved_by' => $admin_id,
-        ],
-        ['id' => $report_id],
-        ['%s', '%s', '%d'],
-        ['%d']
-    );
-}
-
-/**
- * Convert metabox datetime-local / text into MySQL datetime (site-local).
- */
-function hw_arena_normalize_datetime_input($raw) {
-    $raw = trim(str_replace('T', ' ', (string) $raw));
-    if ($raw === '') {
-        return '';
-    }
-    if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', $raw)) {
-        $raw .= ':00';
-    }
-    if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $raw)) {
-        return $raw;
-    }
-    $ts = strtotime($raw);
-    return $ts ? wp_date('Y-m-d H:i:s', $ts) : '';
-}
-
-/**
- * Local datetime-local value for admin inputs.
- */
-function hw_arena_datetime_local_value($mysql) {
-    $mysql = trim((string) $mysql);
-    if ($mysql === '') {
-        return '';
-    }
-    $ts = strtotime($mysql);
-    if (!$ts) {
-        return '';
-    }
-    return date_i18n('Y-m-d\TH:i', $ts);
-}
-
-/**
- * Ensure a canonical community discussion topic for a published Weekly Prompt entry.
- * Scope: prompt_entry / submission id — reuses community replies/votes/reactions.
- *
- * @return int Topic ID, or 0 on failure.
- */
-function hw_arena_ensure_entry_discussion_topic($submission_id) {
-    global $wpdb;
-    $submission_id = (int) $submission_id;
-    if ($submission_id <= 0 || !function_exists('hw_community_table')) {
-        return 0;
-    }
-    $sub = hw_arena_get_submission($submission_id);
-    if (!$sub || (string) ($sub['status'] ?? '') !== 'published') {
-        return 0;
-    }
-    $topics_t = hw_community_table('hw_community_topics');
-    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $topics_t)) !== $topics_t) {
-        return 0;
-    }
-    $existing_id = (int) $wpdb->get_var($wpdb->prepare(
-        "SELECT id FROM %i
-         WHERE scope_type = 'prompt_entry' AND scope_id = %d AND status <> 'hidden'
-         ORDER BY id ASC LIMIT 1",
-        $topics_t,
-        $submission_id
-    ));
-    if ($existing_id > 0) {
-        return $existing_id;
-    }
-    $title = trim((string) ($sub['title'] ?? ''));
-    if ($title === '') {
-        $title = __('Weekly Prompt response', 'default');
-    }
-    $title = mb_substr($title, 0, 120);
-    $author_id = (int) ($sub['user_id'] ?? 0);
-    $now = current_time('mysql');
-    $ok = $wpdb->insert(
-        $topics_t,
-        [
-            'scope_type' => 'prompt_entry',
-            'scope_id' => $submission_id,
-            'title' => $title,
-            'body' => __('Discussion for this Weekly Prompt response.', 'default'),
-            'author_user_id' => $author_id > 0 ? $author_id : get_current_user_id(),
-            'reply_count' => 0,
-            'up_count' => 0,
-            'down_count' => 0,
-            'score' => 0,
-            'status' => 'visible',
-            'tag' => 'discussion',
-            'topic_kind' => 'entry',
-            'last_activity_at' => $now,
-            'created_at' => $now,
-        ],
-        ['%s', '%d', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s', '%s']
-    );
-    if (!$ok) {
-        // Retry without topic_kind if older schema lacks the column.
-        $ok = $wpdb->insert(
-            $topics_t,
+    $report_id = $ok ? (int) $wpdb->insert_id : 0;
+    if ($report_id > 0 && function_exists('hw_moderation_report_create')) {
+        $prompt_post = function_exists('get_post') ? get_post((int) $sub['prompt_id']) : null;
+        hw_moderation_report_create(
+            $reporter_id,
+            'prompt_submission',
+            'prompt_submission:' . $submission_id,
+            $reason,
             [
-                'scope_type' => 'prompt_entry',
-                'scope_id' => $submission_id,
-                'title' => $title,
-                'body' => __('Discussion for this Weekly Prompt response.', 'default'),
-                'author_user_id' => $author_id > 0 ? $author_id : get_current_user_id(),
-                'reply_count' => 0,
-                'up_count' => 0,
-                'down_count' => 0,
-                'score' => 0,
-                'status' => 'visible',
-                'tag' => 'discussion',
-                'last_activity_at' => $now,
-                'created_at' => $now,
+                'title' => (string) ($sub['title'] ?? ''),
+                'excerpt' => hw_arena_opening_line((string) ($sub['content'] ?? ''), 200),
+                'url' => function_exists('hw_arena_entry_url') ? hw_arena_entry_url($submission_id) : '',
+                'prompt_title' => ($prompt_post && isset($prompt_post->ID)) ? (string) get_the_title($prompt_post) : '',
             ],
-            ['%s', '%d', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s']
+            [
+                'subject_user_id' => (int) ($sub['user_id'] ?? 0),
+                'submission_id' => $submission_id,
+                'prompt_id' => (int) ($sub['prompt_id'] ?? 0),
+                'arena_report_id' => $report_id,
+            ]
         );
     }
-    return $ok ? (int) $wpdb->insert_id : 0;
+    return $report_id > 0 ? $report_id : false;
 }
-
-add_action('hw_arena_submission_published', static function ($prompt_id, $submission_id, $user_id) {
-    unset($prompt_id, $user_id);
-    if (function_exists('hw_arena_ensure_entry_discussion_topic')) {
-        hw_arena_ensure_entry_discussion_topic((int) $submission_id);
-    }
-}, 20, 3);

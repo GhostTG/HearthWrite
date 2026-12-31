@@ -10,6 +10,7 @@ import {
   onPixelAtlasReady,
   preloadPixelAtlasGenres,
   requiredPixelGenresFor,
+  upgradePixelAtlasToFull,
   type PixelAtlasGenre,
 } from "./atlasPixelAtlasLoader";
 import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
@@ -339,9 +340,13 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
   const zoomTier = pZoomTier(preview, interactive, zoomScale);
   useEffect(() => {
     if (preview) return;
+    if (zoomScale >= 2.25 && isProceduralPreset(preset) && typeof window !== "undefined" && !window.matchMedia?.("(pointer: coarse)").matches) {
+      const needed = requiredPixelGenresFor(preset, setting);
+      if (needed.length > 0) upgradePixelAtlasToFull(needed);
+    }
     const t = window.setTimeout(() => paintRef.current(false), 110);
     return () => window.clearTimeout(t);
-  }, [zoomTier, preview]);
+  }, [zoomTier, preview, zoomScale, preset, setting]);
 
   // 60fps lightweight overlay canvas for cursor ghost preview, hover highlight, live dragging road/wall, and drag-to-size room
   useEffect(() => {

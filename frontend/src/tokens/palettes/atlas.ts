@@ -7,7 +7,15 @@ export const ATLAS_PIN_COLORS = {
 export const ATLAS_EXPORT_COLORS = {
   grayscaleFrame: "#161616",
   grayscaleInk: "#181818",
+  grayscalePaper: "#f6f4f0",
   creamInk: "#fff4e6",
+  archivalMat: "#1a1411",
+  swatchAccent: "#c86d48",
+  swatchOk: "#5f9a6e",
+  swatchGold: "#d29a5b",
+  swatchInfo: "#5a97b8",
+  pinOutline: "#f3e8dc",
+  pinShadow: "#0c0907",
 } as const;
 
 export const ATLAS_WORLD_COLORS = {

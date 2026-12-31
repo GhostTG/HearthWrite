@@ -71,16 +71,17 @@ if (!function_exists('hw_founding_evaluate_metrics')) {
     /**
      * Pure qualification evaluator:
      * (>= 5,000 published words OR >= 3 substantive published chapters)
-     * AND good standing AND originality check.
+     * AND good standing AND originality check AND human_written AI disclosure.
      *
-     * @param array{published_words?:int,substantive_chapters?:int,good_standing?:bool,originality_ok?:bool,already_granted?:bool} $m
-     * @return array{qualified:bool,volume_ok:bool,good_standing:bool,originality_ok:bool,already_granted:bool,reasons:string[]}
+     * @param array{published_words?:int,substantive_chapters?:int,good_standing?:bool,originality_ok?:bool,human_written_ok?:bool,already_granted?:bool} $m
+     * @return array{qualified:bool,volume_ok:bool,good_standing:bool,originality_ok:bool,human_written_ok:bool,already_granted:bool,reasons:string[]}
      */
     function hw_founding_evaluate_metrics(array $m): array {
         $words = max(0, (int) ($m['published_words'] ?? 0));
         $chapters = max(0, (int) ($m['substantive_chapters'] ?? 0));
         $standing = !empty($m['good_standing']);
         $original = !empty($m['originality_ok']);
+        $human_written = array_key_exists('human_written_ok', $m) ? !empty($m['human_written_ok']) : true;
         $granted = !empty($m['already_granted']);
 
         $volume_ok = ($words >= HW_FOUNDING_MIN_WORDS) || ($chapters >= HW_FOUNDING_MIN_CHAPTERS);
@@ -94,15 +95,19 @@ if (!function_exists('hw_founding_evaluate_metrics')) {
         if (!$original) {
             $reasons[] = 'originality_check_failed';
         }
+        if (!$human_written) {
+            $reasons[] = 'ai_disclosure_not_human_written';
+        }
         if ($granted) {
             $reasons[] = 'already_granted';
         }
 
         return [
-            'qualified' => $volume_ok && $standing && $original && !$granted,
+            'qualified' => $volume_ok && $standing && $original && $human_written && !$granted,
             'volume_ok' => $volume_ok,
             'good_standing' => $standing,
             'originality_ok' => $original,
+            'human_written_ok' => $human_written,
             'already_granted' => $granted,
             'reasons' => $reasons,
         ];
@@ -129,8 +134,16 @@ if (!function_exists('hw_founding_evaluate_author')) {
         $words = 0;
         $substantive = 0;
         $original_found = false;
+        $human_written_found = false;
         foreach ($stories as $sid) {
             $sid = (int) $sid;
+            $disclosure = function_exists('hw_story_get_ai_disclosure')
+                ? hw_story_get_ai_disclosure($sid)
+                : (sanitize_key((string) get_post_meta($sid, 'hw_story_ai_disclosure', true)) ?: 'human_written');
+            if ($disclosure !== 'human_written') {
+                continue;
+            }
+            $human_written_found = true;
             $is_fanfic = (string) get_post_meta($sid, 'hw_story_is_fanfiction', true) === '1';
             if (!$is_fanfic) {
                 $original_found = true;
@@ -163,6 +176,7 @@ if (!function_exists('hw_founding_evaluate_author')) {
             'substantive_chapters' => $substantive,
             'good_standing' => !$banned,
             'originality_ok' => $original_found,
+            'human_written_ok' => $human_written_found,
             'already_granted' => $already,
         ]);
         $eval['published_words'] = $words;
@@ -263,23 +277,12 @@ if (!function_exists('hw_founding_admin_grant_seat')) {
 }
 
 if (!function_exists('hw_founding_counter_html')) {
+    /**
+     * Public seat counter removed from front-end display; shortcode kept as a no-op
+     * so any legacy page embeds stay clean while WP Admin keeps live seat tracking.
+     */
     function hw_founding_counter_html(): string {
-        $s = hw_founding_cohort_status();
-        ob_start();
-        ?>
-        <section class="hw-membership-widget lib-slab" data-hw-founding-counter aria-label="<?php echo esc_attr__('Founding 100 Seats', 'default'); ?>">
-            <div class="hw-membership-widget__head">
-                <h3 class="hw-membership-widget__title"><?php esc_html_e('Founding 100 Cohort', 'default'); ?></h3>
-                <span class="hw-membership-widget__badge">
-                    <?php echo esc_html(sprintf(__('%d of %d seats remaining', 'default'), $s['remaining'], $s['cap'])); ?>
-                </span>
-            </div>
-            <p class="hw-membership-widget__perk">
-                <?php esc_html_e('Qualify with 5,000+ published words or 3+ substantive original chapters in good standing. Seats are verified and granted manually by HearthWrite.', 'default'); ?>
-            </p>
-        </section>
-        <?php
-        return (string) ob_get_clean();
+        return '';
     }
 }
 

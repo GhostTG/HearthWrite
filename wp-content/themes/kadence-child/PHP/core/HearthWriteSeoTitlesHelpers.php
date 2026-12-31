@@ -1,6 +1,7 @@
 <?php
 /**
- * OG card image rendering and data helpers split from HearthWriteSeoTitles.php.
+ * OG card image rendering, font discovery, disk caching, ETag/304 handling,
+ * rate limiting, GD fallback, and profile privacy helpers split from HearthWriteSeoTitles.php.
  *
  * @package Kadence_Child
  */
@@ -9,46 +10,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-if (!function_exists('hw_seo_find_ttf_font')) {
-    /**
-     * @param mixed $family
-     * @return mixed
-     */
-    function hw_seo_find_ttf_font($family = 'serif_bold') {
-        $candidates = [
-            'serif_bold' => [
-                '/usr/share/fonts/liberation/LiberationSerif-Bold.ttf',
-                '/usr/share/fonts/TTF/DejaVuSerif-Bold.ttf',
-                '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf',
-                '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf',
-            ],
-            'serif_italic' => [
-                '/usr/share/fonts/liberation/LiberationSerif-Italic.ttf',
-                '/usr/share/fonts/TTF/DejaVuSerif-Italic.ttf',
-                '/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf',
-                '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf',
-            ],
-            'serif_regular' => [
-                '/usr/share/fonts/liberation/LiberationSerif-Regular.ttf',
-                '/usr/share/fonts/TTF/DejaVuSerif.ttf',
-                '/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf',
-                '/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf',
-            ],
-            'sans_bold' => [
-                '/usr/share/fonts/liberation/LiberationSans-Bold.ttf',
-                '/usr/share/fonts/TTF/DejaVuSans-Bold.ttf',
-                '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
-                '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
-            ],
-        ];
-        foreach ($candidates[$family] ?? [] as $path) {
-            if (is_readable($path)) {
-                return $path;
-            }
-        }
-        return '';
-    }
-}
+require_once __DIR__ . '/HearthWriteSeoOgCache.php';
 
 if (!function_exists('hw_seo_og_wrap_lines')) {
     /**
@@ -119,11 +81,47 @@ if (!function_exists('hw_seo_og_draw_text')) {
     }
 }
 
+if (!function_exists('hw_seo_og_fallback_image_url')) {
+    /**
+     * Resolve a safe fallback image URL when GD image rendering is unavailable.
+     *
+     * @param array<string,mixed> $card
+     */
+    function hw_seo_og_fallback_image_url(array $card): string {
+        $cover_url = isset($card['cover_url']) ? trim((string) $card['cover_url']) : '';
+        if ($cover_url !== '') {
+            return $cover_url;
+        }
+        if (function_exists('get_option') && function_exists('wp_get_attachment_image_url')) {
+            $icon = (int) get_option('site_icon');
+            if ($icon > 0) {
+                $src = wp_get_attachment_image_url($icon, 'full');
+                if (is_string($src) && $src !== '') {
+                    return $src;
+                }
+            }
+        }
+        if (function_exists('get_site_icon_url')) {
+            $src = (string) get_site_icon_url(512);
+            if ($src !== '') {
+                return $src;
+            }
+        }
+        if (function_exists('hw_public_branding_ember_icon_url')) {
+            $ember = (string) hw_public_branding_ember_icon_url('hearthwrite-ember-512.png');
+            if ($ember !== '') {
+                return $ember;
+            }
+        }
+        return '';
+    }
+}
+
 if (!function_exists('hw_seo_resolve_og_card_data')) {
     /**
-     * Resolve badge, title, byline, meta line, excerpt, and optional cover file for OG PNG card.
+     * Resolve badge, title, byline, meta line, excerpt, cover file/url, and privacy flag for OG PNG card.
      *
-     * @return array{badge:string,title:string,byline:string,meta:string,excerpt:string,cover_file:string}
+     * @return array{badge:string,title:string,byline:string,meta:string,excerpt:string,cover_file:string,cover_url:string,is_private:bool}
      * @param mixed $id
      * @param mixed $kind
      * @param mixed $slug
@@ -134,11 +132,13 @@ if (!function_exists('hw_seo_resolve_og_card_data')) {
         $slug = sanitize_title((string) $slug);
         $data = [
             'badge' => 'HEARTHWRITE',
-            'title' => hw_seo_site_name() ?: 'Hearthwrite',
+            'title' => (function_exists('hw_seo_site_name') ? hw_seo_site_name() : '') ?: 'Hearthwrite',
             'byline' => __('Serialized fiction, living shelves & reader communities', 'default'),
             'meta' => __('Read & write serialized stories', 'default'),
             'excerpt' => __('Discover web serials, discuss paragraph-by-paragraph with fellow readers, and curate shareable reading shelves.', 'default'),
             'cover_file' => '',
+            'cover_url' => '',
+            'is_private' => false,
         ];
 
         $resolve_cover_file = static function ($story_id) {
@@ -150,6 +150,14 @@ if (!function_exists('hw_seo_resolve_og_card_data')) {
             return (is_string($file) && is_readable($file)) ? $file : '';
         };
 
+        $resolve_cover_url = static function ($story_id) {
+            if (!function_exists('get_the_post_thumbnail_url')) {
+                return '';
+            }
+            $url = get_the_post_thumbnail_url((int) $story_id, 'large');
+            return is_string($url) ? $url : '';
+        };
+
         if ($kind === 'story' && $id > 0 && get_post_status($id) === 'publish') {
             $author_id = (int) get_post_field('post_author', $id);
             $author = (string) get_the_author_meta('display_name', $author_id);
@@ -159,6 +167,7 @@ if (!function_exists('hw_seo_resolve_og_card_data')) {
             $data['meta'] = hw_seo_story_meta_line($id);
             $data['excerpt'] = hw_seo_story_description($id, false);
             $data['cover_file'] = $resolve_cover_file($id);
+            $data['cover_url'] = $resolve_cover_url($id);
         } elseif ($kind === 'chapter' && $id > 0 && get_post_status($id) === 'publish') {
             $story_id = hw_seo_chapter_story_id($id);
             $story_title = $story_id > 0 ? html_entity_decode(get_the_title($story_id), ENT_QUOTES, 'UTF-8') : '';
@@ -173,6 +182,7 @@ if (!function_exists('hw_seo_resolve_og_card_data')) {
             $data['excerpt'] = hw_seo_chapter_description($id);
             if ($story_id > 0) {
                 $data['cover_file'] = $resolve_cover_file($story_id);
+                $data['cover_url'] = $resolve_cover_url($story_id);
             }
         } elseif ($kind === 'rec_list' && $id > 0 && function_exists('hw_get_public_rec_list')) {
             $rec = hw_get_public_rec_list($id, false);
@@ -186,6 +196,7 @@ if (!function_exists('hw_seo_resolve_og_card_data')) {
                 $first_sid = (int) ($rec['stories'][0]['id'] ?? 0);
                 if ($first_sid > 0) {
                     $data['cover_file'] = $resolve_cover_file($first_sid);
+                    $data['cover_url'] = $resolve_cover_url($first_sid);
                 }
             }
         } elseif ($kind === 'story_community' && $id > 0 && get_post_status($id) === 'publish') {
@@ -195,6 +206,7 @@ if (!function_exists('hw_seo_resolve_og_card_data')) {
             $data['meta'] = hw_seo_story_meta_line($id);
             $data['excerpt'] = hw_seo_story_description($id, false);
             $data['cover_file'] = $resolve_cover_file($id);
+            $data['cover_url'] = $resolve_cover_url($id);
         } elseif ($kind === 'community') {
             $data['badge'] = 'COMMUNITY ROOM';
             if ($slug !== '' && $slug !== 'hub') {
@@ -207,6 +219,14 @@ if (!function_exists('hw_seo_resolve_og_card_data')) {
                 $data['byline'] = __('Genre halls, craft circles & story fandoms', 'default');
             }
         } elseif ($kind === 'profile' && $id > 0) {
+            // Enforce profile privacy: never leak name, handle, or bio for private/registered profiles.
+            $is_public = function_exists('hw_seo_profile_is_public')
+                ? hw_seo_profile_is_public($id)
+                : true;
+            if (!$is_public) {
+                $data['is_private'] = true;
+                return $data;
+            }
             $u = get_user_by('id', $id);
             if ($u) {
                 $data['badge'] = 'MEMBER PROFILE';
@@ -224,124 +244,255 @@ if (!function_exists('hw_seo_resolve_og_card_data')) {
     }
 }
 
-add_action('rest_api_init', static function () {
-    register_rest_route('hearthwrite/v1', '/og-card', [
-        'methods' => WP_REST_Server::READABLE,
-        'permission_callback' => '__return_true',
-        'callback' => static function (WP_REST_Request $req) {
-            if (!function_exists('imagecreatetruecolor')) {
-                return new WP_Error('gd_unavailable', 'Image renderer unavailable.', ['status' => 501]);
+if (!function_exists('hw_seo_og_render_png_bytes')) {
+    /**
+     * Render 1200x630 Walnut Clay OG card PNG into a binary string.
+     *
+     * @param array{badge:string,title:string,byline:string,meta:string,excerpt:string,cover_file:string} $card
+     */
+    function hw_seo_og_render_png_bytes(array $card): string {
+        if (!function_exists('imagecreatetruecolor')) {
+            return '';
+        }
+        $w = 1200;
+        $h = 630;
+        $im = imagecreatetruecolor($w, $h);
+        if (!$im) {
+            return '';
+        }
+        imagealphablending($im, true);
+        imagesavealpha($im, true);
+
+        // Walnut Clay palette colors (server-side GD bitmap).
+        $bg = imagecolorallocate($im, 35, 26, 21);          // #231a15 walnut ground
+        $slab = imagecolorallocate($im, 47, 35, 29);        // #2f231d raised clay slab
+        $slab_border = imagecolorallocate($im, 72, 54, 44); // subtle warm rim
+        $accent = imagecolorallocate($im, 184, 92, 58);     // #b85c3a locked ember accent
+        $accent_soft = imagecolorallocate($im, 205, 138, 110); // #cd8a6e dark-mode link tone
+        $ink = imagecolorallocate($im, 244, 236, 228);      // warm ivory ink
+        $muted = imagecolorallocate($im, 188, 171, 158);    // muted prose ink
+        $pill_bg = imagecolorallocate($im, 60, 44, 36);
+
+        imagefilledrectangle($im, 0, 0, $w, $h, $bg);
+        // Outer slab + top ember bar.
+        imagefilledrectangle($im, 36, 36, $w - 36, $h - 36, $slab);
+        imagerectangle($im, 36, 36, $w - 36, $h - 36, $slab_border);
+        imagefilledrectangle($im, 36, 36, $w - 36, 46, $accent);
+
+        $text_x = 84;
+        $max_w = 1030;
+
+        // Optional 2:3 book cover composite on the left.
+        if (!empty($card['cover_file'])) {
+            $raw_bytes = @file_get_contents((string) $card['cover_file']);
+            $cov = $raw_bytes !== false ? @imagecreatefromstring($raw_bytes) : false;
+            if ($cov !== false) {
+                $cw = imagesx($cov);
+                $ch = imagesy($cov);
+                $dst_w = 276;
+                $dst_h = 414;
+                $dst_x = 78;
+                $dst_y = 112;
+                imagefilledrectangle($im, $dst_x - 4, $dst_y - 4, $dst_x + $dst_w + 4, $dst_y + $dst_h + 4, $slab_border);
+                imagecopyresampled($im, $cov, $dst_x, $dst_y, 0, 0, $dst_w, $dst_h, $cw, $ch);
+                imagedestroy($cov);
+                $text_x = 396;
+                $max_w = 720;
             }
-            $kind = sanitize_key((string) $req->get_param('kind'));
-            $id = absint($req->get_param('id'));
-            $slug = sanitize_title((string) $req->get_param('slug'));
-            $card = hw_seo_resolve_og_card_data($kind, $id, $slug);
+        }
 
-            $w = 1200;
-            $h = 630;
-            $im = imagecreatetruecolor($w, $h);
-            imagealphablending($im, true);
-            imagesavealpha($im, true);
+        $f_serif_b = hw_seo_find_ttf_font('serif_bold');
+        $f_serif_i = hw_seo_find_ttf_font('serif_italic');
+        $f_serif_r = hw_seo_find_ttf_font('serif_regular');
+        $f_sans_b = hw_seo_find_ttf_font('sans_bold');
 
-            // Walnut Clay palette colors (server-side GD bitmap).
-            $bg = imagecolorallocate($im, 35, 26, 21);          // #231a15 walnut ground
-            $slab = imagecolorallocate($im, 47, 35, 29);        // #2f231d raised clay slab
-            $slab_border = imagecolorallocate($im, 72, 54, 44); // subtle warm rim
-            $accent = imagecolorallocate($im, 184, 92, 58);     // #b85c3a locked ember accent
-            $accent_soft = imagecolorallocate($im, 205, 138, 110); // #cd8a6e dark-mode link tone
-            $ink = imagecolorallocate($im, 244, 236, 228);      // warm ivory ink
-            $muted = imagecolorallocate($im, 188, 171, 158);    // muted prose ink
-            $pill_bg = imagecolorallocate($im, 60, 44, 36);
+        // Badge pill
+        $badge = (string) ($card['badge'] ?? 'HEARTHWRITE');
+        $badge_w = max(140, (int) (strlen($badge) * 11 + 32));
+        imagefilledrectangle($im, $text_x, 96, $text_x + $badge_w, 130, $pill_bg);
+        imagefilledrectangle($im, $text_x, 96, $text_x + 5, 130, $accent);
+        hw_seo_og_draw_text($im, 12, $text_x + 16, 118, $accent_soft, $f_sans_b, $badge);
 
-            imagefilledrectangle($im, 0, 0, $w, $h, $bg);
-            // Outer slab + top ember bar.
-            imagefilledrectangle($im, 36, 36, $w - 36, $h - 36, $slab);
-            imagerectangle($im, 36, 36, $w - 36, $h - 36, $slab_border);
-            imagefilledrectangle($im, 36, 36, $w - 36, 46, $accent);
+        // Title (up to 2 lines)
+        $title_lines = hw_seo_og_wrap_lines((string) ($card['title'] ?? ''), $f_serif_b, 38, $max_w, 2);
+        $y = 192;
+        foreach ($title_lines as $tl) {
+            hw_seo_og_draw_text($im, 38, $text_x, $y, $ink, $f_serif_b, $tl);
+            $y += 52;
+        }
 
-            $text_x = 84;
-            $max_w = 1030;
+        // Byline
+        if (!empty($card['byline'])) {
+            hw_seo_og_draw_text($im, 19, $text_x, $y + 4, $accent_soft, $f_serif_i ?: $f_serif_r, (string) $card['byline']);
+            $y += 40;
+        }
 
-            // Optional 2:3 book cover composite on the left.
-            if ($card['cover_file'] !== '') {
-                $raw_bytes = @file_get_contents($card['cover_file']);
-                $cov = $raw_bytes !== false ? @imagecreatefromstring($raw_bytes) : false;
-                if ($cov !== false) {
-                    $cw = imagesx($cov);
-                    $ch = imagesy($cov);
-                    $dst_w = 276;
-                    $dst_h = 414;
-                    $dst_x = 78;
-                    $dst_y = 112;
-                    imagefilledrectangle($im, $dst_x - 4, $dst_y - 4, $dst_x + $dst_w + 4, $dst_y + $dst_h + 4, $slab_border);
-                    imagecopyresampled($im, $cov, $dst_x, $dst_y, 0, 0, $dst_w, $dst_h, $cw, $ch);
-                    imagedestroy($cov);
-                    $text_x = 396;
-                    $max_w = 720;
+        // Meta stats line
+        if (!empty($card['meta'])) {
+            hw_seo_og_draw_text($im, 14, $text_x, $y + 4, $muted, $f_sans_b, (string) $card['meta']);
+            $y += 36;
+        }
+
+        // Excerpt (up to 3 lines)
+        if (!empty($card['excerpt'])) {
+            $ex_lines = hw_seo_og_wrap_lines((string) $card['excerpt'], $f_serif_r, 16, $max_w, 3);
+            $y += 8;
+            foreach ($ex_lines as $el) {
+                if ($y > 505) {
+                    break;
                 }
+                hw_seo_og_draw_text($im, 16, $text_x, $y, $muted, $f_serif_r, $el);
+                $y += 28;
             }
+        }
 
-            $f_serif_b = hw_seo_find_ttf_font('serif_bold');
-            $f_serif_i = hw_seo_find_ttf_font('serif_italic');
-            $f_serif_r = hw_seo_find_ttf_font('serif_regular');
-            $f_sans_b = hw_seo_find_ttf_font('sans_bold');
+        // Footer brand signature
+        hw_seo_og_draw_text($im, 14, $text_x, 554, $accent_soft, $f_sans_b, 'Hearthwrite');
 
-            // Badge pill
-            $badge_w = max(140, (int) (strlen($card['badge']) * 11 + 32));
-            imagefilledrectangle($im, $text_x, 96, $text_x + $badge_w, 130, $pill_bg);
-            imagefilledrectangle($im, $text_x, 96, $text_x + 5, 130, $accent);
-            hw_seo_og_draw_text($im, 12, $text_x + 16, 118, $accent_soft, $f_sans_b, $card['badge']);
+        ob_start();
+        imagepng($im, null, 6);
+        $bytes = (string) ob_get_clean();
+        imagedestroy($im);
+        return $bytes;
+    }
+}
 
-            // Title (up to 2 lines)
-            $title_lines = hw_seo_og_wrap_lines($card['title'], $f_serif_b, 38, $max_w, 2);
-            $y = 192;
-            foreach ($title_lines as $tl) {
-                hw_seo_og_draw_text($im, 38, $text_x, $y, $ink, $f_serif_b, $tl);
-                $y += 52;
-            }
+if (!function_exists('hw_seo_og_card_rest_callback')) {
+    /**
+     * REST handler for GET /wp-json/hearthwrite/v1/og-card
+     *
+     * @param WP_REST_Request $req
+     * @return WP_Error|void
+     */
+    function hw_seo_og_card_rest_callback(WP_REST_Request $req) {
+        $kind = sanitize_key((string) $req->get_param('kind'));
+        if ($kind === '') {
+            $kind = 'site';
+        }
+        $id = absint($req->get_param('id'));
+        $slug = sanitize_title((string) $req->get_param('slug'));
+        $is_download = !empty($req->get_param('download'));
 
-            // Byline
-            if ($card['byline'] !== '') {
-                hw_seo_og_draw_text($im, 19, $text_x, $y + 4, $accent_soft, $f_serif_i ?: $f_serif_r, $card['byline']);
-                $y += 40;
-            }
+        // Enforce profile privacy before cache lookup/write so private user data is never leaked or cached.
+        $is_private_profile = ($kind === 'profile' && $id > 0 && function_exists('hw_seo_profile_is_public') && !hw_seo_profile_is_public($id));
 
-            // Meta stats line
-            if ($card['meta'] !== '') {
-                hw_seo_og_draw_text($im, 14, $text_x, $y + 4, $muted, $f_sans_b, $card['meta']);
-                $y += 36;
-            }
+        // Always derive cache version server-side (ignore client-supplied `?v=`) so arbitrary query strings cannot bypass disk cache or fill uploads/hw-og-cache/.
+        $ver = function_exists('hw_seo_og_card_version')
+            ? (string) hw_seo_og_card_version($kind, $id, $slug)
+            : '1';
 
-            // Excerpt (up to 3 lines)
-            if ($card['excerpt'] !== '') {
-                $ex_lines = hw_seo_og_wrap_lines($card['excerpt'], $f_serif_r, 16, $max_w, 3);
-                $y += 8;
-                foreach ($ex_lines as $el) {
-                    if ($y > 505) {
-                        break;
-                    }
-                    hw_seo_og_draw_text($im, 16, $text_x, $y, $muted, $f_serif_r, $el);
-                    $y += 28;
-                }
-            }
+        $cache_dir = hw_seo_og_cache_dir();
+        $cache_key = $is_private_profile
+            ? hw_seo_og_cache_key('site', 0, '', '1')
+            : hw_seo_og_cache_key($kind, $id, $slug, $ver);
+        $cache_path = hw_seo_og_cache_path($cache_key, $cache_dir);
+        $etag = hw_seo_og_etag_from_key($cache_key);
 
-            // Footer brand signature
-            hw_seo_og_draw_text($im, 14, $text_x, 554, $accent_soft, $f_sans_b, 'Hearthwrite');
+        $if_none_match = (string) $req->get_header('if_none_match');
+        if ($if_none_match === '' && isset($_SERVER['HTTP_IF_NONE_MATCH'])) {
+            $if_none_match = sanitize_text_field(wp_unslash((string) $_SERVER['HTTP_IF_NONE_MATCH']));
+        }
 
-            while (ob_get_level() > 0) {
-                ob_end_clean();
-            }
-            status_header(200);
-            header('Content-Type: image/png');
-            header('Cache-Control: public, max-age=3600');
-            if (!empty($req->get_param('download'))) {
+        $send_download_header = static function () use ($is_download, $kind, $id) {
+            if ($is_download) {
                 $fname = 'hearthwrite-' . sanitize_file_name($kind . ($id > 0 ? '-' . $id : '')) . '-promo.png';
                 header('Content-Disposition: attachment; filename="' . $fname . '"');
             }
-            imagepng($im);
-            imagedestroy($im);
-            exit;
-        },
-    ]);
-});
+        };
 
+        // Honor If-None-Match with 304 Not Modified on public cached variants.
+        if (!$is_private_profile && !$is_download && $if_none_match !== '' && hw_seo_og_if_none_match_matches($if_none_match, $etag) && is_readable($cache_path)) {
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            status_header(304);
+            header('ETag: ' . $etag);
+            header('Cache-Control: public, max-age=86400');
+            exit;
+        }
+
+        // Fast path: serve cached PNG directly from disk without touching GD.
+        if (!$is_private_profile && is_readable($cache_path)) {
+            $cached_bytes = @file_get_contents($cache_path);
+            if (is_string($cached_bytes) && $cached_bytes !== '') {
+                while (ob_get_level() > 0) {
+                    ob_end_clean();
+                }
+                status_header(200);
+                header('Content-Type: image/png');
+                header('ETag: ' . $etag);
+                header('Cache-Control: public, max-age=86400');
+                $send_download_header();
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Binary PNG image bytes.
+                echo $cached_bytes;
+                exit;
+            }
+        }
+
+        $card = hw_seo_resolve_og_card_data($kind, $id, $slug);
+        if (!empty($card['is_private'])) {
+            $is_private_profile = true;
+        }
+
+        // Graceful 302 fallback to cover image or site icon when GD is unavailable.
+        if (!function_exists('imagecreatetruecolor')) {
+            $fallback_url = hw_seo_og_fallback_image_url($card);
+            if ($fallback_url !== '' && function_exists('wp_redirect')) {
+                wp_redirect($fallback_url, 302);
+                exit;
+            }
+            return new WP_Error('gd_unavailable', 'Image renderer unavailable.', ['status' => 501]);
+        }
+
+        // Rate-limit uncached GD renders so bots cannot CPU-exhaust image generation.
+        if (!hw_seo_og_rate_limit_allow(30, 60)) {
+            header('Retry-After: 60');
+            return new WP_Error('rate_limited', 'Too many OG card render requests.', ['status' => 429]);
+        }
+
+        $png_bytes = hw_seo_og_render_png_bytes($card);
+        if ($png_bytes === '') {
+            $fallback_url = hw_seo_og_fallback_image_url($card);
+            if ($fallback_url !== '' && function_exists('wp_redirect')) {
+                wp_redirect($fallback_url, 302);
+                exit;
+            }
+            return new WP_Error('og_render_failed', 'Failed to render OG card.', ['status' => 500]);
+        }
+
+        // Cache only public variants; never persist private profile cards to shared cache.
+        if (!$is_private_profile) {
+            hw_seo_og_cache_write_atomic($cache_path, $png_bytes);
+            if (function_exists('get_transient') && function_exists('set_transient') && !get_transient('hw_og_cache_prune_lock')) {
+                set_transient('hw_og_cache_prune_lock', 1, 6 * 3600);
+                hw_seo_og_cache_maybe_prune($cache_dir, 500, 7 * 86400);
+            }
+        }
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        status_header(200);
+        header('Content-Type: image/png');
+        if ($is_private_profile) {
+            header('Cache-Control: private, no-store');
+        } else {
+            header('ETag: ' . $etag);
+            header('Cache-Control: public, max-age=86400');
+        }
+        $send_download_header();
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Binary PNG image bytes.
+        echo $png_bytes;
+        exit;
+    }
+}
+
+if (function_exists('add_action')) {
+    add_action('rest_api_init', static function () {
+        register_rest_route('hearthwrite/v1', '/og-card', [
+            'methods' => WP_REST_Server::READABLE,
+            'permission_callback' => '__return_true',
+            'callback' => 'hw_seo_og_card_rest_callback',
+        ]);
+    });
+}

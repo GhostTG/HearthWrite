@@ -1,5 +1,11 @@
 import type { ExploreFiltersSchema, ExploreQueryState } from "../../../types/explore";
-import { LENGTH_OPTIONS, compactWords, termName } from "../exploreLabels";
+import {
+  AI_DISCLOSURE_TAG_KEY,
+  LENGTH_OPTIONS,
+  compactWords,
+  getAiDisclosureFilter,
+  termName,
+} from "../exploreLabels";
 import { CONTENT_FLAG } from "../exploreFilterPanelHelpers";
 import type { RailSection } from "./RailIcon";
 
@@ -23,9 +29,12 @@ export function computePanelSummary(
     ? draft.status.map((slug) => termName(schema?.status_terms, slug)).join(", ")
     : "Any";
 
+  const aiDisclosureActive = getAiDisclosureFilter(draft) !== "all";
   const tagIn =
-    Object.values(draft.tags).reduce((n, list) => n + list.length, 0) -
-    (draft.tags[CONTENT_FLAG]?.length ?? 0);
+    Object.entries(draft.tags).reduce(
+      (n, [cat, list]) => (cat === AI_DISCLOSURE_TAG_KEY ? n : n + list.length),
+      0,
+    ) - (draft.tags[CONTENT_FLAG]?.length ?? 0);
   const tagOut =
     Object.values(draft.excludedTags).reduce((n, list) => n + list.length, 0) -
     (draft.excludedTags[CONTENT_FLAG]?.length ?? 0);
@@ -44,7 +53,10 @@ export function computePanelSummary(
   const sortLabels = schema?.sort_labels ?? {};
   const sortSummary = sortLabels[draft.sortBy] || draft.sortBy || "Any";
   const genreInCount = draft.genres.length;
-  const tagInCount = Object.values(draft.tags).reduce((sum, list) => sum + list.length, 0);
+  const tagInCount = Object.entries(draft.tags).reduce(
+    (sum, [cat, list]) => (cat === AI_DISCLOSURE_TAG_KEY ? sum : sum + list.length),
+    0,
+  );
   const lengthActive =
     draft.lengths.length +
     (!draft.lengths.length && ((draft.lengthMin ?? 0) > 0 || (draft.lengthMax ?? 0) > 0) ? 1 : 0);
@@ -59,7 +71,11 @@ export function computePanelSummary(
   const lengthSectionCount =
     lengthActive + (draft.contentRatings?.length ?? 0) + (draft.languages?.length ?? 0);
   const ratingSectionCount =
-    (draft.ratingMin > 0 ? 1 : 0) + (draft.updatesMin > 0 ? 1 : 0) + (draft.updatedWithin ? 1 : 0);
+    (draft.ratingMin > 0 ? 1 : 0) +
+    (draft.updatesMin > 0 ? 1 : 0) +
+    (draft.updatedWithin ? 1 : 0) +
+    (aiDisclosureActive ? 1 : 0) +
+    (draft.hideLibrary?.length ?? 0);
 
   const activeCount =
     genreInCount +
@@ -77,6 +93,8 @@ export function computePanelSummary(
     (draft.contentRatings?.length ?? 0) +
     (draft.languages?.length ?? 0) +
     (draft.updatedWithin ? 1 : 0) +
+    (aiDisclosureActive ? 1 : 0) +
+    (draft.hideLibrary?.length ?? 0) +
     (!draft.lengths.length && ((draft.lengthMin ?? 0) > 0 || (draft.lengthMax ?? 0) > 0) ? 1 : 0);
 
   const failed = matchFailed && matchCount == null;

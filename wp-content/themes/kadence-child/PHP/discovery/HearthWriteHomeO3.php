@@ -133,9 +133,9 @@ if (!function_exists('hw_home_o3_new_this_week')) {
      */
     function hw_home_o3_new_this_week($limit = 12) {
         $wanted = max(6, (int) $limit);
-        // Reinforce Homepage new-story discovery with up to 4 Fresh Ink debuts (fewest impressions first).
+        // Reinforce Homepage new-story discovery with up to 4 Fresh Ink debuts (impressions tracked on client viewport, not cron/server ticks).
         $fresh_ids = function_exists('hw_fresh_ink_story_ids')
-            ? hw_fresh_ink_story_ids(4, true)
+            ? hw_fresh_ink_story_ids(4, false)
             : [];
         $q = new WP_Query([
             'post_type' => 'story',
@@ -284,7 +284,7 @@ if (!function_exists('hw_home_o3_rising_writers')) {
         $all_story_ids = [];
         if ($cand_uids) {
             $placeholders = implode(',', array_fill(0, count($cand_uids), '%d'));
-            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Dynamic IN() placeholder list built with array_fill('%d'); all values bound via prepare().
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Dynamic IN() placeholder list built with array_fill('%d'); all values bound via prepare().
             $story_rows = $wpdb->get_results(
                 $wpdb->prepare(
                     "SELECT ID, post_author
@@ -295,7 +295,7 @@ if (!function_exists('hw_home_o3_rising_writers')) {
                 ),
                 ARRAY_A
             );
-            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
             foreach ((array) $story_rows as $srow) {
                 $aid = (int) ($srow['post_author'] ?? 0);
                 $sid = (int) ($srow['ID'] ?? 0);

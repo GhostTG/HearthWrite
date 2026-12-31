@@ -777,3 +777,164 @@ if (!function_exists('hw_ad_analytics_funnel_diagnostics')) {
         return array_slice($out, 0, 3);
     }
 }
+
+if (!function_exists('hw_ad_analytics_build_scroll_funnel')) {
+    /**
+     * Pure intra-chapter scroll-depth funnel builder.
+     * Enforces an honest low-sample gate: returns null when opens < $min_opens (default 10).
+     *
+     * @return array{opens:int,p25:int,p50:int,p75:int,complete:int}|null
+     */
+    function hw_ad_analytics_build_scroll_funnel(
+        int $opens,
+        int $m25,
+        int $m50,
+        int $m75,
+        int $complete,
+        int $min_opens = 10
+    ): ?array {
+        $min_opens = max(1, $min_opens);
+        if ($opens < $min_opens) {
+            return null;
+        }
+        $p25 = max(0, min(100, (int) round(($m25 / $opens) * 100)));
+        $p50 = max(0, min($p25, (int) round(($m50 / $opens) * 100)));
+        $p75 = max(0, min($p50, (int) round(($m75 / $opens) * 100)));
+        $comp = max(0, min($p75, (int) round(($complete / $opens) * 100)));
+
+        return [
+            'opens' => $opens,
+            'p25' => $p25,
+            'p50' => $p50,
+            'p75' => $p75,
+            'complete' => $comp,
+        ];
+    }
+}
+
+if (!function_exists('hw_ad_analytics_chapter_scroll_funnels')) {
+    /**
+     * Intra-chapter scroll-depth milestones (25% -> 50% -> 75% -> Complete) per published chapter.
+     * Queries hw_tracking_events within $range and falls back to hw_tracking_state when milestone
+     * events are absent. Chapters with < 10 opens map to null (honest low-sample gate).
+     *
+     * @param int                 $story_id
+     * @param array<string,mixed> $range
+     * @return array<int,array{id:int,number:int,title:string,opens:int,funnel:?array{opens:int,p25:int,p50:int,p75:int,complete:int}}>
+     */
+    function hw_ad_analytics_chapter_scroll_funnels(int $story_id, array $range = []): array {
+        $story_id = absint($story_id);
+        if ($story_id <= 0 || !function_exists('hw_ad_get_story_chapter_ids_ordered')) {
+            return [];
+        }
+        $chapter_ids = array_values(array_filter(array_map('absint', (array) hw_ad_get_story_chapter_ids_ordered($story_id))));
+        if ($chapter_ids === []) {
+            return [];
+        }
+
+        global $wpdb;
+        $by_chapter = [];
+        $events_table = function_exists('hw_tracking_table') ? hw_tracking_table('hw_tracking_events') : '';
+        $state_table = function_exists('hw_tracking_table') ? hw_tracking_table('hw_tracking_state') : '';
+
+        if (is_object($wpdb) && $events_table !== '') {
+            $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
+            $has_range = !empty($range['start']) && !empty($range['end']);
+            $start = $has_range ? (string) ($range['start_mysql'] ?? hw_ad_ts_to_mysql($range['start'])) : '';
+            $end = $has_range ? (string) ($range['end_mysql'] ?? hw_ad_ts_to_mysql($range['end'])) : '';
+            $where_time = $has_range ? ' AND created_at BETWEEN %s AND %s' : '';
+            $params = array_merge([$events_table, $story_id], $chapter_ids);
+            if ($has_range) {
+                $params[] = $start;
+                $params[] = $end;
+            }
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic %d IN-list built from absint($chapter_ids)
+            $sql = $wpdb->prepare(
+                "SELECT
+                    chapter_id,
+                    COUNT(DISTINCT CASE WHEN event_type = 'open' THEN reader_key ELSE NULL END) AS opens,
+                    COUNT(DISTINCT CASE WHEN (event_type = 'milestone' AND event_value >= 25) OR event_type IN ('scroll_25','scroll_50','scroll_75','scroll_90','completion') THEN reader_key ELSE NULL END) AS m25,
+                    COUNT(DISTINCT CASE WHEN (event_type = 'milestone' AND event_value >= 50) OR event_type IN ('scroll_50','scroll_75','scroll_90','completion') THEN reader_key ELSE NULL END) AS m50,
+                    COUNT(DISTINCT CASE WHEN (event_type = 'milestone' AND event_value >= 75) OR event_type IN ('scroll_75','scroll_90','completion') THEN reader_key ELSE NULL END) AS m75,
+                    COUNT(DISTINCT CASE WHEN (event_type = 'milestone' AND event_value >= 90) OR event_type IN ('scroll_90','completion') THEN reader_key ELSE NULL END) AS comp
+                 FROM %i
+                 WHERE story_id = %d AND chapter_id IN ({$placeholders}){$where_time}
+                 GROUP BY chapter_id",
+                $params
+            );
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- prepared above
+            foreach ((array) $wpdb->get_results($sql, ARRAY_A) as $r) {
+                $cid = absint($r['chapter_id'] ?? 0);
+                if ($cid <= 0) {
+                    continue;
+                }
+                $by_chapter[$cid] = [
+                    'opens' => (int) ($r['opens'] ?? 0),
+                    'm25' => (int) ($r['m25'] ?? 0),
+                    'm50' => (int) ($r['m50'] ?? 0),
+                    'm75' => (int) ($r['m75'] ?? 0),
+                    'comp' => (int) ($r['comp'] ?? 0),
+                ];
+            }
+        }
+
+        // Supplement from hw_tracking_state for chapters without milestone event rows.
+        if (is_object($wpdb) && $state_table !== '') {
+            $placeholders = implode(',', array_fill(0, count($chapter_ids), '%d'));
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic %d IN-list built from absint($chapter_ids)
+            $sql = $wpdb->prepare(
+                "SELECT
+                    chapter_id,
+                    COUNT(DISTINCT reader_key) AS opens,
+                    SUM(CASE WHEN milestone_reached >= 25 OR completed = 1 THEN 1 ELSE 0 END) AS m25,
+                    SUM(CASE WHEN milestone_reached >= 50 OR completed = 1 THEN 1 ELSE 0 END) AS m50,
+                    SUM(CASE WHEN milestone_reached >= 75 OR completed = 1 THEN 1 ELSE 0 END) AS m75,
+                    SUM(CASE WHEN milestone_reached >= 90 OR completed = 1 THEN 1 ELSE 0 END) AS comp
+                 FROM %i
+                 WHERE story_id = %d AND chapter_id IN ({$placeholders})
+                 GROUP BY chapter_id",
+                array_merge([$state_table, $story_id], $chapter_ids)
+            );
+            // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- prepared above
+            foreach ((array) $wpdb->get_results($sql, ARRAY_A) as $r) {
+                $cid = absint($r['chapter_id'] ?? 0);
+                if ($cid <= 0) {
+                    continue;
+                }
+                if (!isset($by_chapter[$cid]) || ($by_chapter[$cid]['m25'] === 0 && (int) ($r['m25'] ?? 0) > 0)) {
+                    $by_chapter[$cid] = [
+                        'opens' => max((int) ($by_chapter[$cid]['opens'] ?? 0), (int) ($r['opens'] ?? 0)),
+                        'm25' => (int) ($r['m25'] ?? 0),
+                        'm50' => (int) ($r['m50'] ?? 0),
+                        'm75' => (int) ($r['m75'] ?? 0),
+                        'comp' => (int) ($r['comp'] ?? 0),
+                    ];
+                }
+            }
+        }
+
+        $out = [];
+        $num = 0;
+        foreach ($chapter_ids as $cid) {
+            ++$num;
+            $raw = $by_chapter[$cid] ?? ['opens' => 0, 'm25' => 0, 'm50' => 0, 'm75' => 0, 'comp' => 0];
+            $out[$cid] = [
+                'id' => $cid,
+                'number' => $num,
+                'title' => (string) (get_the_title($cid) ?: sprintf(__('Chapter %d', 'default'), $num)),
+                'opens' => (int) $raw['opens'],
+                'funnel' => hw_ad_analytics_build_scroll_funnel(
+                    (int) $raw['opens'],
+                    (int) $raw['m25'],
+                    (int) $raw['m50'],
+                    (int) $raw['m75'],
+                    (int) $raw['comp'],
+                    10
+                ),
+            ];
+        }
+        return $out;
+    }
+}

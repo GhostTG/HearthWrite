@@ -4,6 +4,7 @@ import type {
   ExploreCountPreview,
   ExploreFiltersSchema,
   ExploreQueryState,
+  ExploreSavedRecipe,
 } from "../../types/explore";
 import { activeChips } from "./exploreLabels";
 import { GenreSection } from "./panel/GenreSection";
@@ -31,6 +32,16 @@ export type ExploreFilterPanelProps = {
   onChange: (next: ExploreQueryState) => void;
   onApply: () => void;
   onReset: () => void;
+  /** Saved Filter Recipes (3 free / unlimited Premium). */
+  loggedIn?: boolean;
+  recipes?: ExploreSavedRecipe[];
+  recipeLimit?: number;
+  recipeIsPremium?: boolean;
+  recipeUpgradeUrl?: string;
+  recipeNotice?: string;
+  onSaveRecipe?: (name: string) => Promise<void> | void;
+  onApplyRecipe?: (recipe: ExploreSavedRecipe) => void;
+  onDeleteRecipe?: (id: string) => void;
   /** @deprecated Focus trap is owned by the centered modal; kept for call-site compat. */
   trapRootRef?: RefObject<HTMLElement | null>;
 };
@@ -47,11 +58,23 @@ export function ExploreFilterPanel({
   onChange,
   onApply,
   onReset,
+  loggedIn = false,
+  recipes = [],
+  recipeLimit = 3,
+  recipeIsPremium = false,
+  recipeUpgradeUrl = "/premium/",
+  recipeNotice = "",
+  onSaveRecipe,
+  onApplyRecipe,
+  onDeleteRecipe,
 }: ExploreFilterPanelProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const workRef = useRef<HTMLDivElement>(null);
   const [section, setSection] = useState<RailSection>("genre");
+  const [savingOpen, setSavingOpen] = useState(false);
+  const [recipeName, setRecipeName] = useState("");
+  const [savingBusy, setSavingBusy] = useState(false);
   void _preview;
 
   const tags = useTagFilterState(schema);
@@ -115,6 +138,83 @@ export function ExploreFilterPanel({
             </svg>
           </button>
         </div>
+
+        {loggedIn && (recipes.length > 0 || onSaveRecipe) ? (
+          <div className="hw-e7-panel__saved" aria-label="Saved filter recipes">
+            <span className="hw-e7-panel__recipe-lbl">
+              Saved{!recipeIsPremium ? ` (${recipes.length}/${recipeLimit})` : ""}
+            </span>
+            <div className="hw-e7-panel__saved-list">
+              {recipes.map((rcp) => (
+                <span key={rcp.id} className="hw-e7-panel__saved-pill">
+                  <button
+                    type="button"
+                    className="hw-e7-panel__saved-use"
+                    onClick={() => onApplyRecipe?.(rcp)}
+                  >
+                    {rcp.name}
+                  </button>
+                  {onDeleteRecipe ? (
+                    <button
+                      type="button"
+                      className="hw-e7-panel__saved-del"
+                      aria-label={`Delete saved recipe ${rcp.name}`}
+                      onClick={() => onDeleteRecipe(rcp.id)}
+                    >
+                      ×
+                    </button>
+                  ) : null}
+                </span>
+              ))}
+              {onSaveRecipe ? (
+                savingOpen ? (
+                  <form
+                    className="hw-e7-panel__save-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const trimmed = recipeName.trim();
+                      if (!trimmed || savingBusy) return;
+                      setSavingBusy(true);
+                      void Promise.resolve(onSaveRecipe(trimmed)).finally(() => {
+                        setSavingBusy(false);
+                        setRecipeName("");
+                        setSavingOpen(false);
+                      });
+                    }}
+                  >
+                    <input
+                      type="text"
+                      value={recipeName}
+                      maxLength={60}
+                      placeholder="Recipe name…"
+                      aria-label="Filter recipe name"
+                      onChange={(e) => setRecipeName(e.target.value)}
+                    />
+                    <button type="submit" disabled={savingBusy || !recipeName.trim()}>
+                      Save
+                    </button>
+                    <button type="button" onClick={() => setSavingOpen(false)}>
+                      Cancel
+                    </button>
+                  </form>
+                ) : recipes.length >= recipeLimit && !recipeIsPremium ? (
+                  <a className="hw-e7-panel__saved-upgrade" href={recipeUpgradeUrl}>
+                    3/3 free · Upgrade for unlimited
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    className="hw-e7-panel__saved-add"
+                    onClick={() => setSavingOpen(true)}
+                  >
+                    + Save recipe
+                  </button>
+                )
+              ) : null}
+            </div>
+            {recipeNotice ? <p className="hw-e7-panel__saved-note">{recipeNotice}</p> : null}
+          </div>
+        ) : null}
 
         {recipeChips.length > 0 ? (
           <div className="hw-e7-panel__recipe" aria-label="Active filters">

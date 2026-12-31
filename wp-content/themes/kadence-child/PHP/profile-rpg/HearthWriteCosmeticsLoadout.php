@@ -20,14 +20,14 @@ if (!function_exists('hw_cosmetics_loadout_slot_defs')) {
         return [
             [
                 'group' => 'identity',
-                'title' => __('Identity & Profile', 'default'),
+                'title' => __('Identity & Profile Canvas', 'default'),
                 'slots' => [
                     [
                         'key' => 'theme_pack',
-                        'label' => __('Theme Pack', 'default'),
+                        'label' => __('Grand Bundle', 'default'),
                         'shop_category' => 'theme_pack',
                         'kind' => 'pack',
-                        'rule' => __('Bundle · Supplies pack slots', 'default'),
+                        'rule' => __('Bundle · Supplies full profile look', 'default'),
                     ],
                     [
                         'key' => 'avatar_frame',
@@ -35,15 +35,47 @@ if (!function_exists('hw_cosmetics_loadout_slot_defs')) {
                         'shop_category' => 'avatar_frame',
                         'kind' => 'item',
                         'pack_part' => 'frame',
-                        'rule' => __('1 active · Overrides pack frame', 'default'),
+                        'rule' => __('1 active · Overrides bundle frame', 'default'),
                     ],
                     [
-                        'key' => 'username_fx',
-                        'label' => __('Username Effect', 'default'),
-                        'shop_category' => 'username_fx',
+                        'key' => 'nameplate_kit',
+                        'label' => __('Nameplate Kit', 'default'),
+                        'shop_category' => 'nameplate_kit',
                         'kind' => 'item',
                         'pack_part' => 'username',
-                        'rule' => __('1 active · Overrides pack name', 'default'),
+                        'rule' => __('1 active · Name FX & epithet', 'default'),
+                    ],
+                    [
+                        'key' => 'profile_backdrop',
+                        'label' => __('Profile Backdrop', 'default'),
+                        'shop_category' => 'profile_backdrop',
+                        'kind' => 'item',
+                        'pack_part' => 'atmosphere',
+                        'rule' => __('1 active · Overrides bundle backdrop', 'default'),
+                    ],
+                    [
+                        'key' => 'container_style',
+                        'label' => __('Container Style', 'default'),
+                        'shop_category' => 'container_style',
+                        'kind' => 'item',
+                        'pack_part' => 'atmosphere',
+                        'rule' => __('1 active · Profile bento tiles & borders', 'default'),
+                    ],
+                    [
+                        'key' => 'shelf_style',
+                        'label' => __('Shelf & Spines', 'default'),
+                        'shop_category' => 'shelf_style',
+                        'kind' => 'item',
+                        'pack_part' => 'spines',
+                        'rule' => __('1 active · Bookshelf plank & book spines', 'default'),
+                    ],
+                    [
+                        'key' => 'spotlight_fx',
+                        'label' => __('Spotlight Glow', 'default'),
+                        'shop_category' => 'spotlight_fx',
+                        'kind' => 'item',
+                        'pack_part' => 'atmosphere',
+                        'rule' => __('1 active · Featured cover halo & stat bars', 'default'),
                     ],
                     [
                         'key' => 'badge',
@@ -51,15 +83,7 @@ if (!function_exists('hw_cosmetics_loadout_slot_defs')) {
                         'shop_category' => 'badge',
                         'kind' => 'item',
                         'pack_part' => 'badge',
-                        'rule' => __('1 active · Overrides pack badge', 'default'),
-                    ],
-                    [
-                        'key' => 'profile_banner',
-                        'label' => __('Profile Banner', 'default'),
-                        'shop_category' => 'profile_banner',
-                        'kind' => 'item',
-                        'pack_part' => 'atmosphere',
-                        'rule' => __('1 active · Overrides pack banner', 'default'),
+                        'rule' => __('1 active · Shown next to username', 'default'),
                     ],
                 ],
             ],
@@ -93,7 +117,7 @@ if (!function_exists('hw_cosmetics_loadout_slot_defs')) {
                     [
                         'key' => 'shelf_material',
                         'label' => __('Shelf Material', 'default'),
-                        'shop_category' => 'shelf_material',
+                        'shop_category' => 'shelf_style',
                         'kind' => 'theme_part',
                         'part_key' => 'shelf',
                         'rule' => __('1 active · Overrides theme shelves', 'default'),
@@ -118,36 +142,23 @@ if (!function_exists('hw_cosmetics_loadout_slot_defs')) {
             ],
             [
                 'group' => 'reader_studio',
-                'title' => __('Reader & Studio', 'default'),
+                'title' => __('Reader & Interactive FX', 'default'),
                 'slots' => [
                     [
-                        'key' => 'reader_divider',
-                        'label' => __('Chapter Divider', 'default'),
-                        'shop_category' => 'reader_divider',
+                        'key' => 'reader_kit',
+                        'label' => __('Reader Edition', 'default'),
+                        'shop_category' => 'reader_kit',
                         'kind' => 'item',
                         'pack_part' => 'divider',
-                        'rule' => __('1 active · Overrides pack divider', 'default'),
+                        'rule' => __('1 active · Chapter divider, accent & paper tint', 'default'),
                     ],
                     [
-                        'key' => 'reader_paper',
-                        'label' => __('Reader Paper', 'default'),
-                        'shop_category' => 'reader_paper',
+                        'key' => 'interaction_fx',
+                        'label' => __('Cursor & Interaction FX', 'default'),
+                        'shop_category' => 'interaction_fx',
                         'kind' => 'item',
-                        'rule' => __('1 active · Independent', 'default'),
-                    ],
-                    [
-                        'key' => 'typing_fx',
-                        'label' => __('Typing Effects', 'default'),
-                        'shop_category' => 'typing_fx',
-                        'kind' => 'item',
-                        'rule' => __('1 active · Independent', 'default'),
-                    ],
-                    [
-                        'key' => 'action_fx',
-                        'label' => __('Action Effects', 'default'),
-                        'shop_category' => 'action_fx',
-                        'kind' => 'item',
-                        'rule' => __('1 active · Independent', 'default'),
+                        'pack_part' => 'cursor',
+                        'rule' => __('1 active · Custom cursor, trails & click bursts', 'default'),
                     ],
                 ],
             ],
@@ -236,12 +247,18 @@ if (!function_exists('hw_cosmetics_loadout_snapshot')) {
                 continue;
             }
             $cat = sanitize_key((string) ($it['category'] ?? ''));
-            if ($cat === 'username_effect') {
-                $cat = 'username_fx';
-            } elseif ($cat === 'banner') {
-                $cat = 'profile_banner';
+            if ($cat === 'username_effect' || $cat === 'username_fx') {
+                $cat = 'nameplate_kit';
+            } elseif ($cat === 'banner' || $cat === 'profile_banner') {
+                $cat = 'profile_backdrop';
             } elseif ($cat === 'border') {
                 $cat = 'avatar_frame';
+            } elseif ($cat === 'reader_divider' || $cat === 'reader_paper') {
+                $cat = 'reader_kit';
+            } elseif ($cat === 'typing_fx' || $cat === 'action_fx') {
+                $cat = 'interaction_fx';
+            } elseif ($cat === 'shelf_material') {
+                $cat = 'shelf_style';
             }
             if ($cat === '') {
                 continue;
@@ -263,10 +280,14 @@ if (!function_exists('hw_cosmetics_loadout_snapshot')) {
         /* Determine which pack parts are overridden by standalone slots */
         $slot_aliases = [
             'avatar_frame' => ['avatar_frame', 'border'],
-            'username_fx' => ['username_fx', 'username_effect'],
+            'nameplate_kit' => ['nameplate_kit', 'username_fx', 'username_effect'],
             'badge' => ['badge'],
-            'profile_banner' => ['profile_banner', 'banner'],
-            'reader_divider' => ['reader_divider'],
+            'profile_backdrop' => ['profile_backdrop', 'profile_banner', 'banner'],
+            'container_style' => ['container_style'],
+            'shelf_style' => ['shelf_style', 'shelf_material'],
+            'spotlight_fx' => ['spotlight_fx'],
+            'reader_kit' => ['reader_kit', 'reader_divider', 'reader_paper'],
+            'interaction_fx' => ['interaction_fx', 'typing_fx', 'action_fx'],
         ];
         $find_equipped = static function (string $slot_key) use ($equipped, $slot_aliases) {
             $keys = $slot_aliases[$slot_key] ?? [$slot_key];
@@ -281,10 +302,14 @@ if (!function_exists('hw_cosmetics_loadout_snapshot')) {
         $pack_overrides = [];
         $pack_part_map = [
             'avatar_frame' => ['part' => 'frame', 'label' => __('Frame', 'default')],
-            'username_fx' => ['part' => 'username', 'label' => __('Name', 'default')],
+            'nameplate_kit' => ['part' => 'username', 'label' => __('Nameplate', 'default')],
             'badge' => ['part' => 'badge', 'label' => __('Badge', 'default')],
-            'profile_banner' => ['part' => 'atmosphere', 'label' => __('Banner', 'default')],
-            'reader_divider' => ['part' => 'divider', 'label' => __('Divider', 'default')],
+            'profile_backdrop' => ['part' => 'atmosphere', 'label' => __('Backdrop', 'default')],
+            'container_style' => ['part' => 'atmosphere', 'label' => __('Containers', 'default')],
+            'shelf_style' => ['part' => 'spines', 'label' => __('Shelf', 'default')],
+            'spotlight_fx' => ['part' => 'atmosphere', 'label' => __('Spotlight', 'default')],
+            'reader_kit' => ['part' => 'divider', 'label' => __('Reader Edition', 'default')],
+            'interaction_fx' => ['part' => 'cursor', 'label' => __('Cursor FX', 'default')],
         ];
         if (is_array($active_pack)) {
             foreach ($pack_part_map as $sk => $pm) {
@@ -484,32 +509,32 @@ if (!function_exists('hw_cosmetics_loadout_snapshot')) {
         $frame_html = function_exists('hw_cosmetics_render_frame') ? hw_cosmetics_render_frame($uid) : '';
         $badge_html = function_exists('hw_cosmetics_render_badge') ? hw_cosmetics_render_badge($uid) : '';
         $uname_fx = function_exists('hw_cosmetics_username_effect') ? hw_cosmetics_username_effect($uid) : '';
-        $banner_eq = $find_equipped('profile_banner');
+        $banner_eq = $find_equipped('profile_backdrop');
         $banner_url = ($banner_eq && !empty($banner_eq['meta']['image_url']))
             ? (string) $banner_eq['meta']['image_url']
             : (is_array($active_pack) ? (string) ($active_pack['atmosphere']['url'] ?? '') : '');
-        $divider_eq = $find_equipped('reader_divider');
-        $divider_url = ($divider_eq && !empty($divider_eq['meta']['image_url']))
-            ? (string) $divider_eq['meta']['image_url']
+        $reader_eq = $find_equipped('reader_kit');
+        $divider_url = ($reader_eq && !empty($reader_eq['meta']['image_url']))
+            ? (string) $reader_eq['meta']['image_url']
             : (is_array($active_pack) ? (string) ($active_pack['divider']['url'] ?? '') : '');
-        $divider_name = $divider_eq
-            ? (string) ($divider_eq['name'] ?? '')
+        $divider_name = $reader_eq
+            ? (string) ($reader_eq['name'] ?? '')
             : (is_array($active_pack) && !empty($active_pack['divider']['label']) ? (string) $active_pack['divider']['label'] : __('Default ornament', 'default'));
-        $divider_key = $divider_eq
-            ? sanitize_key((string) ($divider_eq['asset_key'] ?? ''))
+        $divider_key = $reader_eq
+            ? sanitize_key((string) ($reader_eq['asset_key'] ?? ''))
             : (is_array($active_pack) && !empty($active_pack['divider']) ? $active_pack_id : '');
 
-        $paper_eq = $find_equipped('reader_paper');
-        $paper_key = $paper_eq ? sanitize_key((string) ($paper_eq['asset_key'] ?? '')) : '';
-        $paper_name = $paper_eq ? (string) ($paper_eq['name'] ?? '') : __('Clay Parchment', 'default');
+        $paper_key = $reader_eq ? sanitize_key((string) ($reader_eq['meta']['style'] ?? $reader_eq['asset_key'] ?? '')) : '';
+        $paper_name = $reader_eq ? (string) ($reader_eq['name'] ?? '') : __('Clay Parchment', 'default');
 
-        $typing_eq = $find_equipped('typing_fx');
-        $typing_key = $typing_eq ? sanitize_key((string) ($typing_eq['asset_key'] ?? '')) : '';
-        $typing_name = $typing_eq ? (string) ($typing_eq['name'] ?? '') : __('Ember Sparks', 'default');
+        $fx_eq = $find_equipped('interaction_fx');
+        $typing_key = $fx_eq ? sanitize_key((string) ($fx_eq['asset_key'] ?? '')) : '';
+        $typing_name = $fx_eq ? (string) ($fx_eq['name'] ?? '') : __('Ember Sparks', 'default');
 
-        $action_eq = $find_equipped('action_fx');
-        $action_key = $action_eq ? sanitize_key((string) ($action_eq['asset_key'] ?? '')) : '';
-        $action_name = $action_eq ? (string) ($action_eq['name'] ?? '') : __('Default', 'default');
+        $action_key = $fx_eq ? sanitize_key((string) ($fx_eq['meta']['style'] ?? '')) : '';
+        $action_name = $fx_eq ? (string) ($fx_eq['name'] ?? '') : __('Default', 'default');
+        $part_prefs = function_exists('hw_cosmetics_part_prefs_get') ? hw_cosmetics_part_prefs_get($uid) : ['parts' => [], 'tiles' => []];
+        $toggleable_parts = function_exists('hw_cosmetics_toggleable_parts') ? hw_cosmetics_toggleable_parts() : [];
 
         $cursor_descriptions = [
             'off' => __('Cursor sparks paused across the site.', 'default'),
@@ -571,6 +596,8 @@ if (!function_exists('hw_cosmetics_loadout_snapshot')) {
                 'action_key' => $action_key,
                 'action_name' => $action_name,
             ],
+            'part_prefs' => $part_prefs,
+            'toggleable_parts' => $toggleable_parts,
             'groups' => $groups,
         ];
     }

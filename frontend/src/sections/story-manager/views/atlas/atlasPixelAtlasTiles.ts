@@ -1,5 +1,5 @@
 import { AP } from "../../../../tokens/palettes/atlasPixelColors";
-import { ensureGenreLoaded, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import { ensureGenreLoaded, resolveSpriteSourceRect, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
 export { createPixelGroundPattern } from "./atlasTerrainPatterns";
 
 const TILE_CANVAS_CACHE_MAX = 256;
@@ -490,19 +490,20 @@ export function getPixelAtlasTileCanvas(
   const pageImg = atlas.pages[rect.page ?? 0] ?? atlas.img;
   if (!pageImg) return null;
 
-  const key = `${genre}:${slug}:${tileSize}`;
+  const key = `${genre}:${atlas.quality}:${slug}:${tileSize}`;
   const cached = getLruTileCanvas(key);
   if (cached) return cached;
 
+  const src = resolveSpriteSourceRect(atlas, rect, pageImg);
   const c = document.createElement("canvas");
   c.width = tileSize;
   c.height = tileSize;
   const tctx = c.getContext("2d");
   if (!tctx) return null;
-  const shrinking = tileSize < rect.w || tileSize < rect.h;
-  tctx.imageSmoothingEnabled = shrinking;
-  if (shrinking) tctx.imageSmoothingQuality = "high";
-  tctx.drawImage(pageImg, rect.x, rect.y, rect.w, rect.h, 0, 0, tileSize, tileSize);
+  const shrinking = tileSize < src.sw || tileSize < src.sh;
+  tctx.imageSmoothingEnabled = shrinking || atlas.quality === "mobile";
+  if (tctx.imageSmoothingEnabled) tctx.imageSmoothingQuality = "high";
+  tctx.drawImage(pageImg, src.sx, src.sy, src.sw, src.sh, 0, 0, tileSize, tileSize);
   setLruTileCanvas(key, c);
   return c;
 }
@@ -599,18 +600,19 @@ export function drawPixelTiledSegment(
   const count = Math.max(1, Math.ceil(len / step));
   const segLen = len / count;
 
+  const src = resolveSpriteSourceRect(atlas, rect, pageImg);
   ctx.save();
   ctx.translate(x1, y1);
   ctx.rotate(ang);
-  ctx.imageSmoothingEnabled = thickness < rect.h;
+  ctx.imageSmoothingEnabled = thickness < src.sh || atlas.quality === "mobile";
   if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = "high";
   for (let i = 0; i < count; i++) {
     ctx.drawImage(
       pageImg,
-      rect.x,
-      rect.y,
-      rect.w,
-      rect.h,
+      src.sx,
+      src.sy,
+      src.sw,
+      src.sh,
       Math.floor(i * segLen) - 1,
       Math.round(-thickness * 0.5),
       Math.ceil(segLen) + 2,
@@ -642,16 +644,17 @@ export function drawPixelRoadPolyline(
   if (jRect && pts.length > 2) {
     const pageImg = atlas.pages[jRect.page ?? 0] ?? atlas.img;
     if (!pageImg) return true;
+    const jSrc = resolveSpriteSourceRect(atlas, jRect, pageImg);
     ctx.save();
-    ctx.imageSmoothingEnabled = tileW < jRect.w;
+    ctx.imageSmoothingEnabled = tileW < jSrc.sw || atlas.quality === "mobile";
     if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = "high";
     for (let i = 1; i < pts.length - 1; i++) {
       ctx.drawImage(
         pageImg,
-        jRect.x,
-        jRect.y,
-        jRect.w,
-        jRect.h,
+        jSrc.sx,
+        jSrc.sy,
+        jSrc.sw,
+        jSrc.sh,
         Math.round(pts[i][0] - tileW * 0.5),
         Math.round(pts[i][1] - tileW * 0.5),
         tileW,
@@ -690,16 +693,20 @@ export function drawPixelBridge(
   const endLen = Math.min(w, Math.round(totalLen * 0.32));
   const midLen = Math.max(8, totalLen - endLen * 2);
 
+  const topSrc = resolveSpriteSourceRect(atlas, topR, pageImg);
+  const midSrc = resolveSpriteSourceRect(atlas, midR, pageImg);
+  const botSrc = resolveSpriteSourceRect(atlas, botR, pageImg);
+
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(angle - Math.PI * 0.5);
-  ctx.imageSmoothingEnabled = w < topR.w;
+  ctx.imageSmoothingEnabled = w < topSrc.sw || atlas.quality === "mobile";
   if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = "high";
   const x0 = Math.round(-w * 0.5);
   const y0 = Math.round(-totalLen * 0.5);
-  ctx.drawImage(pageImg, topR.x, topR.y, topR.w, topR.h, x0, y0, w, endLen + 1);
-  ctx.drawImage(pageImg, midR.x, midR.y, midR.w, midR.h, x0, y0 + endLen, w, midLen + 1);
-  ctx.drawImage(pageImg, botR.x, botR.y, botR.w, botR.h, x0, y0 + endLen + midLen, w, endLen);
+  ctx.drawImage(pageImg, topSrc.sx, topSrc.sy, topSrc.sw, topSrc.sh, x0, y0, w, endLen + 1);
+  ctx.drawImage(pageImg, midSrc.sx, midSrc.sy, midSrc.sw, midSrc.sh, x0, y0 + endLen, w, midLen + 1);
+  ctx.drawImage(pageImg, botSrc.sx, botSrc.sy, botSrc.sw, botSrc.sh, x0, y0 + endLen + midLen, w, endLen);
   ctx.restore();
   return true;
 }

@@ -12,13 +12,14 @@ export type AdSenseUnitProps = {
   adFormat?: string;
   surface?: string;
   className?: string;
+  onFilled?: () => void;
   onUnfilled?: () => void;
 };
 
 /**
  * Responsive Google AdSense <ins class="adsbygoogle"> wrapper with
- * StrictMode- and rerender-safe push lifecycle plus clean collapse when
- * Google marks the slot unfilled.
+ * StrictMode- and rerender-safe push lifecycle, fill callback, and clean
+ * collapse when Google marks the slot unfilled.
  */
 export function AdSenseUnit({
   adClient = DEFAULT_ADSENSE_CLIENT,
@@ -26,6 +27,7 @@ export function AdSenseUnit({
   adFormat = "auto",
   surface,
   className = "",
+  onFilled,
   onUnfilled,
 }: AdSenseUnitProps) {
   const insRef = useRef<HTMLModElement | null>(null);
@@ -35,13 +37,24 @@ export function AdSenseUnit({
     const ins = insRef.current;
     if (!ins || !adSlot) return;
 
+    let filledFired = false;
+    const markFilled = () => {
+      if (filledFired) return;
+      filledFired = true;
+      onFilled?.();
+    };
     const markUnfilled = () => {
       setUnfilled(true);
       onUnfilled?.();
     };
 
-    if (ins.getAttribute("data-ad-status") === "unfilled") {
+    const initialStatus = ins.getAttribute("data-ad-status");
+    if (initialStatus === "unfilled") {
       markUnfilled();
+      return;
+    }
+    if (initialStatus === "filled") {
+      markFilled();
       return;
     }
 
@@ -53,6 +66,7 @@ export function AdSenseUnit({
           markUnfilled();
           observer?.disconnect();
         } else if (status === "filled") {
+          markFilled();
           observer?.disconnect();
         }
       });
@@ -79,7 +93,7 @@ export function AdSenseUnit({
     return () => {
       observer?.disconnect();
     };
-  }, [adClient, adSlot, adFormat, onUnfilled]);
+  }, [adClient, adSlot, adFormat, onFilled, onUnfilled]);
 
   if (!adSlot || unfilled) {
     return null;

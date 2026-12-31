@@ -54,21 +54,22 @@ if (!function_exists('hw_tracking_reader_is_story_owner')) {
     }
 }
 
-if (!function_exists('hw_tracking_count_unique_mark_keys')) {
+if (!function_exists('hw_tracking_list_unique_mark_keys')) {
     /**
-     * Distinct reader_key values for a mark type, excluding story owners.
+     * Distinct non-owner reader_key values for a mark type.
      *
-     * @param string               $column   story_id|chapter_id
-     * @param int                  $id
-     * @param string               $mark_type
-     * @param list<string>         $exclude_keys
+     * @param string       $column
+     * @param int          $id
+     * @param string       $mark_type
+     * @param list<string> $exclude_keys
+     * @return list<string>
      */
-    function hw_tracking_count_unique_mark_keys($column, $id, $mark_type, array $exclude_keys = []): int {
+    function hw_tracking_list_unique_mark_keys($column, $id, $mark_type, array $exclude_keys = []): array {
         global $wpdb;
         $id = absint($id);
         $mark_type = sanitize_key((string) $mark_type);
         if ($id <= 0 || $mark_type === '' || !function_exists('hw_tracking_table')) {
-            return 0;
+            return [];
         }
         $marks = hw_tracking_table('hw_tracking_marks');
         if ($column === 'chapter_id') {
@@ -87,7 +88,7 @@ if (!function_exists('hw_tracking_count_unique_mark_keys')) {
             ));
         }
         if (!is_array($keys) || !$keys) {
-            return 0;
+            return [];
         }
         if ($exclude_keys) {
             $skip = array_fill_keys($exclude_keys, true);
@@ -95,7 +96,21 @@ if (!function_exists('hw_tracking_count_unique_mark_keys')) {
                 return !isset($skip[(string) $key]);
             }));
         }
-        return count($keys);
+        return array_values(array_map('strval', $keys));
+    }
+}
+
+if (!function_exists('hw_tracking_count_unique_mark_keys')) {
+    /**
+     * Distinct reader_key values for a mark type, excluding story owners.
+     *
+     * @param string               $column   story_id|chapter_id
+     * @param int                  $id
+     * @param string               $mark_type
+     * @param list<string>         $exclude_keys
+     */
+    function hw_tracking_count_unique_mark_keys($column, $id, $mark_type, array $exclude_keys = []): int {
+        return count(hw_tracking_list_unique_mark_keys($column, $id, $mark_type, $exclude_keys));
     }
 }
 
@@ -115,13 +130,19 @@ if (!function_exists('hw_tracking_recount_story_unique_readers')) {
             return $out;
         }
         $owners = hw_tracking_story_owner_reader_keys($story_id);
-        $story_unique = hw_tracking_count_unique_mark_keys(
+        $story_keys = hw_tracking_list_unique_mark_keys(
             'story_id',
             $story_id,
             'hw_story_unique_reader_keys',
             $owners
         );
+        $story_unique = count($story_keys);
+        $weighted_unique = 0.0;
+        foreach ($story_keys as $rk) {
+            $weighted_unique += function_exists('hw_tracking_reader_weight') ? hw_tracking_reader_weight($rk) : 1.0;
+        }
         update_post_meta($story_id, 'hw_story_unique_reader_count', max(0, $story_unique));
+        update_post_meta($story_id, 'hw_story_weighted_unique_readers', round(max(0.0, $weighted_unique), 2));
         $out['story_unique'] = max(0, $story_unique);
 
         if ($deep) {
@@ -156,17 +177,38 @@ if (!function_exists('hw_tracking_recount_story_unique_readers')) {
 
         $events = hw_tracking_table('hw_tracking_events');
         $when = hw_tracking_t2m(hw_tracking_now());
-        $open_unique = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT reader_key) FROM %i
-             WHERE story_id = %d AND event_type = %s
-               AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY)
-               AND reader_key <> ''",
-            $events,
-            $story_id,
-            'open',
-            $when
-        ));
+        if (!empty($owners)) {
+            $placeholders = implode(',', array_fill(0, count($owners), '%s'));
+            $params = array_merge([$events, $story_id, 'open', $when], $owners);
+            // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQL.NotPrepared
+            $recent_keys = (array) $wpdb->get_col($wpdb->prepare(
+                "SELECT DISTINCT reader_key FROM %i
+                 WHERE story_id = %d AND event_type = %s
+                   AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY)
+                   AND reader_key <> ''
+                   AND reader_key NOT IN ($placeholders)",
+                ...$params
+            ));
+            // phpcs:enable
+        } else {
+            $recent_keys = (array) $wpdb->get_col($wpdb->prepare(
+                "SELECT DISTINCT reader_key FROM %i
+                 WHERE story_id = %d AND event_type = %s
+                   AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY)
+                   AND reader_key <> ''",
+                $events,
+                $story_id,
+                'open',
+                $when
+            ));
+        }
+        $open_unique = count($recent_keys);
+        $recent_weighted = 0.0;
+        foreach ($recent_keys as $rk) {
+            $recent_weighted += function_exists('hw_tracking_reader_weight') ? hw_tracking_reader_weight((string) $rk) : 1.0;
+        }
         update_post_meta($story_id, 'hw_recent_unique_reader_count_7d', max(0, $open_unique));
+        update_post_meta($story_id, 'hw_recent_weighted_unique_7d', round(max(0.0, $recent_weighted), 2));
 
         return $out;
     }

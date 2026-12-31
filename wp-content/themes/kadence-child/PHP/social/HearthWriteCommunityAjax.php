@@ -1,7 +1,7 @@
 <?php
 /**
  * Community AJAX write handlers: join, member listing, topics, replies, votes,
- * reactions, reports, and moderation.
+ * reactions, reports, author edit/delete, and moderation.
  *
  * Split out of HearthWriteCommunity.php. Every action here is described in
  * hw_ajax_action_registry(), which enforces auth and rate limits pre-dispatch.
@@ -13,6 +13,93 @@
 if (!defined('ABSPATH')) {
     exit;
 }
+
+if (!function_exists('hw_community_author_edit_window_seconds')) {
+    /**
+     * Seconds after creation during which an author may always edit/delete their post or reply
+     * even after replies arrive. Posts/replies with 0 replies may be edited/deleted anytime.
+     *
+     * @return int
+     */
+    function hw_community_author_edit_window_seconds() {
+        $default = defined('MINUTE_IN_SECONDS') ? 30 * MINUTE_IN_SECONDS : 1800;
+        return max(0, (int) apply_filters('hw_community_author_edit_window_seconds', $default));
+    }
+}
+
+if (!function_exists('hw_community_can_author_modify_topic')) {
+    /**
+     * True when viewer is the topic author and either has 0 replies or is within the edit window.
+     *
+     * @param array<string,mixed> $topic
+     * @param int                 $viewer_id
+     * @param int|null            $now_ts Optional unix timestamp override for testing.
+     * @return bool
+     */
+    function hw_community_can_author_modify_topic(array $topic, $viewer_id = 0, $now_ts = null) {
+        $viewer_id = $viewer_id > 0 ? (int) $viewer_id : (function_exists('get_current_user_id') ? (int) get_current_user_id() : 0);
+        $author_id = (int) ($topic['author_user_id'] ?? 0);
+        if ($viewer_id <= 0 || $author_id <= 0 || $author_id !== $viewer_id) {
+            return false;
+        }
+        $reply_count = max(0, (int) ($topic['reply_count'] ?? 0));
+        if ($reply_count === 0) {
+            return true;
+        }
+        $created_ts = !empty($topic['created_at']) ? strtotime((string) $topic['created_at']) : false;
+        if (!$created_ts) {
+            return false;
+        }
+        $now = $now_ts !== null ? (int) $now_ts : (function_exists('current_time') ? (int) current_time('timestamp') : time());
+        return ($now - $created_ts) <= hw_community_author_edit_window_seconds();
+    }
+}
+
+if (!function_exists('hw_community_can_author_modify_reply')) {
+    /**
+     * True when viewer is the reply author and either has no child replies or is within the edit window.
+     *
+     * @param array<string,mixed> $reply
+     * @param int                 $viewer_id
+     * @param bool                $has_children
+     * @param int|null            $now_ts Optional unix timestamp override for testing.
+     * @return bool
+     */
+    function hw_community_can_author_modify_reply(array $reply, $viewer_id = 0, $has_children = false, $now_ts = null) {
+        $viewer_id = $viewer_id > 0 ? (int) $viewer_id : (function_exists('get_current_user_id') ? (int) get_current_user_id() : 0);
+        $author_id = (int) ($reply['author_user_id'] ?? 0);
+        if ($viewer_id <= 0 || $author_id <= 0 || $author_id !== $viewer_id) {
+            return false;
+        }
+        if (!$has_children) {
+            return true;
+        }
+        $created_ts = !empty($reply['created_at']) ? strtotime((string) $reply['created_at']) : false;
+        if (!$created_ts) {
+            return false;
+        }
+        $now = $now_ts !== null ? (int) $now_ts : (function_exists('current_time') ? (int) current_time('timestamp') : time());
+        return ($now - $created_ts) <= hw_community_author_edit_window_seconds();
+    }
+}
+
+add_filter('hw_ajax_action_registry', static function ($registry) {
+    if (!is_array($registry)) {
+        return $registry;
+    }
+    $additions = [
+        'hw_community_edit_topic' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 60],
+        'hw_community_delete_topic' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 60],
+        'hw_community_edit_reply' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 60],
+        'hw_community_delete_reply' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 60],
+    ];
+    foreach ($additions as $action => $desc) {
+        if (!isset($registry[$action])) {
+            $registry[$action] = $desc;
+        }
+    }
+    return $registry;
+});
 
 add_action('wp_ajax_hw_community_join', static function () {
     check_ajax_referer('hw_story_nonce', 'nonce');
@@ -157,6 +244,119 @@ add_action('wp_ajax_hw_community_create_topic', static function () {
     ]);
 });
 
+add_action('wp_ajax_hw_community_edit_topic', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!is_user_logged_in()) {
+        wp_send_json_error(['message' => __('Login required', 'default')], 401);
+    }
+    $uid = get_current_user_id();
+    if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned($uid)) {
+        wp_send_json_error(['message' => __('Your account is restricted from posting.', 'default')], 403);
+    }
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('community_edit_topic', 20, 60);
+    }
+    $topic_id = isset($_POST['topic_id']) ? absint($_POST['topic_id']) : 0;
+    $title = isset($_POST['title']) ? trim(sanitize_text_field(wp_unslash((string) $_POST['title']))) : '';
+    $body = isset($_POST['body']) ? trim(sanitize_textarea_field(wp_unslash((string) $_POST['body']))) : '';
+    if ($topic_id <= 0 || $title === '' || $body === '') {
+        wp_send_json_error(['message' => __('Title and details are required.', 'default')], 400);
+    }
+    $topic = hw_community_get_topic($topic_id);
+    if (!$topic) {
+        wp_send_json_error(['message' => __('Topic not found.', 'default')], 404);
+    }
+    if (!hw_community_can_author_modify_topic($topic, $uid)) {
+        wp_send_json_error(['message' => __('You can no longer edit this post.', 'default')], 403);
+    }
+    $title = substr($title, 0, 191);
+    $body = substr($body, 0, 4000);
+    $update = ['title' => $title, 'body' => $body];
+    $fmt = ['%s', '%s'];
+    if (isset($_POST['tag'])) {
+        $tag_raw = sanitize_text_field(wp_unslash((string) $_POST['tag']));
+        $scope_type = (string) ($topic['scope_type'] ?? '');
+        $tag = ($scope_type === 'platform' && function_exists('hw_suggestions_sanitize_category'))
+            ? hw_suggestions_sanitize_category($tag_raw)
+            : hw_community_sanitize_topic_tag($tag_raw);
+        if ($tag !== '') {
+            $update['tag'] = $tag;
+            $fmt[] = '%s';
+        }
+    }
+    global $wpdb;
+    $updated = $wpdb->update(
+        hw_community_table('hw_community_topics'),
+        $update,
+        ['id' => $topic_id],
+        $fmt,
+        ['%d']
+    );
+    if ($updated === false) {
+        wp_send_json_error(['message' => __('Could not save changes.', 'default')], 500);
+    }
+    $body_html = function_exists('hw_format_inline_spoilers_html')
+        ? hw_format_inline_spoilers_html($body, false)
+        : nl2br(esc_html($body));
+    wp_send_json_success([
+        'topic_id' => $topic_id,
+        'title' => $title,
+        'body' => $body,
+        'body_html' => $body_html,
+        'tag' => $update['tag'] ?? (string) ($topic['tag'] ?? ''),
+    ]);
+});
+
+add_action('wp_ajax_hw_community_delete_topic', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!is_user_logged_in()) {
+        wp_send_json_error(['message' => __('Login required', 'default')], 401);
+    }
+    $uid = get_current_user_id();
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('community_delete_topic', 15, 60);
+    }
+    $topic_id = isset($_POST['topic_id']) ? absint($_POST['topic_id']) : 0;
+    if ($topic_id <= 0) {
+        wp_send_json_error(['message' => __('Invalid topic.', 'default')], 400);
+    }
+    $topic = hw_community_get_topic($topic_id);
+    if (!$topic) {
+        wp_send_json_error(['message' => __('Topic not found.', 'default')], 404);
+    }
+    if (!hw_community_can_author_modify_topic($topic, $uid)) {
+        wp_send_json_error(['message' => __('You can no longer delete this post.', 'default')], 403);
+    }
+    global $wpdb;
+    $topics_t = hw_community_table('hw_community_topics');
+    $replies_t = hw_community_table('hw_community_replies');
+    $votes_t = hw_community_table('hw_community_votes');
+    $react_t = hw_community_table('hw_community_reactions');
+    $deleted = $wpdb->delete($topics_t, ['id' => $topic_id], ['%d']);
+    if ($deleted === false) {
+        wp_send_json_error(['message' => __('Could not delete post.', 'default')], 500);
+    }
+    $wpdb->delete($replies_t, ['topic_id' => $topic_id], ['%d']);
+    $wpdb->delete($votes_t, ['target_type' => 'topic', 'target_id' => $topic_id], ['%s', '%d']);
+    $wpdb->delete($react_t, ['target_type' => 'topic', 'target_id' => $topic_id], ['%s', '%d']);
+    if (function_exists('hw_suggestions_meta_table') && function_exists('hw_suggestions_meta_table_exists') && hw_suggestions_meta_table_exists()) {
+        $wpdb->delete(hw_suggestions_meta_table(), ['topic_id' => $topic_id], ['%d']);
+    }
+    $scope_type = (string) ($topic['scope_type'] ?? '');
+    $scope_id = (int) ($topic['scope_id'] ?? 0);
+    if ($scope_type !== 'platform' && function_exists('hw_community_recalc_user_reputation')) {
+        hw_community_recalc_user_reputation($uid, $scope_type, $scope_id);
+    }
+    $redirect_url = ($scope_type === 'platform' && function_exists('hw_suggestions_home_url'))
+        ? hw_suggestions_home_url()
+        : hw_community_space_url($scope_type, $scope_id);
+    wp_send_json_success([
+        'ok' => true,
+        'topic_id' => $topic_id,
+        'redirect_url' => $redirect_url,
+    ]);
+});
+
 add_action('wp_ajax_hw_community_create_reply', static function () {
     check_ajax_referer('hw_story_nonce', 'nonce');
     if (!is_user_logged_in()) {
@@ -226,6 +426,106 @@ add_action('wp_ajax_hw_community_create_reply', static function () {
         hw_notifications_notify_community_reply($topic, $uid, $reply_id);
     }
     wp_send_json_success(['ok' => true]);
+});
+
+add_action('wp_ajax_hw_community_edit_reply', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!is_user_logged_in()) {
+        wp_send_json_error(['message' => __('Login required', 'default')], 401);
+    }
+    $uid = get_current_user_id();
+    if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned($uid)) {
+        wp_send_json_error(['message' => __('Your account is restricted from posting.', 'default')], 403);
+    }
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('community_edit_reply', 20, 60);
+    }
+    $reply_id = isset($_POST['reply_id']) ? absint($_POST['reply_id']) : 0;
+    $body = isset($_POST['body']) ? trim(sanitize_textarea_field(wp_unslash((string) $_POST['body']))) : '';
+    if ($reply_id <= 0 || $body === '') {
+        wp_send_json_error(['message' => __('Reply text is required.', 'default')], 400);
+    }
+    global $wpdb;
+    $replies_t = hw_community_table('hw_community_replies');
+    $reply = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id=%d', $replies_t, $reply_id), ARRAY_A);
+    if (!$reply) {
+        wp_send_json_error(['message' => __('Reply not found.', 'default')], 404);
+    }
+    $has_children = (int) $wpdb->get_var($wpdb->prepare(
+        'SELECT COUNT(*) FROM %i WHERE parent_reply_id=%d',
+        $replies_t,
+        $reply_id
+    )) > 0;
+    if (!hw_community_can_author_modify_reply($reply, $uid, $has_children)) {
+        wp_send_json_error(['message' => __('You can no longer edit this reply.', 'default')], 403);
+    }
+    $body = substr($body, 0, 4000);
+    $updated = $wpdb->update($replies_t, ['body' => $body], ['id' => $reply_id], ['%s'], ['%d']);
+    if ($updated === false) {
+        wp_send_json_error(['message' => __('Could not save reply.', 'default')], 500);
+    }
+    $body_html = function_exists('hw_format_inline_spoilers_html')
+        ? hw_format_inline_spoilers_html($body, false)
+        : nl2br(esc_html($body));
+    wp_send_json_success([
+        'reply_id' => $reply_id,
+        'body' => $body,
+        'body_html' => $body_html,
+    ]);
+});
+
+add_action('wp_ajax_hw_community_delete_reply', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!is_user_logged_in()) {
+        wp_send_json_error(['message' => __('Login required', 'default')], 401);
+    }
+    $uid = get_current_user_id();
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('community_delete_reply', 15, 60);
+    }
+    $reply_id = isset($_POST['reply_id']) ? absint($_POST['reply_id']) : 0;
+    if ($reply_id <= 0) {
+        wp_send_json_error(['message' => __('Invalid reply.', 'default')], 400);
+    }
+    global $wpdb;
+    $replies_t = hw_community_table('hw_community_replies');
+    $reply = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id=%d', $replies_t, $reply_id), ARRAY_A);
+    if (!$reply) {
+        wp_send_json_error(['message' => __('Reply not found.', 'default')], 404);
+    }
+    $has_children = (int) $wpdb->get_var($wpdb->prepare(
+        'SELECT COUNT(*) FROM %i WHERE parent_reply_id=%d',
+        $replies_t,
+        $reply_id
+    )) > 0;
+    if (!hw_community_can_author_modify_reply($reply, $uid, $has_children)) {
+        wp_send_json_error(['message' => __('You can no longer delete this reply.', 'default')], 403);
+    }
+    $topic_id = (int) ($reply['topic_id'] ?? 0);
+    if ($has_children) {
+        $wpdb->update(
+            $replies_t,
+            ['body' => __('[Deleted by author]', 'default'), 'status' => 'deleted'],
+            ['id' => $reply_id],
+            ['%s', '%s'],
+            ['%d']
+        );
+        wp_send_json_success(['ok' => true, 'reply_id' => $reply_id, 'soft_deleted' => true]);
+    }
+    $deleted = $wpdb->delete($replies_t, ['id' => $reply_id], ['%d']);
+    if ($deleted === false) {
+        wp_send_json_error(['message' => __('Could not delete reply.', 'default')], 500);
+    }
+    $wpdb->delete(hw_community_table('hw_community_votes'), ['target_type' => 'reply', 'target_id' => $reply_id], ['%s', '%d']);
+    $wpdb->delete(hw_community_table('hw_community_reactions'), ['target_type' => 'reply', 'target_id' => $reply_id], ['%s', '%d']);
+    if ($topic_id > 0) {
+        $wpdb->query($wpdb->prepare(
+            'UPDATE %i SET reply_count = GREATEST(0, reply_count - 1) WHERE id = %d',
+            hw_community_table('hw_community_topics'),
+            $topic_id
+        ));
+    }
+    wp_send_json_success(['ok' => true, 'reply_id' => $reply_id, 'soft_deleted' => false]);
 });
 
 add_action('wp_ajax_hw_community_vote', static function () {
@@ -362,11 +662,13 @@ add_action("wp_ajax_hw_community_report", static function () {
     }
     $target_type = isset($_POST["target_type"]) ? sanitize_key(wp_unslash((string) $_POST["target_type"])) : "";
     $target_id = isset($_POST["target_id"]) ? absint($_POST["target_id"]) : 0;
-    $reason = isset($_POST["reason"]) ? sanitize_text_field(wp_unslash((string) $_POST["reason"])) : "";
+    $reason = isset($_POST["reason"]) ? substr(trim(sanitize_text_field(wp_unslash((string) $_POST["reason"]))), 0, 191) : "";
     if (!in_array($target_type, ["topic", "reply", "story_art"], true) || $target_id <= 0 || $reason === "") {
         wp_send_json_error(["message" => "Invalid report"], 400);
     }
     global $wpdb;
+    $subject = 0;
+    $preview_title = $target_type . ' #' . $target_id;
     if ($target_type === "story_art") {
         if (!function_exists('hw_story_art_table')) {
             wp_send_json_error(["message" => "Missing target"], 404);
@@ -379,10 +681,23 @@ add_action("wp_ajax_hw_community_report", static function () {
         if ($exists <= 0) {
             wp_send_json_error(["message" => "Missing target"], 404);
         }
+        $subject = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT s.submitter_id FROM %i t
+             INNER JOIN %i s ON s.id = t.submission_id
+             WHERE t.id=%d",
+            hw_story_art_table('hw_story_art_tab'),
+            hw_story_art_table('hw_art_submissions'),
+            $target_id
+        ));
     } else {
         $table = hw_community_target_table($target_type);
-        if (!(int) $wpdb->get_var($wpdb->prepare("SELECT id FROM %i WHERE id=%d", $table, $target_id))) {
+        $target_row = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d", $table, $target_id), ARRAY_A);
+        if (!$target_row) {
             wp_send_json_error(["message" => "Missing target"], 404);
+        }
+        $subject = (int) ($target_row['author_user_id'] ?? 0);
+        if (!empty($target_row['title'])) {
+            $preview_title = (string) $target_row['title'];
         }
     }
     $wpdb->insert(
@@ -398,23 +713,12 @@ add_action("wp_ajax_hw_community_report", static function () {
         ["%s", "%d", "%d", "%s", "%s", "%s"]
     );
     if (function_exists('hw_moderation_report_create')) {
-        $subject = 0;
-        if ($target_type === 'story_art' && function_exists('hw_story_art_table')) {
-            $subject = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT s.submitter_id FROM %i t
-                 INNER JOIN %i s ON s.id = t.submission_id
-                 WHERE t.id=%d",
-                hw_story_art_table('hw_story_art_tab'),
-                hw_story_art_table('hw_art_submissions'),
-                $target_id
-            ));
-        }
         hw_moderation_report_create(
             get_current_user_id(),
             $target_type === 'story_art' ? 'story_art' : $target_type,
             $target_type . ':' . $target_id,
             $reason,
-            ['title' => $target_type . ' #' . $target_id],
+            ['title' => $preview_title],
             ['subject_user_id' => $subject, 'legacy_target_id' => $target_id]
         );
     }
@@ -445,7 +749,11 @@ add_action("wp_ajax_hw_community_moderate", static function () {
         wp_send_json_error(["message" => "Invalid moderation"], 400);
     }
     $scope = hw_community_scope_for_target($target_type, $target_id);
-    if (!$scope || !hw_community_can_moderate($scope["scope_type"], $scope["scope_id"])) {
+    $can_mod = $scope && hw_community_can_moderate($scope["scope_type"], $scope["scope_id"]);
+    if (!$can_mod && $scope && ($scope["scope_type"] ?? '') === 'platform' && function_exists('hw_suggestions_can_manage')) {
+        $can_mod = hw_suggestions_can_manage();
+    }
+    if (!$can_mod) {
         wp_send_json_error(["message" => "Forbidden"], 403);
     }
     $table = hw_community_target_table($target_type);

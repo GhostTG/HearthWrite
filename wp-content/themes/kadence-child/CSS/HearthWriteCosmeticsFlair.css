@@ -158,3 +158,167 @@
     margin: 44px auto 38px !important;
   }
 }
+
+/* =========================================================================
+   Live Reader Kit Editions (Chapter Reader subtle ornament + header & tint)
+   Token-only: reads --hw-cos-* from assets/cosmetics/archetypes.css.
+   ========================================================================= */
+.hw-chapter-reader.hw-has-reader-kit {
+  --hw-rk-acc: var(--clink);
+  --hw-rk-acc2: var(--cbtn);
+  --hw-rk-border: var(--cline);
+}
+.hw-chapter-reader[data-hw-reader-kit="cozy"]      { --hw-rk-acc: var(--hw-cos-cozy-acc);      --hw-rk-acc2: var(--hw-cos-cozy-acc2);      --hw-rk-border: var(--hw-cos-cozy-border); }
+.hw-chapter-reader[data-hw-reader-kit="pastel"]    { --hw-rk-acc: var(--hw-cos-pastel-acc);    --hw-rk-acc2: var(--hw-cos-pastel-acc2);    --hw-rk-border: var(--hw-cos-pastel-border); }
+.hw-chapter-reader[data-hw-reader-kit="pixel"]     { --hw-rk-acc: var(--hw-cos-pixel-acc);     --hw-rk-acc2: var(--hw-cos-pixel-acc2);     --hw-rk-border: var(--hw-cos-pixel-border); }
+.hw-chapter-reader[data-hw-reader-kit="celestial"] { --hw-rk-acc: var(--hw-cos-celestial-acc); --hw-rk-acc2: var(--hw-cos-celestial-acc2); --hw-rk-border: var(--hw-cos-celestial-border); }
+.hw-chapter-reader[data-hw-reader-kit="botanical"] { --hw-rk-acc: var(--hw-cos-botanical-acc); --hw-rk-acc2: var(--hw-cos-botanical-acc2); --hw-rk-border: var(--hw-cos-botanical-border); }
+.hw-chapter-reader[data-hw-reader-kit="neon"]      { --hw-rk-acc: var(--hw-cos-neon-acc);      --hw-rk-acc2: var(--hw-cos-neon-acc2);      --hw-rk-border: var(--hw-cos-neon-border); }
+.hw-chapter-reader[data-hw-reader-kit="gothic"]    { --hw-rk-acc: var(--hw-cos-gothic-acc);    --hw-rk-acc2: var(--hw-cos-gothic-acc2);    --hw-rk-border: var(--hw-cos-gothic-border); }
+.hw-chapter-reader[data-hw-reader-kit="sakura"]    { --hw-rk-acc: var(--hw-cos-sakura-acc);    --hw-rk-acc2: var(--hw-cos-sakura-acc2);    --hw-rk-border: var(--hw-cos-sakura-border); }
+.hw-chapter-reader[data-hw-reader-kit="orrery"]    { --hw-rk-acc: var(--hw-cos-orrery-acc);    --hw-rk-acc2: var(--hw-cos-orrery-acc2);    --hw-rk-border: var(--hw-cos-orrery-border); }
+.hw-chapter-reader[data-hw-reader-kit="signal"]    { --hw-rk-acc: var(--hw-cos-signal-acc);    --hw-rk-acc2: var(--hw-cos-signal-acc2);    --hw-rk-border: var(--hw-cos-signal-border); }
+.hw-chapter-reader[data-hw-reader-kit="tiffany"]   { --hw-rk-acc: var(--hw-cos-tiffany-acc);   --hw-rk-acc2: var(--hw-cos-tiffany-acc2);   --hw-rk-border: var(--hw-cos-tiffany-border); }
+.hw-chapter-reader[data-hw-reader-kit="kintsugi"]  { --hw-rk-acc: var(--hw-cos-kintsugi-acc);  --hw-rk-acc2: var(--hw-cos-kintsugi-acc2);  --hw-rk-border: var(--hw-cos-kintsugi-border); }
+.hw-chapter-reader[data-hw-reader-kit="phoenix"]   { --hw-rk-acc: var(--hw-cos-phoenix-acc);   --hw-rk-acc2: var(--hw-cos-phoenix-acc2);   --hw-rk-border: var(--hw-cos-phoenix-border); }
+
+.hw-chapter-reader.hw-has-reader-kit .hw-rd-top__fill {
+  background: linear-gradient(90deg, var(--hw-rk-acc), var(--hw-rk-acc2));
+}
+.hw-chapter-reader.hw-has-reader-kit .hw-rd-head {
+  border-bottom: 1px solid color-mix(in srgb, var(--hw-rk-border) 55%, var(--cline));
+  padding-bottom: 16px;
+}
+.hw-chapter-reader.hw-has-reader-kit .hw-rd-kicker {
+  color: var(--hw-rk-acc);
+}
+.hw-chapter-reader.hw-has-reader-kit .hw-reader-chapter {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--hw-rk-acc) 5%, transparent) 0%, transparent 180px);
+}
+.hw-chapter-reader.hw-has-reader-kit .hw-chapter-body > p:first-of-type::first-letter {
+  color: var(--hw-rk-acc);
+}
+.hw-chapter-reader.hw-has-reader-kit .hw-chapter-body hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hw-rk-acc), transparent);
+  margin: 26px auto;
+  opacity: 0.72;
+}
+.hw-rd-kit-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 18px auto 22px;
+  width: 100%;
+  max-width: 520px;
+}
+.hw-rd-kit-divider__img {
+  display: block;
+  width: 92%;
+  max-width: 460px;
+  height: auto;
+  max-height: 44px;
+  object-fit: contain;
+  opacity: 0.92;
+}
+.hw-rd-kit-divider__img.is-pixel {
+  image-rendering: pixelated;
+}
+.hw-rd-kit-divider__rule {
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hw-rk-border, var(--cline)), transparent);
+}
+.hw-rd-kit-divider__glyph {
+  color: var(--hw-rk-acc, var(--clink));
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* =========================================================================
+   Story Page: Official Story Cosmetics Shelf (70/30 Author Cosmetics)
+   ========================================================================= */
+.hw-story-cosmetics-shelf {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--cline);
+  box-shadow: var(--raised);
+  grid-column: 1 / -1;
+}
+.hw-story-cosmetics-shelf__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hw-story-cosmetics-shelf__title {
+  display: block;
+  font: 700 14px/1.2 var(--ui);
+  color: var(--text);
+}
+.hw-story-cosmetics-shelf__sub {
+  display: block;
+  margin-top: 2px;
+  font: 500 12px/1.3 var(--ui);
+  color: var(--muted);
+}
+.hw-story-cosmetics-shelf__all {
+  font: 700 12px/1 var(--ui);
+  color: var(--clink);
+}
+.hw-story-cosmetics-shelf__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.hw-story-cos-card {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+.hw-story-cos-card__thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  background: var(--control);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.hw-story-cos-card__thumb img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  display: block;
+}
+.hw-story-cos-card__glyph {
+  color: var(--clink);
+  font-size: 20px;
+}
+.hw-story-cos-card__meta {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.hw-story-cos-card__meta b {
+  font: 700 13px/1.2 var(--ui);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hw-story-cos-card__meta span {
+  font: 600 11.5px/1.2 var(--ui);
+  color: var(--muted);
+}

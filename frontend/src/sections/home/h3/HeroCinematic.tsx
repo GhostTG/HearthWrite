@@ -6,6 +6,7 @@
  * stoneware incense censer resting on a pronounced 3D brass-rimmed shelf).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from "react";
+import { fireAdClickBeacon, useAdViewabilityBeacon } from "../../../components/PromoCard";
 import type { ReadingRitualDTO } from "../../../types/home";
 import { Arrow, FollowGlyph, FollowingGlyph } from "../../../shared/h3/icons";
 import { OpenBookIcon as BookIcon } from "../../../shared/h3/discoveryIcons";
@@ -26,6 +27,7 @@ type Props = {
   meta: Record<string, H3HeroMeta>;
   ritual?: ReadingRitualDTO;
   loggedIn?: boolean;
+  restUrl?: string;
 };
 
 const LIBRARY_STATUSES = new Set(["want_to_read", "currently_reading", "on_hold", "completed"]);
@@ -67,7 +69,7 @@ function spineSize(id: number): { w: number; h: number } {
 
 const HERO_SPINE_SLOT = 53;
 
-export function HeroCinematic({ stories, meta }: Props) {
+export function HeroCinematic({ stories, meta, restUrl }: Props) {
   const [index, setIndex] = useState(0);
   const [spineCap, setSpineCap] = useState(7);
   const rootRef = useRef<HTMLElement | null>(null);
@@ -123,16 +125,33 @@ export function HeroCinematic({ stories, meta }: Props) {
   const story = stories[cur];
   const m = story ? meta[String(story.id)] : undefined;
   const opened = Boolean(m?.opened);
+  const isSponsored = Boolean(story && (story.sponsored || (story.campaign_id && story.campaign_id > 0) || story.imp_token));
   const title = story ? decode(story.title) : "";
-  const excerpt = story ? stripExcerpt(story.excerpt) : "";
+  const excerpt = story ? stripExcerpt(story.hook || story.excerpt) : "";
   const genre = story?.genres?.slice(0, 1).map((g) => g.name).filter(Boolean).join(", ") || story?.genre || "";
   const chapters = Math.max(0, Math.round(Number(m?.chapter_count || story?.chapters) || 0));
   const published = story ? publishedLabel(story.published_ts) : "";
   const ratingVal = Number(story?.rating || 0);
   const ratingLabel = ratingVal > 0 ? ratingVal.toFixed(1) : "";
-  const readUrl = m?.read_url || story?.url || "#";
+  const readUrl = (isSponsored && story?.read_now_url) || m?.read_url || story?.url || "#";
   const inLibrary = Boolean(story && (LIBRARY_STATUSES.has(m?.status ?? "none") || kit?.isSaved(story.id)));
   const saving = Boolean(story && kit?.isBusy(story.id));
+
+  // Viewable impression + click beacons via shared PromoCard contract for sponsored hero slides.
+  const activeImpToken = isSponsored ? String(story?.imp_token || "") : "";
+  const activeClickToken = isSponsored ? String(story?.click_token || "") : "";
+  const adBeaconRef = useAdViewabilityBeacon(activeImpToken || undefined, { surface: "home", restUrl });
+  const setHeroRef = useCallback(
+    (node: HTMLElement | null) => {
+      rootRef.current = node;
+      adBeaconRef(node);
+    },
+    [adBeaconRef],
+  );
+  const onSponsoredClick = useCallback(() => {
+    if (!activeClickToken) return;
+    fireAdClickBeacon(activeClickToken, { surface: "home", restUrl });
+  }, [activeClickToken, restUrl]);
 
   const spineStories = useMemo(() => {
     if (n <= 1) return [] as { s: H3Story; i: number; w: number; h: number }[];
@@ -189,7 +208,7 @@ export function HeroCinematic({ stories, meta }: Props) {
 
   return (
     <section
-      ref={rootRef}
+      ref={setHeroRef}
       className={`hero cin h3x o5 o6 v7${reduce ? " reduce" : ""}`}
       aria-label="Featured stories"
       aria-roledescription="carousel"
@@ -210,8 +229,9 @@ export function HeroCinematic({ stories, meta }: Props) {
               {title}
             </h1>
 
-            {genre || chapters > 0 || published || ratingLabel ? (
+            {isSponsored || story.has_atlas || genre || chapters > 0 || published || ratingLabel ? (
               <div className="hpills">
+                {isSponsored ? <span className="hpill hpill--sponsored">{decode(story.sponsor_label || "Sponsored")}</span> : null}
                 {genre ? <span className="hpill">{genre}</span> : null}
                 {chapters > 0 ? (
                   <span className="hpill">
@@ -220,6 +240,7 @@ export function HeroCinematic({ stories, meta }: Props) {
                 ) : null}
                 {published ? <span className="hpill">{published}</span> : null}
                 {ratingLabel ? <span className="hpill gold">★ {ratingLabel}</span> : null}
+                {story.has_atlas ? <span className="hpill hpill--atlas">Interactive Atlas</span> : null}
               </div>
             ) : null}
 
@@ -228,12 +249,12 @@ export function HeroCinematic({ stories, meta }: Props) {
 
           <div className="fbot">
             <div className="cacts">
-              <a className="cbtn pri" href={readUrl}>
+              <a className="cbtn pri" href={readUrl} onClick={onSponsoredClick}>
                 <BookIcon />
                 {opened ? "Continue reading" : "Start reading"}
               </a>
               {opened ? (
-                <a className="cbtn" href={story.url}>
+                <a className="cbtn" href={story.url} onClick={onSponsoredClick}>
                   View story page
                 </a>
               ) : (

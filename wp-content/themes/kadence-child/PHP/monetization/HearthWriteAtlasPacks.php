@@ -156,6 +156,7 @@ if (!function_exists('hw_atlas_packs_user_state')) {
             'floorplan' => true,
             'solar' => true,
             'planetary' => true,
+            'planet' => true,
             'orbital' => true,
             'image' => true,
         ];

@@ -6,6 +6,48 @@ export type ExploreTerm = {
   id?: number;
   slug: string;
   name: string;
+  count?: number;
+};
+
+export type ExploreHideLibraryMode = "library" | "dropped" | "completed";
+
+export type ExploreSavedRecipe = {
+  id: string;
+  name: string;
+  query: Partial<ExploreQueryState>;
+  created_at?: string;
+};
+
+export type ExploreSuggestStory = {
+  id: number;
+  title: string;
+  author: string;
+  url: string;
+  cover?: string;
+  genre?: string;
+};
+
+export type ExploreSuggestAuthor = {
+  id: number;
+  name: string;
+  login: string;
+  story_count: number;
+  url?: string;
+};
+
+export type ExploreSuggestTag = {
+  kind: "genre" | "tag";
+  slug: string;
+  name: string;
+  category: string;
+  category_label: string;
+  count: number;
+};
+
+export type ExploreSuggestPayload = {
+  stories: ExploreSuggestStory[];
+  authors: ExploreSuggestAuthor[];
+  tags: ExploreSuggestTag[];
 };
 
 export type ExploreLane = {
@@ -127,6 +169,8 @@ export type ExploreQueryState = {
   /** Custom word range, used only when no length preset is picked. 0 = open. */
   lengthMin?: number;
   lengthMax?: number;
+  /** Hide stories in reader's Library / Dropped / Completed shelves. */
+  hideLibrary?: ExploreHideLibraryMode[];
 };
 
 export const DEFAULT_EXPLORE_QUERY: ExploreQueryState = {

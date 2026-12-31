@@ -4,29 +4,10 @@
  */
 
 :root {
-  --hw-noise-svg: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  --hw-noise-svg: none;
 }
 
-/* Sitewide subtle tactile paper/linen grain so dark Walnut Clay feels physical, never flat */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 9998;
-  pointer-events: none;
-  opacity: 0.042;
-  mix-blend-mode: overlay;
-  background-image: var(--hw-noise-svg);
-  background-size: 240px 240px;
-  background-repeat: repeat;
-}
-
-html[data-theme="light"] body::after,
-html[data-hw-palette="light"] body::after,
-html[data-hw-scheme="light"] body::after {
-  opacity: 0.024;
-  mix-blend-mode: multiply;
-}
+/* Sitewide fixed feTurbulence + mix-blend-mode body::after overlay removed (forced full-viewport GPU readbacks every frame). */
 
 /* Full-bleed canvas host (home / collections apps) */
 .hw-atmosphere-canvas {
@@ -35,16 +16,7 @@ html[data-hw-scheme="light"] body::after {
 }
 
 .hw-atmosphere-canvas::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: var(--hw-texture-opacity, 0.03);
-  mix-blend-mode: multiply;
-  background-image: var(--hw-paper-grain-url, var(--hw-noise-svg));
-  background-size: 280px 280px;
-  background-repeat: repeat;
+  content: none;
 }
 
 .hw-atmosphere-canvas > *:not(.hw-ember-field) {

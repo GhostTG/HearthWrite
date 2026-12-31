@@ -16,8 +16,13 @@ if (!function_exists('hw_profile_render_author_bento_and_rail')) {
      * @return void
      */
     function hw_profile_render_author_bento_and_rail(array $ctx): void {
+        $uid = absint($ctx['uid'] ?? 0);
         $author_badges = $ctx['author_badges'] ?? null;
-        $author_streak = $ctx['author_streak'] ?? null;
+        $author_streak = (int) ($ctx['author_streak'] ?? 0);
+        $author_write_streak = (int) ($ctx['author_write_streak'] ?? 0);
+        $author_publish_weeks = (int) ($ctx['author_publish_weeks'] ?? $author_streak);
+        $quests = isset($ctx['quests']) && is_array($ctx['quests']) ? $ctx['quests'] : null;
+        $quiet_mode = !empty($ctx['quiet_mode']);
         $box_layout = $ctx['box_layout'] ?? null;
         $cap_html = $ctx['cap_html'] ?? null;
         $chapters = $ctx['chapters'] ?? null;
@@ -99,15 +104,26 @@ if (!function_exists('hw_profile_render_author_bento_and_rail')) {
                                         </div>
                                     <?php endif; ?>
                                 </article>
-                                <?php elseif ($a_box === 'streak') : ?>
+                                <?php elseif ($a_box === 'streak') :
+                                    $use_write_days = ($author_write_streak > 0 || $author_publish_weeks <= 0);
+                                    $streak_val = $use_write_days ? $author_write_streak : $author_publish_weeks;
+                                    $streak_unit = $use_write_days
+                                        ? _n('day', 'days', $streak_val, 'default')
+                                        : _n('week', 'weeks', $streak_val, 'default');
+                                    $streak_title = $use_write_days ? __('Write streak', 'default') : __('Publish cadence', 'default');
+                                    ?>
                                 <!-- Writing Streak -->
-                                <article class="bento-tile bento-tile--between span-<?php echo esc_attr((string) $a_span); ?><?php echo esc_attr($a_hide_cls); ?>" data-hw-box="streak" data-hw-box-mode="author" data-hw-box-span="<?php echo esc_attr((string) $a_span); ?>" data-hw-box-default-span="<?php echo esc_attr((string) $a_def_span); ?>"<?php if ($a_is_hidden) : ?> data-hw-box-hidden="1"<?php endif; ?> aria-label="<?php esc_attr_e('Writing streak', 'default'); ?>">
+                                <article class="bento-tile bento-tile--between span-<?php echo esc_attr((string) $a_span); ?><?php echo esc_attr($a_hide_cls); ?>" data-hw-box="streak" data-hw-box-mode="author" data-hw-box-span="<?php echo esc_attr((string) $a_span); ?>" data-hw-box-default-span="<?php echo esc_attr((string) $a_def_span); ?>"<?php if ($a_is_hidden) : ?> data-hw-box-hidden="1"<?php endif; ?> aria-label="<?php echo esc_attr($streak_title); ?>">
                                     <header class="csh csh--tight">
-                                        <h2 class="cst cst--sm"><?php esc_html_e('Write streak', 'default'); ?></h2>
+                                        <h2 class="cst cst--sm"><?php echo esc_html($streak_title); ?></h2>
                                     </header>
                                     <div>
-                                        <div class="big-num"><?php echo esc_html((string) $author_streak); ?><span class="big-num__unit"><?php echo esc_html(_n('day', 'days', $author_streak, 'default')); ?></span></div>
-                                        <div class="bento-sub"><?php echo esc_html(sprintf(__('%s total reads', 'default'), hw_profile_format_count((int) ($stats['reads'] ?? 0)))); ?></div>
+                                        <div class="big-num"><?php echo esc_html((string) $streak_val); ?><span class="big-num__unit"><?php echo esc_html($streak_unit); ?></span></div>
+                                        <?php if ($use_write_days && $author_publish_weeks > 0) : ?>
+                                            <div class="bento-sub"><?php echo esc_html(sprintf(_n('%d publish week', '%d publish weeks', $author_publish_weeks, 'default'), $author_publish_weeks)); ?></div>
+                                        <?php else : ?>
+                                            <div class="bento-sub"><?php echo esc_html(sprintf(__('%s total reads', 'default'), hw_profile_format_count((int) ($stats['reads'] ?? 0)))); ?></div>
+                                        <?php endif; ?>
                                     </div>
                                 </article>
                                 <?php elseif ($a_box === 'latest') : ?>
@@ -200,11 +216,22 @@ if (!function_exists('hw_profile_render_author_bento_and_rail')) {
                                     <?php endif; ?>
                                 </article>
                                 <?php endif; endforeach; ?>
+
+                                <?php if ($is_self && !$quiet_mode && $uid > 0 && function_exists('hw_progression_render_streak_freezes_card')) : ?>
+                                    <article class="bento-tile span-3" aria-label="<?php esc_attr_e('Writing freezes', 'default'); ?>">
+                                        <?php echo hw_progression_render_streak_freezes_card($uid, 'write'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    </article>
+                                <?php endif; ?>
                             </div>
                         </div>
 
                         <!-- Steam Right-Most User Stats & Utility Rail -->
                         <aside class="steam-side" aria-label="<?php esc_attr_e('User stats and links', 'default'); ?>">
+                            <?php if ($is_self && !$quiet_mode && is_array($quests) && function_exists('hw_progression_render_quest_panel')) : ?>
+                                <div class="side-box side-box--quests" data-hw-profile-quests>
+                                    <?php echo hw_progression_render_quest_panel($quests); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                </div>
+                            <?php endif; ?>
                             <?php if ($status_label !== '' && $status_detail !== '') : ?>
                                 <div class="side-box">
                                     <div class="side-live">

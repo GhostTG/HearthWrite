@@ -75,7 +75,7 @@
 }
 
 .hw-promo-card__cover--ad {
-  background-color: color-mix(in srgb, var(--hw-elevated) 88%, #1a1410);
+  background-color: color-mix(in srgb, var(--hw-elevated) 88%, var(--hw-bg));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -116,6 +116,16 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--hw-text-soft);
+}
+
+.hw-promo-card__hook {
+  color: var(--hw-text);
+  font-style: italic;
+}
+
+.hw-promo-card--story .hw-promo-card__badge {
+  color: var(--hw-accent-strong);
+  border-color: color-mix(in srgb, var(--hw-accent) 46%, var(--hw-border));
 }
 
 .hw-promo-card__cta {

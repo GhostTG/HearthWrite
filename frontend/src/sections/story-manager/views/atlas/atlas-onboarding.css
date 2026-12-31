@@ -1,0 +1,235 @@
+/* Atlas Onboarding, Starter Templates, Reader Preview Bar & Touch Zoom (Clay tokens only) */
+
+.hw-desk .atlas-picker-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hw-desk .atlas-preset-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hw-desk .atlas-starters {
+  margin-bottom: 18px;
+}
+
+.hw-desk .atlas-starters-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+
+.hw-desk .atlas-starters-head h3 {
+  margin: 0;
+  color: var(--text);
+  font: 600 1.05rem/1.2 var(--disp);
+}
+
+.hw-desk .atlas-starters-head span {
+  color: var(--muted);
+  font: 500 0.78rem/1.3 var(--ui);
+}
+
+.hw-desk .atlas-starters-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hw-desk .atlas-starter-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  text-align: start;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-well);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--raised);
+  cursor: pointer;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.hw-desk .atlas-starter-card:hover,
+.hw-desk .atlas-starter-card:focus-visible {
+  border-color: var(--cbtn);
+  transform: translateY(-1px);
+}
+
+.hw-desk .atlas-starter-thumb {
+  display: block;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  border-radius: var(--hw-radius-sm);
+  border: 1px solid var(--cline);
+}
+
+.hw-desk .atlas-starter-meta {
+  display: grid;
+  gap: 3px;
+}
+
+.hw-desk .atlas-starter-meta strong {
+  color: var(--text);
+  font: 650 0.82rem/1.2 var(--ui);
+}
+
+.hw-desk .atlas-starter-meta span {
+  color: var(--muted);
+  font: 400 0.72rem/1.35 var(--ui);
+}
+
+/* Top-bar Share with Readers pill */
+.hw-desk .atlas-bar .atlas-share-pill.is-shared {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 18%, var(--control));
+  color: var(--text);
+}
+
+/* Preview as Reader bar */
+.hw-desk .atlas-reader-preview-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin: 0 14px 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--cbtn);
+  border-radius: var(--r-well);
+  background: color-mix(in srgb, var(--cbtn) 12%, var(--surface));
+  box-shadow: var(--raised);
+}
+
+.hw-desk .atlas-rpb-lead,
+.hw-desk .atlas-rpb-controls,
+.hw-desk .atlas-rpb-slider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hw-desk .atlas-rpb-badge {
+  padding: 2px 9px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  font: 700 0.72rem/1.3 var(--ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hw-desk .atlas-rpb-lead strong {
+  color: var(--text);
+  font: 600 0.84rem/1.2 var(--ui);
+}
+
+.hw-desk .atlas-rpb-stats {
+  color: var(--muted);
+  font: 500 0.78rem/1.2 var(--ui);
+}
+
+.hw-desk .atlas-rpb-slider input[type="range"] {
+  width: 110px;
+  accent-color: var(--cbtn);
+}
+
+/* Compact 3-step first-map checklist */
+.hw-desk .atlas-checklist {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin: 0 14px 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--clay-recess);
+  font: 500 0.78rem/1.3 var(--ui);
+}
+
+.hw-desk .atlas-checklist-steps,
+.hw-desk .atlas-checklist-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.hw-desk .atlas-check-step {
+  color: var(--muted);
+}
+
+.hw-desk .atlas-check-step.is-done {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.hw-desk .atlas-check-action {
+  padding: 3px 10px;
+  border: 1px solid var(--cbtn);
+  border-radius: var(--hw-radius-pill);
+  background: var(--control);
+  color: var(--text);
+  font: 600 0.76rem/1.2 var(--ui);
+  cursor: pointer;
+}
+
+.hw-desk .atlas-check-action:hover {
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+}
+
+.hw-desk .atlas-check-link {
+  color: var(--clink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hw-desk .atlas-check-link:hover {
+  text-decoration: underline;
+}
+
+.hw-desk .atlas-check-dismiss {
+  padding: 2px 8px;
+  border: 1px solid var(--cline);
+  border-radius: var(--hw-radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font: 600 0.74rem/1.2 var(--ui);
+  cursor: pointer;
+}
+
+/* Touch-friendly 40x40px zoom buttons on touch / mobile viewports */
+@media (pointer: coarse), (max-width: 767px) {
+  .hw-desk .atlas-zoom .ico {
+    width: 40px;
+    height: 40px;
+    font-size: 1.05rem;
+  }
+}
+
+@media (max-width: 1100px) {
+  .hw-desk .atlas-starters-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .hw-desk .atlas-starters-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

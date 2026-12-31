@@ -322,3 +322,93 @@
 .hw-e7-slider__tick:first-child { transform: none; padding-left: 0; }
 .hw-e7-slider__tick:last-child { transform: translateX(-100%); padding-right: 0; }
 
+/* Global cross-category tag search & Saved Filter Recipes */
+.hw-e7-panel__global-meta {
+  margin: 0 0 8px;
+  font: 500 12px/1.3 var(--ui);
+  color: var(--faint);
+}
+.hw-e7-panel__saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--cline) 28%, transparent);
+  background: color-mix(in srgb, var(--well) 55%, transparent);
+}
+.hw-e7-panel__saved-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.hw-e7-panel__saved-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  overflow: hidden;
+}
+.hw-e7-panel__saved-use,
+.hw-e7-panel__saved-del,
+.hw-e7-panel__saved-add {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 600 12px/1 var(--ui);
+  cursor: pointer;
+}
+.hw-e7-panel__saved-use { padding: 6px 8px 6px 11px; }
+.hw-e7-panel__saved-del { padding: 6px 8px 6px 4px; color: var(--faint); }
+.hw-e7-panel__saved-del:hover { color: var(--bad); }
+.hw-e7-panel__saved-add {
+  padding: 6px 11px;
+  border-radius: var(--hw-radius-pill, 999px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cline) 60%, transparent);
+  color: var(--clink);
+}
+.hw-e7-panel__saved-upgrade {
+  font: 600 12px/1.2 var(--ui);
+  color: var(--clink);
+  text-decoration: underline;
+}
+.hw-e7-panel__save-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hw-e7-panel__save-form input {
+  height: 28px;
+  width: 150px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--cline) 55%, transparent);
+  border-radius: var(--hw-radius-control, 8px);
+  background: var(--surface);
+  color: var(--text);
+  font: 500 12px/1 var(--ui);
+}
+.hw-e7-panel__save-form button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: var(--cbtn);
+  color: var(--pri-ink);
+  font: 600 12px/1 var(--ui);
+  cursor: pointer;
+}
+.hw-e7-panel__save-form button[type="button"] {
+  background: transparent;
+  color: var(--muted);
+}
+.hw-e7-panel__saved-note {
+  width: 100%;
+  margin: 2px 0 0;
+  font: 500 12px/1.3 var(--ui);
+  color: var(--bad);
+}
+

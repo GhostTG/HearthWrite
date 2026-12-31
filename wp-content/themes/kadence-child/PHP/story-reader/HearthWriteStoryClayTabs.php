@@ -519,6 +519,21 @@ if (!function_exists('hw_story_clay_review_card')) {
             <?php else : ?>
                 <p class="hw-review-text hw-empty"><?php esc_html_e('This reader left a rating without a written review.', 'default'); ?></p>
             <?php endif; ?>
+            <?php
+            $author_reply_html = trim((string) ($card['author_reply_html'] ?? ''));
+            $author_reply_date = (string) ($card['author_reply_date_label'] ?? '');
+            if ($author_reply_html !== '') :
+                ?>
+                <div class="hw-review-author-reply md-well" data-hw-author-reply>
+                    <header class="hw-review-author-reply__head">
+                        <strong><?php esc_html_e('Author response', 'default'); ?></strong>
+                        <?php if ($author_reply_date !== '') : ?>
+                            <small><?php echo esc_html($author_reply_date); ?></small>
+                        <?php endif; ?>
+                    </header>
+                    <div class="hw-review-author-reply__body"><?php echo wpautop(wp_kses_post($author_reply_html)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sanitized via wp_kses_post ?></div>
+                </div>
+            <?php endif; ?>
             <footer class="hw-review-footer"><?php echo hw_story_clay_vote_html($review_id, (int) $card['net_score'], $reader_vote); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></footer>
         </article>
         <?php

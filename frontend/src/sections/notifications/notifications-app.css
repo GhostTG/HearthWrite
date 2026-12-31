@@ -378,3 +378,107 @@
   .hw-notifications-app .lib-tab { flex: 0 0 auto; min-height: 42px; padding: 0 12px; gap: 6px; }
   .hw-notifications-app .lib-tab .lt { font-size: 18px; }
 }
+
+
+/* Story notifications tab — strict Clay tokens only */
+.hw-notifications-app .nt-story-prefs {
+  display: grid;
+  gap: 16px;
+}
+
+.hw-notifications-app .nt-story-list {
+  padding: 12px 18px 16px;
+  display: grid;
+  gap: 6px;
+}
+
+.hw-notifications-app .nt-story-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--cline);
+}
+
+.hw-notifications-app .nt-story-head h3 {
+  font: 600 24px/1.1 var(--disp);
+  color: var(--text);
+}
+
+.hw-notifications-app .nt-story-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--cline);
+}
+
+.hw-notifications-app .nt-story-row:last-child {
+  border-bottom: 0;
+}
+
+.hw-notifications-app .nt-story-cv {
+  flex: 0 0 36px;
+  width: 36px;
+  min-width: 36px;
+  height: 54px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--jacket);
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--raised);
+  display: grid;
+  place-items: center;
+}
+
+.hw-notifications-app .nt-story-cv img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hw-notifications-app .nt-story-cloth {
+  font: 600 16px/1 var(--disp);
+  color: var(--clink);
+}
+
+.hw-notifications-app .nt-story-meta {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.hw-notifications-app .nt-story-title {
+  font: 600 19px/1.15 var(--disp);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hw-notifications-app .nt-story-title:hover {
+  color: var(--clink);
+}
+
+.hw-notifications-app .nt-story-author {
+  font: 400 12.5px/1.3 var(--acc);
+  font-style: italic;
+  color: var(--muted);
+}
+
+@media (max-width: 767px) {
+  .hw-notifications-app .nt-story-row {
+    flex-wrap: wrap;
+  }
+  .hw-notifications-app .nt-story-row .lib-seg {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .hw-notifications-app .nt-story-row .lib-seg button {
+    flex: 1 1 0;
+  }
+}

@@ -21,7 +21,7 @@ export function HeroWindowAlcoveLedgeProps({
         {propTheme === "obsidian" && (
           <g className="alcove-incense-hit alcove-prop--candle" onClick={triggerProp}>
             <rect x="14" y="196" width="68" height="158" fill="transparent" />
-            <ellipse cx="46" cy="353" rx="33" ry="5.2" fill={HWA.c24} opacity="0.68" filter={`url(#${id("b2")})`} />
+            <ellipse cx="46" cy="353" rx="35" ry="6" fill={`url(#${id("softShadow")})`} opacity="0.72" />
             <ellipse cx="48" cy="352.5" rx="23" ry="3.2" fill={HWA.c24} opacity="0.92" />
             {/* Stepped hammered-iron & copper dish */}
             <path d="M 18 338 L 78 338 L 71 350 C 60 353 36 353 25 350 Z" fill={`url(#${id("obDish")})`} />
@@ -92,7 +92,7 @@ export function HeroWindowAlcoveLedgeProps({
         {propTheme === "midnight" && (
           <g className="alcove-incense-hit alcove-prop--hourglass" onClick={triggerProp}>
             <rect x="14" y="230" width="70" height="124" fill="transparent" />
-            <ellipse className="alcove-hg-shadow" cx="47" cy="353" rx="32" ry="5" fill={HWA.c214} opacity="0.68" filter={`url(#${id("b2")})`} />
+            <ellipse className="alcove-hg-shadow" cx="47" cy="353" rx="34" ry="5.8" fill={`url(#${id("softShadow")})`} opacity="0.72" />
             <ellipse className="alcove-hg-shadow" cx="49" cy="352.5" rx="23" ry="3" fill={HWA.c215} opacity="0.92" />
             <g className="alcove-hg-body">
               <path d="M 20 344 L 78 344 L 75 351 L 23 351 Z" fill={`url(#${id("msMetal")})`} />
@@ -204,7 +204,7 @@ export function HeroWindowAlcoveLedgeProps({
             </g>
 
             {/* Blown-glass bell-jar terrarium resting on alcove ledge (own click → sprig rustle, firefly flight, rising motes, glass glint) */}
-            <ellipse cx="50" cy="353" rx="29" ry="4.8" fill={HWA.c226} opacity="0.68" filter={`url(#${id("b2")})`} />
+            <ellipse cx="50" cy="353" rx="31" ry="5.6" fill={`url(#${id("softShadow")})`} opacity="0.72" />
             <ellipse cx="52" cy="352.5" rx="21" ry="2.8" fill={HWA.c227} opacity="0.92" />
             <g className="alcove-incense-hit alcove-prop--jar" onClick={triggerJar}>
               <rect x="27" y="280" width="50" height="74" fill="transparent" />
@@ -249,7 +249,7 @@ export function HeroWindowAlcoveLedgeProps({
           <g className="alcove-incense-hit" onClick={triggerProp}>
             <rect x="14" y="264" width="84" height="92" fill="transparent" />
             {/* Soft daylight ambient shadow on marble ledge */}
-            <ellipse cx="56" cy="352.5" rx="34" ry="5" fill={HWA.c239} opacity="0.16" filter={`url(#${id("b2")})`} />
+            <ellipse cx="56" cy="352.5" rx="36" ry="5.8" fill={`url(#${id("softShadow")})`} opacity="0.22" />
             <ellipse cx="56" cy="351.8" rx="24" ry="2.8" fill={HWA.c239} opacity="0.22" />
             {/* Gentle rising tea steam wisps */}
             <path
@@ -312,7 +312,7 @@ export function HeroWindowAlcoveLedgeProps({
           <g className="alcove-incense-hit alcove-prop--fern" onClick={triggerProp}>
             <rect x="18" y="232" width="66" height="122" fill="transparent" />
             {/* 2-stage grounded cast shadow on shelf deck */}
-            <ellipse cx="51" cy="353" rx="28" ry="4.6" fill={HWA.c24} opacity="0.68" filter={`url(#${id("b2")})`} />
+            <ellipse cx="51" cy="353" rx="30" ry="5.4" fill={`url(#${id("softShadow")})`} opacity="0.72" />
             <ellipse cx="51" cy="352.4" rx="18" ry="2.6" fill={HWA.c24} opacity="0.92" />
 
             {/* Crimson-plumed feather quill rising cleanly from the inkwell neck */}
@@ -379,14 +379,15 @@ export function HeroWindowAlcoveLedgeProps({
         {/* 5. DEFAULT — Sculpted Stoneware & Burnished Brass Tripod Incense Censer */}
         {propTheme === "ember" && (
           <>
-            {/* Layered silky CSS-animated SVG smoke wisps */}
-            <g filter={`url(#${id("bs")})`} pointerEvents="none">
+            {/* Layered silky CSS-animated SVG smoke wisps (no live feGaussianBlur filter) */}
+            <g pointerEvents="none">
               <path
                 className="alcove-smoke alcove-smoke--a"
                 d="M 38 184 C 24 158 52 134 36 106 C 24 84 48 60 36 38"
                 stroke={`url(#${id("smoke")})`}
                 strokeWidth="7.5"
                 strokeLinecap="round"
+                opacity="0.62"
               />
               <path
                 className="alcove-smoke alcove-smoke--b"
@@ -420,11 +421,11 @@ export function HeroWindowAlcoveLedgeProps({
               <rect x="14" y="172" width="76" height="182" fill="transparent" />
 
               {/* 2-stage grounded shadow (adapts to Dark walnut & Light oak shelf deck) */}
-              <ellipse cx="49" cy="353" rx="33" ry="5" fill={c9.censerShadow} opacity={c9.censerShadowOp} filter={`url(#${id("b2")})`} />
+              <ellipse cx="49" cy="353" rx="35" ry="5.8" fill={`url(#${id("softShadow")})`} opacity={c9.censerShadowOp} />
               <ellipse cx="54" cy="352.4" rx="22" ry="3" fill={c9.censerShadow} opacity={c9.censerCoreOp} />
 
-              {/* Phong-lit hammered-brass tripod feet & ear handles */}
-              <g filter={`url(#${id("phongBrass")})`}>
+              {/* Hammered-brass tripod feet & ear handles */}
+              <g>
                 <path d="M 35 344 L 32 352.5 C 32 353.5 36.5 353.5 37.5 352 L 40 345 Z" fill={`url(#${id("censerBrass")})`} />
                 <path d="M 51.5 346 L 51 353 C 51 354 57 354 57 353 L 56.5 346 Z" fill={`url(#${id("censerBrass")})`} />
                 <path d="M 73 344 L 76 352.5 C 76 353.5 71.5 353.5 70.5 352 L 68 345 Z" fill={`url(#${id("censerBrass")})`} />
@@ -444,11 +445,10 @@ export function HeroWindowAlcoveLedgeProps({
                 />
               </g>
 
-              {/* Sculpted stoneware censer belly with diffuse ceramic texture & warm ember catchlight */}
+              {/* Sculpted stoneware censer belly with warm ember catchlight */}
               <path
                 d="M 30 321 C 29 339 37 349 54 349 C 71 349 79 339 78 321 Z"
                 fill={`url(#${id("pot")})`}
-                filter={`url(#${id("stonewareBump")})`}
                 stroke={HWA.c270}
                 strokeOpacity="0.45"
                 strokeWidth="0.85"
@@ -456,8 +456,8 @@ export function HeroWindowAlcoveLedgeProps({
               <path d="M 41 329 C 40 338 43 345 46 348 M 54 330 V 349 M 67 329 C 68 338 65 345 62 348" stroke={HWA.c271} strokeOpacity="0.42" strokeWidth="1.15" fill="none" />
               <path d="M 37 327 C 35 334 37 341 42 345" stroke={HWA.c272} strokeOpacity="0.34" strokeWidth="2.2" strokeLinecap="round" fill="none" />
 
-              {/* Phong-lit hammered-brass collar, studs & rim */}
-              <g filter={`url(#${id("phongBrass")})`}>
+              {/* Hammered-brass collar, studs & rim */}
+              <g>
                 <path d="M 30.8 327.5 Q 54 333.6 77.2 327.5" stroke={`url(#${id("censerBrass")})`} strokeWidth="2.2" fill="none" />
                 <path d="M 31.4 330.3 Q 54 336.1 76.6 330.3" stroke={HWA.c251} strokeOpacity="0.6" strokeWidth="0.9" fill="none" />
                 <circle cx="42" cy="329.8" r="1.15" fill={HWA.c273} />
@@ -480,6 +480,11 @@ export function HeroWindowAlcoveLedgeProps({
               <circle className="alcove-ember-spark alcove-ember-spark--a" cx="35" cy="184" r="1.3" fill={HWA.c260} />
               <circle className="alcove-ember-spark alcove-ember-spark--b" cx="41" cy="182" r="1.1" fill={HWA.c261} />
               <circle className="alcove-ember-spark alcove-ember-spark--c" cx="38" cy="179" r="1.0" fill={HWA.c262} />
+              <g className="alcove-prop-sparks" pointerEvents="none">
+                <circle cx="34" cy="182" r="1.5" fill={HWA.c260} />
+                <circle cx="42" cy="180" r="1.3" fill={HWA.c261} />
+                <circle cx="38" cy="176" r="1.15" fill={HWA.c262} />
+              </g>
             </g>
           </>
         )}

@@ -51,7 +51,7 @@ body.single-chapter {
 }
 
 body.admin-bar.single-chapter .hw-rd-top {
-  top: calc(32px + var(--hw-global-nav-h, 60px));
+  top: calc(var(--hw-admin-bar-live, 32px) + var(--hw-global-nav-h, 60px));
 }
 
 body.single-chapter.hw-nav-tucked .hw-rd-top {
@@ -59,7 +59,7 @@ body.single-chapter.hw-nav-tucked .hw-rd-top {
 }
 
 body.admin-bar.single-chapter.hw-nav-tucked .hw-rd-top {
-  top: 32px;
+  top: var(--hw-admin-bar-live, 32px);
 }
 
 body.single-chapter.hw-distraction-free .hw-rd-top {

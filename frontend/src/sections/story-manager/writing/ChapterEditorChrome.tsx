@@ -129,6 +129,8 @@ type ChapterEditorFooterProps = {
   published: boolean;
   onPreview: () => void;
   onPublish: () => void;
+  readerBetaCount?: number;
+  onOpenReaderBeta?: () => void;
 };
 
 export function ChapterEditorFooter({
@@ -150,6 +152,8 @@ export function ChapterEditorFooter({
   onHrefChange,
   onApplyLink,
   onPreview,
+  readerBetaCount = 0,
+  onOpenReaderBeta,
 }: ChapterEditorFooterProps) {
   if (zen) {
     const zenRadius = 13;
@@ -249,6 +253,12 @@ export function ChapterEditorFooter({
             <input aria-label="Link address" value={href} onChange={(event) => onHrefChange(event.target.value)} />
             <button type="submit" className="hw-sm-btn">Apply</button>
           </form>
+        ) : null}
+        {onOpenReaderBeta ? (
+          <button type="button" className="hw-sm-bar-ghost hw-sm-rb-trigger" onClick={onOpenReaderBeta}>
+            <span>Reader &amp; Beta</span>
+            {readerBetaCount > 0 ? <span className="hw-sm-rb-badge">{readerBetaCount}</span> : null}
+          </button>
         ) : null}
         <button type="button" className="hw-sm-bar-ghost" onClick={onPreview}>Preview</button>
       </div>

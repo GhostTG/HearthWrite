@@ -35,6 +35,8 @@ if (!function_exists('hw_cs_hydrate_identity_from_story')) {
         $draft['pitch'] = '';
         $draft['language'] = sanitize_key((string) get_post_meta($story_id, 'hw_story_language', true) ?: 'english');
         $draft['content_rating'] = sanitize_key((string) get_post_meta($story_id, 'hw_story_content_rating', true));
+        $ai_disc = sanitize_key((string) get_post_meta($story_id, 'hw_story_ai_disclosure', true));
+        $draft['ai_disclosure'] = in_array($ai_disc, ['human_written', 'ai_assisted_editing', 'ai_generated'], true) ? $ai_disc : 'human_written';
         $draft['original_language'] = (string) get_post_meta($story_id, 'hw_story_original_language', true);
         $draft['alternate_title'] = (string) get_post_meta($story_id, 'hw_story_alternate_title', true);
         $warnings = get_post_meta($story_id, 'hw_story_content_warnings', true);
@@ -862,6 +864,14 @@ if (!function_exists('hw_cs_render_import_workflow')) {
                             <?php foreach ($genres as $genre) : ?>
                                 <option value="<?php echo esc_attr((string) (int) $genre['id']); ?>"><?php echo esc_html((string) $genre['name']); ?></option>
                             <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="m2-field wide">
+                        <label class="e-lbl" for="hwImportAiDisclosure"><?php esc_html_e('AI Disclosure', 'default'); ?></label>
+                        <select id="hwImportAiDisclosure" class="e-in" name="ai_disclosure" data-hw-import-ai-disclosure>
+                            <option value="human_written" selected><?php esc_html_e('Human Written', 'default'); ?></option>
+                            <option value="ai_assisted_editing"><?php esc_html_e('AI-Assisted Editing', 'default'); ?></option>
+                            <option value="ai_generated"><?php esc_html_e('AI-Generated', 'default'); ?></option>
                         </select>
                     </div>
                 </fieldset>

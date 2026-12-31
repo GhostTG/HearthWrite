@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('HW_CHAPTER_DISCUSSION_DB_VERSION')) {
-    define('HW_CHAPTER_DISCUSSION_DB_VERSION', '1.2.0');
+    define('HW_CHAPTER_DISCUSSION_DB_VERSION', '1.3.0');
 }
 
 /**
@@ -29,6 +29,7 @@ function hw_chapter_discussion_install_tables() {
     $votes = hw_table_name('hw_chapter_comment_votes');
     $emoji = hw_table_name('hw_chapter_emoji_reactions');
     $polls = hw_table_name('hw_chapter_poll_votes');
+    $mutes = hw_table_name('hw_story_comment_mutes');
 
     $sql_comments = "CREATE TABLE {$comments} (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -43,6 +44,9 @@ function hw_chapter_discussion_install_tables() {
         up_count INT UNSIGNED NOT NULL DEFAULT 0,
         down_count INT UNSIGNED NOT NULL DEFAULT 0,
         status VARCHAR(20) NOT NULL DEFAULT 'approved',
+        is_pinned TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+        moderated_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        moderated_at DATETIME NULL,
         created_at DATETIME NOT NULL,
         updated_at DATETIME NULL,
         PRIMARY KEY (id),
@@ -52,7 +56,8 @@ function hw_chapter_discussion_install_tables() {
         KEY idx_parent (parent_id),
         KEY idx_user (user_id),
         KEY idx_reader (reader_key(64)),
-        KEY idx_chapter_status_created (chapter_id, status, created_at)
+        KEY idx_chapter_status_created (chapter_id, status, created_at),
+        KEY idx_chapter_pinned (chapter_id, is_pinned, created_at)
     ) {$charset};";
 
     $sql_votes = "CREATE TABLE {$votes} (
@@ -98,10 +103,23 @@ function hw_chapter_discussion_install_tables() {
         KEY idx_chapter_opt (chapter_id, option_index)
     ) {$charset};";
 
+    $sql_mutes = "CREATE TABLE {$mutes} (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        story_id BIGINT UNSIGNED NOT NULL,
+        muted_user_id BIGINT UNSIGNED NOT NULL,
+        muted_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        reason VARCHAR(160) NOT NULL DEFAULT '',
+        created_at DATETIME NOT NULL,
+        PRIMARY KEY (id),
+        UNIQUE KEY uniq_story_muted (story_id, muted_user_id),
+        KEY idx_muted_user (muted_user_id)
+    ) {$charset};";
+
     dbDelta($sql_comments);
     dbDelta($sql_votes);
     dbDelta($sql_emoji);
     dbDelta($sql_polls);
+    dbDelta($sql_mutes);
 
     update_option('hw_chapter_discussion_db_v', HW_CHAPTER_DISCUSSION_DB_VERSION, false);
 }
@@ -532,10 +550,10 @@ function hw_ajax_get_chapter_comments() {
     $table = hw_table_name('hw_chapter_comments');
     $rows = $wpdb->get_results(
         $wpdb->prepare(
-            "SELECT id, chapter_id, story_id, user_id, reader_key, parent_id, paragraph_index, paragraph_quote, content, up_count, down_count, status, created_at
+            "SELECT id, chapter_id, story_id, user_id, reader_key, parent_id, paragraph_index, paragraph_quote, content, up_count, down_count, status, is_pinned, moderated_by, moderated_at, created_at
              FROM %i
              WHERE chapter_id = %d AND status = 'approved'
-             ORDER BY (parent_id = 0) DESC, created_at ASC, id ASC",
+             ORDER BY (parent_id = 0) DESC, is_pinned DESC, created_at ASC, id ASC",
             $table,
             $chapter_id
         ),
@@ -584,6 +602,8 @@ function hw_ajax_get_chapter_comments() {
             'up_count' => (int) $r['up_count'],
             'down_count' => (int) $r['down_count'],
             'score' => (int) $r['up_count'] - (int) $r['down_count'],
+            'status' => (string) ($r['status'] ?? 'approved'),
+            'is_pinned' => !empty($r['is_pinned']),
             'created_at' => $r['created_at'],
             'my_vote' => isset($mine[$cid]) ? $mine[$cid] : 0,
             'is_mine' => hw_chapter_discussion_comment_is_mine($author_uid, $author_key),
@@ -592,8 +612,16 @@ function hw_ajax_get_chapter_comments() {
         ];
     }
 
+    $story_id = hw_chapter_discussion_story_id_for_chapter($chapter_id);
+    $can_moderate = is_user_logged_in()
+        && $story_id > 0
+        && function_exists('hw_chapter_discussion_user_can_moderate_story')
+        && hw_chapter_discussion_user_can_moderate_story($story_id, (int) get_current_user_id());
+
     wp_send_json_success([
         'comments' => $out,
+        'story_id' => $story_id,
+        'can_moderate' => $can_moderate,
         'paragraph_counts' => (object) hw_chapter_discussion_paragraph_counts($chapter_id),
     ]);
 }
@@ -654,6 +682,17 @@ function hw_ajax_submit_chapter_comment() {
     $reader_key = hw_current_user_or_guest_key();
     $uid = hw_chapter_discussion_reader_user_id();
     $store_uid = $uid > 0 ? $uid : (int) hw_chapter_discussion_user_id_for_storage($reader_key);
+
+    if (
+        $store_uid > 0
+        && function_exists('hw_chapter_discussion_is_user_muted_on_story')
+        && hw_chapter_discussion_is_user_muted_on_story($story_id, $store_uid)
+    ) {
+        wp_send_json_error([
+            'message' => 'You are muted from commenting on this story.',
+            'code' => 'story_muted',
+        ], 403);
+    }
 
     if (function_exists('hw_rate_limit_allow')) {
         if (!hw_rate_limit_allow('chapter_comment', 8, 60)) {
@@ -720,6 +759,8 @@ function hw_ajax_submit_chapter_comment() {
             'up_count' => 0,
             'down_count' => 0,
             'score' => 0,
+            'status' => 'approved',
+            'is_pinned' => false,
             'created_at' => $now,
             'my_vote' => 0,
             'is_mine' => true,

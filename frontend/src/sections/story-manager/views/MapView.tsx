@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps } from "react";
+import { useRef, useState, type ChangeEvent, type ComponentProps } from "react";
 import { postManager } from "../api";
 import { useDesk } from "../deskContext";
-import { AtlasCanvas } from "./atlas/AtlasCanvas";
 import { AtlasPackModal } from "./atlas/AtlasPackModal";
+import { AtlasPresetThumb } from "./atlas/AtlasPresetThumb";
 import {
   isPresetUnlocked,
   isSettingUnlocked,
@@ -12,13 +12,19 @@ import {
   type AtlasEntitlements,
 } from "./atlas/atlasPacks";
 import { AtlasSurface } from "./atlas/AtlasSurface";
+import {
+  resolveStarterTemplateConfig,
+  STARTER_WORLD_TEMPLATES,
+  type StarterWorldTemplate,
+} from "./atlas/atlasTemplates";
 import { WORLD_SETTINGS, worldSettingOf, type WorldSetting } from "./atlas/mapModel";
 import { newSeed, PRESETS, type Preset } from "./atlas/presets";
 import { currentMap, storyMaps } from "./mapLinks";
 import { mapMarkerAttrs } from "./mapMarkers";
 import "./map-surface.css";
 
-const PICKER_PRESETS = PRESETS.filter((p) => p.id !== "orbital");
+const PICKER_PRESETS = PRESETS;
+const ATLAS_GUIDEBOOK_URL = "/guidebook/topic/story-manager-and-atlas/";
 
 export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map" | "maps">) {
   const desk = useDesk();
@@ -36,31 +42,6 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
   const [unlockModal, setUnlockModal] = useState<{ packId: string; onAfter?: () => void } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const pickerOpen = Boolean(draft || !map);
-  const [previewCount, setPreviewCount] = useState(2);
-
-  useEffect(() => {
-    if (!pickerOpen) return;
-    setPreviewCount(2);
-    let cancelled = false;
-    let rafId = 0;
-    let count = 2;
-    const step = () => {
-      if (cancelled) return;
-      count += 1;
-      setPreviewCount(count);
-      if (count < PICKER_PRESETS.length) {
-        rafId = requestAnimationFrame(step);
-      }
-    };
-    if (PICKER_PRESETS.length > 2) {
-      rafId = requestAnimationFrame(step);
-    }
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(rafId);
-    };
-  }, [pickerOpen]);
 
   function applyEntitlements(next: AtlasEntitlements) {
     setEntitlements(next);
@@ -117,6 +98,69 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
     }
   }
 
+  async function createFromStarter(template: StarterWorldTemplate) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const resolved = resolveStarterTemplateConfig(template, entitlements);
+      const savedMap = await desk.saveEntity({
+        entity_type: "map",
+        parent_id: draft?.parentId,
+        media_id: 0,
+        name: template.name,
+        summary: template.tagline,
+        attrs: {
+          base: "sketch",
+          preset: resolved.preset,
+          map_setting: resolved.setting,
+          map_style: resolved.style,
+          map_lighting: template.lighting,
+          ...(template.theme ? { map_theme: template.theme } : {}),
+          ...(template.climate ? { climate: template.climate } : {}),
+          ...(template.seaLevel ? { sea_level: template.seaLevel } : {}),
+          ...(template.scaleKm ? { scale_km: String(template.scaleKm), width_km: String(template.scaleKm) } : {}),
+          seed: template.seed,
+          temporal_enabled: "0",
+          ...(draft?.portalId ? { portal_id: String(draft.portalId) } : {}),
+        },
+      }, false);
+      if (!savedMap) throw new Error("Starter map could not be saved.");
+
+      if (template.markers.length > 0) {
+        const markerRows = template.markers.map((m, idx) => ({
+          entity_type: "map_marker",
+          parent_id: savedMap.id,
+          name: m.name,
+          summary: m.summary,
+          sort_order: idx,
+          attrs: mapMarkerAttrs({
+            kind: m.kind,
+            x: m.x,
+            y: m.y,
+            points: m.points,
+            swatch: m.swatch,
+            label: m.name,
+            attrs: {
+              ...(m.icon ? { icon: m.icon } : {}),
+              ...(m.lineStyle ? { line_style: m.lineStyle, style: m.lineStyle === "dashed" ? "dashed" : "solid" } : {}),
+              ...(m.fontSize ? { font_size: m.fontSize } : {}),
+              ...(m.fontStyle ? { font_style: m.fontStyle } : {}),
+              ...(m.rotation !== undefined ? { rotation: String(m.rotation) } : {}),
+            },
+          }),
+        }));
+        await desk.saveEntities(markerRows);
+      }
+
+      desk.patch({ atlasDraft: null });
+      desk.openRecord("map", savedMap.id, savedMap);
+    } catch (error) {
+      desk.fail(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function pickImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -129,7 +173,15 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
         <div className="atlas-picker">
           <header>
             <h2>{draft?.parentId ? "New Child Map" : "New Atlas Map"}</h2>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div className="atlas-picker-controls">
+              <a
+                className="btn sm"
+                href={ATLAS_GUIDEBOOK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Atlas Guidebook ↗
+              </a>
               <select aria-label="World setting" value={setting} disabled={busy} onChange={(e) => {
                 const nextSetting = e.target.value as WorldSetting;
                 if (!isSettingUnlocked(entitlements, nextSetting)) {
@@ -147,8 +199,44 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
               {map ? <button type="button" className="btn sm" disabled={busy} onClick={() => desk.patch({ atlasDraft: null })}>Cancel</button> : null}
             </div>
           </header>
+
+          {!draft?.parentId ? (
+            <section className="atlas-starters" aria-label="Starter world templates">
+              <div className="atlas-starters-head">
+                <h3>One-Click Starter Worlds</h3>
+                <span>Pre-seeded with example pins, routes, and labels</span>
+              </div>
+              <div className="atlas-starters-grid">
+                {STARTER_WORLD_TEMPLATES.map((tpl) => {
+                  const resolved = resolveStarterTemplateConfig(tpl, entitlements);
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      className="atlas-starter-card"
+                      disabled={busy}
+                      onClick={() => void createFromStarter(tpl)}
+                    >
+                      <span className="atlas-starter-thumb">
+                        <AtlasPresetThumb preset={resolved.preset} setting={resolved.setting} />
+                      </span>
+                      <span className="atlas-starter-meta">
+                        <strong>{tpl.name}</strong>
+                        <span>{tpl.tagline}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+
+          <div className="atlas-starters-head">
+            <h3>Blank Presets</h3>
+            <span>Start from a fresh procedural seed or upload your own map</span>
+          </div>
           <div className="atlas-presets">
-            {PICKER_PRESETS.map(({ id, name }, index) => {
+            {PICKER_PRESETS.map(({ id, name }) => {
               const locked = !isPresetUnlocked(entitlements, id);
               return (
                 <button className="atlas-card" type="button" key={id} disabled={busy} onClick={() => {
@@ -161,7 +249,7 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
                   else void create(id);
                 }}>
                   <span className="atlas-thumb">
-                    {index < previewCount ? <AtlasCanvas preset={id} seed={`atlas-preview-${id}`} setting={setting} preview /> : null}
+                    <AtlasPresetThumb preset={id} setting={setting} />
                   </span>
                   <span className="atlas-card-foot">
                     {name}

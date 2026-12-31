@@ -58,44 +58,87 @@ function hw_explore_insert_promo_slots(array $organics, array $promos, array $ru
 }
 
 /**
- * Internal promo cards eligible for Explore grid cells.
+ * Internal + paid promo cards eligible for Explore grid cells.
  *
+ * @param array{genre?:list<string>,tags?:list<string>,search?:string,maturity_bucket?:string} $context
  * @return array<int,array<string,mixed>>
  */
-function hw_explore_get_grid_promos() {
-    $urls = function_exists('hw_feature_promo_urls') ? hw_feature_promo_urls() : [
-        'contests' => home_url('/writing-arena/'),
-        'quest_board' => home_url('/job-board/'),
-        'guidebook' => home_url('/guidebook/'),
-    ];
-
-    $promos = [
-        [
-            'id' => 'explore-arena',
-            'title' => __('This weekâ€™s Weekly Prompt', 'default'),
-            'url' => (string) ($urls['contests'] ?? home_url('/writing-arena/')),
-            'excerpt' => __('A warm prompt, a shared hearth, and a chance to be discovered.', 'default'),
-            'variant' => 'arena',
-            'cta_label' => __('Open Weekly Prompts', 'default'),
-            'sponsor_label' => __('Weekly Prompts', 'default'),
-        ],
-        [
-            'id' => 'explore-quest',
-            'title' => __('Quest Board is live', 'default'),
-            'url' => (string) ($urls['quest_board'] ?? $urls['job_board'] ?? home_url('/job-board/')),
-            'excerpt' => __('Answer callings, earn XP, and keep the ember burning.', 'default'),
-            'variant' => 'feature',
-            'cta_label' => __('Open board', 'default'),
-            'sponsor_label' => __('Hearthwrite', 'default'),
-        ],
-    ];
+function hw_explore_get_grid_promos(array $context = []) {
+    if (function_exists('hw_discovery_grid_promos')) {
+        return (array) hw_discovery_grid_promos('explore', $context);
+    }
 
     /**
-     * Filter Explore in-grid promo cards (same cell footprint as story cards).
+     * Filter Explore in-grid promo cards (paid stories & external AdSense only;
+     * legacy house cards like Quest Board / Weekly Prompt are retired).
      *
      * @param array<int,array<string,mixed>> $promos
+     * @param array<string,mixed>            $context
      */
-    return apply_filters('hw_explore_grid_promos', $promos);
+    return apply_filters('hw_explore_grid_promos', [], $context);
+}
+
+if (!function_exists('hw_explore_viewer_maturity_bucket')) {
+    /**
+     * Deterministic viewer content-filter bucket for shared Explore caches so
+     * Explicit/Mature stories never leak across viewers with different content prefs.
+     */
+    function hw_explore_viewer_maturity_bucket(int $user_id = 0): string {
+        $user_id = $user_id > 0 ? absint($user_id) : (function_exists('get_current_user_id') ? (int) get_current_user_id() : 0);
+        if (function_exists('hw_account_content_filter_bucket')) {
+            $bucket = sanitize_key((string) hw_account_content_filter_bucket($user_id));
+            if ($bucket !== '') {
+                return $bucket;
+            }
+        }
+        $blocked = function_exists('hw_account_content_blocked_ratings')
+            ? (array) hw_account_content_blocked_ratings($user_id)
+            : ['explicit'];
+        $clean = [];
+        foreach ($blocked as $b) {
+            $k = sanitize_key((string) $b);
+            if ($k !== '') {
+                $clean[$k] = $k;
+            }
+        }
+        if (empty($clean)) {
+            return 'all';
+        }
+        sort($clean);
+        return 'blk_' . implode('_', $clean);
+    }
+}
+
+if (!function_exists('hw_explore_promo_context_from_request')) {
+    /**
+     * Extract genre, tags, search, and maturity bucket context for ad targeting.
+     *
+     * @param WP_REST_Request $request
+     * @return array{genre:list<string>,tags:list<string>,search:string,maturity_bucket:string}
+     */
+    function hw_explore_promo_context_from_request(WP_REST_Request $request): array {
+        $parse = static function ($val): array {
+            return function_exists('hw_explore_parse_csv_or_array')
+                ? (array) hw_explore_parse_csv_or_array($val)
+                : array_values(array_filter(array_map('sanitize_title', explode(',', (string) $val))));
+        };
+        $genres = $parse($request->get_param('genre'));
+        $tags = array_merge($parse($request->get_param('tags')), $parse($request->get_param('tag')));
+        $tag_cats = function_exists('hw_story_tag_category_defs')
+            ? array_keys(hw_story_tag_category_defs())
+            : ['trope', 'setting', 'protagonist', 'theme', 'tone', 'narrative_style', 'content_flag', 'mechanic'];
+        foreach ($tag_cats as $cat) {
+            $tags = array_merge($tags, $parse($request->get_param($cat)));
+        }
+        $tags = array_values(array_unique(array_filter($tags)));
+        $search = trim(sanitize_text_field((string) $request->get_param('search')));
+        return [
+            'genre' => $genres,
+            'tags' => $tags,
+            'search' => $search,
+            'maturity_bucket' => hw_explore_viewer_maturity_bucket(get_current_user_id()),
+        ];
+    }
 }
 
 /**
@@ -211,8 +254,11 @@ if (!function_exists('hw_explore_shared_rest_cache_key')) {
         if (!empty($params['nocache']) || !empty($params['count_only'])) {
             return '';
         }
-        // Free-text search has unbounded cardinality; skip shared transient caching.
+        // Free-text search and per-user hide_library filter bypass shared catalog cache.
         if (isset($params['search']) && trim((string) $params['search']) !== '') {
+            return '';
+        }
+        if (isset($params['hide_library']) && trim((string) $params['hide_library']) !== '' && (string) $params['hide_library'] !== '0') {
             return '';
         }
 
@@ -237,6 +283,7 @@ if (!function_exists('hw_explore_shared_rest_cache_key')) {
             'updates_per_week_min' => true,
             'updates_per_week_max' => true,
             'updated_within' => true,
+            'ai_disclosure' => true,
         ];
         $allowed_csv = [
             'genre' => true,
@@ -246,6 +293,8 @@ if (!function_exists('hw_explore_shared_rest_cache_key')) {
             'length' => true,
             'content_rating' => true,
             'language' => true,
+            'tag' => true,
+            'tags' => true,
         ];
         $tag_cats = function_exists('hw_story_tag_category_defs')
             ? array_keys(hw_story_tag_category_defs())
@@ -298,13 +347,15 @@ if (!function_exists('hw_explore_shared_rest_cache_key')) {
             return '';
         }
 
+        $maturity_bucket = hw_explore_viewer_maturity_bucket(get_current_user_id());
+        $normalized['maturity_bucket'] = $maturity_bucket;
         ksort($normalized);
         $ver = function_exists('hw_discovery_guest_cache_version')
             ? hw_discovery_guest_cache_version()
             : max(1, (int) get_option('hw_discovery_guest_cache_ver', 1));
         $react_flag = (function_exists('hw_explore_react_enabled') && hw_explore_react_enabled()) ? '1' : '0';
         $hash = substr(md5((string) wp_json_encode($normalized)), 0, 16);
-        return 'hw_guest_exp_v' . $ver . '_r' . $react_flag . '_' . $hash;
+        return 'hw_guest_exp_v' . $ver . '_m' . $maturity_bucket . '_r' . $react_flag . '_' . $hash;
     }
 }
 
@@ -386,15 +437,35 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
     $reader_key = (!$is_anonymous && function_exists('hw_current_user_or_guest_key'))
         ? sanitize_text_field((string) hw_current_user_or_guest_key())
         : '';
+    $react = function_exists('hw_explore_react_enabled') && hw_explore_react_enabled();
+    $promo_context = hw_explore_promo_context_from_request($request);
+    $attach_promos = static function (array $payload) use ($react, $promo_context): array {
+        $promos = array_map(static function ($promo) use ($react) {
+            if (!is_array($promo)) {
+                return $promo;
+            }
+            if (!$react) {
+                $promo['card_html'] = hw_explore_render_promo_card_html($promo);
+            }
+            return $promo;
+        }, hw_explore_get_grid_promos($promo_context));
+        $payload['promos'] = $promos;
+        return $payload;
+    };
+
     if ($shared_cache_key !== '') {
         $cached = get_transient($shared_cache_key);
         if (is_array($cached) && empty($cached['diagnostics'])) {
             $payload = $reader_key !== ''
                 ? hw_explore_overlay_reader_statuses($cached, $reader_key)
                 : $cached;
+            $payload = $attach_promos($payload);
             $rest_response = rest_ensure_response($payload);
             $rest_response->header('X-HW-Cache', $is_anonymous ? 'HIT' : 'HIT-SHARED');
-            $rest_response->header('Cache-Control', $is_anonymous ? 'public, max-age=60, stale-while-revalidate=300' : 'private, no-store');
+            $cc = function_exists('hw_discovery_rest_cache_control')
+                ? hw_discovery_rest_cache_control($is_anonymous, $payload)
+                : (($is_anonymous && empty($payload['promos'])) ? 'public, max-age=60, stale-while-revalidate=300' : 'private, no-store');
+            $rest_response->header('Cache-Control', $cc);
             return $rest_response;
         }
     }
@@ -447,6 +518,9 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
             }
         }
     }
+    $atlas_map = (!empty($story_ids) && function_exists('hw_stories_with_reader_atlas'))
+        ? (array) hw_stories_with_reader_atlas($story_ids)
+        : [];
     foreach ((array) $q->posts as $post_obj) {
         if (!$post_obj instanceof WP_Post) continue;
         $sid = (int) $post_obj->ID;
@@ -454,11 +528,13 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
         if (function_exists('hw_explore_skip_story') && hw_explore_skip_story($sid, is_array($card_data) ? $card_data : null)) {
             continue;
         }
+        if (is_array($card_data) && !empty($atlas_map[$sid])) {
+            $card_data['has_atlas'] = true;
+        }
         $rank++;
         $reader_status = 'none';
         $card_html = '';
         $chapter_count = hw_explore_count_published_chapters($sid);
-        $react = function_exists('hw_explore_react_enabled') && hw_explore_react_enabled();
         if (is_array($card_data) && !empty($card_data['id'])) {
             $card_data['views'] = max(0, (int) get_post_meta($sid, 'total_views', true));
             $card_data['chapter_count'] = $chapter_count;
@@ -486,6 +562,12 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
         $card_dto = function_exists('hw_explore_card_dto_from_data')
             ? hw_explore_card_dto_from_data(is_array($card_data) ? $card_data : null, $sid)
             : null;
+        $ai_disclosure = function_exists('hw_story_get_ai_disclosure')
+            ? hw_story_get_ai_disclosure($sid)
+            : (sanitize_key((string) get_post_meta($sid, 'hw_story_ai_disclosure', true)) ?: 'human_written');
+        $human_verified = function_exists('hw_story_is_human_verified')
+            ? hw_story_is_human_verified($sid)
+            : ($ai_disclosure === 'human_written' && (string) get_post_meta($sid, 'hw_story_human_verified', true) === '1');
         if ($card_dto === null) {
             $card_dto = [
                 'id' => $sid,
@@ -501,7 +583,16 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
                     ? hw_story_card_excerpt($sid, 24)
                     : wp_trim_words(wp_strip_all_tags((string) get_the_excerpt($sid)), 24),
                 'tags' => [],
+                'has_atlas' => !empty($atlas_map[$sid]),
+                'ai_disclosure' => $ai_disclosure,
+                'human_verified' => $human_verified,
             ];
+        } else {
+            if (!empty($atlas_map[$sid])) {
+                $card_dto['has_atlas'] = true;
+            }
+            $card_dto['ai_disclosure'] = $ai_disclosure;
+            $card_dto['human_verified'] = $human_verified;
         }
         $item = [
             'id' => $sid,
@@ -515,6 +606,8 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
             'fandom_score' => (float) get_post_meta($sid, 'hw_fandom_score', true),
             'updates_per_week' => (float) get_post_meta($sid, 'hw_updates_per_week', true),
             'is_short_story' => (int) get_post_meta($sid, 'hw_story_is_short_story', true) ? 1 : 0,
+            'ai_disclosure' => $ai_disclosure,
+            'human_verified' => $human_verified,
             'reader_status' => $reader_status,
             'is_want_to_read' => $reader_status === 'want_to_read' ? 1 : 0,
             'sort_context' => $sort_by,
@@ -526,19 +619,9 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
         }
         $items[] = $item;
     }
-    $react = function_exists('hw_explore_react_enabled') && hw_explore_react_enabled();
-    $promos = array_map(static function ($promo) use ($react) {
-        if (!is_array($promo)) {
-            return $promo;
-        }
-        if (!$react) {
-            $promo['card_html'] = hw_explore_render_promo_card_html($promo);
-        }
-        return $promo;
-    }, hw_explore_get_grid_promos());
     $response = [
         'items' => $items,
-        'promos' => $promos,
+        'promos' => [],
         'promo_rules' => [
             'every' => 6,
             'offset' => 2,
@@ -556,16 +639,16 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
         'catalog_sort_options' => hw_explore_catalog_sort_options(),
         'sort_labels' => hw_explore_sort_labels(),
         'suggested_lanes' => hw_explore_suggested_lanes(),
-        'tag_category_report' => get_option('hw_story_tag_category_report', []),
         'flags' => [
             'react_enabled' => $react,
         ],
     ];
-    if (hw_explore_diag_enabled()) {
+    if (hw_explore_diag_enabled() && current_user_can('manage_options')) {
         $response['diagnostics'] = [
             'story_post_type' => $story_post_type,
             'genre_source' => hw_explore_get_genre_source(),
             'tag_source' => hw_explore_get_tag_source(),
+            'tag_category_report' => get_option('hw_story_tag_category_report', []),
         ];
     }
     if ((int) $q->found_posts <= 0) {
@@ -573,7 +656,7 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
         if ($search_q !== '') {
             $response['empty_message'] = sprintf(
                 /* translators: %s: search query */
-                __('No stories match â€œ%sâ€. Try fewer filters or a shorter search.', 'default'),
+                __('No stories match “%s”. Try fewer filters or a shorter search.', 'default'),
                 $search_q
             );
         } else {
@@ -589,10 +672,14 @@ function hw_explore_rest_get_stories(WP_REST_Request $request) {
     if ($reader_key !== '') {
         $response = hw_explore_overlay_reader_statuses($response, $reader_key);
     }
+    $response = $attach_promos($response);
     $rest_response = rest_ensure_response($response);
     if ($shared_cache_key !== '' && empty($response['diagnostics'])) {
         $rest_response->header('X-HW-Cache', 'MISS');
-        $rest_response->header('Cache-Control', $is_anonymous ? 'public, max-age=60, stale-while-revalidate=300' : 'private, no-store');
+        $cc = function_exists('hw_discovery_rest_cache_control')
+            ? hw_discovery_rest_cache_control($is_anonymous, $response)
+            : (($is_anonymous && empty($response['promos'])) ? 'public, max-age=60, stale-while-revalidate=300' : 'private, no-store');
+        $rest_response->header('Cache-Control', $cc);
     } else {
         $rest_response->header('Cache-Control', 'private, no-store');
     }
@@ -643,7 +730,12 @@ function hw_explore_rest_get_filter_schema(WP_REST_Request $request) {
     }
     $payload = [
         'core_filters' => ['genre', 'story_category', 'short_story', 'status', 'length_words_min', 'length_words_max', 'rating_min', 'sort_by'],
-        'discovery_filters' => ['tone', 'updates_per_week_min', 'updates_per_week_max'],
+        'discovery_filters' => ['tone', 'updates_per_week_min', 'updates_per_week_max', 'ai_disclosure'],
+        'ai_disclosure_options' => [
+            ['slug' => 'all', 'name' => __('All', 'default')],
+            ['slug' => 'human_only', 'name' => __('Hide AI-assisted/generated', 'default')],
+            ['slug' => 'human_verified', 'name' => __('Human Verified', 'default')],
+        ],
         'advanced_filters' => ['trope', 'setting', 'protagonist', 'theme', 'tone', 'narrative_style', 'content_flag', 'mechanic'],
         'excluded_filters' => [],
         'sort_options' => array_keys(hw_explore_sort_map()),

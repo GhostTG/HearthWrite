@@ -370,7 +370,7 @@ if (!function_exists('hw_story_manager_prepare_entity')) {
         }
         if ($type === 'map_marker') {
             $kind = $attrs['kind'] ?? 'pin';
-            $attrs['kind'] = in_array($kind, ['region', 'route'], true) ? $kind : 'pin';
+            $attrs['kind'] = in_array($kind, ['region', 'route', 'label'], true) ? $kind : 'pin';
             if ($kind === 'route') {
                 $attrs['style'] = ($attrs['style'] ?? '') === 'dashed' ? 'dashed' : 'solid';
             }

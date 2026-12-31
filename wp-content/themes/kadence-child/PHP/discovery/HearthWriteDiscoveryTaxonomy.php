@@ -323,9 +323,8 @@ function hw_story_tag_starter_seed_map() {
             'Misunderstandings', 'Murder Mystery', 'Conspiracy', 'Paranormal Investigation', 'Artifact Hunting',
             'Alien Invasion', 'Post-Apocalyptic', 'Survival Horror', 'Haunted House', 'Serial Killer',
             'Dragon Riders', 'Summoning', 'Dungeon Crawling', 'Kingdom Building', 'Sword and Sorcery',
-            'Psychological Horror', 'Cosmic Horror', 'Body Horror', 'Time Travel', 'Space Opera', 'Cyberpunk',
-            'Interstellar War', 'Cultivation Journey', 'Action Heavy', 'Slice of Life', 'Romance',
-            'Fantasy', 'Sci-Fi', 'Mystery', 'Horror', 'Drama', 'Comedy', 'Workplace Comedy',
+            'Psychological Horror', 'Cosmic Horror', 'Time Travel', 'Space Opera', 'Cyberpunk',
+            'Interstellar War', 'Cultivation Journey', 'Action Heavy', 'Slice of Life', 'Workplace Comedy',
             'Everyday Life', 'School Romance', 'Cozy Mystery', 'Satirical Comedy', 'Polyamory',
             'Reverse Harem', 'Harem', 'LGBTQ+', 'Yuri', 'Yaoi', 'Tsundere', 'Yandere', 'Kuudere',
         ],
@@ -339,8 +338,7 @@ function hw_story_tag_starter_seed_map() {
             'Female Lead', 'Male Lead', 'Multiple Protagonists', 'Antihero', 'Villain Protagonist',
             'Morally Gray Protagonist', 'Overpowered Protagonist', 'Genius Protagonist', 'Weak to Strong',
             'Nonhuman Protagonist', 'Detective Lead', 'Dominant Female Lead', 'Dominant Male Lead',
-            'Soft Male Lead', 'Strong Female Lead', 'Protective Love Interest', 'Female Protagonist',
-            'Male Protagonist', 'Overpowered MC', 'Villain MC',
+            'Soft Male Lead', 'Strong Female Lead', 'Protective Love Interest',
         ],
         'theme' => [
             'Revenge', 'Survival', 'Power', 'Corruption', 'Redemption', 'Identity', 'Justice', 'Loss', 'Hope',
@@ -384,9 +382,13 @@ function hw_story_tag_alias_map() {
         'scifi' => 'science-fiction',
         'science-fiction' => 'science-fiction',
         'female-mc' => 'female-lead',
+        'female-protagonist' => 'female-lead',
         'male-mc' => 'male-lead',
+        'male-protagonist' => 'male-lead',
         'op-mc' => 'overpowered-protagonist',
+        'overpowered-mc' => 'overpowered-protagonist',
         'villain-mc' => 'villain-protagonist',
+        'anti-hero' => 'antihero',
         'lit-rpg' => 'litrpg',
         'litrpg' => 'litrpg',
     ];
@@ -409,6 +411,8 @@ function hw_story_tag_explicit_override_map() {
         'weak-to-strong' => 'protagonist',
         'multiple-protagonists' => 'protagonist',
         'nonhuman-protagonist' => 'protagonist',
+        'body-horror' => 'content_flag',
+        'comedy' => 'tone',
         'lgbt' => 'trope',
         'lgbtq' => 'trope',
         'lgbtq+' => 'trope',
@@ -420,7 +424,6 @@ function hw_story_tag_explicit_override_map() {
         'high-fantasy' => 'setting',
         'low-fantasy' => 'setting',
         'world-type' => 'setting',
-        'science-fiction' => 'trope',
         'classics' => 'theme',
     ];
 }
@@ -722,75 +725,7 @@ add_action('init', static function () {
     delete_transient('hw_explore_filter_schema_v2');
 }, 26);
 
-function hw_story_compute_updates_per_week($story_id, $window_days = 60) {
-    $story_id = absint($story_id);
-    $window_days = max(30, (int) $window_days);
-    if ($story_id <= 0) {
-        return 0.0;
-    }
-    $after = gmdate('Y-m-d H:i:s', time() - ($window_days * DAY_IN_SECONDS));
-    $chapter_ids = get_posts([
-        'post_type' => 'chapter',
-        'post_status' => 'publish',
-        'fields' => 'ids',
-        'posts_per_page' => 250,
-        'orderby' => 'date',
-        'order' => 'DESC',
-        'date_query' => [[
-            'column' => 'post_date_gmt',
-            'after' => $after,
-            'inclusive' => true,
-        ]],
-        'meta_query' => [[
-            'key' => 'story',
-            'value' => $story_id,
-            'compare' => '=',
-        ]],
-        'no_found_rows' => true,
-        'update_post_meta_cache' => false,
-        'update_post_term_cache' => false,
-    ]);
-    $count = count(array_filter(array_map('absint', (array) $chapter_ids)));
-    $per_week = $count > 0 ? ((float) $count / max(1.0, ((float) $window_days / 7.0))) : 0.0;
-    return round($per_week, 2);
+$hw_taxonomy_maint = __DIR__ . '/HearthWriteDiscoveryTaxonomyMaintenance.php';
+if (is_readable($hw_taxonomy_maint)) {
+    require_once $hw_taxonomy_maint;
 }
-
-function hw_story_sync_update_frequency_meta($story_id) {
-    $story_id = absint($story_id);
-    if ($story_id <= 0) {
-        return;
-    }
-    $updates_per_week = hw_story_compute_updates_per_week($story_id, 60);
-    update_post_meta($story_id, 'hw_updates_per_week', $updates_per_week);
-    $last = hw_home_get_latest_published_chapter_row($story_id);
-    $last_ts = $last ? (int) ($last['ts'] ?? 0) : 0;
-    update_post_meta($story_id, 'hw_last_updated_ts', $last_ts > 0 ? $last_ts : (int) get_post_modified_time('U', true, $story_id));
-}
-
-function hw_story_sync_update_frequency_on_chapter_save($post_id, $post, $update) {
-    if (wp_is_post_autosave($post_id) || wp_is_post_revision($post_id)) {
-        return;
-    }
-    if (!$post instanceof WP_Post || $post->post_type !== 'chapter') {
-        return;
-    }
-    $story_id = (int) get_post_meta($post_id, 'story', true);
-    if ($story_id <= 0 && $post->post_parent > 0 && get_post_type($post->post_parent) === 'story') {
-        $story_id = (int) $post->post_parent;
-    }
-    if ($story_id > 0) {
-        hw_story_sync_update_frequency_meta($story_id);
-    }
-}
-add_action('save_post_chapter', 'hw_story_sync_update_frequency_on_chapter_save', 40, 3);
-
-function hw_story_sync_update_frequency_on_story_save($post_id, $post, $update) {
-    if (wp_is_post_autosave($post_id) || wp_is_post_revision($post_id)) {
-        return;
-    }
-    if (!$post instanceof WP_Post || $post->post_type !== 'story') {
-        return;
-    }
-    hw_story_sync_update_frequency_meta((int) $post_id);
-}
-add_action('save_post_story', 'hw_story_sync_update_frequency_on_story_save', 40, 3);

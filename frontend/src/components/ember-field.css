@@ -206,10 +206,7 @@
 }
 
 .hw-ember-field--hearth .hw-ember-field__ember {
-  animation:
-    hw-ember-hearth-rise var(--e-dur, 4.2s) ease-out infinite,
-    hw-ember-hearth-flicker 0.4s ease-in-out infinite;
-  animation-duration: var(--e-dur, 4.2s), 0.4s;
+  animation: hw-ember-hearth-rise var(--e-dur, 4.2s) ease-out infinite;
 }
 
 .hw-ember-field--hearth .hw-ember-field__ember--terracotta {
@@ -292,18 +289,7 @@
   }
 }
 
-@keyframes hw-ember-hearth-flicker {
-  0%,
-  100% {
-    filter: brightness(1) drop-shadow(0 0 3px rgba(246, 226, 196, 0.55));
-  }
-  40% {
-    filter: brightness(1.12) drop-shadow(0 0 4px rgba(246, 226, 196, 0.65));
-  }
-  70% {
-    filter: brightness(0.94) drop-shadow(0 0 3px rgba(246, 226, 196, 0.5));
-  }
-}
+/* hw-ember-hearth-flicker filter animation removed (animated filter: drop-shadow() forced per-frame repaints). */
 
 @media (prefers-reduced-motion: reduce) {
   .hw-ember-field--hearth .hw-ember-field__ember {

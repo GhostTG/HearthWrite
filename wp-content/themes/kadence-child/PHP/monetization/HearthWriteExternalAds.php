@@ -100,7 +100,7 @@ if (!function_exists('hw_adsense_is_local_host')) {
         if (defined('HW_FORCE_ADSENSE_LOCAL') && HW_FORCE_ADSENSE_LOCAL) {
             return false;
         }
-        $http_host = !empty($_SERVER['HTTP_HOST']) ? (string) $_SERVER['HTTP_HOST'] : '';
+        $http_host = !empty($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash((string) $_SERVER['HTTP_HOST'])) : '';
         $home_host = '';
         if (function_exists('home_url')) {
             $parsed = function_exists('wp_parse_url')
@@ -243,14 +243,18 @@ if (!function_exists('hw_chapter_render_ad_slot')) {
         if ($client === '' || $slot_id === '') {
             return '';
         }
-        if ($chapter_id > 0 && function_exists('hw_chapter_ad_record_qualified_view')) {
+        $server_fallback = (bool) apply_filters('hw_chapter_ad_server_count_fallback', false, $slot_key, $chapter_id);
+        if ($server_fallback && $chapter_id > 0 && function_exists('hw_chapter_ad_record_qualified_view')) {
             hw_chapter_ad_record_qualified_view($slot_key, (int) $chapter_id);
         }
         $pos = $slot_key === 'chapter_top' ? 'top' : 'bottom';
         $chapter_attr = absint($chapter_id);
+        $fill_url = function_exists('rest_url')
+            ? rest_url('hw/v1/ads/chapter-fill')
+            : home_url('/wp-json/hw/v1/ads/chapter-fill');
 
         return sprintf(
-            '<aside class="hw-rd-ad hw-rd-ad--%1$s" data-hw-adsense-container data-hw-ad-surface="%2$s" data-chapter-id="%3$d" aria-label="%4$s">'
+            '<aside class="hw-rd-ad hw-rd-ad--%1$s" data-hw-adsense-container data-hw-ad-surface="%2$s" data-chapter-id="%3$d" data-hw-fill-mode="client" data-hw-fill-url="%8$s" aria-label="%4$s">'
             . '<span class="hw-rd-ad__label">%5$s</span>'
             . '<div class="hw-rd-ad__frame">'
             . '<ins class="adsbygoogle" style="display:block" data-ad-client="%6$s" data-ad-slot="%7$s" data-ad-format="auto" data-full-width-responsive="true" data-hw-adsense-unit="%2$s"></ins>'
@@ -262,9 +266,81 @@ if (!function_exists('hw_chapter_render_ad_slot')) {
             esc_attr__('Advertisement', 'default'),
             esc_html__('Advertisement', 'default'),
             esc_attr($client),
-            esc_attr($slot_id)
+            esc_attr($slot_id),
+            esc_url($fill_url)
         );
     }
+}
+
+if (!function_exists('hw_chapter_ad_client_fill_script')) {
+    /**
+     * Lightweight client MutationObserver that beacons chapter AdSense fill events
+     * to /wp-json/hw/v1/ads/chapter-fill only when data-ad-status="filled" fires.
+     */
+    function hw_chapter_ad_client_fill_script(): void {
+        if (!function_exists('is_singular') || !is_singular('chapter')) {
+            return;
+        }
+        if (hw_external_ads_suppressed_for_user()) {
+            return;
+        }
+        $rest_nonce = function_exists('wp_create_nonce') ? wp_create_nonce('wp_rest') : '';
+        ?>
+        <script id="hw-chapter-ad-fill-observer">
+        (function(){
+          if(typeof MutationObserver==="undefined")return;
+          var restNonce=<?php echo wp_json_encode($rest_nonce, JSON_HEX_TAG | JSON_HEX_AMP); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>;
+          var sent={};
+          function sendFill(box){
+            var slot=box.getAttribute("data-hw-ad-surface")||"";
+            var cid=parseInt(box.getAttribute("data-chapter-id")||"0",10);
+            var url=box.getAttribute("data-hw-fill-url")||"";
+            if(!slot||!cid||!url)return;
+            var k=cid+":"+slot;
+            if(sent[k])return;
+            sent[k]=1;
+            var body=JSON.stringify({slot_key:slot,chapter_id:cid,filled:true});
+            var headers={"Content-Type":"application/json"};
+            if(restNonce){headers["X-WP-Nonce"]=restNonce;}
+            try{
+              fetch(url,{method:"POST",credentials:"same-origin",keepalive:true,headers:headers,body:body}).catch(function(){});
+            }catch(e){}
+          }
+          function watchBox(box){
+            if(box.getAttribute("data-hw-fill-watched")==="1")return;
+            var ins=box.querySelector("ins.adsbygoogle");
+            if(!ins)return;
+            box.setAttribute("data-hw-fill-watched","1");
+            if(ins.getAttribute("data-ad-status")==="filled"){sendFill(box);return;}
+            var obs=new MutationObserver(function(){
+              var st=ins.getAttribute("data-ad-status");
+              if(st==="filled"){sendFill(box);obs.disconnect();}
+              else if(st==="unfilled"){obs.disconnect();}
+            });
+            obs.observe(ins,{attributes:true,attributeFilter:["data-ad-status"]});
+          }
+          function scan(root){
+            (root||document).querySelectorAll('[data-hw-adsense-container][data-hw-fill-mode="client"]').forEach(watchBox);
+          }
+          scan(document);
+          var domObs=new MutationObserver(function(muts){
+            muts.forEach(function(m){
+              m.addedNodes&&m.addedNodes.forEach(function(n){
+                if(n&&n.nodeType===1){
+                  if(n.matches&&n.matches('[data-hw-adsense-container][data-hw-fill-mode="client"]'))watchBox(n);
+                  else if(n.querySelectorAll)scan(n);
+                }
+              });
+            });
+          });
+          if(document.body)domObs.observe(document.body,{childList:true,subtree:true});
+        })();
+        </script>
+        <?php
+    }
+}
+if (function_exists('add_action')) {
+    add_action('wp_footer', 'hw_chapter_ad_client_fill_script', 40);
 }
 
 if (!function_exists('hw_external_ad_units')) {
@@ -353,11 +429,13 @@ if (!function_exists('hw_external_ad_units')) {
 
 if (!function_exists('hw_discovery_grid_promos')) {
     /**
-     * Internal + external promos for a discovery surface.
+     * Internal + external promos for a discovery surface, with optional targeting context.
      *
+     * @param string              $surface
+     * @param array<string,mixed> $context Optional: genre, tags, search.
      * @return array<int,array<string,mixed>>
      */
-    function hw_discovery_grid_promos($surface = 'explore') {
+    function hw_discovery_grid_promos($surface = 'explore', array $context = []) {
         $surface = sanitize_key((string) $surface);
         $promos = [];
         if ($surface === 'explore' && function_exists('hw_explore_get_grid_promos')) {
@@ -374,59 +452,31 @@ if (!function_exists('hw_discovery_grid_promos')) {
                 $promos[] = $ext;
             }
         }
-        return (array) apply_filters('hw_discovery_grid_promos', $promos, $surface);
+        return (array) apply_filters('hw_discovery_grid_promos', $promos, $surface, $context);
     }
 }
 
 if (!function_exists('hw_explore_get_internal_grid_promos')) {
     /**
+     * Retired: legacy house-promo cards ("Weekly Prompt", "Quest Board") no longer
+     * render in discovery grids. Paid story promos ('story') and AdSense ('external')
+     * are mixed by hw_discovery_grid_promos().
+     *
      * @return array<int,array<string,mixed>>
      */
     function hw_explore_get_internal_grid_promos() {
-        $urls = function_exists('hw_feature_promo_urls') ? hw_feature_promo_urls() : [
-            'contests' => home_url('/writing-arena/'),
-            'quest_board' => home_url('/job-board/'),
-        ];
-        return [
-            [
-                'id' => 'explore-arena',
-                'title' => __('This week’s Weekly Prompt', 'default'),
-                'url' => (string) ($urls['contests'] ?? home_url('/writing-arena/')),
-                'excerpt' => __('A warm prompt, a shared hearth, and a chance to be discovered.', 'default'),
-                'variant' => 'arena',
-                'cta_label' => __('Open Weekly Prompts', 'default'),
-                'sponsor_label' => __('Weekly Prompts', 'default'),
-            ],
-            [
-                'id' => 'explore-quest',
-                'title' => __('Quest Board is live', 'default'),
-                'url' => (string) ($urls['quest_board'] ?? $urls['job_board'] ?? home_url('/job-board/')),
-                'excerpt' => __('Answer callings, earn XP, and keep the ember burning.', 'default'),
-                'variant' => 'feature',
-                'cta_label' => __('Open board', 'default'),
-                'sponsor_label' => __('Hearthwrite', 'default'),
-            ],
-        ];
+        return [];
     }
 }
 
 if (!function_exists('hw_collections_get_internal_grid_promos')) {
     /**
+     * Retired: legacy house-promo cards no longer render on Collections shelves.
+     *
      * @return array<int,array<string,mixed>>
      */
     function hw_collections_get_internal_grid_promos() {
-        $urls = function_exists('hw_feature_promo_urls') ? hw_feature_promo_urls() : [];
-        return [
-            [
-                'id' => 'collections-arena',
-                'title' => __('Write with the Weekly Prompt', 'default'),
-                'url' => (string) ($urls['contests'] ?? home_url('/writing-arena/')),
-                'excerpt' => __('A cozy prompt night — your story belongs on the shelf.', 'default'),
-                'variant' => 'arena',
-                'cta_label' => __('Open Weekly Prompts', 'default'),
-                'sponsor_label' => __('Weekly Prompts', 'default'),
-            ],
-        ];
+        return [];
     }
 }
 

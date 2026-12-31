@@ -293,13 +293,14 @@ if (!function_exists('hw_guidebook_seed_defs')) {
             ],
             [
                 'slug' => 'wanderer-and-emberwright',
-                'title' => 'Hearthside & Hearthwright XP',
+                'title' => 'Wanderer & Emberwright XP',
                 'section' => 'the-lexicon',
                 'audience' => 'everyone',
                 'subtitle' => 'Two separate XP tracks (Reader and Author), daily caps, and tier ladders.',
                 'menu_order' => 90,
                 'feature_url' => $profile,
                 'feature_label' => 'Open Profile',
+                'tags' => ['xp', 'wanderer', 'emberwright', 'progression', 'ranks'],
                 'body' => $bodies['wanderer-and-emberwright'],
             ],
             [

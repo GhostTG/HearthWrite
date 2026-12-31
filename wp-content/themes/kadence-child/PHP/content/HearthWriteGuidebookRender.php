@@ -1,7 +1,8 @@
 <?php
 /**
- * Guidebook hub UI — search, landing, article/section templates, enqueue.
- * Loaded on /guidebook/ via hw_guidebook_load_render(). CPT + URLs stay in
+ * Guidebook hub UI — search, audience pills, landing, article/section templates,
+ * helpfulness feedback footer, enqueue.
+ * Loaded on /guidebook/ via hw_guidebook_load_render(). CPT + URLs + REST stay in
  * HearthWriteGuidebook.php.
  */
 if (!defined('ABSPATH')) {
@@ -53,254 +54,18 @@ if (!function_exists('hw_guidebook_enqueue')) {
                 (string) filemtime($js),
                 true
             );
-            wp_localize_script('kchw-hw-guidebook', 'hwGuidebook', [
-                'homeUrl' => hw_guidebook_home_url(),
-                'i18n' => [
-                    'summaryOne' => __('1 guide for “%s”', 'default'),
-                    'summaryMany' => __('%d guides for “%s”', 'default'),
-                    'empty' => __('No guides match. Try a section name like “Ledger”, or terms like “momentum”, “fan score”, or “confidence”.', 'default'),
-                ],
-            ]);
+            $cfg = function_exists('hw_guidebook_script_config')
+                ? hw_guidebook_script_config()
+                : ['homeUrl' => hw_guidebook_home_url(), 'i18n' => []];
+            wp_localize_script('kchw-hw-guidebook', 'hwGuidebook', $cfg);
         }
     }
 }
 add_action('wp_enqueue_scripts', 'hw_guidebook_enqueue', 40);
 
 /* ============================================================
-   QUERIES
+   QUERIES (core search/list helpers live in HearthWriteGuidebook.php)
 ============================================================ */
-
-if (!function_exists('hw_guidebook_query_articles')) {
-    /**
-     * @param array<string,mixed> $args
-     * @return WP_Post[]
-     */
-    function hw_guidebook_query_articles(array $args = []) {
-        $defaults = [
-            'post_type' => HW_GUIDE_CPT,
-            'post_status' => 'publish',
-            'posts_per_page' => 50,
-            'orderby' => ['menu_order' => 'ASC', 'title' => 'ASC'],
-            'no_found_rows' => true,
-        ];
-        $q = new WP_Query(array_merge($defaults, $args));
-        return $q->posts ?: [];
-    }
-}
-
-if (!function_exists('hw_guidebook_match_sections')) {
-    /**
-     * Match Guidebook section defs/terms by title, slug, or blurb (partial, case-insensitive).
-     *
-     * @return list<array{slug:string,title:string,blurb:string,icon:string,term_id:int}>
-     */
-    function hw_guidebook_match_sections($query) {
-        $query = trim(wp_strip_all_tags((string) $query));
-        if ($query === '') {
-            return [];
-        }
-        $needle = function_exists('mb_strtolower') ? mb_strtolower($query) : strtolower($query);
-        $needle = preg_replace('/\s+/u', ' ', $needle);
-        $out = [];
-        foreach (hw_guidebook_section_defs() as $slug => $def) {
-            $title = (string) ($def['title'] ?? '');
-            $blurb = (string) ($def['blurb'] ?? '');
-            $hay = function_exists('mb_strtolower')
-                ? mb_strtolower($title . ' ' . $slug . ' ' . str_replace('-', ' ', $slug) . ' ' . $blurb)
-                : strtolower($title . ' ' . $slug . ' ' . str_replace('-', ' ', $slug) . ' ' . $blurb);
-            $hay = preg_replace('/\s+/u', ' ', $hay);
-            // Prefer substring match so "Ledger" hits "The Ledger".
-            if ($hay === '' || (function_exists('mb_strpos') ? mb_strpos($hay, $needle) : strpos($hay, $needle)) === false) {
-                continue;
-            }
-            $term = get_term_by('slug', $slug, HW_GUIDE_SECTION_TAX);
-            $term_id = ($term && !is_wp_error($term)) ? (int) $term->term_id : 0;
-            $out[] = [
-                'slug' => $slug,
-                'title' => $title,
-                'blurb' => $blurb,
-                'icon' => (string) ($def['icon'] ?? 'book'),
-                'term_id' => $term_id,
-            ];
-        }
-        return $out;
-    }
-}
-
-if (!function_exists('hw_guidebook_section_articles')) {
-    /**
-     * @return list<WP_Post>
-     */
-    function hw_guidebook_section_articles($slug_or_term_id, $limit = 48) {
-        $limit = max(1, min(80, (int) $limit));
-        $tax_query = [];
-        if (is_numeric($slug_or_term_id)) {
-            $tid = absint($slug_or_term_id);
-            if ($tid <= 0) {
-                return [];
-            }
-            $tax_query[] = [
-                'taxonomy' => HW_GUIDE_SECTION_TAX,
-                'field' => 'term_id',
-                'terms' => [$tid],
-            ];
-        } else {
-            $slug = sanitize_title((string) $slug_or_term_id);
-            if ($slug === '') {
-                return [];
-            }
-            $tax_query[] = [
-                'taxonomy' => HW_GUIDE_SECTION_TAX,
-                'field' => 'slug',
-                'terms' => [$slug],
-            ];
-        }
-        return hw_guidebook_query_articles([
-            'posts_per_page' => $limit,
-            'tax_query' => $tax_query,
-        ]);
-    }
-}
-
-if (!function_exists('hw_guidebook_search')) {
-    /**
-     * Search guides by WP relevance, plus expand matching section catalogs.
-     *
-     * @return list<WP_Post>
-     */
-    function hw_guidebook_search($query, $limit = 20) {
-        $query = trim((string) $query);
-        if ($query === '') {
-            return [];
-        }
-        // Log failed/successful search volume lightly (admin analytics later).
-        $log = get_option('hw_guidebook_search_log', []);
-        if (!is_array($log)) {
-            $log = [];
-        }
-        $key = strtolower(wp_strip_all_tags($query));
-        $log[$key] = [
-            'q' => $query,
-            'n' => (int) (($log[$key]['n'] ?? 0)) + 1,
-            'at' => time(),
-        ];
-        if (count($log) > 200) {
-            uasort($log, static function ($a, $b) {
-                return ((int) ($b['at'] ?? 0)) <=> ((int) ($a['at'] ?? 0));
-            });
-            $log = array_slice($log, 0, 200, true);
-        }
-        update_option('hw_guidebook_search_log', $log, false);
-
-        $limit = max(1, min(80, (int) $limit));
-        $by_id = [];
-
-        // 1) Section-name hits → include the entire section.
-        foreach (hw_guidebook_match_sections($query) as $sec) {
-            $articles = hw_guidebook_section_articles(
-                $sec['term_id'] > 0 ? $sec['term_id'] : $sec['slug'],
-                $limit
-            );
-            foreach ($articles as $post) {
-                if ($post instanceof WP_Post) {
-                    $by_id[(int) $post->ID] = $post;
-                }
-            }
-        }
-
-        // 2) Classic title/content search.
-        $hits = hw_guidebook_query_articles([
-            's' => $query,
-            'posts_per_page' => $limit,
-            'orderby' => 'relevance',
-        ]);
-        foreach ($hits as $post) {
-            if ($post instanceof WP_Post) {
-                $by_id[(int) $post->ID] = $post;
-            }
-        }
-
-        // 3) Soft match: article titles containing the query when WP search is sparse.
-        if (count($by_id) < 3) {
-            $needle = function_exists('mb_strtolower') ? mb_strtolower($query) : strtolower($query);
-            foreach (hw_guidebook_query_articles(['posts_per_page' => 80]) as $post) {
-                if (!$post instanceof WP_Post) {
-                    continue;
-                }
-                $title = function_exists('mb_strtolower')
-                    ? mb_strtolower(get_the_title($post))
-                    : strtolower(get_the_title($post));
-                if ((function_exists('mb_strpos') ? mb_strpos($title, $needle) : strpos($title, $needle)) !== false) {
-                    $by_id[(int) $post->ID] = $post;
-                }
-            }
-        }
-
-        return array_values($by_id);
-    }
-}
-
-if (!function_exists('hw_guidebook_search_grouped')) {
-    /**
-     * Search results grouped for UI: matched sections (full catalogs) + leftover articles.
-     *
-     * @return array{sections:list<array{slug:string,title:string,blurb:string,icon:string,url:string,articles:list<WP_Post>}>,loose:list<WP_Post>}
-     */
-    function hw_guidebook_search_grouped($query, $limit = 48) {
-        $query = trim((string) $query);
-        $sections_out = [];
-        $section_post_ids = [];
-        foreach (hw_guidebook_match_sections($query) as $sec) {
-            $articles = hw_guidebook_section_articles(
-                $sec['term_id'] > 0 ? $sec['term_id'] : $sec['slug'],
-                $limit
-            );
-            if (!$articles) {
-                continue;
-            }
-            foreach ($articles as $p) {
-                if ($p instanceof WP_Post) {
-                    $section_post_ids[(int) $p->ID] = true;
-                }
-            }
-            $url = hw_guidebook_home_url(['hw_gb_section' => $sec['slug']]);
-            if ($sec['term_id'] > 0) {
-                $term = get_term($sec['term_id'], HW_GUIDE_SECTION_TAX);
-                if ($term && !is_wp_error($term)) {
-                    $link = get_term_link($term);
-                    if (!is_wp_error($link)) {
-                        $url = $link;
-                    }
-                }
-            }
-            $sections_out[] = [
-                'slug' => $sec['slug'],
-                'title' => $sec['title'],
-                'blurb' => $sec['blurb'],
-                'icon' => $sec['icon'],
-                'url' => $url,
-                'articles' => $articles,
-            ];
-        }
-
-        $all = hw_guidebook_search($query, $limit);
-        $loose = [];
-        foreach ($all as $post) {
-            if (!$post instanceof WP_Post) {
-                continue;
-            }
-            if (isset($section_post_ids[(int) $post->ID])) {
-                continue;
-            }
-            $loose[] = $post;
-        }
-
-        return [
-            'sections' => $sections_out,
-            'loose' => $loose,
-        ];
-    }
-}
 
 if (!function_exists('hw_guidebook_related')) {
     /**
@@ -408,8 +173,10 @@ if (!function_exists('hw_guidebook_folio_head')) {
 if (!function_exists('hw_guidebook_render_catalog_folios')) {
     /**
      * Full Guidebook section catalogs (for hub + live client filter).
+     *
+     * @param string $active_audience ''|'everyone'|'reader'|'author'
      */
-    function hw_guidebook_render_catalog_folios() {
+    function hw_guidebook_render_catalog_folios($active_audience = 'everyone') {
         ob_start();
         $index = 0;
         foreach (hw_guidebook_section_defs() as $slug => $def) :
@@ -431,6 +198,13 @@ if (!function_exists('hw_guidebook_render_catalog_folios')) {
                     'terms' => [$slug],
                 ]],
             ]);
+            $visible_count = 0;
+            foreach ($articles as $p) {
+                $aud = sanitize_key((string) get_post_meta($p->ID, 'hw_guide_audience', true)) ?: 'everyone';
+                if (!function_exists('hw_guidebook_audience_matches') || hw_guidebook_audience_matches($aud, $active_audience)) {
+                    $visible_count++;
+                }
+            }
             $sec_hay = hw_guidebook_search_haystack([
                 (string) ($def['title'] ?? ''),
                 $slug,
@@ -443,17 +217,15 @@ if (!function_exists('hw_guidebook_render_catalog_folios')) {
                 data-section="<?php echo esc_attr($slug); ?>"
                 data-search="<?php echo esc_attr($sec_hay); ?>"
                 data-count="<?php echo esc_attr((string) $count); ?>"
+                <?php echo $visible_count === 0 ? 'hidden' : ''; ?>
             >
-                <?php echo hw_guidebook_folio_head($def['title'], $count, $index); // phpcs:ignore ?>
+                <?php echo hw_guidebook_folio_head($def['title'], $visible_count, $index); // phpcs:ignore ?>
                 <ul class="hw-gb-dir">
                     <?php foreach ($articles as $post) {
-                        echo hw_guidebook_render_article_card($post, 'dir'); // phpcs:ignore
+                        echo hw_guidebook_render_article_card($post, 'dir', $active_audience); // phpcs:ignore
                     } ?>
                 </ul>
-                <?php
-                // Shot draws the bottom CTA only on Almanac + Lexicon (not every section card).
-                if (in_array($slug, ['the-almanac', 'the-lexicon'], true)) :
-                    ?>
+                <?php if (in_array($slug, ['the-almanac', 'the-lexicon'], true)) : ?>
                 <a class="hw-gb-folio__all cbtn" href="<?php echo esc_url($url); ?>"><?php esc_html_e('View all', 'default'); ?></a>
                 <?php endif; ?>
             </section>
@@ -491,47 +263,76 @@ if (!function_exists('hw_guidebook_render_search_form')) {
 
 if (!function_exists('hw_guidebook_render_article_card')) {
     /**
-     * @param string $variant card|dir  dir = Almanac-like compact catalog cell
+     * @param string $variant         card|dir  dir = Almanac-like compact catalog cell
+     * @param string $active_audience Active audience filter for initial hidden state
+     * @param string $highlight_query Optional search query for SSR highlighted snippet
      */
-    function hw_guidebook_render_article_card(WP_Post $post, $variant = 'card') {
+    function hw_guidebook_render_article_card(WP_Post $post, $variant = 'card', $active_audience = 'everyone', $highlight_query = '') {
         $subtitle = (string) get_post_meta($post->ID, 'hw_guide_subtitle', true);
         if ($subtitle === '') {
             $subtitle = get_the_excerpt($post);
         }
         $subtitle = wp_strip_all_tags($subtitle);
-        $audience = (string) get_post_meta($post->ID, 'hw_guide_audience', true);
+        if (function_exists('hw_guidebook_normalize_track_terminology')) {
+            $subtitle = hw_guidebook_normalize_track_terminology($subtitle);
+        }
+        $title = get_the_title($post);
+        if (function_exists('hw_guidebook_normalize_track_terminology')) {
+            $title = hw_guidebook_normalize_track_terminology($title);
+        }
+        $audience = sanitize_key((string) get_post_meta($post->ID, 'hw_guide_audience', true)) ?: 'everyone';
         $sections = get_the_terms($post->ID, HW_GUIDE_SECTION_TAX);
         $section_name = (!empty($sections) && !is_wp_error($sections)) ? $sections[0]->name : '';
+        $tags = get_the_terms($post->ID, HW_GUIDE_TAG_TAX);
+        $tag_names = [];
+        if (!empty($tags) && !is_wp_error($tags)) {
+            foreach ($tags as $t) {
+                $tag_names[] = (string) $t->name;
+            }
+        }
         $variant = $variant === 'dir' ? 'dir' : 'card';
-        $item_hay = hw_guidebook_search_haystack([
-            get_the_title($post),
+        $item_hay = hw_guidebook_search_haystack(array_merge([
+            $title,
             $subtitle,
             $section_name,
             (string) $post->post_name,
-        ]);
+        ], $tag_names));
+        $matches_aud = !function_exists('hw_guidebook_audience_matches') || hw_guidebook_audience_matches($audience, $active_audience);
+        $snippet_html = '';
+        if ($highlight_query !== '' && function_exists('hw_guidebook_build_highlight_snippet')) {
+            $body_plain = function_exists('hw_guidebook_normalize_track_terminology')
+                ? hw_guidebook_normalize_track_terminology(wp_strip_all_tags((string) $post->post_content))
+                : wp_strip_all_tags((string) $post->post_content);
+            $snippet_html = hw_guidebook_build_highlight_snippet($subtitle . ' ' . $body_plain, $highlight_query, 80);
+        }
         ob_start();
         if ($variant === 'dir') {
             ?>
-            <li data-hw-gb-item data-search="<?php echo esc_attr($item_hay); ?>">
+            <li data-hw-gb-item data-audience="<?php echo esc_attr($audience); ?>" data-search="<?php echo esc_attr($item_hay); ?>"<?php echo $matches_aud ? '' : ' hidden'; ?>>
                 <a
                     class="hw-gb-dir-item"
                     href="<?php echo esc_url(get_permalink($post)); ?>"
-                    title="<?php echo esc_attr($subtitle !== '' ? $subtitle : get_the_title($post)); ?>"
+                    title="<?php echo esc_attr($subtitle !== '' ? $subtitle : $title); ?>"
                 >
-                    <strong><?php echo esc_html(get_the_title($post)); ?></strong>
+                    <strong><?php echo esc_html($title); ?></strong>
                 </a>
+                <?php if ($snippet_html !== '') : ?>
+                    <p class="hw-gb-dir-snippet"><?php echo $snippet_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside hw_guidebook_build_highlight_snippet() ?></p>
+                <?php endif; ?>
             </li>
             <?php
             return (string) ob_get_clean();
         }
         ?>
-        <article class="hw-gb-card">
+        <article class="hw-gb-card" data-audience="<?php echo esc_attr($audience); ?>">
             <a class="hw-gb-card__link" href="<?php echo esc_url(get_permalink($post)); ?>">
                 <?php if ($section_name !== '') : ?>
                     <span class="hw-gb-card__section"><?php echo esc_html($section_name); ?></span>
                 <?php endif; ?>
-                <h3 class="hw-gb-card__title"><?php echo esc_html(get_the_title($post)); ?></h3>
-                <?php if ($subtitle !== '') : ?>
+                <h3 class="hw-gb-card__title"><?php echo esc_html($title); ?></h3>
+                <?php if ($snippet_html !== '') : ?>
+                    <p class="hw-gb-card__excerpt"><?php echo $snippet_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside hw_guidebook_build_highlight_snippet() ?></p>
+                <?php elseif ($subtitle !== '') : ?>
                     <p class="hw-gb-card__excerpt"><?php echo esc_html(wp_trim_words($subtitle, 16)); ?></p>
                 <?php endif; ?>
                 <span class="hw-gb-card__meta">
@@ -548,34 +349,59 @@ if (!function_exists('hw_guidebook_render_article_card')) {
 }
 
 if (!function_exists('hw_guidebook_render_landing')) {
-    function hw_guidebook_render_landing($search_q = '') {
+    function hw_guidebook_render_landing($search_q = '', $audience = 'everyone') {
         $search_q = trim((string) $search_q);
+        $audience = sanitize_key((string) $audience);
+        if (!in_array($audience, ['everyone', 'reader', 'author'], true)) {
+            $audience = 'everyone';
+        }
+        $aud_pills = [
+            'everyone' => __('Everyone', 'default'),
+            'reader' => __('Readers', 'default'),
+            'author' => __('Authors', 'default'),
+        ];
         ob_start();
         ?>
         <div
             class="hw-gb hw-gb--catalog"
             data-hw-guidebook
             data-hw-gb-home="<?php echo esc_url(hw_guidebook_home_url()); ?>"
+            data-hw-gb-initial-q="<?php echo esc_attr($search_q); ?>"
+            data-hw-gb-audience="<?php echo esc_attr($audience); ?>"
         >
             <header class="hw-gb-hero hw-gb-hero--catalog">
                 <h1 class="hw-gb-hero__title"><?php esc_html_e('The Guidebook', 'default'); ?></h1>
                 <?php echo hw_guidebook_render_search_form($search_q, 'hero'); // phpcs:ignore ?>
             </header>
 
+            <nav class="hw-gb-aud-pills" role="group" aria-label="<?php esc_attr_e('Filter guides by audience', 'default'); ?>" data-hw-gb-audience-bar>
+                <?php foreach ($aud_pills as $aud_key => $aud_label) :
+                    $on = $audience === $aud_key;
+                    ?>
+                    <button
+                        type="button"
+                        class="hw-gb-aud-pill<?php echo $on ? ' is-active' : ''; ?>"
+                        data-hw-gb-aud-pill="<?php echo esc_attr($aud_key); ?>"
+                        aria-pressed="<?php echo $on ? 'true' : 'false'; ?>"
+                    ><?php echo esc_html($aud_label); ?></button>
+                <?php endforeach; ?>
+            </nav>
+
             <p class="hw-gb-results__summary" data-hw-gb-summary hidden></p>
             <p class="hw-gb-empty" data-hw-gb-empty hidden>
                 <?php esc_html_e('No guides match. Try a section name like “Ledger”, or terms like “momentum”, “fan score”, or “confidence”.', 'default'); ?>
             </p>
+            <div class="hw-gb-live-results" data-hw-gb-live-results hidden aria-live="polite"></div>
 
             <?php if ($search_q !== '') :
-                $grouped = hw_guidebook_search_grouped($search_q, 48);
+                $grouped = hw_guidebook_search_grouped($search_q, 48, $audience);
                 $hit_count = 0;
                 foreach ($grouped['sections'] as $sec_block) {
                     $hit_count += count($sec_block['articles']);
                 }
                 $hit_count += count($grouped['loose']);
                 ?>
-                <div class="hw-gb-results hw-gb-folios" data-hw-gb-ssr aria-live="polite">
+                <div class="hw-gb-results hw-gb-folios" data-hw-gb-ssr data-hw-gb-ssr-count="<?php echo esc_attr((string) $hit_count); ?>" aria-live="polite">
                     <p class="hw-gb-results__summary">
                         <?php
                         echo esc_html(sprintf(
@@ -603,7 +429,7 @@ if (!function_exists('hw_guidebook_render_landing')) {
                                 <?php echo hw_guidebook_folio_head($sec_block['title'], $count); // phpcs:ignore ?>
                                 <ul class="hw-gb-dir">
                                     <?php foreach ($sec_block['articles'] as $post) {
-                                        echo hw_guidebook_render_article_card($post, 'dir'); // phpcs:ignore
+                                        echo hw_guidebook_render_article_card($post, 'dir', $audience, $search_q); // phpcs:ignore
                                     } ?>
                                 </ul>
                                 <?php if (in_array((string) ($sec_block['slug'] ?? ''), ['the-almanac', 'the-lexicon'], true)) : ?>
@@ -623,7 +449,7 @@ if (!function_exists('hw_guidebook_render_landing')) {
                                 ?>
                                 <ul class="hw-gb-dir">
                                     <?php foreach ($grouped['loose'] as $post) {
-                                        echo hw_guidebook_render_article_card($post, 'dir'); // phpcs:ignore
+                                        echo hw_guidebook_render_article_card($post, 'dir', $audience, $search_q); // phpcs:ignore
                                     } ?>
                                 </ul>
                             </section>
@@ -638,7 +464,7 @@ if (!function_exists('hw_guidebook_render_landing')) {
                 aria-label="<?php esc_attr_e('Guidebook sections', 'default'); ?>"
                 <?php echo $search_q !== '' ? 'hidden' : ''; ?>
             >
-                <?php echo hw_guidebook_render_catalog_folios(); // phpcs:ignore ?>
+                <?php echo hw_guidebook_render_catalog_folios($audience); // phpcs:ignore ?>
             </div>
         </div>
         <?php
@@ -682,13 +508,18 @@ if (!function_exists('hw_guidebook_render_sidebar')) {
                             <em><?php echo esc_html((string) $count); ?></em>
                         </summary>
                         <ul>
-                            <?php foreach ($articles as $p) : ?>
+                            <?php foreach ($articles as $p) :
+                                $ptitle = get_the_title($p);
+                                if (function_exists('hw_guidebook_normalize_track_terminology')) {
+                                    $ptitle = hw_guidebook_normalize_track_terminology($ptitle);
+                                }
+                                ?>
                                 <li>
                                     <a
                                         class="<?php echo ((int) $p->ID === (int) $current_post_id) ? 'is-active' : ''; ?>"
                                         href="<?php echo esc_url(get_permalink($p)); ?>"
                                         <?php echo ((int) $p->ID === (int) $current_post_id) ? 'aria-current="page"' : ''; ?>
-                                    ><?php echo esc_html(get_the_title($p)); ?></a>
+                                    ><?php echo esc_html($ptitle); ?></a>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
@@ -741,7 +572,7 @@ if (!function_exists('hw_guidebook_render_section_archive')) {
 
 if (!function_exists('hw_guidebook_render_single')) {
     /**
-     * Single guide: sections tray, article, and On this page when the article has headings.
+     * Single guide: sections tray, article, On this page TOC, and "Was this helpful?" footer.
      *
      * @return string
      */
@@ -749,6 +580,7 @@ if (!function_exists('hw_guidebook_render_single')) {
         $sections = get_the_terms($post->ID, HW_GUIDE_SECTION_TAX);
         $section = (!empty($sections) && !is_wp_error($sections)) ? $sections[0] : null;
         $section_slug = $section ? $section->slug : '';
+        $tags = get_the_terms($post->ID, HW_GUIDE_TAG_TAX);
         $subtitle = (string) get_post_meta($post->ID, 'hw_guide_subtitle', true);
         $audience = (string) get_post_meta($post->ID, 'hw_guide_audience', true);
         $feature_url = (string) get_post_meta($post->ID, 'hw_guide_feature_url', true);
@@ -759,6 +591,10 @@ if (!function_exists('hw_guidebook_render_single')) {
         $siblings = hw_guidebook_siblings($post->ID);
         $related = hw_guidebook_related($post->ID, 4);
         [$content, $toc] = hw_guidebook_toc_from_html(apply_filters('the_content', $post->post_content));
+        if (function_exists('hw_guidebook_normalize_track_terminology')) {
+            $content = hw_guidebook_normalize_track_terminology($content);
+            $subtitle = hw_guidebook_normalize_track_terminology($subtitle);
+        }
         $stats = function_exists('hw_guidebook_article_stats_html') ? hw_guidebook_article_stats_html($post) : '';
         $block = [];
         if ($stats !== '' && preg_match(
@@ -770,12 +606,16 @@ if (!function_exists('hw_guidebook_render_single')) {
             $at = $block[0][1];
             $content = substr($content, 0, $at) . $stats . substr($content, $at);
         }
+        $title = get_the_title($post);
+        if (function_exists('hw_guidebook_normalize_track_terminology')) {
+            $title = hw_guidebook_normalize_track_terminology($title);
+        }
         $trail = [];
         if ($section) {
             $section_url = get_term_link($section);
             $trail[] = [(string) $section->name, is_wp_error($section_url) ? '' : (string) $section_url];
         }
-        $trail[] = [get_the_title($post), ''];
+        $trail[] = [$title, ''];
 
         ob_start();
         ?>
@@ -783,7 +623,7 @@ if (!function_exists('hw_guidebook_render_single')) {
             <header class="hw-gb-top">
                 <?php echo hw_guidebook_render_crumbs($trail); // phpcs:ignore ?>
                 <div class="hw-gb-top__row">
-                    <h1 class="hw-gb-top__title"><?php echo esc_html(get_the_title($post)); ?></h1>
+                    <h1 class="hw-gb-top__title"><?php echo esc_html($title); ?></h1>
                     <?php echo hw_guidebook_render_search_form('', 'inline'); // phpcs:ignore ?>
                 </div>
             </header>
@@ -806,7 +646,16 @@ if (!function_exists('hw_guidebook_render_single')) {
                         <div class="hw-gb-article__body prose">
                             <?php echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         </div>
+                        <?php if (!empty($tags) && !is_wp_error($tags)) : ?>
+                            <div class="hw-gb-tags" aria-label="<?php esc_attr_e('Guide topics', 'default'); ?>">
+                                <?php foreach ($tags as $tag_term) : ?>
+                                    <a class="hw-gb-tag-chip" href="<?php echo esc_url(hw_guidebook_home_url(['hw_gb_q' => $tag_term->name])); ?>">#<?php echo esc_html($tag_term->name); ?></a>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
                     </article>
+
+                    <?php echo function_exists('hw_guidebook_render_helpful_section') ? hw_guidebook_render_helpful_section($post) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
                     <nav class="hw-gb-pager" aria-label="<?php esc_attr_e('Adjacent guides', 'default'); ?>">
                         <?php if ($siblings['prev']) : ?>
@@ -874,13 +723,15 @@ if (!function_exists('hw_guidebook_shortcode')) {
         $q = isset($_GET['hw_gb_q']) ? sanitize_text_field(wp_unslash($_GET['hw_gb_q'])) : '';
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
         $section = isset($_GET['hw_gb_section']) ? sanitize_title(wp_unslash($_GET['hw_gb_section'])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only query param
+        $aud = isset($_GET['hw_gb_aud']) ? sanitize_key(wp_unslash($_GET['hw_gb_aud'])) : 'everyone';
         if ($section !== '') {
             $term = get_term_by('slug', $section, HW_GUIDE_SECTION_TAX);
             if ($term && !is_wp_error($term)) {
                 return hw_guidebook_render_section_archive($term);
             }
         }
-        return hw_guidebook_render_landing($q);
+        return hw_guidebook_render_landing($q, $aud);
     }
 }
 add_shortcode('hearthwrite_guidebook', 'hw_guidebook_shortcode');
@@ -906,4 +757,3 @@ add_filter('document_title_parts', static function ($parts) {
     }
     return $parts;
 });
-

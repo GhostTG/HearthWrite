@@ -125,9 +125,10 @@ final class MembershipsAdvanceChaptersTest extends TestCase {
         $this->assertTrue($replay);
         $this->assertCount(1, $writes, 'Webhook replay must not double-credit');
         $this->assertSame(7, $writes[0]['account_id']);
-        $this->assertSame('ember_payable', $writes[0]['account_type']);
+        $this->assertSame('embers', $writes[0]['account_type']);
         $this->assertSame('membership_credit', $writes[0]['entry_type']);
         $this->assertSame(900, $writes[0]['amount']);
+        $this->assertTrue(!empty($writes[0]['meta']['hard']));
         $this->assertSame('stripe:am_inv:in_test_001', $writes[0]['key']);
     }
 
@@ -168,9 +169,10 @@ final class MembershipsAdvanceChaptersTest extends TestCase {
         $this->assertTrue(hw_stripe_creator_webhook_event(false, $payload, 'payment_intent.succeeded'));
         $this->assertCount(1, $writes);
         $this->assertSame(9, $writes[0]['account_id']);
-        $this->assertSame('ember_payable', $writes[0]['account_type']);
+        $this->assertSame('embers', $writes[0]['account_type']);
         $this->assertSame('tip_credit', $writes[0]['entry_type']);
         $this->assertSame(450, $writes[0]['amount']);
+        $this->assertTrue(!empty($writes[0]['meta']['hard']));
         $this->assertSame('stripe:tip_pi:pi_tip_999', $writes[0]['key']);
     }
 

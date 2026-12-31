@@ -1,4 +1,47 @@
-import type { ExploreFiltersSchema, ExploreLengthPreset, ExploreQueryState } from "../../types/explore";
+import type {
+  ExploreFiltersSchema,
+  ExploreHideLibraryMode,
+  ExploreLengthPreset,
+  ExploreQueryState,
+} from "../../types/explore";
+
+export const HIDE_LIBRARY_OPTIONS: Array<{ key: ExploreHideLibraryMode; label: string; chip: string }> = [
+  { key: "library", label: "Hide all in my Library", chip: "Hide Library" },
+  { key: "dropped", label: "Hide Dropped", chip: "Hide Dropped" },
+  { key: "completed", label: "Hide Completed", chip: "Hide Completed" },
+];
+
+export const AI_DISCLOSURE_TAG_KEY = "ai_disclosure";
+
+export type ExploreAiDisclosureMode = "all" | "human_only" | "human_verified";
+
+export const AI_DISCLOSURE_OPTIONS: Array<{
+  key: Exclude<ExploreAiDisclosureMode, "all">;
+  label: string;
+  chip: string;
+}> = [
+  { key: "human_only", label: "Hide AI-assisted/generated", chip: "Hide AI-assisted/generated" },
+  { key: "human_verified", label: "Human Verified", chip: "Human Verified" },
+];
+
+export function getAiDisclosureFilter(query: ExploreQueryState): ExploreAiDisclosureMode {
+  const raw = query.tags[AI_DISCLOSURE_TAG_KEY]?.[0];
+  if (raw === "human_only" || raw === "human_verified") return raw;
+  return "all";
+}
+
+export function setAiDisclosureFilter(
+  query: ExploreQueryState,
+  mode: ExploreAiDisclosureMode,
+): ExploreQueryState {
+  const nextTags = { ...query.tags };
+  if (mode === "all") {
+    delete nextTags[AI_DISCLOSURE_TAG_KEY];
+  } else {
+    nextTags[AI_DISCLOSURE_TAG_KEY] = [mode];
+  }
+  return { ...query, tags: nextTags };
+}
 
 export const MATURITY_OPTIONS = [
   { key: "everyone", label: "Everyone" },
@@ -70,6 +113,18 @@ export function activeChips(query: ExploreQueryState, schema: ExploreFiltersSche
     out.push({ key: `xg-${slug}`, label: termName(schema?.genre_terms, slug), out: true, remove: (q) => ({ ...q, excludedGenres: without(q.excludedGenres, slug) }) });
   }
   for (const [cat, slugs] of Object.entries(query.tags)) {
+    if (cat === AI_DISCLOSURE_TAG_KEY) {
+      const mode = getAiDisclosureFilter(query);
+      if (mode !== "all") {
+        const opt = AI_DISCLOSURE_OPTIONS.find((o) => o.key === mode);
+        out.push({
+          key: `ai-${mode}`,
+          label: opt?.chip ?? mode,
+          remove: (q) => setAiDisclosureFilter(q, "all"),
+        });
+      }
+      continue;
+    }
     for (const slug of slugs) {
       if (isDefaultChipToken(slug)) continue;
       out.push({ key: `t-${cat}-${slug}`, label: tagName(schema, cat, slug), remove: (q) => ({ ...q, tags: { ...q.tags, [cat]: without(q.tags[cat], slug) } }) });
@@ -112,6 +167,17 @@ export function activeChips(query: ExploreQueryState, schema: ExploreFiltersSche
   for (const key of query.languages ?? []) {
     const opt = LANGUAGE_OPTIONS.find((o) => o.key === key);
     out.push({ key: `lang-${key}`, label: opt?.label ?? key, remove: (q) => ({ ...q, languages: without(q.languages, key) }) });
+  }
+  for (const mode of query.hideLibrary ?? []) {
+    const opt = HIDE_LIBRARY_OPTIONS.find((o) => o.key === mode);
+    out.push({
+      key: `hide-${mode}`,
+      label: opt?.chip ?? `Hide ${mode}`,
+      remove: (q) => ({
+        ...q,
+        hideLibrary: (q.hideLibrary ?? []).filter((m) => m !== mode),
+      }),
+    });
   }
   return out;
 }

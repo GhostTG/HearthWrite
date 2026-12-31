@@ -286,9 +286,32 @@
   try {
     var pending = JSON.parse(root.getAttribute('data-pending') || '[]');
     if (Array.isArray(pending) && pending.length && root.getAttribute('data-self') === '1') {
-      var first = pending[0];
-      var label = (first.title || 'Badge') + (first.metal ? ' · ' + first.metal : '');
-      showToast('Unlocked: ' + label, { unlock: true });
+      if (window.hwProgressionCelebration && typeof window.hwProgressionCelebration.enqueue === 'function') {
+        window.hwProgressionCelebration.enqueue(pending);
+      } else {
+        var idx = 0;
+        var ackList = [];
+        var playNext = function () {
+          if (idx >= pending.length) return;
+          var item = pending[idx++];
+          var label = (item.title || 'Badge') + (item.metal ? ' · ' + item.metal : '');
+          showToast('Unlocked: ' + label, { unlock: true });
+          if (item.key) ackList.push(item.key);
+          if (idx < pending.length) {
+            window.setTimeout(playNext, 4400);
+          }
+        };
+        playNext();
+        var fdAck = new FormData();
+        fdAck.append('action', 'hw_progression_ack_unlocks');
+        fdAck.append('nonce', root.getAttribute('data-nonce') || '');
+        fdAck.append('keys', JSON.stringify(ackList));
+        fetch(root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: fdAck
+        }).catch(function () {});
+      }
     }
   } catch (err) {
     /* ignore */

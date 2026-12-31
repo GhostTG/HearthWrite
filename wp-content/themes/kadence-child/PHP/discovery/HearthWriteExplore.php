@@ -8,12 +8,13 @@ if (!defined('ABSPATH')) {
 }
 
 require_once __DIR__ . '/HearthWriteExploreQuery.php';
+require_once __DIR__ . '/HearthWriteExploreSearch.php';
 require_once __DIR__ . '/HearthWriteExploreRest.php';
 require_once __DIR__ . '/HearthWriteExploreAdmin.php';
 
 function hw_explore_sort_map() {
     // Public score family (Wave S / Wave 4) + catalog / utility sorts.
-    // Direction pairs (title Aâ€“Z / Zâ€“A, word count high/low) use one key + sort_dir.
+    // Direction pairs (title A–Z / Z–A, word count high/low) use one key + sort_dir.
     return [
         'momentum' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_momentum_score', 'order' => 'DESC'],
         'consistency' => ['orderby' => 'meta_value_num', 'meta_key' => 'hw_consistency_score', 'order' => 'DESC'],
@@ -45,7 +46,7 @@ function hw_explore_sort_map() {
 }
 
 /**
- * Legacy direction-encoded keys â†’ canonical sort + direction.
+ * Legacy direction-encoded keys → canonical sort + direction.
  *
  * @return array<string, array{0:string,1:string}>
  */
@@ -218,6 +219,7 @@ function hw_explore_wash_urls() {
 function hw_explore_sort_labels() {
     return [
         'momentum' => __('Trending', 'default'),
+        'breakout' => __('Breakout', 'default'),
         'consistency' => __('Consistency', 'default'),
         'popularity' => __('Popular', 'default'),
         'hidden_gem' => __('Hidden Gems', 'default'),
@@ -226,6 +228,10 @@ function hw_explore_sort_labels() {
         'acclaim' => __('Critically Acclaimed', 'default'),
         'highest_rated' => __('Highest Rated', 'default'),
         'new' => __('New & Noteworthy', 'default'),
+        'fresh_ink' => __('Fresh Ink', 'default'),
+        'most_shelved' => __('Most Shelved', 'default'),
+        'completed' => __('Completed', 'default'),
+        'weekend_reads' => __('Weekend Reads', 'default'),
         'title' => __('Title', 'default'),
         'title_az' => __('Title', 'default'),
         'title_za' => __('Title', 'default'),
@@ -281,7 +287,7 @@ function hw_explore_simple_sort_options() {
 }
 
 /**
- * Catalog / utility sorts for the Explore â€œSort byâ€ select.
+ * Catalog / utility sorts for the Explore “Sort by” select.
  * Kept distinct from discovery ranking lanes so the dropdown is not a duplicate.
  *
  * @return list<string>
@@ -419,6 +425,34 @@ add_action('rest_api_init', static function () {
         'callback' => 'hw_explore_rest_get_filter_schema',
         'permission_callback' => '__return_true',
     ]);
+    register_rest_route('hw/v1', '/explore/suggest', [
+        'methods' => WP_REST_Server::READABLE,
+        'callback' => 'hw_explore_rest_suggest',
+        'permission_callback' => '__return_true',
+    ]);
+    register_rest_route('hw/v1', '/explore/recipes', [
+        [
+            'methods' => WP_REST_Server::READABLE,
+            'callback' => 'hw_explore_rest_get_recipes',
+            'permission_callback' => static function () {
+                return is_user_logged_in();
+            },
+        ],
+        [
+            'methods' => WP_REST_Server::CREATABLE,
+            'callback' => 'hw_explore_rest_create_recipe',
+            'permission_callback' => static function () {
+                return is_user_logged_in();
+            },
+        ],
+    ]);
+    register_rest_route('hw/v1', '/explore/recipes/(?P<id>[a-zA-Z0-9_-]+)', [
+        'methods' => WP_REST_Server::DELETABLE,
+        'callback' => 'hw_explore_rest_delete_recipe',
+        'permission_callback' => static function () {
+            return is_user_logged_in();
+        },
+    ]);
     register_rest_route('hw/v1', '/explore/diagnostic', [
         'methods' => WP_REST_Server::READABLE,
         'callback' => static function () {
@@ -520,3 +554,60 @@ if (!function_exists('hw_explore_redirect_genre_archive')) {
     }
 }
 add_action('template_redirect', 'hw_explore_redirect_genre_archive', 5);
+
+if (!function_exists('hw_explore_tag_url')) {
+    /**
+     * Build the Explore URL pre-filtered to a story_tag slug.
+     *
+     * @param string $slug
+     * @return string
+     */
+    function hw_explore_tag_url($slug) {
+        $base = function_exists('hw_get_page_url_by_path')
+            ? hw_get_page_url_by_path('explore', '/explore/')
+            : home_url('/explore/');
+        $slug = sanitize_title((string) $slug);
+        if ($slug === '') {
+            return (string) $base;
+        }
+        return (string) add_query_arg(['tags' => $slug], $base);
+    }
+}
+
+if (!function_exists('hw_explore_filter_tag_term_link')) {
+    /**
+     * Route frontend story_tag taxonomy links directly to Explore with ?tags=<slug>.
+     *
+     * @param string|WP_Error $termlink
+     * @param WP_Term         $term
+     * @param string          $taxonomy
+     * @return string|WP_Error
+     */
+    function hw_explore_filter_tag_term_link($termlink, $term, $taxonomy) {
+        if (is_admin() || !($term instanceof WP_Term)) {
+            return $termlink;
+        }
+        if ((string) $taxonomy !== 'story_tag') {
+            return $termlink;
+        }
+        return hw_explore_tag_url($term->slug);
+    }
+}
+add_filter('term_link', 'hw_explore_filter_tag_term_link', 10, 3);
+
+if (!function_exists('hw_explore_redirect_tag_archive')) {
+    /**
+     * Redirect direct /story-tag/<slug>/ archive visits to Explore with ?tags=<slug>.
+     * @return void
+     */
+    function hw_explore_redirect_tag_archive() {
+        if (is_admin() || !is_tax('story_tag')) {
+            return;
+        }
+        $term = get_queried_object();
+        $slug = ($term instanceof WP_Term) ? (string) $term->slug : '';
+        wp_safe_redirect(hw_explore_tag_url($slug), 301);
+        exit;
+    }
+}
+add_action('template_redirect', 'hw_explore_redirect_tag_archive', 5);

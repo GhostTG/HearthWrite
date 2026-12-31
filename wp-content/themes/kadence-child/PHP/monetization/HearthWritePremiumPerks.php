@@ -163,8 +163,8 @@ if (!function_exists('hw_premium_grant_quarterly_cosmetic')) {
             return ['granted' => false, 'reason' => 'already_granted', 'quarter' => $q];
         }
         $item_id = (int) apply_filters('hw_premium_quarterly_cosmetic_item_id', 0, $q, $user_id);
-        if ($item_id > 0 && function_exists('hw_cosmetics_grant_item')) {
-            hw_cosmetics_grant_item($user_id, $item_id, 'premium_quarterly:' . $q);
+        if ($item_id > 0 && function_exists('hw_cosmetics_grant')) {
+            hw_cosmetics_grant($user_id, $item_id, 'premium_quarterly:' . $q);
         }
         update_user_meta($user_id, 'hw_premium_cosmetic_granted_q', $q);
         do_action('hw_premium_quarterly_cosmetic_granted', $user_id, $q, $item_id);

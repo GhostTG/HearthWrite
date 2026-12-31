@@ -427,13 +427,12 @@ a.clink:hover {
    Applied globally across every WordPress & React page (zero page left out).
    ========================================================================== */
 .wnav {
-  background: color-mix(in srgb, var(--room) 86%, transparent);
-  -webkit-backdrop-filter: blur(8px) saturate(120%); backdrop-filter: blur(8px) saturate(120%);
+  background: var(--surface, var(--room));
   border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
   box-shadow: 0 8px 28px color-mix(in srgb, var(--shade-clay) 48%, transparent);
 }
 @media (max-width: 767px), (hover: none) {
-  .wnav { background: var(--surface, var(--room)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .wnav { background: var(--surface, var(--room)); }
 }
 
 :is(.cbtn.pri, .h3-btn-pri, .ch-btn.pri, .hw-btn--primary, .hw-messages-app__action--primary, .hw-qb__btn--pri, .hw-studio-btn--pri, .hw-gb-search button) {
@@ -571,7 +570,13 @@ body,
   0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.75); }
   22% { opacity: 0.92; }
   74% { opacity: 0.65; }
-  100% { opacity: 0; transform: translate3d(var(--ember-drift, 6px), -26px, 0) scale(0.35); }
+  100% { opacity: 0; transform: translate3d(6px, -26px, 0) scale(0.35); }
+}
+@keyframes hw-ember-rise-left {
+  0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.75); }
+  22% { opacity: 0.92; }
+  74% { opacity: 0.65; }
+  100% { opacity: 0; transform: translate3d(-5px, -26px, 0) scale(0.35); }
 }
 @keyframes hw-sparkle-twinkle {
   0%, 100% { opacity: 0.18; transform: scale(0.55); }
@@ -596,12 +601,14 @@ body,
   background: var(--gold);
   box-shadow: 0 0 6px 1px color-mix(in srgb, var(--flame) 75%, transparent);
   opacity: 0;
+  will-change: transform, opacity;
   animation: hw-ember-rise 3.4s var(--hw-ease-out) infinite;
 }
-.hw-fx-embers__mote:nth-child(1) { left: 16%; --ember-drift: -5px; animation-delay: 0s; animation-duration: 3.2s; }
-.hw-fx-embers__mote:nth-child(2) { left: 38%; --ember-drift: 7px; animation-delay: 0.9s; animation-duration: 3.8s; width: 4px; height: 4px; background: var(--flame); }
-.hw-fx-embers__mote:nth-child(3) { left: 62%; --ember-drift: -4px; animation-delay: 1.7s; animation-duration: 3.1s; }
-.hw-fx-embers__mote:nth-child(4) { left: 82%; --ember-drift: 6px; animation-delay: 2.3s; animation-duration: 3.6s; width: 3px; height: 3px; }
+.hw-fx-embers__mote:nth-child(odd) { animation-name: hw-ember-rise-left; }
+.hw-fx-embers__mote:nth-child(1) { left: 16%; animation-delay: 0s; animation-duration: 3.2s; }
+.hw-fx-embers__mote:nth-child(2) { left: 38%; animation-delay: 0.9s; animation-duration: 3.8s; width: 4px; height: 4px; background: var(--flame); }
+.hw-fx-embers__mote:nth-child(3) { left: 62%; animation-delay: 1.7s; animation-duration: 3.1s; }
+.hw-fx-embers__mote:nth-child(4) { left: 82%; animation-delay: 2.3s; animation-duration: 3.6s; width: 3px; height: 3px; }
 
 .hw-fx-sparkles { position: relative; }
 .hw-fx-sparkles__layer {
@@ -771,26 +778,7 @@ html body .hw-qb :is(.jb-cat-pill, .jb-badge):not(.cbtn):not(button) {
   animation: hw-clay-skeleton 1.6s ease-in-out infinite;
 }
 
-/* Tactile sitewide paper/linen grain for WordPress PHP pages */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 9998;
-  pointer-events: none;
-  opacity: 0.04;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-  background-size: 240px 240px;
-  background-repeat: repeat;
-}
-
-html[data-theme="light"] body::after,
-html[data-hw-palette="light"] body::after,
-html[data-hw-scheme="light"] body::after {
-  opacity: 0.022;
-  mix-blend-mode: multiply;
-}
+/* Sitewide fixed feTurbulence + mix-blend-mode overlay removed (forced full-viewport readbacks on every frame). */
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),

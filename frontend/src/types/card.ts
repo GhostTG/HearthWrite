@@ -44,4 +44,8 @@ export type CardDTO = {
   status?: string;
   /** True when the story or its latest chapter was updated within the last 7 days. */
   updated_7d?: boolean;
+  /** True when the story publishes an Interactive Reader Atlas (`#lore`). */
+  has_atlas?: boolean;
+  /** Transparent personalization reason label (e.g. "Because you read ..."). */
+  rec_reason?: string;
 };

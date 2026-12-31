@@ -1711,6 +1711,96 @@
     return getChapterAtViewportCenter(chapters) || getActiveChapterByViewport(chapters) || chapters[0] || null;
   }
 
+  function resolveBookmarkRestUrl(root, cfg) {
+    var fromAttr = root && root.getAttribute ? String(root.getAttribute('data-hw-bookmark-rest') || '') : '';
+    if (fromAttr) return fromAttr;
+    var restBase = String((cfg && cfg.restBase) || '');
+    if (restBase) {
+      return restBase.replace(/chapter-reader\/?$/, 'reader/bookmark');
+    }
+    return '/wp-json/hearthwrite/v1/reader/bookmark';
+  }
+
+  function resolveBookmarkNonce(cfg) {
+    var core = window.HearthwriteCore || {};
+    return String((cfg && (cfg.likeNonce || cfg.nonce)) || core.nonce || '');
+  }
+
+  function findActiveParagraphIndex(chapter) {
+    if (!chapter) return -1;
+    var paras = chapter.querySelectorAll('[data-hw-reader-article] p, .hw-chapter-body p');
+    if (!paras || !paras.length) return -1;
+    var anchorY = (window.innerHeight || 720) * 0.28;
+    var bestIdx = 0;
+    var bestDist = Infinity;
+    for (var i = 0; i < paras.length; i++) {
+      var rect = paras[i].getBoundingClientRect();
+      var dist = Math.abs(rect.top - anchorY);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  function syncBookmarkToServer(root, storyId, payload, cfg) {
+    var url = resolveBookmarkRestUrl(root, cfg);
+    var nonce = resolveBookmarkNonce(cfg);
+    if (!url || !nonce || !storyId || !payload || !payload.chapterId) return;
+    try {
+      fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-HW-Nonce': nonce
+        },
+        body: JSON.stringify({
+          story_id: Number(storyId) || 0,
+          chapter_id: Number(payload.chapterId) || 0,
+          scroll_y: Math.max(0, Math.round(Number(payload.scrollY) || 0)),
+          para_idx: typeof payload.paraIdx === 'number' ? payload.paraIdx : -1,
+          nonce: nonce
+        })
+      }).catch(function () {});
+    } catch (_e) {}
+  }
+
+  function hydrateServerScrollBookmark(root, storyId, cfg) {
+    if (!root || !storyId) return;
+    var serverRaw = root.getAttribute ? root.getAttribute('data-hw-server-bookmark') : '';
+    var serverBm = null;
+    if (serverRaw && serverRaw !== 'null') {
+      try {
+        serverBm = JSON.parse(serverRaw);
+      } catch (_e) {
+        serverBm = null;
+      }
+    }
+    var localBm = getScrollBookmark(storyId);
+    var serverTs = serverBm && serverBm.chapter_id ? (Number(serverBm.saved_ts) || Date.parse(String(serverBm.saved_at || '')) || 1) : 0;
+    var localTs = localBm && localBm.chapterId ? (Number(localBm.savedAt) || 0) : 0;
+
+    if (serverBm && serverBm.chapter_id && serverTs >= localTs) {
+      var merged = {
+        chapterId: String(serverBm.chapter_id),
+        scrollY: Number(serverBm.scroll_y) || 0,
+        paraIdx: typeof serverBm.para_idx === 'number' ? serverBm.para_idx : -1,
+        chapterUrl: String(serverBm.chapter_url || ''),
+        chapterTitle: String(serverBm.chapter_title || ''),
+        savedAt: serverTs
+      };
+      try {
+        window.localStorage.setItem(scrollBookmarkKey(storyId), JSON.stringify(merged));
+      } catch (_e) {}
+      return;
+    }
+    if (localBm && localBm.chapterId && localTs > serverTs) {
+      syncBookmarkToServer(root, storyId, localBm, cfg);
+    }
+  }
+
   function placeScrollBookmark(root, stream, storyId, cfg) {
     var chapter = getActiveChapterForBookmark(stream);
     if (!chapter) return;
@@ -1719,6 +1809,9 @@
     var payload = {
       chapterId: chapterId,
       scrollY: getDocumentScrollY(),
+      paraIdx: findActiveParagraphIndex(chapter),
+      chapterUrl: String(chapter.getAttribute('data-chapter-url') || chapter.getAttribute('data-permalink') || ''),
+      chapterTitle: String(chapter.getAttribute('data-chapter-title') || ''),
       index: chapterOrdinalForStore(chapter, stream),
       savedAt: Date.now()
     };
@@ -1726,7 +1819,9 @@
     try {
       window.sessionStorage.removeItem('hw:bookmarkResumeDismiss:' + scrollBookmarkKey(storyId));
     } catch (_e) {}
+    chapter.setAttribute('data-bookmark-state', '1');
     updateScrollBookmarkUI(storyId);
+    syncBookmarkToServer(root, storyId, payload, cfg);
     showBookmarkToast(root, String(cfg.bookmarkSavedLabel || 'Bookmark saved'));
   }
 
@@ -1734,20 +1829,36 @@
     var stored = getScrollBookmark(storyId);
     if (!stored || !stored.chapterId) return;
     var section = stream.querySelector('[data-chapter-id="' + escapeChapterIdForSelector(stored.chapterId) + '"]');
-    if (section) {
-      scrollElementIntoReaderView(section, 'auto');
+    if (!section && stored.chapterUrl) {
+      window.location.href = stored.chapterUrl + '#hw-resume-bookmark';
+      return;
     }
-    window.requestAnimationFrame(function () {
-      window.scrollTo({ top: Number(stored.scrollY) || 0, behavior: 'smooth' });
-    });
+    if (section) {
+      var paras = section.querySelectorAll('[data-hw-reader-article] p, .hw-chapter-body p');
+      if (typeof stored.paraIdx === 'number' && stored.paraIdx >= 0 && paras && paras[stored.paraIdx]) {
+        paras[stored.paraIdx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        scrollElementIntoReaderView(section, 'auto');
+        window.requestAnimationFrame(function () {
+          window.scrollTo({ top: Number(stored.scrollY) || 0, behavior: 'smooth' });
+        });
+      }
+    }
     var resume = root.querySelector('[data-hw-bookmark-resume]');
     if (resume) resume.hidden = true;
   }
 
   function initScrollBookmarkResume(root, stream, storyId, cfg) {
+    hydrateServerScrollBookmark(root, storyId, cfg);
     updateScrollBookmarkUI(storyId);
     var stored = getScrollBookmark(storyId);
     if (!stored || !stored.chapterId) return;
+    if (window.location.hash === '#hw-resume-bookmark') {
+      window.setTimeout(function () {
+        resumeScrollBookmark(root, stream, storyId);
+      }, 120);
+      return;
+    }
     var dismissKey = 'hw:bookmarkResumeDismiss:' + scrollBookmarkKey(storyId);
     try {
       if (window.sessionStorage.getItem(dismissKey) === String(stored.savedAt || '')) return;
@@ -3167,6 +3278,7 @@
       }
     });
     initSessionTimeSpent(root);
+    initScrollBookmarkResume(root, stream, storyId, cfg);
     var progressStored = getReadingProgress(storyId);
     updateTocCompletedStates(root, storyId, progressStored ? String(progressStored.id || '') : '');
 

@@ -159,19 +159,21 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $dual_mode = true;
         $is_hybrid = $can_author || $dual_mode;
 
-        $reader_streak = (int) ($reader_signals['streak_days'] ?? get_user_meta($uid, 'hw_reader_streak_days', true));
-        $author_streak = (int) get_user_meta($uid, 'hw_author_streak_days', true);
+        $quiet_mode = $is_self && function_exists('hw_progression_is_quiet_mode') && hw_progression_is_quiet_mode($uid);
+        $read_streak_st = function_exists('hw_streak_get_status') ? hw_streak_get_status($uid, 'read') : [];
+        $write_streak_st = function_exists('hw_streak_get_status') ? hw_streak_get_status($uid, 'write') : [];
+        $reader_streak = (int) ($read_streak_st['current'] ?? ($reader_signals['streak_days'] ?? get_user_meta($uid, 'hw_reader_streak_days', true)));
+        $author_write_streak = (int) ($write_streak_st['current'] ?? 0);
+        $author_publish_weeks = (int) ($author_signals['publish_weeks'] ?? get_user_meta($uid, 'hw_author_streak_days', true));
+        $author_streak = $author_publish_weeks;
 
-        $quests = ($is_self && function_exists('hw_progression_quest_state')) ? hw_progression_quest_state($uid) : null;
-        $pending = ($is_self && function_exists('hw_progression_consume_pending_unlocks'))
-            ? hw_progression_consume_pending_unlocks($uid)
+        $quests = ($is_self && !$quiet_mode && function_exists('hw_progression_quest_state')) ? hw_progression_quest_state($uid) : null;
+        $pending = ($is_self && !$quiet_mode && function_exists('hw_progression_peek_pending_unlocks'))
+            ? hw_progression_peek_pending_unlocks($uid)
             : [];
 
         $nonce = wp_create_nonce('hw_story_nonce');
         $embers_enabled = $is_self && function_exists('hw_embers_enabled') && hw_embers_enabled();
-        if ($embers_enabled && function_exists('hw_embers_try_daily_visit_grant')) {
-            hw_embers_try_daily_visit_grant($uid);
-        }
         $studio = function_exists('hw_get_page_url_by_path')
             ? hw_get_page_url_by_path('studio', '/studio/')
             : home_url('/studio/');
@@ -512,7 +514,12 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $status_detail = $active_reading
             ? (string) ($active_reading['title'] ?? '')
             : (string) $currently;
-        $best_streak = max($reader_streak, (int) get_user_meta($uid, 'hw_reader_streak_best', true));
+        $best_streak = max(
+            $reader_streak,
+            (int) ($read_streak_st['longest'] ?? 0),
+            (int) get_user_meta($uid, 'hw_reader_streak_longest', true),
+            (int) get_user_meta($uid, 'hw_reader_streak_best', true)
+        );
         $chapters_read_n = (int) ($reader_stats['chapters'] ?? 0);
         $reviews_n = (int) ($reader_stats['ratings'] ?? 0);
         $published_n = (int) ($stats['stories'] ?? count($pub_stories));
@@ -579,16 +586,43 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
             ? hw_author_dashboard_panel_url('craft-studies')
             : add_query_arg('hw_dashboard', 'craft-studies', $studio);
 
-        $cosmetic_pack = function_exists('hw_cosmetic_pack_resolve') ? hw_cosmetic_pack_resolve($uid) : null;
-        $cosmetic_pack_class = function_exists('hw_cosmetic_pack_shell_class') ? hw_cosmetic_pack_shell_class($uid) : '';
-        $cosmetic_frame_html = function_exists('hw_cosmetics_render_frame') ? hw_cosmetics_render_frame($uid) : '';
-        $cosmetic_badge_html = function_exists('hw_cosmetics_render_badge') ? hw_cosmetics_render_badge($uid) : '';
-        $cosmetic_uname_fx = function_exists('hw_cosmetics_username_effect') ? hw_cosmetics_username_effect($uid) : '';
-        $cosmetic_exclusive = is_array($cosmetic_pack) ? (string) ($cosmetic_pack['exclusive_label'] ?? '') : '';
+        $preview_pack_id = function_exists('hw_cosmetic_pack_preview_get') ? hw_cosmetic_pack_preview_get() : '';
+        if ($preview_pack_id !== '') {
+            // Read-only ?hw_preview_pack=<pack-id> mode: zero DB writes, cleanly overrides
+            // real DB equipment so unrelated packs (e.g. sakura-shrine) never leak into preview.
+            $preview_catalog = function_exists('hw_cosmetic_packs_catalog') ? hw_cosmetic_packs_catalog() : [];
+            $cosmetic_pack = isset($preview_catalog[$preview_pack_id]) && is_array($preview_catalog[$preview_pack_id])
+                ? $preview_catalog[$preview_pack_id]
+                : null;
+            $cosmetic_pack_class = ' hw-cosmetic-pack hw-cosmetic-pack--' . sanitize_html_class($preview_pack_id);
+            $cosmetic_frame_html = (is_array($cosmetic_pack) && function_exists('hw_cosmetic_pack_render_frame_for_pack'))
+                ? hw_cosmetic_pack_render_frame_for_pack($cosmetic_pack)
+                : '';
+            $cosmetic_badge_html = '';
+            $cosmetic_uname_fx = is_array($cosmetic_pack)
+                ? sanitize_key((string) ($cosmetic_pack['username']['effect'] ?? ''))
+                : '';
+            $cosmetic_exclusive = is_array($cosmetic_pack)
+                ? (string) ($cosmetic_pack['exclusive_label'] ?? '')
+                : '';
+            $eq_map = [];
+        } else {
+            $cosmetic_pack = function_exists('hw_cosmetic_pack_resolve') ? hw_cosmetic_pack_resolve($uid) : null;
+            $cosmetic_pack_class = function_exists('hw_cosmetic_pack_shell_class') ? hw_cosmetic_pack_shell_class($uid) : '';
+            $cosmetic_frame_html = function_exists('hw_cosmetics_render_frame') ? hw_cosmetics_render_frame($uid) : '';
+            $cosmetic_badge_html = function_exists('hw_cosmetics_render_badge') ? hw_cosmetics_render_badge($uid) : '';
+            $cosmetic_uname_fx = function_exists('hw_cosmetics_username_effect') ? hw_cosmetics_username_effect($uid) : '';
+            $cosmetic_exclusive = is_array($cosmetic_pack) ? (string) ($cosmetic_pack['exclusive_label'] ?? '') : '';
 
-        // Resolve live v3 modular cosmetics (individual equipped items override active Grand Bundle)
-        $eq_map = function_exists('hw_cosmetics_equipped_map') ? hw_cosmetics_equipped_map($uid) : [];
+            // Resolve live v3 modular cosmetics (individual equipped items override active Grand Bundle)
+            $eq_map = function_exists('hw_cosmetics_equipped_map') ? hw_cosmetics_equipped_map($uid) : [];
+        }
         $pack_style_map = [
+            'sakura-shrine' => 'sakura',
+            'astral-orrery' => 'orrery',
+            'neon-signal-1989' => 'signal',
+            'tiffany-conservatory' => 'tiffany',
+            'kintsugi-ink-ember' => 'kintsugi',
             'cozy-meadow' => 'cozy',
             'pastel-cliffs' => 'pastel',
             'pixel-dusk' => 'pixel',
@@ -609,6 +643,18 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                 $cos_backdrop_key = sanitize_key($pack_id_cur);
             }
         }
+        $cos_frame_key = sanitize_key((string) ($eq_map['avatar_frame']['asset_key'] ?? ''));
+        if ($cos_frame_key === '' && is_array($cosmetic_pack) && !empty($cosmetic_pack['frame']['url'])) {
+            $cos_frame_key = sanitize_key($pack_id_cur);
+        }
+        $cos_profile_effect_key = sanitize_key((string) ($eq_map['profile_effect']['asset_key'] ?? ''));
+        if ($cos_profile_effect_key === '' && is_array($cosmetic_pack) && !empty($cosmetic_pack['profile_effect']['key'])) {
+            $cos_profile_effect_key = sanitize_key((string) $cosmetic_pack['profile_effect']['key']);
+        }
+        $cos_profile_effect_html = ($cos_profile_effect_key !== '' && function_exists('hw_cosmetics_render_profile_effect'))
+            ? hw_cosmetics_render_profile_effect($uid, $cos_profile_effect_key)
+            : '';
+
         $cos_container_style = sanitize_key((string) ($eq_map['container_style']['meta']['style'] ?? $pack_style_default));
         $cos_nameplate_style = sanitize_key((string) ($eq_map['nameplate_kit']['meta']['style'] ?? $pack_style_default));
         $cos_epithet = trim((string) ($eq_map['nameplate_kit']['meta']['epithet'] ?? ''));
@@ -633,13 +679,14 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
 
         ob_start();
         ?>
-        <div class="hw-profile-p2d hw-profile-hybrid hw-profile--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?><?php echo esc_attr($cosmetic_pack_class); ?>" data-hw-profile data-display-mode="<?php echo esc_attr($display_mode); ?>" data-dual-mode="1" data-nonce="<?php echo esc_attr($nonce); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-self="<?php echo $is_self ? '1' : '0'; ?>" data-profile-user="<?php echo esc_attr((string) $uid); ?>" data-pending="[]"<?php
+        <div class="hw-profile-p2d hw-profile-hybrid hw-profile--<?php echo esc_attr($is_author_view ? 'author' : 'reader'); ?><?php echo esc_attr($cosmetic_pack_class); ?>" data-hw-profile data-display-mode="<?php echo esc_attr($display_mode); ?>" data-dual-mode="1" data-nonce="<?php echo esc_attr($nonce); ?>" data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-self="<?php echo $is_self ? '1' : '0'; ?>" data-profile-user="<?php echo esc_attr((string) $uid); ?>" data-pending="<?php echo esc_attr((string) wp_json_encode($pending)); ?>"<?php
             if ($cos_backdrop_url !== '') {
                 echo ' data-cos-backdrop="1"';
                 if ($cos_backdrop_key !== '') {
                     echo ' data-cos-backdrop-key="' . esc_attr($cos_backdrop_key) . '"';
                 }
             }
+            if ($cos_frame_key !== '') { echo ' data-cos-frame="' . esc_attr($cos_frame_key) . '"'; }
             if ($cos_container_style !== '') { echo ' data-cos-container="' . esc_attr($cos_container_style) . '"'; }
             if ($cos_nameplate_style !== '') { echo ' data-cos-nameplate="' . esc_attr($cos_nameplate_style) . '"'; }
             if ($cos_shelf_style !== '') { echo ' data-cos-shelf="' . esc_attr($cos_shelf_style) . '"'; }
@@ -668,6 +715,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
 
             <main class="steam-stage" id="profile">
                 <div class="steam-panel<?php echo esc_attr($cosmetic_pack_class); ?>">
+                    <?php echo $cos_profile_effect_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                     <!-- Unified Steam Header + Ornamental Avatar + Tier Crest -->
                     <header class="steam-head" aria-label="<?php esc_attr_e('Profile header', 'default'); ?>">
                         <div class="pf-av steam-av<?php echo $cosmetic_frame_html !== '' ? ' has-cosmetic-frame' : ''; ?>" data-frame="<?php echo esc_attr($cosmetic_frame_html !== '' ? 'none' : $frame); ?>" style="--av:114px">
@@ -738,7 +786,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 <?php endif; ?>
                                 <div class="steam-crest__copy">
                                     <div class="steam-crest__name"><?php echo esc_html((string) ($reader_tier['name'] ?? __('First Light', 'default'))); ?></div>
-                                    <div class="steam-crest__sub"><?php echo esc_html(sprintf(__('Hearthside · %s XP', 'default'), number_format_i18n((int) ($reader_tier['xp'] ?? 0)))); ?></div>
+                                    <div class="steam-crest__sub"><?php echo esc_html(sprintf(__('Wanderer · %s XP', 'default'), number_format_i18n((int) ($reader_tier['xp'] ?? 0)))); ?></div>
                                 </div>
                             </div>
                             <div class="steam-crest__row" data-hw-mode-pane="author">
@@ -747,7 +795,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 <?php endif; ?>
                                 <div class="steam-crest__copy">
                                     <div class="steam-crest__name"><?php echo esc_html((string) ($author_tier['name'] ?? __('Draftsman', 'default'))); ?></div>
-                                    <div class="steam-crest__sub"><?php echo esc_html(sprintf(__('Hearthwright · %s XP', 'default'), number_format_i18n((int) ($author_tier['xp'] ?? 0)))); ?></div>
+                                    <div class="steam-crest__sub"><?php echo esc_html(sprintf(__('Emberwright · %s XP', 'default'), number_format_i18n((int) ($author_tier['xp'] ?? 0)))); ?></div>
                                 </div>
                             </div>
                             <button type="button" class="cbtn sm steam-crest__btn" data-hw-mode-pane="reader" data-hw-path-open="reader"><?php esc_html_e('Paths & progress', 'default'); ?><?php echo $chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
@@ -965,7 +1013,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                                 </article>
                                 <?php endif; endforeach; ?>
 
-                                <?php if ($is_self && function_exists('hw_progression_render_streak_freezes_card')) : ?>
+                                <?php if ($is_self && !$quiet_mode && function_exists('hw_progression_render_streak_freezes_card')) : ?>
                                     <article class="bento-tile span-3" aria-label="<?php esc_attr_e('Streak & graces', 'default'); ?>">
                                         <?php echo hw_progression_render_streak_freezes_card($uid, 'read'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                     </article>
@@ -975,7 +1023,7 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
                         <?php
                         if (function_exists('hw_profile_render_author_bento_and_rail')) {
                             $ini = ''; $is_sel = false; $label = ''; $ps = $ps ?? null; $space = $space ?? null;
-                            hw_profile_render_author_bento_and_rail(compact('uid', 'author_badges', 'author_streak', 'box_layout', 'cap_html', 'chapters', 'chev', 'cover_url', 'craft_studies_url', 'default_spans', 'feat_excerpt', 'feat_genre', 'featured_story', 'fid', 'ini', 'is_sel', 'is_self', 'joined_spaces', 'label', 'member_map', 'note', 'profile_posts', 'prompts', 'ps', 'pub_stories', 'reader_hidden', 'reader_lists', 'render_seals_tile', 'selected_user_stats', 'space', 'stats', 'status_detail', 'status_label', 'user_stats_catalog', 'user_stats_map'));
+                            hw_profile_render_author_bento_and_rail(compact('uid', 'author_badges', 'author_streak', 'author_write_streak', 'author_publish_weeks', 'box_layout', 'cap_html', 'chapters', 'chev', 'cover_url', 'craft_studies_url', 'default_spans', 'feat_excerpt', 'feat_genre', 'featured_story', 'fid', 'ini', 'is_sel', 'is_self', 'joined_spaces', 'label', 'member_map', 'note', 'profile_posts', 'prompts', 'ps', 'pub_stories', 'quests', 'quiet_mode', 'reader_hidden', 'reader_lists', 'render_seals_tile', 'selected_user_stats', 'space', 'stats', 'status_detail', 'status_label', 'user_stats_catalog', 'user_stats_map'));
                         }
                         ?>
         <?php

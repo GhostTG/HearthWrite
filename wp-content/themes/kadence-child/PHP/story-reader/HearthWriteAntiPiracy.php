@@ -279,18 +279,136 @@ if (!function_exists('hw_anti_piracy_is_trapped')) {
     }
 }
 
+if (!function_exists('hw_anti_piracy_ai_crawler_patterns')) {
+    /**
+     * AI training and scraping bot user-agent tokens blocked on chapter/reader surfaces.
+     * Standard search indexers (Googlebot, Bingbot) are intentionally excluded.
+     *
+     * @return list<string>
+     */
+    function hw_anti_piracy_ai_crawler_patterns(): array {
+        return [
+            'gptbot',
+            'chatgpt-user',
+            'oai-searchbot',
+            'ccbot',
+            'claudebot',
+            'claude-web',
+            'anthropic-ai',
+            'google-extended',
+            'bytespider',
+            'applebot-extended',
+            'perplexitybot',
+            'amazonbot',
+            'meta-externalagent',
+            'diffbot',
+            'cohere-ai',
+        ];
+    }
+}
+
 if (!function_exists('hw_anti_piracy_is_scraper_ua')) {
     /**
      * @param mixed $ua
-     * @return mixed
+     * @return bool
      */
     function hw_anti_piracy_is_scraper_ua($ua) {
         $ua = strtolower(trim((string) $ua));
         if ($ua === '') {
             return true;
         }
-        return (bool) preg_match('/\b(python-requests|python-urllib|scrapy|curl\/|wget\/|go-http-client|libwww-perl|httpx|aiohttp|httpie|node-fetch|undici|mechanize|phantomjs|headlesschrome)\b/i', $ua);
+        if (preg_match('/\b(python-requests|python-urllib|scrapy|curl\/|wget\/|go-http-client|libwww-perl|httpx|aiohttp|httpie|node-fetch|undici|mechanize|phantomjs|headlesschrome)\b/i', $ua)) {
+            return true;
+        }
+        foreach (hw_anti_piracy_ai_crawler_patterns() as $bot) {
+            if (strpos($ua, $bot) !== false) {
+                return true;
+            }
+        }
+        return false;
     }
+}
+
+if (!function_exists('hw_anti_piracy_chapter_robots_header')) {
+    /**
+     * Machine-readable X-Robots-Tag directive for chapter responses.
+     */
+    function hw_anti_piracy_chapter_robots_header(): string {
+        return 'noarchive, noai, noimageai, max-snippet:160';
+    }
+}
+
+if (!function_exists('hw_anti_piracy_tdmrep_payload')) {
+    /**
+     * W3C TDM Reservation Protocol payload for /.well-known/tdmrep.json.
+     *
+     * @return list<array{location:string,tdm-reservation:int}>
+     */
+    function hw_anti_piracy_tdmrep_payload(): array {
+        return [
+            [
+                'location' => '/story/',
+                'tdm-reservation' => 1,
+            ],
+            [
+                'location' => '/chapter/',
+                'tdm-reservation' => 1,
+            ],
+        ];
+    }
+}
+
+if (!function_exists('hw_anti_piracy_is_tdmrep_request')) {
+    /**
+     * Check whether the current (or provided) request URI targets /.well-known/tdmrep.json.
+     */
+    function hw_anti_piracy_is_tdmrep_request(?string $request_uri = null): bool {
+        if ($request_uri === null) {
+            $request_uri = isset($_SERVER['REQUEST_URI'])
+                ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI']))
+                : '';
+        }
+        if ($request_uri === '') {
+            return false;
+        }
+        $parsed = function_exists('wp_parse_url') ? wp_parse_url($request_uri) : parse_url($request_uri);
+        $path = is_array($parsed) && isset($parsed['path']) ? (string) $parsed['path'] : '';
+        if ($path === '') {
+            return false;
+        }
+        if (function_exists('hw_seo_strip_home_prefix_path') && function_exists('home_url')) {
+            $path = hw_seo_strip_home_prefix_path($path, (string) home_url('/'));
+        }
+        return (bool) preg_match('#^/\.well-known/tdmrep\.json$#i', $path);
+    }
+}
+
+if (!function_exists('hw_anti_piracy_maybe_serve_tdmrep')) {
+    /**
+     * Serve /.well-known/tdmrep.json with W3C TDM reservation headers.
+     */
+    function hw_anti_piracy_maybe_serve_tdmrep(): void {
+        if (is_admin() || (function_exists('wp_doing_ajax') && wp_doing_ajax())) {
+            return;
+        }
+        if (!hw_anti_piracy_is_tdmrep_request()) {
+            return;
+        }
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        status_header(200);
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=UTF-8');
+            header('Cache-Control: public, max-age=86400');
+            header('X-Robots-Tag: noarchive');
+        }
+        echo wp_json_encode(hw_anti_piracy_tdmrep_payload());
+        exit;
+    }
+}
+if (function_exists('add_action')) {
+    add_action('parse_request', 'hw_anti_piracy_maybe_serve_tdmrep', 1);
 }
 
 add_filter('rest_pre_dispatch', static function ($result, $server, $request) {
@@ -377,7 +495,7 @@ add_action('template_redirect', static function () {
         return;
     }
     if (!headers_sent()) {
-        header('X-Robots-Tag: noarchive, max-snippet:160');
+        header('X-Robots-Tag: ' . hw_anti_piracy_chapter_robots_header());
     }
     if (hw_anti_piracy_is_trapped() || !hw_anti_piracy_check_velocity()) {
         status_header(429);
@@ -400,14 +518,23 @@ add_action('wp_footer', static function () {
     echo '<a href="' . esc_url($trap_url) . '" rel="nofollow noindex" aria-hidden="true" tabindex="-1" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;">Archive index</a>' . "\n";
 }, 99);
 
-add_filter('wp_robots', static function ($robots) {
-    if (is_admin() || !is_singular('chapter') || !is_array($robots)) {
+if (!function_exists('hw_anti_piracy_filter_wp_robots')) {
+    /**
+     * @param array<string,mixed> $robots
+     * @return array<string,mixed>
+     */
+    function hw_anti_piracy_filter_wp_robots($robots) {
+        if ((function_exists('is_admin') && is_admin()) || (function_exists('is_singular') && !is_singular('chapter')) || !is_array($robots)) {
+            return $robots;
+        }
+        $robots['noarchive'] = true;
+        $robots['noai'] = true;
+        $robots['noimageai'] = true;
+        $robots['max-snippet'] = '160';
         return $robots;
     }
-    $robots['noarchive'] = true;
-    $robots['max-snippet'] = '160';
-    return $robots;
-}, 99);
+}
+add_filter('wp_robots', 'hw_anti_piracy_filter_wp_robots', 99);
 
 /* ─── 5. Enqueue Reader Anti-Piracy CSS & JS ─────────────────────── */
 

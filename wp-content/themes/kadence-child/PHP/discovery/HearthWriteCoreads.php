@@ -161,6 +161,64 @@ add_action('init', static function () {
    2. ANTI-COLD-START "FRESH INK" ROTATION
 ============================================================ */
 
+if (!function_exists('hw_fresh_ink_story_is_eligible')) {
+    /**
+     * Boolean eligibility check for Fresh Ink (avoids array truthiness trap on
+     * hw_story_discovery_eligible() which returns ['ok' => bool, 'reasons' => ...]).
+     *
+     * @param int $sid
+     * @return bool
+     */
+    function hw_fresh_ink_story_is_eligible(int $sid): bool {
+        if ($sid <= 0) {
+            return false;
+        }
+        if (function_exists('hw_story_discovery_eligible_bool')) {
+            return (bool) hw_story_discovery_eligible_bool($sid);
+        }
+        if (function_exists('hw_story_discovery_eligible')) {
+            $res = hw_story_discovery_eligible($sid);
+            return is_array($res) ? !empty($res['ok']) : (bool) $res;
+        }
+        return true;
+    }
+}
+
+if (!function_exists('hw_fresh_ink_clear_expired_scores')) {
+    /**
+     * Remove stale `hw_fresh_ink_score` post meta from stories older than
+     * HW_FRESH_INK_MAX_AGE_DAYS so expired debuts drop out of Fresh Ink lanes.
+     *
+     * @return int Number of expired stories cleared.
+     */
+    function hw_fresh_ink_clear_expired_scores(): int {
+        $expired_ids = get_posts([
+            'post_type' => 'story',
+            'post_status' => 'any',
+            'posts_per_page' => 200,
+            'fields' => 'ids',
+            'no_found_rows' => true,
+            'update_post_meta_cache' => false,
+            'update_post_term_cache' => false,
+            'meta_query' => [[
+                'key' => 'hw_fresh_ink_score',
+                'compare' => 'EXISTS',
+            ]],
+            'date_query' => [[
+                'before' => HW_FRESH_INK_MAX_AGE_DAYS . ' days ago',
+                'inclusive' => false,
+            ]],
+        ]);
+        $expired_ids = array_values(array_filter(array_map('absint', (array) $expired_ids)));
+        $cleared = 0;
+        foreach ($expired_ids as $esid) {
+            delete_post_meta($esid, 'hw_fresh_ink_score');
+            $cleared++;
+        }
+        return $cleared;
+    }
+}
+
 if (!function_exists('hw_fresh_ink_refresh_scores')) {
     /**
      * Recompute `hw_fresh_ink_score` (0-100) for recent debut stories so Explore
@@ -170,7 +228,9 @@ if (!function_exists('hw_fresh_ink_refresh_scores')) {
      * @return int[] Ordered Fresh Ink story IDs.
      */
     function hw_fresh_ink_refresh_scores(int $limit = 24): array {
-        $q = new WP_Query([
+        hw_fresh_ink_clear_expired_scores();
+
+        $candidates = get_posts([
             'post_type' => 'story',
             'post_status' => 'publish',
             'posts_per_page' => 120,
@@ -183,14 +243,15 @@ if (!function_exists('hw_fresh_ink_refresh_scores')) {
                 'inclusive' => true,
             ]],
         ]);
-        $candidates = array_map('absint', (array) $q->posts);
+        $candidates = array_values(array_filter(array_map('absint', (array) $candidates)));
         if (empty($candidates)) {
+            set_transient('hw_fresh_ink_pool_v1', [], 15 * MINUTE_IN_SECONDS);
             return [];
         }
 
         $scored = [];
         foreach ($candidates as $sid) {
-            if (function_exists('hw_story_discovery_eligible') && !hw_story_discovery_eligible($sid)) {
+            if (!hw_fresh_ink_story_is_eligible($sid)) {
                 delete_post_meta($sid, 'hw_fresh_ink_score');
                 continue;
             }
@@ -217,10 +278,13 @@ if (!function_exists('hw_fresh_ink_refresh_scores')) {
 
 if (!function_exists('hw_fresh_ink_story_ids')) {
     /**
-     * Get cached Fresh Ink story IDs and optionally record one snapshot impression tick.
+     * Get cached Fresh Ink story IDs.
+     *
+     * Server renders and cron ticks do NOT burn `hw_fresh_ink_impressions`;
+     * real viewport impressions are recorded via POST /wp-json/hw/v1/discovery/fresh-ink-impression.
      *
      * @param int  $limit
-     * @param bool $record_impression
+     * @param bool $record_impression Deprecated; ignored on server render unless explicitly enabled via filter.
      * @return int[]
      */
     function hw_fresh_ink_story_ids(int $limit = 12, bool $record_impression = false): array {
@@ -229,7 +293,7 @@ if (!function_exists('hw_fresh_ink_story_ids')) {
             $pool = hw_fresh_ink_refresh_scores(24);
         }
         $ids = array_slice(array_values(array_filter(array_map('absint', $pool))), 0, max(1, $limit));
-        if ($record_impression && !empty($ids)) {
+        if ($record_impression && !empty($ids) && apply_filters('hw_fresh_ink_allow_server_tick_impressions', false)) {
             $tick_key = 'hw_fresh_ink_imp_tick';
             if (!get_transient($tick_key)) {
                 set_transient($tick_key, 1, 15 * MINUTE_IN_SECONDS);
@@ -242,6 +306,142 @@ if (!function_exists('hw_fresh_ink_story_ids')) {
         return $ids;
     }
 }
+
+if (!function_exists('hw_fresh_ink_viewer_fingerprint')) {
+    /**
+     * Viewer identity for daily Fresh Ink impression deduplication.
+     *
+     * @return string
+     */
+    function hw_fresh_ink_viewer_fingerprint(): string {
+        $uid = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+        if ($uid > 0) {
+            return 'user_' . $uid;
+        }
+        $ip = function_exists('hw_tracking_client_ip')
+            ? (string) hw_tracking_client_ip()
+            : (isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field((string) wp_unslash($_SERVER['REMOTE_ADDR'])) : '');
+        $ua = isset($_SERVER['HTTP_USER_AGENT']) ? sanitize_text_field((string) wp_unslash($_SERVER['HTTP_USER_AGENT'])) : '';
+        $salt = function_exists('wp_salt') ? (string) wp_salt('nonce') : 'hw_fresh_ink_v1';
+        return 'anon_' . substr(hash('sha256', $salt . '|' . trim($ip) . '|' . trim($ua)), 0, 20);
+    }
+}
+
+if (!function_exists('hw_fresh_ink_record_viewport_impression')) {
+    /**
+     * Record a real client viewport impression for a Fresh Ink story,
+     * deduplicated per viewer + story + UTC day via transient.
+     *
+     * @param int    $story_id
+     * @param string $viewer_key Optional override (for tests).
+     * @param string $day_bucket Optional UTC Ymd override (for tests).
+     * @return array{recorded:bool,deduped:bool,impressions:int,reason?:string}
+     */
+    function hw_fresh_ink_record_viewport_impression(
+        int $story_id,
+        string $viewer_key = '',
+        string $day_bucket = ''
+    ): array {
+        $story_id = absint($story_id);
+        if ($story_id <= 0 || get_post_type($story_id) !== 'story' || get_post_status($story_id) !== 'publish') {
+            return ['recorded' => false, 'deduped' => false, 'impressions' => 0, 'reason' => 'invalid_story'];
+        }
+        if ($viewer_key === '') {
+            $viewer_key = hw_fresh_ink_viewer_fingerprint();
+        }
+        if (function_exists('hw_tracking_reader_is_story_owner') && hw_tracking_reader_is_story_owner($story_id, $viewer_key)) {
+            $cur = max(0, (int) get_post_meta($story_id, 'hw_fresh_ink_impressions', true));
+            return ['recorded' => false, 'deduped' => false, 'impressions' => $cur, 'reason' => 'owner_excluded'];
+        }
+        $score = get_post_meta($story_id, 'hw_fresh_ink_score', true);
+        $cur = max(0, (int) get_post_meta($story_id, 'hw_fresh_ink_impressions', true));
+        if ($score === '' || $score === false || (float) $score <= 0 || $cur >= HW_FRESH_INK_IMPRESSION_BUDGET) {
+            return ['recorded' => false, 'deduped' => false, 'impressions' => $cur, 'reason' => 'not_active'];
+        }
+        if ($day_bucket === '') {
+            $day_bucket = gmdate('Ymd');
+        }
+        $dedup_key = 'hw_fi_imp_' . substr(hash('sha256', $viewer_key . '|' . $story_id . '|' . $day_bucket), 0, 24);
+        if (get_transient($dedup_key)) {
+            return ['recorded' => false, 'deduped' => true, 'impressions' => $cur];
+        }
+        set_transient($dedup_key, 1, DAY_IN_SECONDS);
+        $next = $cur + 1;
+        update_post_meta($story_id, 'hw_fresh_ink_impressions', $next);
+        if ($next >= HW_FRESH_INK_IMPRESSION_BUDGET) {
+            delete_post_meta($story_id, 'hw_fresh_ink_score');
+        }
+        return ['recorded' => true, 'deduped' => false, 'impressions' => $next];
+    }
+}
+
+if (!function_exists('hw_fresh_ink_rest_impression')) {
+    /**
+     * REST handler: POST /wp-json/hw/v1/discovery/fresh-ink-impression
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response
+     */
+    function hw_fresh_ink_rest_impression($request) {
+        $viewer = hw_fresh_ink_viewer_fingerprint();
+        $rl_key = 'hw_fi_rl_' . substr(hash('sha256', $viewer), 0, 20);
+        $hits = (int) get_transient($rl_key);
+        if ($hits >= 60) {
+            return new WP_REST_Response(['ok' => false, 'error' => 'rate_limited'], 429);
+        }
+        set_transient($rl_key, $hits + 1, MINUTE_IN_SECONDS);
+
+        $ids = [];
+        $raw_many = $request->get_param('story_ids');
+        if (is_array($raw_many)) {
+            foreach (array_slice($raw_many, 0, 12) as $cand) {
+                $sid = absint($cand);
+                if ($sid > 0) {
+                    $ids[$sid] = $sid;
+                }
+            }
+        }
+        $single = absint($request->get_param('story_id'));
+        if ($single > 0) {
+            $ids[$single] = $single;
+        }
+        if (empty($ids)) {
+            return new WP_REST_Response(['ok' => false, 'error' => 'missing_story_id'], 400);
+        }
+
+        $results = [];
+        $recorded = 0;
+        foreach (array_values($ids) as $sid) {
+            $res = hw_fresh_ink_record_viewport_impression($sid, $viewer);
+            $results[$sid] = $res;
+            if (!empty($res['recorded'])) {
+                $recorded++;
+            }
+        }
+        return new WP_REST_Response([
+            'ok' => true,
+            'recorded' => $recorded,
+            'results' => $results,
+        ], 200);
+    }
+}
+
+add_action('rest_api_init', static function (): void {
+    register_rest_route('hw/v1', '/discovery/fresh-ink-impression', [
+        'methods' => 'POST',
+        'callback' => 'hw_fresh_ink_rest_impression',
+        'permission_callback' => '__return_true',
+        'args' => [
+            'story_id' => [
+                'required' => false,
+                'sanitize_callback' => 'absint',
+            ],
+            'story_ids' => [
+                'required' => false,
+            ],
+        ],
+    ]);
+});
 
 /* ============================================================
    3. MOST SHELVED (DISTINCT CUSTOM READER LISTS COUNT)

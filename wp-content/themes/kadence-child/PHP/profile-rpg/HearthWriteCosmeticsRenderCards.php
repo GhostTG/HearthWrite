@@ -316,6 +316,10 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
                 }
             }
             $pv_scale = !empty($item['meta']['frame_scale']) ? (float) $item['meta']['frame_scale'] : 1.72;
+            $is_animated = !empty($item['animated']) || !empty($item['meta']['animated']);
+            $catalog_price = (int) ($item['catalog_price'] ?? $price);
+            $is_prorated = !empty($item['is_prorated']) && $catalog_price > $price && $price > 0;
+            $currency_word = $currency === 'site_currency' ? __('Wisps', 'default') : __('Embers', 'default');
             $price_label = '';
             if ($source === 'free' && $price === 0) {
                 $price_label = __('Free', 'default');
@@ -326,14 +330,16 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
             } elseif ($price > 0) {
                 $price_label = sprintf(/* translators: %d price */ __('%d Embers', 'default'), $price);
             }
+            $can_gift = ($mode === 'shop') && !$is_room_theme && $price > 0 && $source !== 'grant' && $source !== 'free' && $source !== 'earned';
             ?>
-            <article class="<?php echo esc_attr($card_class); ?>"
+            <article class="<?php echo esc_attr($card_class . ($is_animated ? ' is-animated-media' : '')); ?>"
                      data-item-id="<?php echo esc_attr((string) $id); ?>"
                      <?php if ($is_pack) : ?>data-pack-id="<?php echo esc_attr($pack_id); ?>"<?php endif; ?>
                      data-category="<?php echo esc_attr((string) ($item['category'] ?? '')); ?>"
                      data-style="<?php echo esc_attr($style_key); ?>"
                      data-rarity="<?php echo esc_attr($rarity); ?>"
                      data-shape="<?php echo esc_attr($pv_shape); ?>"
+                     <?php if ($is_animated) : ?>data-animated="1"<?php endif; ?>
                      data-owned="<?php echo $owned ? '1' : '0'; ?>">
                 <div class="m2c-pv m2c-pv--<?php echo esc_attr($pv_shape); ?>">
                     <?php
@@ -359,7 +365,13 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
                                     if ($price > 0 && function_exists('hw_currency_icon_svg')) {
                                         echo hw_currency_icon_svg($currency === 'site_currency' ? 'wisp' : 'ember'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                                     }
+                                    if ($is_prorated) {
+                                        echo '<s class="m2c-p__orig">' . esc_html(number_format_i18n($catalog_price)) . '</s> ';
+                                    }
                                     echo esc_html($price_label);
+                                    if ($is_prorated) {
+                                        echo '<em class="m2c-p__pro" title="' . esc_attr(sprintf(__('Prorated for %1$d owned pieces', 'default'), (int) ($item['owned_piece_count'] ?? 0))) . '">' . esc_html__('Prorated', 'default') . '</em>';
+                                    }
                                     ?>
                                 </span>
                             <?php elseif ($is_room_theme) : ?>
@@ -393,9 +405,17 @@ if (!function_exists('hw_cosmetics_render_item_cards')) {
                                 <?php elseif ($owned) : ?>
                                     <button type="button" class="cbtn sm" disabled><?php esc_html_e('Owned', 'default'); ?></button>
                                 <?php elseif ($purchasable && $is_pack && $pack_id !== '') : ?>
-                                    <button type="button" class="cbtn pri sm" data-hw-buy-pack="<?php echo esc_attr($pack_id); ?>"><?php esc_html_e('Buy', 'default'); ?></button>
+                                    <button type="button" class="cbtn pri sm"
+                                            data-hw-buy-pack="<?php echo esc_attr($pack_id); ?>"
+                                            data-buy-name="<?php echo esc_attr((string) ($item['name'] ?? '')); ?>"
+                                            data-buy-price="<?php echo esc_attr($price_label); ?>"
+                                            data-buy-giftable="<?php echo $can_gift ? '1' : '0'; ?>"><?php esc_html_e('Buy', 'default'); ?></button>
                                 <?php elseif ($purchasable) : ?>
-                                    <button type="button" class="cbtn pri sm" data-hw-buy="<?php echo esc_attr((string) $id); ?>"><?php echo ($source === 'free' && $price === 0) ? esc_html__('Claim', 'default') : esc_html__('Buy', 'default'); ?></button>
+                                    <button type="button" class="cbtn pri sm"
+                                            data-hw-buy="<?php echo esc_attr((string) $id); ?>"
+                                            data-buy-name="<?php echo esc_attr((string) ($item['name'] ?? '')); ?>"
+                                            data-buy-price="<?php echo esc_attr($price_label); ?>"
+                                            data-buy-giftable="<?php echo $can_gift ? '1' : '0'; ?>"><?php echo ($source === 'free' && $price === 0) ? esc_html__('Claim', 'default') : esc_html__('Buy', 'default'); ?></button>
                                 <?php elseif ($source === 'earned' || $source === 'author_tied') : ?>
                                     <span class="m2c-note"><?php esc_html_e('Unlock', 'default'); ?></span>
                                 <?php else : ?>

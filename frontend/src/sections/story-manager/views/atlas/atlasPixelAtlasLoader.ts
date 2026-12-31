@@ -52,8 +52,15 @@ export interface PixelAtlasMapping {
   slug: string;
 }
 
+export type PixelAtlasQualityMode = "auto" | "mobile" | "full";
+
 type LoadedAtlas = {
   status: "loading" | "ready" | "missing";
+  quality: "mobile" | "full";
+  upgradingFull?: boolean;
+  manifestWidth: number;
+  manifestHeight: number;
+  pageFiles: string[];
   img: HTMLImageElement | null;
   pages: Array<HTMLImageElement | null>;
   bySlug: Map<string, PixelAtlasSpriteRect>;
@@ -62,7 +69,78 @@ type LoadedAtlas = {
 const ATLAS_CACHE = new Map<PixelAtlasGenre, LoadedAtlas>();
 const LISTENERS = new Set<(genre: PixelAtlasGenre) => void>();
 let ATLAS_REVISION = 0;
-const ATLAS_ASSET_VERSION = "20261227d";
+let QUALITY_MODE: PixelAtlasQualityMode = "auto";
+const ATLAS_ASSET_VERSION = "20261229a";
+
+/**
+ * Configure whether pixel spritesheets prefer half-res mobile/reader sheets
+ * (`*_atlas_mobile.webp`, ~150-500 KB) or full-res authoring sheets.
+ */
+export function setPixelAtlasQualityMode(mode: PixelAtlasQualityMode): void {
+  QUALITY_MODE = mode;
+}
+
+export function getPixelAtlasQualityMode(): PixelAtlasQualityMode {
+  return QUALITY_MODE;
+}
+
+/**
+ * Derive the half-res mobile/reader sheet filename for any atlas page image.
+ */
+export function mobileSheetFilename(fname: string): string {
+  if (/_mobile\.webp$/i.test(fname)) return fname;
+  if (/\.webp$/i.test(fname)) return fname.replace(/\.webp$/i, "_mobile.webp");
+  return `${fname}_mobile.webp`;
+}
+
+/**
+ * Detect whether the current device/context should load lightweight half-res
+ * spritesheets first (mobile viewports, touch/coarse pointers, Save-Data, or
+ * explicit `"mobile"` reader mode).
+ */
+export function shouldPreferMobilePixelAtlas(): boolean {
+  if (QUALITY_MODE === "mobile") return true;
+  if (QUALITY_MODE === "full") return false;
+  if (typeof window === "undefined") return false;
+  try {
+    const nav = navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    };
+    if (nav.connection?.saveData) return true;
+    if (nav.connection?.effectiveType && /2g|3g/i.test(nav.connection.effectiveType)) return true;
+    if (typeof window.matchMedia === "function") {
+      if (window.matchMedia("(max-width: 900px)").matches) return true;
+      if (window.matchMedia("(pointer: coarse)").matches) return true;
+    }
+  } catch {
+    // Non-browser / fallback
+  }
+  return false;
+}
+
+/**
+ * Compute proportional source-pixel crop coordinates for a sprite rect against
+ * a loaded page image (supports both 1x full-res and 0.5x mobile sheets cleanly).
+ */
+export function resolveSpriteSourceRect(
+  atlas: Pick<LoadedAtlas, "manifestWidth" | "manifestHeight">,
+  rect: Pick<PixelAtlasSpriteRect, "x" | "y" | "w" | "h">,
+  pageImg: Pick<HTMLImageElement, "naturalWidth" | "naturalHeight">,
+): { sx: number; sy: number; sw: number; sh: number } {
+  const natW = pageImg.naturalWidth || atlas.manifestWidth;
+  const natH = pageImg.naturalHeight || atlas.manifestHeight;
+  const scaleX = atlas.manifestWidth > 0 ? natW / atlas.manifestWidth : 1;
+  const scaleY = atlas.manifestHeight > 0 ? natH / atlas.manifestHeight : 1;
+  if (Math.abs(scaleX - 1) < 0.01 && Math.abs(scaleY - 1) < 0.01) {
+    return { sx: rect.x, sy: rect.y, sw: rect.w, sh: rect.h };
+  }
+  return {
+    sx: rect.x * scaleX,
+    sy: rect.y * scaleY,
+    sw: Math.max(1, rect.w * scaleX),
+    sh: Math.max(1, rect.h * scaleY),
+  };
+}
 
 const ALL_GENRES: readonly PixelAtlasGenre[] = [
   "fantasy",
@@ -180,6 +258,90 @@ function notifyReady(genre: PixelAtlasGenre): void {
   for (const cb of LISTENERS) cb(genre);
 }
 
+function loadAtlasPages(
+  pageFiles: string[],
+  useMobile: boolean,
+  onAllReady: (imgs: Array<HTMLImageElement | null>, quality: "mobile" | "full") => void,
+  onFail?: () => void,
+): void {
+  const base = pixelAtlasBaseUrl();
+  const ver = `?v=${ATLAS_ASSET_VERSION}`;
+  const imgs: Array<HTMLImageElement | null> = new Array(pageFiles.length).fill(null);
+  let loadedCount = 0;
+  let failed = false;
+
+  pageFiles.forEach((fname, idx) => {
+    const primaryFile = useMobile ? mobileSheetFilename(fname) : fname;
+    const loadOne = (fileToLoad: string, isFallback: boolean) => {
+      const img = new Image();
+      const finishPage = () => {
+        if (failed) return;
+        if (!img.naturalWidth || !img.naturalHeight) {
+          if (useMobile && !isFallback) {
+            loadOne(fname, true);
+            return;
+          }
+          failed = true;
+          onFail?.();
+          return;
+        }
+        imgs[idx] = img;
+        loadedCount += 1;
+        if (loadedCount === pageFiles.length) {
+          onAllReady(imgs, useMobile && !isFallback ? "mobile" : "full");
+        }
+      };
+      img.onload = () => {
+        if (typeof img.decode === "function") {
+          img.decode().then(finishPage, finishPage);
+        } else {
+          finishPage();
+        }
+      };
+      img.onerror = () => {
+        if (useMobile && !isFallback) {
+          loadOne(fname, true);
+          return;
+        }
+        failed = true;
+        onFail?.();
+      };
+      img.src = `${base}/${fileToLoad}${ver}`;
+    };
+    loadOne(primaryFile, false);
+  });
+}
+
+/**
+ * Progressively upgrade already-loaded mobile half-res sheets to full-res
+ * on demand (e.g. when a desktop user zooms deep into a map) with zero flash.
+ */
+export function upgradePixelAtlasToFull(genres: readonly PixelAtlasGenre[] = ALL_GENRES): void {
+  if (typeof window === "undefined" || typeof Image === "undefined") return;
+  for (const genre of genres) {
+    const entry = ATLAS_CACHE.get(genre);
+    if (!entry || entry.status !== "ready" || entry.quality === "full" || entry.upgradingFull || entry.pageFiles.length === 0) {
+      continue;
+    }
+    entry.upgradingFull = true;
+    loadAtlasPages(
+      entry.pageFiles,
+      false,
+      (imgs) => {
+        entry.pages = imgs;
+        entry.img = imgs[0] ?? entry.img;
+        entry.quality = "full";
+        entry.upgradingFull = false;
+        HALF_SPRITE_CACHE.clear();
+        notifyReady(genre);
+      },
+      () => {
+        entry.upgradingFull = false;
+      },
+    );
+  }
+}
+
 export function ensureGenreLoaded(genre: PixelAtlasGenre): LoadedAtlas | null {
   if (typeof window === "undefined" || typeof Image === "undefined" || typeof fetch === "undefined") {
     return null;
@@ -187,7 +349,17 @@ export function ensureGenreLoaded(genre: PixelAtlasGenre): LoadedAtlas | null {
   const cached = ATLAS_CACHE.get(genre);
   if (cached) return cached;
 
-  const entry: LoadedAtlas = { status: "loading", img: null, pages: [], bySlug: new Map() };
+  const preferMobile = shouldPreferMobilePixelAtlas();
+  const entry: LoadedAtlas = {
+    status: "loading",
+    quality: preferMobile ? "mobile" : "full",
+    manifestWidth: 0,
+    manifestHeight: 0,
+    pageFiles: [],
+    img: null,
+    pages: [],
+    bySlug: new Map(),
+  };
   ATLAS_CACHE.set(genre, entry);
 
   const base = pixelAtlasBaseUrl();
@@ -195,43 +367,28 @@ export function ensureGenreLoaded(genre: PixelAtlasGenre): LoadedAtlas | null {
   fetch(`${base}/${genre}_atlas.json${ver}`)
     .then((res) => (res.ok ? (res.json() as Promise<PixelAtlasManifest>) : Promise.reject(new Error("404"))))
     .then((manifest) => {
+      entry.manifestWidth = manifest.width || 0;
+      entry.manifestHeight = manifest.height || 0;
       for (const s of manifest.sprites) entry.bySlug.set(s.slug, s);
       const pageFiles = Array.isArray(manifest.pages) && manifest.pages.length > 0
         ? manifest.pages
         : [manifest.atlasImage];
+      entry.pageFiles = pageFiles;
       entry.pages = new Array(pageFiles.length).fill(null);
-      let loadedCount = 0;
-      let failed = false;
-      pageFiles.forEach((fname, idx) => {
-        const img = new Image();
-        const finishPage = () => {
-          if (failed) return;
-          if (!img.naturalWidth || !img.naturalHeight) {
-            failed = true;
-            entry.status = "missing";
-            return;
-          }
-          entry.pages[idx] = img;
-          if (idx === 0) entry.img = img;
-          loadedCount += 1;
-          if (loadedCount === pageFiles.length) {
-            entry.status = "ready";
-            notifyReady(genre);
-          }
-        };
-        img.onload = () => {
-          if (typeof img.decode === "function") {
-            img.decode().then(finishPage, finishPage);
-          } else {
-            finishPage();
-          }
-        };
-        img.onerror = () => {
-          failed = true;
+      loadAtlasPages(
+        pageFiles,
+        preferMobile,
+        (imgs, quality) => {
+          entry.pages = imgs;
+          entry.img = imgs[0] ?? null;
+          entry.quality = quality;
+          entry.status = "ready";
+          notifyReady(genre);
+        },
+        () => {
           entry.status = "missing";
-        };
-        img.src = `${base}/${fname}${ver}`;
-      });
+        },
+      );
     })
     .catch(() => {
       entry.status = "missing";
@@ -402,19 +559,21 @@ const HALF_SPRITE_CACHE = new Map<string, HTMLCanvasElement>();
  */
 function getHalfResSpriteCanvas(
   genre: PixelAtlasGenre,
+  atlas: LoadedAtlas,
   pageImg: HTMLImageElement,
   rect: PixelAtlasSpriteRect,
 ): HTMLCanvasElement | null {
   if (typeof document === "undefined" || rect.w < 16 || rect.h < 16) return null;
-  const key = `${genre}:${rect.slug}`;
+  const key = `${genre}:${atlas.quality}:${rect.slug}`;
   const cached = HALF_SPRITE_CACHE.get(key);
   if (cached) {
     HALF_SPRITE_CACHE.delete(key);
     HALF_SPRITE_CACHE.set(key, cached);
     return cached;
   }
-  const hw = Math.max(4, Math.round(rect.w * 0.5));
-  const hh = Math.max(4, Math.round(rect.h * 0.5));
+  const src = resolveSpriteSourceRect(atlas, rect, pageImg);
+  const hw = Math.max(4, Math.round(src.sw * 0.5));
+  const hh = Math.max(4, Math.round(src.sh * 0.5));
   const c = document.createElement("canvas");
   c.width = hw;
   c.height = hh;
@@ -422,7 +581,7 @@ function getHalfResSpriteCanvas(
   if (!g) return null;
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = "high";
-  g.drawImage(pageImg, rect.x, rect.y, rect.w, rect.h, 0, 0, hw, hh);
+  g.drawImage(pageImg, src.sx, src.sy, src.sw, src.sh, 0, 0, hw, hh);
   if (HALF_SPRITE_CACHE.size >= HALF_SPRITE_CACHE_MAX) {
     const oldestKey = HALF_SPRITE_CACHE.keys().next().value;
     if (oldestKey !== undefined) HALF_SPRITE_CACHE.delete(oldestKey);
@@ -434,8 +593,8 @@ function getHalfResSpriteCanvas(
 /**
  * Draws a specific sprite directly by `(genre, slug)` from the v2/v4.5 pixel atlas.
  * Automatically picks true 8-way 3D directional sprites when rotated, supports multi-page
- * atlases, and uses bleed-free mipmap + high-quality smoothing whenever downscaling so
- * detailed v4.5 sprites never look grainy, muddy, or scratchy.
+ * atlases and 0.5x mobile sheets, and uses bleed-free mipmap + high-quality smoothing whenever
+ * downscaling so detailed v4.5 sprites never look grainy, muddy, or scratchy.
  */
 export function drawPixelAtlasSprite(
   ctx: CanvasRenderingContext2D,
@@ -455,6 +614,7 @@ export function drawPixelAtlasSprite(
   const pageImg = atlas.pages[rect.page ?? 0] ?? atlas.img;
   if (!pageImg) return false;
 
+  const src = resolveSpriteSourceRect(atlas, rect, pageImg);
   const maxDim = Math.max(rect.w, rect.h);
   const scale = maxDim > 0 ? (size * 1.15) / maxDim : 1;
   const dw = Math.max(4, Math.round(rect.w * scale));
@@ -462,16 +622,13 @@ export function drawPixelAtlasSprite(
   const dx = Math.round(-dw * 0.5);
   const dy = Math.round(-dh * 0.5);
 
-  // Unified crispness rule: keep pixel-art crisp (`imageSmoothingEnabled = false`) across all
-  // normal & zoomed views (`effectiveScale >= 0.78`) so adjacent sprites never randomly alternate
-  // between sharp and blurry based on minor rect.w differences; smooth only on heavy shrink.
   let deviceScale = 1;
   if (typeof ctx.getTransform === "function") {
     const m = ctx.getTransform();
     deviceScale = Math.max(0.25, Math.hypot(m.a, m.b));
   }
-  const effectiveScale = (dw / Math.max(1, rect.w)) * deviceScale;
-  const useCrispPixelSampling = effectiveScale >= 0.78;
+  const effectiveScale = (dw / Math.max(1, src.sw)) * deviceScale;
+  const useCrispPixelSampling = atlas.quality === "full" && effectiveScale >= 0.78;
 
   ctx.save();
   ctx.translate(x, y);
@@ -482,15 +639,15 @@ export function drawPixelAtlasSprite(
 
   if (useCrispPixelSampling) {
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(pageImg, rect.x, rect.y, rect.w, rect.h, dx, dy, dw, dh);
+    ctx.drawImage(pageImg, src.sx, src.sy, src.sw, src.sh, dx, dy, dw, dh);
   } else {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    const halfMip = effectiveScale < 0.48 ? getHalfResSpriteCanvas(genre, pageImg, rect) : null;
+    const halfMip = effectiveScale < 0.48 ? getHalfResSpriteCanvas(genre, atlas, pageImg, rect) : null;
     if (halfMip) {
       ctx.drawImage(halfMip, 0, 0, halfMip.width, halfMip.height, dx, dy, dw, dh);
     } else {
-      ctx.drawImage(pageImg, rect.x, rect.y, rect.w, rect.h, dx, dy, dw, dh);
+      ctx.drawImage(pageImg, src.sx, src.sy, src.sw, src.sh, dx, dy, dw, dh);
     }
   }
   ctx.restore();

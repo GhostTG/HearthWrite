@@ -518,37 +518,11 @@ if (!function_exists('hw_community_trust_account_age_bonus')) {
 
 if (!function_exists('hw_community_trust_arena_participation_bonus')) {
     /**
-     * Consistent Weekly Prompt participation (distinct recent prompts + votes received).
+     * Deprecated: Weekly Prompt popularity is isolated from review Trust weighting.
      */
     function hw_community_trust_arena_participation_bonus($user_id) {
-        $user_id = (int) $user_id;
-        if ($user_id <= 0 || !function_exists('hw_table_name')) {
-            return 0;
-        }
-        global $wpdb;
-        $subs = hw_table_name('hw_prompt_submissions');
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $subs)) !== $subs) {
-            return 0;
-        }
-        $window_days = max(30, (int) apply_filters('hw_community_trust_arena_window_days', 90, $user_id));
-        $distinct = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT prompt_id) FROM %i
-             WHERE user_id=%d AND status='published'
-               AND submitted_at >= (NOW() - INTERVAL %d DAY)",
-            $subs,
-            $user_id,
-            $window_days
-        ));
-        $votes_received = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM(vote_count),0) FROM %i
-             WHERE user_id=%d AND status='published'",
-            $subs,
-            $user_id
-        ));
-        $part = min(48, $distinct * 8);
-        $votes = min(40, $votes_received);
-        $bonus = $part + $votes;
-        return (int) apply_filters('hw_community_trust_arena_participation_bonus', $bonus, $user_id, $distinct, $votes_received);
+        unset($user_id);
+        return 0;
     }
 }
 
@@ -617,7 +591,7 @@ if (!function_exists('hw_community_trust_chapter_comment_net_votes')) {
 
 if (!function_exists('hw_community_sync_global_reputation_row')) {
     /**
-     * Sitewide extras: account age, arena participation, review/chapter net votes.
+     * Sitewide extras: account age and review/chapter net votes.
      */
     function hw_community_sync_global_reputation_row($user_id) {
         $user_id = (int) $user_id;
@@ -627,15 +601,14 @@ if (!function_exists('hw_community_sync_global_reputation_row')) {
         global $wpdb;
         $rep_t = hw_community_table('hw_community_reputation');
         $age = hw_community_trust_account_age_bonus($user_id);
-        $arena = hw_community_trust_arena_participation_bonus($user_id);
         $review_net = hw_community_trust_review_net_votes($user_id);
         $comment_net = hw_community_trust_chapter_comment_net_votes($user_id);
-        $score = $age + $arena + ((int) $review_net * 2) + ((int) $comment_net * 2);
+        $score = $age + ((int) $review_net * 2) + ((int) $comment_net * 2);
         $score = max(0, min(5000, (int) apply_filters(
             'hw_community_trust_global_score',
             $score,
             $user_id,
-            compact('age', 'arena', 'review_net', 'comment_net')
+            compact('age', 'review_net', 'comment_net')
         )));
         $now = current_time('mysql');
         $existing = (int) $wpdb->get_var($wpdb->prepare(
@@ -756,6 +729,7 @@ if (!function_exists('hw_community_recalc_user_reputation')) {
  * Avoid recursive refresh storms — reserved; scope recalc still refreshes totals.
  */
 
+if (function_exists('add_action')) {
 add_action('hw_chapter_comment_voted', static function ($comment_id) {
     global $wpdb;
     $comment_id = (int) $comment_id;
@@ -781,25 +755,4 @@ add_action('hw_review_voted', static function ($review_id, $author_id = 0) {
         hw_community_refresh_total_reputation($author_id);
     }
 }, 20, 2);
-
-add_action('hw_arena_submission_published', static function ($prompt_id, $submission_id = 0, $user_id = 0) {
-    $user_id = (int) $user_id;
-    if ($user_id <= 0 && (int) $submission_id > 0 && function_exists('hw_arena_get_submission')) {
-        $sub = hw_arena_get_submission((int) $submission_id);
-        $user_id = (int) ($sub['user_id'] ?? 0);
-    }
-    if ($user_id > 0) {
-        hw_community_refresh_total_reputation($user_id);
-    }
-}, 20, 3);
-
-add_action('hw_arena_vote_toggled', static function ($submission_id) {
-    if ($submission_id <= 0 || !function_exists('hw_arena_get_submission')) {
-        return;
-    }
-    $sub = hw_arena_get_submission((int) $submission_id);
-    $author = (int) ($sub['user_id'] ?? 0);
-    if ($author > 0) {
-        hw_community_refresh_total_reputation($author);
-    }
-}, 20, 1);
+}

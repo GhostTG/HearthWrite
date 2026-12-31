@@ -219,8 +219,9 @@
   flex: none;
 }
 
-/* Dotted glossary terms (Analytics headlines and inline links). */
-.hw-author-dash a.hw-almanac-term {
+/* Dotted glossary terms (Analytics headlines, Studio help strips, and inline links). */
+.hw-author-dash a.hw-almanac-term,
+a.hw-almanac-term {
   position: relative;
   color: inherit;
   text-decoration: underline;
@@ -231,19 +232,24 @@
 }
 
 .hw-author-dash a.hw-almanac-term:hover,
-.hw-author-dash a.hw-almanac-term:focus-visible {
+.hw-author-dash a.hw-almanac-term:focus-visible,
+a.hw-almanac-term:hover,
+a.hw-almanac-term:focus-visible {
   color: var(--ember);
 }
 
 .hw-author-dash .hw-almanac__term[data-blurb],
-.hw-author-dash a.hw-almanac-term[data-blurb] {
+.hw-author-dash a.hw-almanac-term[data-blurb],
+a.hw-almanac-term[data-blurb] {
   position: relative;
 }
 
 .hw-author-dash .hw-almanac__term[data-blurb]:hover::after,
 .hw-author-dash .hw-almanac__term[data-blurb]:focus-visible::after,
 .hw-author-dash a.hw-almanac-term[data-blurb]:hover::after,
-.hw-author-dash a.hw-almanac-term[data-blurb]:focus-visible::after {
+.hw-author-dash a.hw-almanac-term[data-blurb]:focus-visible::after,
+a.hw-almanac-term[data-blurb]:hover::after,
+a.hw-almanac-term[data-blurb]:focus-visible::after {
   content: attr(data-blurb);
   position: absolute;
   left: 0;

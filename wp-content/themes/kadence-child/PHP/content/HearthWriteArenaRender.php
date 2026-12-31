@@ -52,10 +52,33 @@ function hw_arena_enqueue_assets() {
                 'saved' => __('Draft saved', 'default'),
                 'saving' => __('Saving…', 'default'),
                 'submitted' => __('Submitted to Weekly Prompt', 'default'),
+                'savedGrace' => __('Typo fixes saved', 'default'),
                 'voteError' => __('Could not record vote', 'default'),
                 'loginRequired' => __('Log in to write or vote', 'default'),
+                'reportTitle' => __('Report this entry', 'default'),
                 'reportPrompt' => __('Why are you reporting this entry?', 'default'),
+                'reportSubmit' => __('Submit report', 'default'),
+                'reportDetailsPlaceholder' => __('Optional details for moderators…', 'default'),
+                'reportSuccess' => __('Report sent to moderators. Thank you.', 'default'),
+                'reportReasons' => [
+                    __('Spam or self-promotion', 'default'),
+                    __('Harassment or hate speech', 'default'),
+                    __('Plagiarism or copied work', 'default'),
+                    __('Untagged mature or graphic content', 'default'),
+                    __('Off-topic response', 'default'),
+                    __('Other', 'default'),
+                ],
                 'reported' => __('Reported', 'default'),
+                'cancel' => __('Cancel', 'default'),
+                'withdrawTitle' => __('Withdraw your entry?', 'default'),
+                'withdrawBody' => __('Withdrawing removes your entry and its votes from this week’s prompt. You can still write a new draft before the deadline.', 'default'),
+                'withdrawConfirm' => __('Withdraw entry', 'default'),
+                'withdrawn' => __('Entry withdrawn.', 'default'),
+                'expandBusy' => __('Creating draft serial…', 'default'),
+                'expandFailed' => __('Could not create draft serial. Try again.', 'default'),
+                'alertsOn' => __('Weekly alerts on', 'default'),
+                'alertsOff' => __('Notify me each week', 'default'),
+                'previewEmpty' => __('Start writing above to see a formatted preview.', 'default'),
                 'wordRange' => __('Word count must be between %1$d and %2$d.', 'default'),
                 'navError' => __('Could not load that section. Try again.', 'default'),
             ],
@@ -239,6 +262,10 @@ function hw_arena_render_submission_card($sub, $prompt_meta = [], $rank = 0) {
     $rank = max(0, (int) $rank);
     $guest = $me <= 0;
     $words_fmt = $words > 0 ? sprintf(_n('%s word', '%s words', $words, 'default'), number_format_i18n($words)) : '';
+    $cw_keys = function_exists('hw_arena_sanitize_content_warnings')
+        ? hw_arena_sanitize_content_warnings((string) ($sub['content_warnings'] ?? ''))
+        : [];
+    $cw_opts = function_exists('hw_arena_content_warning_options') ? hw_arena_content_warning_options() : [];
     ob_start();
     ?>
     <article class="wp2-row" data-submission-id="<?php echo esc_attr((string) $sid); ?>">
@@ -252,6 +279,13 @@ function hw_arena_render_submission_card($sub, $prompt_meta = [], $rank = 0) {
                 <?php if (!empty($sub['featured'])): ?>
                     <span class="wp2-feat"><?php esc_html_e('Featured', 'default'); ?></span>
                 <?php endif; ?>
+                <?php foreach ($cw_keys as $cw_key):
+                    if (!isset($cw_opts[$cw_key])) {
+                        continue;
+                    }
+                    ?>
+                    <span class="wp2-cw-pill"><?php echo esc_html($cw_opts[$cw_key]); ?></span>
+                <?php endforeach; ?>
             </div>
             <?php if ($opening !== ''): ?>
                 <p class="wp2-op"><a href="<?php echo esc_url($entry_url); ?>"><?php echo esc_html($opening); ?></a></p>
@@ -344,6 +378,7 @@ function hw_arena_shortcode($atts = []) {
                 </div>
             </div>
         </div>
+        <div class="wp2-toast-host" data-hw-arena-toasts aria-live="polite" aria-atomic="true"></div>
     </div>
     <?php
     return (string) ob_get_clean();

@@ -164,9 +164,18 @@ if (!function_exists('hw_notifications_card_view')) {
             $action = __('Write now', 'default');
             $context = '';
         } elseif ($type === 'arena_badge') {
-            $eyebrow = __('Arena badge', 'default');
+            $eyebrow = __('Weekly Prompt badge', 'default');
             $action = __('View badge', 'default');
             $context = '';
+        } elseif ($type === 'arena_streak') {
+            $eyebrow = __('Weekly Prompt streak', 'default');
+            $action = __('Open Weekly Prompt', 'default');
+        } elseif ($type === 'arena_vote_received') {
+            $eyebrow = __('Weekly Prompt vote', 'default');
+            $action = __('View entry', 'default');
+        } elseif ($type === 'arena_draft_deadline') {
+            $eyebrow = __('Weekly Prompt reminder', 'default');
+            $action = __('Finish draft', 'default');
         } elseif ($type === 'progression_badge') {
             $eyebrow = __('Badge unlocked', 'default');
             $action = __('View profile', 'default');
@@ -214,7 +223,7 @@ if (!function_exists('hw_notifications_card_view')) {
             $eyebrow = __('Story art', 'default');
             $action = __('View Art tab', 'default');
         } elseif (($meta['group'] ?? '') === 'arena') {
-            $action = __('Open Arena', 'default');
+            $action = __('Open Weekly Prompt', 'default');
         } elseif (($meta['group'] ?? '') === 'badges') {
             $action = __('View badge', 'default');
         } elseif (($meta['group'] ?? '') === 'jobs') {
@@ -521,7 +530,7 @@ if (!function_exists('hw_notifications_shortcode_php')) {
             'unread' => __('Unread', 'default'),
             'chapters' => __('Chapters', 'default'),
             'community' => __('Community', 'default'),
-            'arena' => __('Arena', 'default'),
+            'arena' => __('Weekly Prompt', 'default'),
             'badges' => __('Badges', 'default'),
         ];
 

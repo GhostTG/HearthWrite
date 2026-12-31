@@ -335,7 +335,7 @@ if (!function_exists('hw_payment_event_claim')) {
         // Allow Stripe retries to re-claim events that previously failed due to a transient error.
         if (($existing['status'] ?? '') === 'failed') {
             $reclaimed = $wpdb->query($wpdb->prepare(
-                "UPDATE %i SET status = 'received', attempts = attempts + 1, error_note = NULL WHERE id = %d AND status = 'failed'",
+                "UPDATE %i SET status = 'received', attempts = attempts + 1, error = NULL WHERE id = %d AND status = 'failed'",
                 $table,
                 (int) $existing['id']
             ));

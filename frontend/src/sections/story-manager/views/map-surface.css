@@ -1,4 +1,5 @@
 @import './map-surface-base.css';
+@import './atlas/atlas-onboarding.css';
 
 .hw-desk .map-surface .atlas-label.is-pin {
   transform: translate(calc(15px * var(--atlas-inv-zoom, 1)), -50%) scale(var(--atlas-inv-zoom, 1));

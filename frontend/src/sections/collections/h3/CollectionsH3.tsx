@@ -5,7 +5,9 @@
  * Singular LeadersRow cards and duplicate Trending / Most Views / Most Readers / Want to Read rails removed.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { PromoCard, type PromoCardDTO } from "../../../components/PromoCard";
 import { getWpCollectionsBootstrap } from "../../../islands/collections/bootstrap";
+import { insertPromoSlots, type PromoInsertRules } from "../../../lib/insertPromoSlots";
 import { usePhone } from "../../../phone";
 import type {
   CollectionsH3Payload,
@@ -13,6 +15,8 @@ import type {
   CollectionsWantToRead,
   PublicRecListDTO,
 } from "../../../types/collections";
+import type { BecauseYouReadDTO } from "../../../types/home";
+import { BecauseYouReadSection } from "../../home/h3/BecauseYouReadSection";
 import { decode, isRealCover } from "../../home/h3/h3data";
 import {
   Book,
@@ -57,6 +61,9 @@ type Props = {
   wantToRead?: CollectionsWantToRead | null;
   activeRecList?: PublicRecListDTO | null;
   publicRecLists?: PublicRecListDTO[];
+  promos?: PromoCardDTO[];
+  promoRules?: PromoInsertRules;
+  becauseYouRead?: BecauseYouReadDTO | null;
 };
 
 function ActiveRecListSection({ list }: { list: PublicRecListDTO }) {
@@ -161,10 +168,29 @@ function CommunityRecListsSection({ lists }: { lists: PublicRecListDTO[] }) {
   );
 }
 
-function RailSection({ sec }: { sec: CollectionsH3Section }) {
+function RailSection({
+  sec,
+  promos = [],
+  promoRules,
+  restUrl,
+}: {
+  sec: CollectionsH3Section;
+  promos?: PromoCardDTO[];
+  promoRules?: PromoInsertRules;
+  restUrl?: string;
+}) {
   const stories = ((sec.stories ?? []) as CollectionsHeroCard[]).filter(collectionsStoryVisible);
   if (!stories.length) return null;
   const statKind = sec.stat_kind || (sec.id === "strongest_fans" ? "fandom_score" : undefined);
+  const activePromos = promos.filter((p) => p?.variant === "story" || p?.variant === "external");
+  const slots = activePromos.length
+    ? insertPromoSlots(stories, activePromos, {
+        every: promoRules?.every ?? 5,
+        offset: promoRules?.offset ?? 3,
+        max: promoRules?.max ?? 2,
+        section: promoRules?.section ?? "collections",
+      })
+    : stories.map((item) => ({ kind: "organic" as const, item }));
 
   return (
     <section className="block rail-sec" aria-label={sec.title}>
@@ -173,12 +199,24 @@ function RailSection({ sec }: { sec: CollectionsH3Section }) {
         <ShelfRail label={sec.title} decor={<><HomeShelfCorners compact /><HomeShelfLedgeDecor /></>}>
           <div className="rail-track">
             <div className="books books--cin">
-              {stories.map((s) => (
-                <div className="bk-col" key={s.id}>
-                  <Book card={{ ...s, cloth: undefined }} w={COVER_W} wtrPin />
-                  <Cap card={s} stats statKind={statKind} />
-                </div>
-              ))}
+              {slots.map((slot, i) => {
+                if (slot.kind === "promo") {
+                  return (
+                    <div className="bk-col bk-col--promo" key={`cpromo-${slot.item.id}-${i}`}>
+                      <PromoCard promo={slot.item} surface="collections" restUrl={restUrl} />
+                    </div>
+                  );
+                }
+                const s = slot.item;
+                return (
+                  <div className="bk-col" key={s.id}>
+                    <Book card={{ ...s, cloth: undefined }} w={COVER_W} wtrPin />
+                    <Cap card={s} stats statKind={statKind}>
+                      {s.has_atlas ? <span className="hw-atlas-pill">Interactive Atlas</span> : null}
+                    </Cap>
+                  </div>
+                );
+              })}
             </div>
             <Plank l={1} lx="30%" className="cplank" />
           </div>
@@ -392,6 +430,9 @@ export function CollectionsH3({
   wantToRead = null,
   activeRecList = null,
   publicRecLists = [],
+  promos = [],
+  promoRules,
+  becauseYouRead = null,
 }: Props) {
   const boot = getWpCollectionsBootstrap();
   const pageRef = useRef<HTMLDivElement | null>(null);
@@ -441,12 +482,30 @@ export function CollectionsH3({
                   href={h3.trending_href || ""}
                 />
                 <GenreSpotlightH3 payload={h3} />
-                {(h3.sections || []).map((sec) => {
-                  if (sec.type === "rail") {
-                    return <RailSection key={sec.id} sec={sec} />;
-                  }
-                  return null;
-                })}
+                <BecauseYouReadSection
+                  becauseYouRead={becauseYouRead}
+                  loggedIn={Boolean(boot.loggedIn)}
+                  restUrl={boot.restUrl}
+                  restNonce={boot.restNonce}
+                />
+                {(() => {
+                  const firstRailId = (h3.sections || []).find((s) => s.type === "rail")?.id ?? "";
+                  return (h3.sections || []).map((sec) => {
+                    if (sec.type === "rail") {
+                      const attachPromos = sec.id === firstRailId && promos.length > 0;
+                      return (
+                        <RailSection
+                          key={sec.id}
+                          sec={sec}
+                          promos={attachPromos ? promos : undefined}
+                          promoRules={attachPromos ? promoRules : undefined}
+                          restUrl={boot.restUrl}
+                        />
+                      );
+                    }
+                    return null;
+                  });
+                })()}
                 {publicRecLists.length ? <CommunityRecListsSection lists={publicRecLists} /> : null}
               </div>
             </div>

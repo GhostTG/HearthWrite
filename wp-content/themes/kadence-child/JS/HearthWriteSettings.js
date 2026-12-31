@@ -766,4 +766,66 @@
       });
     }
   }
+
+  /* ---- Timezone, Quiet Mode, Leaderboard Opt-Out & Weekly Prompt alerts ---- */
+  var tzForm = root.querySelector('[data-hw-settings-timezone]');
+  if (tzForm) {
+    var tzSelect = tzForm.querySelector('[data-hw-tz-select]');
+    var tzDetect = tzForm.querySelector('[data-hw-tz-detect]');
+    if (tzDetect && tzSelect) {
+      tzDetect.addEventListener('click', function () {
+        try {
+          var detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+          if (!detected) return;
+          if (!tzSelect.querySelector('option[value="' + detected.replace(/"/g, '') + '"]')) {
+            var opt = document.createElement('option');
+            opt.value = detected;
+            opt.textContent = detected;
+            tzSelect.insertBefore(opt, tzSelect.firstChild);
+          }
+          tzSelect.value = detected;
+        } catch (err) {}
+      });
+    }
+    tzForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = tzForm.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      setMsg('timezone', 'Saving…', true);
+      post('hw_streak_set_timezone', { timezone: tzSelect ? tzSelect.value : 'UTC' })
+        .then(function (j) {
+          if (btn) btn.disabled = false;
+          setMsg('timezone', (j && j.data && j.data.message) || (j && j.success ? 'Timezone saved.' : (i18n.error || 'Could not save.')), !!(j && j.success));
+        })
+        .catch(function () { if (btn) btn.disabled = false; setMsg('timezone', i18n.error || 'Could not save.', false); });
+    });
+  }
+
+  function bindProgForm(sel, msgKey, buildFields) {
+    var f = root.querySelector(sel);
+    if (!f) return;
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = f.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      setMsg(msgKey, 'Saving…', true);
+      post('hw_settings_save_progression_prefs', buildFields(f))
+        .then(function (j) {
+          if (btn) btn.disabled = false;
+          var ok = !!(j && j.success);
+          if (ok && f.quiet_mode) document.body.classList.toggle('hw-quiet-mode', !!f.quiet_mode.checked);
+          setMsg(msgKey, (j && j.data && j.data.message) || (ok ? (i18n.saved || 'Saved.') : (i18n.error || 'Could not save.')), ok);
+        })
+        .catch(function () { if (btn) btn.disabled = false; setMsg(msgKey, i18n.error || 'Could not save.', false); });
+    });
+  }
+  bindProgForm('[data-hw-settings-progression]', 'progression', function (f) {
+    return {
+      quiet_mode: f.quiet_mode && f.quiet_mode.checked ? '1' : '0',
+      leaderboard_opt_out: f.leaderboard_opt_out && f.leaderboard_opt_out.checked ? '1' : '0'
+    };
+  });
+  bindProgForm('[data-hw-settings-arena-alerts]', 'arena_alerts', function (f) {
+    return { arena_prompt_alerts: f.arena_prompt_alerts && f.arena_prompt_alerts.checked ? '1' : '0' };
+  });
 })();

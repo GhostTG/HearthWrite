@@ -89,6 +89,9 @@ if (!function_exists('hw_studio_leaderboards')) {
             foreach ($map as $uid => $info) {
                 $val = (int) ($info['val'] ?? 0);
                 if ($val <= 0) continue;
+                if (function_exists('hw_progression_is_leaderboard_opted_out') && hw_progression_is_leaderboard_opted_out((int) $uid)) {
+                    continue;
+                }
                 $rank += 1;
                 $u = get_userdata($uid);
                 $name = ($u && !empty($u->display_name)) ? (string) $u->display_name : ('Writer #' . $uid);
@@ -240,27 +243,37 @@ if (!function_exists('hw_studio_build_bootstrap')) {
     }
 }
 
-if (function_exists('add_shortcode')) {
-add_shortcode('hw_solo_studio', static function () {
-    if (!is_user_logged_in()) {
-        return '<div class="hw-studio-desk"><p>' . esc_html__('Sign in to open the Solo Writing Studio.', 'default') . '</p></div>';
-    }
-    if (function_exists('hw_frontend_enqueue_island')) {
-        hw_frontend_enqueue_island('solo-studio');
-    }
-    $uid = get_current_user_id();
-    $boot = hw_studio_build_bootstrap($uid);
-    $boot['initialTab'] = 'studio';
-    $boot['assetBase'] = trailingslashit(get_stylesheet_directory_uri()) . 'assets/studio-instruments/';
-    wp_enqueue_script('hw-studio-cue', $boot['assetBase'] . 'studio-cue.js', array(), '1', true);
-    $lex_file = trailingslashit(get_stylesheet_directory()) . 'assets/studio-instruments/lexicon.json';
-    if (is_readable($lex_file)) { $lex = json_decode((string) file_get_contents($lex_file), true); if (is_array($lex)) { $boot['lexicon'] = $lex; } }
-    if (function_exists('hw_lds_build_bootstrap')) {
-        $boot['craftStudies'] = hw_lds_build_bootstrap($uid);
-    }
+if (function_exists('add_action')) {
+    $hw_studio_register_shortcode = static function () {
+        if (!function_exists('add_shortcode')) {
+            return;
+        }
+        add_shortcode('hw_solo_studio', static function () {
+            if (!is_user_logged_in()) {
+                return '<div class="hw-studio-desk"><p>' . esc_html__('Sign in to open the Solo Writing Studio.', 'default') . '</p></div>';
+            }
+            if (function_exists('hw_frontend_enqueue_island')) {
+                hw_frontend_enqueue_island('solo-studio');
+            }
+            $uid = get_current_user_id();
+            $boot = hw_studio_build_bootstrap($uid);
+            $boot['initialTab'] = 'studio';
+            $boot['assetBase'] = trailingslashit(get_stylesheet_directory_uri()) . 'assets/studio-instruments/';
+            wp_enqueue_script('hw-studio-cue', $boot['assetBase'] . 'studio-cue.js', array(), '1', true);
+            $lex_file = trailingslashit(get_stylesheet_directory()) . 'assets/studio-instruments/lexicon.json';
+            if (is_readable($lex_file)) { $lex = json_decode((string) file_get_contents($lex_file), true); if (is_array($lex)) { $boot['lexicon'] = $lex; } }
+            if (function_exists('hw_lds_build_bootstrap')) {
+                $boot['craftStudies'] = hw_lds_build_bootstrap($uid);
+            }
 
-    return '<div id="hw-solo-studio-root" data-hw-island="solo-studio"></div>'
-        . '<script>window.__HW_SOLO_STUDIO__=' . wp_json_encode($boot) . ';</script>';
-});
+            return '<div id="hw-solo-studio-root" data-hw-island="solo-studio"></div>'
+                . '<script>window.__HW_SOLO_STUDIO__=' . wp_json_encode($boot, JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>';
+        });
+    };
+    if (function_exists('did_action') && did_action('init')) {
+        $hw_studio_register_shortcode();
+    } else {
+        add_action('init', $hw_studio_register_shortcode, 20);
+    }
 }
 

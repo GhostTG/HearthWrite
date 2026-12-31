@@ -11,6 +11,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/HearthWriteSettingsProgression.php';
+
 /* -------------------------------------------------------------------------
  * Page bootstrap
  * ---------------------------------------------------------------------- */
@@ -464,6 +466,10 @@ add_action('wp_ajax_hw_settings_save_privacy', static function () {
     update_user_meta($uid, 'hw_privacy_profile_visibility', $vis);
     update_user_meta($uid, 'hw_privacy_hide_reading', $hide);
     update_user_meta($uid, 'hw_privacy_dm_policy', $dm);
+    if (array_key_exists('allow_author_email_export', $_POST)) {
+        $allow_export = !empty($_POST['allow_author_email_export']) && (string) $_POST['allow_author_email_export'] !== '0' ? '1' : '0';
+        update_user_meta($uid, 'hw_allow_author_email_export', $allow_export);
+    }
     if (function_exists('hw_account_audit_log')) {
         hw_account_audit_log($uid, 'privacy_save', ['visibility' => $vis, 'hide_reading' => $hide, 'dm_policy' => $dm]);
     }
@@ -616,6 +622,11 @@ add_action('wp_ajax_hw_settings_export_data', static function () {
         'meta' => [
             'bio' => (string) get_user_meta($uid, 'hw_profile_bio', true),
             'ui_theme' => (string) get_user_meta($uid, 'hw_ui_theme', true),
+            'timezone' => (string) get_user_meta($uid, 'hw_tz', true),
+            'quiet_mode' => (string) get_user_meta($uid, 'hw_rpg_quiet_mode', true) === '1',
+            'leaderboard_opt_out' => (string) get_user_meta($uid, 'hw_leaderboard_opt_out', true) === '1',
+            'arena_prompt_alerts' => (string) get_user_meta($uid, 'hw_arena_prompt_alerts', true) === '1',
+            'allow_author_email_export' => (string) get_user_meta($uid, 'hw_allow_author_email_export', true) === '1',
         ],
     ];
     if (function_exists('hw_account_audit_log')) {
@@ -793,6 +804,10 @@ if (!function_exists('hw_settings_shortcode')) {
                     <a class="hw-settings__rail-link" href="#genres" data-hw-settings-nav="genres">
                         <strong><?php esc_html_e('Genre preferences', 'default'); ?></strong>
                         <small><?php esc_html_e('Shelves that shape discovery', 'default'); ?></small>
+                    </a>
+                    <a class="hw-settings__rail-link" href="#progression" data-hw-settings-nav="progression">
+                        <strong><?php esc_html_e('Progress & streaks', 'default'); ?></strong>
+                        <small><?php esc_html_e('Timezone, Quiet Mode & leaderboards', 'default'); ?></small>
                     </a>
                     <a class="hw-settings__rail-link" href="#notifications" data-hw-settings-nav="notifications">
                         <strong><?php esc_html_e('Notifications', 'default'); ?></strong>
@@ -1010,6 +1025,11 @@ if (!function_exists('hw_settings_shortcode')) {
                                 <input type="checkbox" name="hide_reading" value="1" <?php checked(!empty($privacy['hide_reading'])); ?> />
                                 <span><?php esc_html_e('Hide reading activity (continue-reading / library cues) from others on my profile', 'default'); ?></span>
                             </label>
+                            <?php $allow_author_email_export = (string) get_user_meta($uid, 'hw_allow_author_email_export', true) === '1'; ?>
+                            <label class="hw-settings__check">
+                                <input type="checkbox" name="allow_author_email_export" value="1" <?php checked($allow_author_email_export); ?> data-hw-clm-email-export-toggle />
+                                <span><?php esc_html_e('Share my email in subscriber exports for authors I follow', 'default'); ?></span>
+                            </label>
                             <?php if (function_exists('hw_social_messaging_enabled') && hw_social_messaging_enabled()) : ?>
                             <fieldset class="hw-settings__fieldset">
                                 <legend><?php esc_html_e('Direct messages', 'default'); ?></legend>
@@ -1139,6 +1159,8 @@ if (!function_exists('hw_settings_shortcode')) {
                         </div>
                     </section>
 
+                    <?php if (function_exists('hw_settings_render_progression_panel')) { hw_settings_render_progression_panel($uid); } ?>
+
                     <section class="hw-settings__panel" id="notifications" data-hw-settings-panel="notifications" hidden>
                         <div class="hw-settings__panel-head">
                             <h2><?php esc_html_e('Notifications', 'default'); ?></h2>
@@ -1146,6 +1168,7 @@ if (!function_exists('hw_settings_shortcode')) {
                                 <a href="<?php echo esc_url($notif_url); ?>"><?php esc_html_e('Open inbox', 'default'); ?></a>
                             </p>
                         </div>
+                        <?php if (function_exists('hw_settings_render_arena_alerts_card')) { hw_settings_render_arena_alerts_card($uid); } ?>
                         <?php if (function_exists('hw_creator_ui_reader_digest_card')) { echo hw_creator_ui_reader_digest_card(); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
                         <div class="hw-settings__card hw-settings__card--notif">
                             <?php

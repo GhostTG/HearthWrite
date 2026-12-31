@@ -5,7 +5,7 @@
  * - Counts only qualified chapter_top / chapter_bottom views (deduped per reader/chapter/day;
  *   excludes Premium readers, bots, author self-views, and browse_native/home_native).
  * - WP Admin monthly AdSense net-revenue settlement UI with pro-rata 70% preview and
- *   idempotent adrev:{ym}:{author_id} credits into ember_payable (ad_revshare_credit).
+ *   idempotent adrev:{ym}:{author_id} credits into embers (ad_revshare_credit).
  * - Studio -> Monetization summary card for qualified impressions & settled earnings.
  *
  * @package Kadence_Child
@@ -175,6 +175,71 @@ if (!function_exists('hw_chapter_ad_record_qualified_view')) {
     }
 }
 
+if (!function_exists('hw_chapter_ad_record_fill_view')) {
+    /**
+     * Client-side AdSense fill hook: records a qualified chapter view ONLY when the
+     * ad unit actually filled (excluding ad-blocked or unfilled frames).
+     *
+     * @return array{ok:bool,recorded:bool,reason:string}
+     */
+    function hw_chapter_ad_record_fill_view(string $slot_key, int $chapter_id, bool $filled = true): array {
+        $slot_key = sanitize_key($slot_key);
+        $chapter_id = absint($chapter_id);
+        if (!$filled) {
+            return ['ok' => true, 'recorded' => false, 'reason' => 'unfilled'];
+        }
+        if ($chapter_id <= 0 || !in_array($slot_key, ['chapter_top', 'chapter_bottom'], true)) {
+            return ['ok' => false, 'recorded' => false, 'reason' => 'invalid_args'];
+        }
+        if (function_exists('get_post_type') && get_post_type($chapter_id) !== 'chapter') {
+            return ['ok' => false, 'recorded' => false, 'reason' => 'invalid_chapter'];
+        }
+        if (function_exists('get_post_status') && get_post_status($chapter_id) !== 'publish') {
+            return ['ok' => false, 'recorded' => false, 'reason' => 'unpublished'];
+        }
+        $recorded = hw_chapter_ad_record_qualified_view($slot_key, $chapter_id);
+        return [
+            'ok' => true,
+            'recorded' => $recorded,
+            'reason' => $recorded ? 'recorded' : 'deduped_or_unqualified',
+        ];
+    }
+}
+
+if (function_exists('add_action')) {
+    add_action('rest_api_init', static function () {
+        if (!function_exists('register_rest_route')) {
+            return;
+        }
+        register_rest_route('hw/v1', '/ads/chapter-fill', [
+            'methods' => 'POST',
+            'permission_callback' => '__return_true',
+            'args' => [
+                'slot_key' => [
+                    'required' => true,
+                    'sanitize_callback' => 'sanitize_key',
+                ],
+                'chapter_id' => [
+                    'required' => true,
+                    'sanitize_callback' => 'absint',
+                ],
+                'filled' => [
+                    'required' => false,
+                    'default' => true,
+                ],
+            ],
+            'callback' => static function ($request) {
+                $slot_key = sanitize_key((string) $request->get_param('slot_key'));
+                $chapter_id = absint($request->get_param('chapter_id'));
+                $filled_raw = $request->get_param('filled');
+                $filled = ($filled_raw === null) ? true : filter_var($filled_raw, FILTER_VALIDATE_BOOLEAN);
+                $res = hw_chapter_ad_record_fill_view($slot_key, $chapter_id, (bool) $filled);
+                return new WP_REST_Response($res, !empty($res['ok']) ? 200 : 400);
+            },
+        ]);
+    });
+}
+
 if (!function_exists('hw_ad_revshare_calculate_shares')) {
     /**
      * Pro-rata 70% net chapter ad revenue share math.
@@ -307,12 +372,13 @@ if (!function_exists('hw_ad_revshare_settle_period')) {
                 $key = 'adrev:' . $period_ym . ':' . $row['author_id'];
                 $w = hw_ledger_write([
                     'account_id' => $row['author_id'],
-                    'account_type' => 'ember_payable',
+                    'account_type' => 'embers',
                     'currency' => 'EMB',
                     'amount' => $row['embers'],
                     'entry_type' => 'ad_revshare_credit',
                     'key' => $key,
                     'meta' => [
+                        'hard' => true,
                         'period_ym' => $period_ym,
                         'qualified_views' => $row['views'],
                         'total_qualified_views' => $calc['total_views'],
@@ -414,12 +480,12 @@ if (!function_exists('hw_studio_ad_revshare_summary')) {
             $led = hw_monetization_table('hw_ledger_entries');
             if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $led)) === $led) {
                 $out['lifetime_settled_embers'] = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COALESCE(SUM(amount_cents), 0) FROM %i WHERE account_id = %d AND account_type = 'ember_payable' AND entry_type = 'ad_revshare_credit'",
+                    "SELECT COALESCE(SUM(amount_cents), 0) FROM %i WHERE account_id = %d AND account_type IN ('embers', 'ember_payable') AND entry_type = 'ad_revshare_credit'",
                     $led,
                     $author_id
                 ));
                 $out['month_settled_embers'] = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COALESCE(SUM(amount_cents), 0) FROM %i WHERE account_id = %d AND account_type = 'ember_payable' AND entry_type = 'ad_revshare_credit' AND created_at >= %s",
+                    "SELECT COALESCE(SUM(amount_cents), 0) FROM %i WHERE account_id = %d AND account_type IN ('embers', 'ember_payable') AND entry_type = 'ad_revshare_credit' AND created_at >= %s",
                     $led,
                     $author_id,
                     $ym . '-01 00:00:00'

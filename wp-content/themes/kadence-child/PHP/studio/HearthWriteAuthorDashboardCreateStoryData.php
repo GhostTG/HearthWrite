@@ -270,6 +270,7 @@ if (!function_exists('hw_cs_create_story_from_payload')) {
         if ($data['content_rating'] !== '') {
             update_post_meta($story_id, 'hw_story_content_rating', $data['content_rating']);
         }
+        update_post_meta($story_id, 'hw_story_ai_disclosure', (string) ($data['ai_disclosure'] ?? 'human_written'));
 
         update_post_meta($story_id, 'story_status', $data['planned_status']);
         if (!empty($data['mature_content'])) {
@@ -363,6 +364,7 @@ if (!function_exists('hw_cs_ajax_save_draft')) {
             'warning_ids' => isset($_POST['warning_ids']) ? array_map('absint', (array) wp_unslash($_POST['warning_ids'])) : [],
             'mature_content' => !empty($_POST['mature_content']),
             'planned_status' => isset($_POST['planned_status']) ? sanitize_key((string) wp_unslash($_POST['planned_status'])) : 'ongoing',
+            'ai_disclosure' => isset($_POST['ai_disclosure']) ? sanitize_key((string) wp_unslash($_POST['ai_disclosure'])) : 'human_written',
             'ownership_confirmed' => !empty($_POST['ownership_confirmed']),
             'import_method' => isset($_POST['import_method']) ? sanitize_key((string) wp_unslash($_POST['import_method'])) : '',
             'import_source_url' => isset($_POST['import_source_url']) ? esc_url_raw((string) wp_unslash($_POST['import_source_url'])) : '',
@@ -410,6 +412,7 @@ if (!function_exists('hw_cs_empty_identity_wizard_state')) {
             'language' => 'english',
             'story_status' => 'draft',
             'content_rating' => '',
+            'ai_disclosure' => 'human_written',
             'content_warnings' => [],
             'original_language' => '',
             'alternate_title' => '',
@@ -488,6 +491,7 @@ if (!function_exists('hw_cs_get_identity_wizard_state')) {
             'language' => sanitize_key((string) ($state['language'] ?? 'english')),
             'story_status' => sanitize_key((string) ($state['story_status'] ?? 'draft')),
             'content_rating' => sanitize_key((string) ($state['content_rating'] ?? '')),
+            'ai_disclosure' => sanitize_key((string) ($state['ai_disclosure'] ?? 'human_written')) ?: 'human_written',
             'content_warnings' => array_values(array_filter(array_map('sanitize_text_field', (array) ($state['content_warnings'] ?? [])))),
             'original_language' => sanitize_text_field((string) ($state['original_language'] ?? '')),
             'alternate_title' => sanitize_text_field((string) ($state['alternate_title'] ?? '')),
@@ -505,6 +509,7 @@ if (!function_exists('hw_cs_sanitize_identity_payload')) {
         $allowed_status = ['draft', 'ongoing', 'completed'];
         $allowed_rating = ['', 'everyone', 'teen', 'mature', 'explicit'];
         $allowed_lang = ['english', 'spanish', 'french', 'german'];
+        $allowed_ai_disclosure = ['human_written', 'ai_assisted_editing', 'ai_generated'];
 
         $data = [
             'title' => sanitize_text_field((string) ($source['title'] ?? '')),
@@ -514,6 +519,7 @@ if (!function_exists('hw_cs_sanitize_identity_payload')) {
             'language' => sanitize_key((string) ($source['language'] ?? 'english')),
             'story_status' => sanitize_key((string) ($source['story_status'] ?? 'draft')),
             'content_rating' => sanitize_key((string) ($source['content_rating'] ?? '')),
+            'ai_disclosure' => sanitize_key((string) ($source['ai_disclosure'] ?? 'human_written')),
             'content_warnings' => array_values(array_unique(array_filter(array_map(static function ($value) {
                 return sanitize_text_field((string) $value);
             }, (array) ($source['content_warnings'] ?? []))))),
@@ -530,6 +536,9 @@ if (!function_exists('hw_cs_sanitize_identity_payload')) {
         }
         if (!in_array($data['content_rating'], $allowed_rating, true)) {
             $data['content_rating'] = '';
+        }
+        if (!in_array($data['ai_disclosure'], $allowed_ai_disclosure, true)) {
+            $data['ai_disclosure'] = 'human_written';
         }
 
         $errors = [];
@@ -620,6 +629,7 @@ if (!function_exists('hw_cs_identity_post_from_state')) {
         update_post_meta($story_id, 'hw_story_synopsis', (string) $data['synopsis']);
         update_post_meta($story_id, 'hw_story_language', (string) $data['language']);
         update_post_meta($story_id, 'hw_story_content_rating', (string) $data['content_rating']);
+        update_post_meta($story_id, 'hw_story_ai_disclosure', (string) ($data['ai_disclosure'] ?? 'human_written'));
         update_post_meta($story_id, 'hw_story_original_language', (string) $data['original_language']);
         update_post_meta($story_id, 'hw_story_alternate_title', (string) $data['alternate_title']);
         update_post_meta($story_id, 'hw_story_content_warnings', (array) $data['content_warnings']);
@@ -665,6 +675,7 @@ if (!function_exists('hw_cs_ajax_identity_autosave')) {
             'language' => isset($_POST['language']) ? sanitize_key((string) wp_unslash($_POST['language'])) : 'english',
             'story_status' => isset($_POST['story_status']) ? sanitize_key((string) wp_unslash($_POST['story_status'])) : 'draft',
             'content_rating' => isset($_POST['content_rating']) ? sanitize_key((string) wp_unslash($_POST['content_rating'])) : '',
+            'ai_disclosure' => isset($_POST['ai_disclosure']) ? sanitize_key((string) wp_unslash($_POST['ai_disclosure'])) : 'human_written',
             'content_warnings' => isset($_POST['content_warnings']) ? array_map('sanitize_text_field', (array) wp_unslash($_POST['content_warnings'])) : [],
             'original_language' => isset($_POST['original_language']) ? sanitize_text_field((string) wp_unslash($_POST['original_language'])) : '',
             'alternate_title' => isset($_POST['alternate_title']) ? sanitize_text_field((string) wp_unslash($_POST['alternate_title'])) : '',
@@ -699,6 +710,7 @@ if (!function_exists('hw_cs_ajax_identity_save_draft')) {
             'language' => isset($_POST['language']) ? sanitize_key((string) wp_unslash($_POST['language'])) : 'english',
             'story_status' => isset($_POST['story_status']) ? sanitize_key((string) wp_unslash($_POST['story_status'])) : 'draft',
             'content_rating' => isset($_POST['content_rating']) ? sanitize_key((string) wp_unslash($_POST['content_rating'])) : '',
+            'ai_disclosure' => isset($_POST['ai_disclosure']) ? sanitize_key((string) wp_unslash($_POST['ai_disclosure'])) : 'human_written',
             'content_warnings' => isset($_POST['content_warnings']) ? array_map('sanitize_text_field', (array) wp_unslash($_POST['content_warnings'])) : [],
             'original_language' => isset($_POST['original_language']) ? sanitize_text_field((string) wp_unslash($_POST['original_language'])) : '',
             'alternate_title' => isset($_POST['alternate_title']) ? sanitize_text_field((string) wp_unslash($_POST['alternate_title'])) : '',
@@ -884,6 +896,7 @@ if (!function_exists('hw_cs_ajax_identity_next_step')) {
             'language' => isset($_POST['language']) ? sanitize_key((string) wp_unslash($_POST['language'])) : 'english',
             'story_status' => isset($_POST['story_status']) ? sanitize_key((string) wp_unslash($_POST['story_status'])) : 'draft',
             'content_rating' => isset($_POST['content_rating']) ? sanitize_key((string) wp_unslash($_POST['content_rating'])) : '',
+            'ai_disclosure' => isset($_POST['ai_disclosure']) ? sanitize_key((string) wp_unslash($_POST['ai_disclosure'])) : 'human_written',
             'content_warnings' => isset($_POST['content_warnings']) ? array_map('sanitize_text_field', (array) wp_unslash($_POST['content_warnings'])) : [],
             'original_language' => isset($_POST['original_language']) ? sanitize_text_field((string) wp_unslash($_POST['original_language'])) : '',
             'alternate_title' => isset($_POST['alternate_title']) ? sanitize_text_field((string) wp_unslash($_POST['alternate_title'])) : '',

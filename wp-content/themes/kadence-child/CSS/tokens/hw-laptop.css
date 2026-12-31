@@ -728,21 +728,7 @@ body.hw-profile-page main.lib.md-p2d {
   padding: 0.5rem var(--gx, 36px) 2.5rem;
 }
 body.hw-profile-page main.lib.md-onb {
-  padding: 14px var(--gx, 36px) 24px;
-}
-.hw-reader-onb .m2o-tile {
-  min-height: 94px;
-  padding: 10px 8px;
-  gap: 7px;
-  font-size: 13px;
-}
-.hw-reader-onb .m2o-tile-ico .hw-icon {
-  width: 28px;
-  height: 28px;
-}
-.hw-reader-onb .m2o-covs .ccv {
-  --cw: 82px;
-  width: 82px;
+  padding: 10px var(--gx, 36px) 18px;
 }
 
 /* =========================================================================
@@ -1036,7 +1022,7 @@ body.hw-profile-page main.lib.md-onb {
   .hw-cosmetics .m2c-shop {
     padding: 12px 14px 16px;
   }
-  .hw-reader-onb .m2o-tile {
-    min-height: 82px;
+  body.hw-profile-page main.lib.md-onb {
+    padding: 8px var(--gx, 24px) 16px;
   }
 }
