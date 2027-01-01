@@ -65,7 +65,7 @@ final class GuidebookConsolidationTest extends HearthwriteUnitTestCase {
         $this->assertStringNotContainsString("apply_filters('hw_new_noteworthy_shelf_max_age_days', 120)", $src);
         $this->assertStringContainsString('function hw_explore_apply_new_noteworthy_age_gate', $src);
         $rankings = self::theme_php('HearthWriteRankings.php');
-        $this->assertStringContainsString('not publish cadence', $rankings);
+        $this->assertStringContainsString('60-day published chapter cadence', $rankings);
     }
 
     public function test_new_noteworthy_fallback_uses_shared_max_age_not_365(): void {

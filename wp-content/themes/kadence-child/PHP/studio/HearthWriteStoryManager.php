@@ -1202,4 +1202,36 @@ if (!function_exists('hw_story_manager_enqueue_focus_chrome')) {
 }
 add_action('wp_enqueue_scripts', 'hw_story_manager_enqueue_focus_chrome', 40);
 
+if (!function_exists('hw_story_manager_kses_chapter_rich_blocks')) {
+    /**
+     * Allow LitRPG / Web-Serial prose blocks (<aside data-hw-callout>, <details><summary>)
+     * and rich inline formatting attributes inside chapter HTML without weakening KSES.
+     *
+     * @param array<string,mixed> $tags
+     * @return array<string,mixed>
+     */
+    function hw_story_manager_kses_chapter_rich_blocks(array $tags, string $context): array {
+        if ($context !== 'post') {
+            return $tags;
+        }
+        $ensure = static function (array &$map, string $tag, array $attrs): void {
+            if (!isset($map[$tag]) || !is_array($map[$tag])) {
+                $map[$tag] = [];
+            }
+            foreach ($attrs as $attr) {
+                $map[$tag][$attr] = true;
+            }
+        };
+        $ensure($tags, 'aside', ['class', 'data-hw-callout']);
+        $ensure($tags, 'details', ['class', 'open']);
+        $ensure($tags, 'summary', ['class']);
+        $ensure($tags, 'span', ['class', 'data-hw-font', 'data-hw-color']);
+        $ensure($tags, 'figure', ['class', 'data-chart-title', 'data-chart-items']);
+        $ensure($tags, 'figcaption', ['class']);
+        $ensure($tags, 'hr', ['class']);
+        return $tags;
+    }
+}
+add_filter('wp_kses_allowed_html', 'hw_story_manager_kses_chapter_rich_blocks', 15, 2);
+
 require_once __DIR__ . '/HearthWriteStoryManagerHandlers.php';

@@ -69,8 +69,9 @@ export function LibraryReadingSlab({ entries, exploreUrl }: LibraryReadingSlabPr
 
   const selectedTitle = selectedEntry ? decode(selectedEntry.story.title) : "";
   const selectedPct = selectedEntry
-    ? Math.max(0, Math.min(100, Math.round(selectedEntry.progress)))
+    ? Math.max(0, Math.min(100, Math.floor(selectedEntry.progress)))
     : 0;
+  const totalUnread = entries.reduce((sum, e) => sum + Math.max(0, e.unreadChapters || 0), 0);
 
   return (
     <section
@@ -81,6 +82,11 @@ export function LibraryReadingSlab({ entries, exploreUrl }: LibraryReadingSlabPr
       <header className="csh">
         <h2 className="cst">Continue Reading</h2>
         <div className="cshr">
+          {totalUnread > 0 ? (
+            <span className="clay-pill hw-lib-unread-badge">
+              +{totalUnread} new
+            </span>
+          ) : null}
           <span className="clay-pill lib-count" aria-label={`${entries.length} stories`}>
             {entries.length}
           </span>
@@ -126,6 +132,19 @@ export function LibraryReadingSlab({ entries, exploreUrl }: LibraryReadingSlabPr
                   <h3 className="hw-lib-selected-bar__title">
                     <a href={selectedEntry.story.url || selectedEntry.href}>{selectedTitle}</a>
                   </h3>
+                  {selectedEntry.unreadChapters > 0 ? (
+                    <span className="clay-pill hw-lib-unread-badge">
+                      +{selectedEntry.unreadChapters} new
+                    </span>
+                  ) : null}
+                  {selectedEntry.bookmark?.chapter_url ? (
+                    <a
+                      className="clay-pill hw-lib-bm-pill"
+                      href={`${selectedEntry.bookmark.chapter_url}#hw-resume-bookmark`}
+                    >
+                      Bookmark: {decode(selectedEntry.bookmark.chapter_title || "Saved spot")}
+                    </a>
+                  ) : null}
                 </div>
                 <div className="hw-lib-selected-bar__meta">
                   <span>
@@ -153,10 +172,17 @@ export function LibraryReadingSlab({ entries, exploreUrl }: LibraryReadingSlabPr
                 <a className="cbtn" href={selectedEntry.story.url || selectedEntry.href}>
                   Story page
                 </a>
-                <a className="cbtn pri" href={selectedEntry.href}>
-                  <BookOpenIcon />
-                  Continue reading
-                </a>
+                {selectedEntry.unreadChapters > 0 && selectedEntry.nextUnreadUrl ? (
+                  <a className="cbtn pri" href={selectedEntry.nextUnreadUrl}>
+                    <BookOpenIcon />
+                    Read +{selectedEntry.unreadChapters} new
+                  </a>
+                ) : (
+                  <a className="cbtn pri" href={selectedEntry.href}>
+                    <BookOpenIcon />
+                    Continue reading
+                  </a>
+                )}
               </div>
             </div>
           ) : null}

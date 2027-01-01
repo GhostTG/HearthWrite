@@ -20,12 +20,6 @@ export function HeroWindowAlcoveWindow({
           /* Refined Architectural C9 Built-In Window Bay (Dark walnut & Light honeyed oak) + Pure CSS/SVG Scene */
           <g className="alcove-win-hit" onClick={triggerWindow}>
             <path d="M 111 348.5 L 111 208 A 115 119 0 0 1 226 89 L 226 348.5 Z" fill="transparent" />
-            <path
-              d="M 90 352 L 90 207 A 136 140 0 0 1 226 67 L 226 92 A 115 119 0 0 0 111 208 L 111 348.5 Z"
-              fill={c9.archShadow}
-              opacity={c9.archShadowOp}
-              filter={`url(#${id("bsoft")})`}
-            />
 
             {/* Clipped Exterior Scene + Recessed Mullions */}
             <g clipPath={`url(#${id("c9GlassClip")})`}>
@@ -70,13 +64,31 @@ export function HeroWindowAlcoveWindow({
                   />
                   <rect x="110" y="252" width="117" height="98" fill={`url(#${id("emberDayMist")})`} />
 
-                  {/* Plane 3: Gentle Sunlit Dust Motes Drifting in the Morning Breeze */}
+                  {/* Plane 3: Gentle Sunlit Dust Motes + On-click Morning Birds & Mote Swirl */}
                   <g pointerEvents="none" fill={HWA.c47}>
                     <circle className="alcove-dust-mote alcove-dust-mote--a" cx="136" cy="186" r="1.5" />
                     <circle className="alcove-dust-mote alcove-dust-mote--b" cx="182" cy="168" r="1.25" />
                     <circle className="alcove-dust-mote alcove-dust-mote--c" cx="206" cy="238" r="1.4" />
                     <circle className="alcove-dust-mote alcove-dust-mote--a" cx="148" cy="264" r="1.15" />
                     <circle className="alcove-dust-mote alcove-dust-mote--b" cx="192" cy="296" r="1.3" />
+                  </g>
+                  <g className="alcove-firefly-burst" pointerEvents="none" fill={HWA.c47}>
+                    <circle cx="134" cy="248" r="1.6" />
+                    <circle cx="158" cy="224" r="1.3" />
+                    <circle cx="184" cy="236" r="1.5" />
+                    <circle cx="204" cy="212" r="1.2" />
+                    <circle cx="146" cy="276" r="1.4" />
+                  </g>
+                  <g
+                    className="alcove-day-birds"
+                    pointerEvents="none"
+                    stroke={HWA.c191}
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                    fill="none"
+                  >
+                    <path d="M 122 162 Q 126 157 130 162 Q 134 157 138 162" />
+                    <path d="M 142 150 Q 145 146 148 150 Q 151 146 154 150" opacity="0.82" />
                   </g>
                 </>
               ) : (
@@ -152,8 +164,28 @@ export function HeroWindowAlcoveWindow({
                     <line x1="122" y1="136" x2="112" y2="172" />
                   </g>
 
-                  {/* Plane 4: Soft Frost Vignette + Beading Glass Rain Droplets */}
+                  {/* Plane 4: Soft Frost Vignette + Beading Glass Rain Droplets + On-Click Twilight Sky Reaction */}
                   <rect x="110" y="88" width="117" height="262" fill={`url(#${id("glassFrost")})`} pointerEvents="none" />
+                  <rect
+                    className="alcove-ember-thunder"
+                    x="110"
+                    y="88"
+                    width="117"
+                    height="156"
+                    fill={`url(#${id("moonB")})`}
+                    pointerEvents="none"
+                  />
+                  <line
+                    className="alcove-shooting-star"
+                    x1="176"
+                    y1="96"
+                    x2="118"
+                    y2="148"
+                    stroke={HWA.c126}
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    pointerEvents="none"
+                  />
                   <g pointerEvents="none">
                     <ellipse cx="144" cy="186" rx="2.2" ry="3.2" fill={HWA.c133} opacity="0.44" />
                     <ellipse cx="143.6" cy="185.3" rx="1.8" ry="2.6" fill={HWA.c134} fillOpacity="0.24" stroke={HWA.c77} strokeOpacity="0.46" strokeWidth="0.55" />
@@ -169,45 +201,33 @@ export function HeroWindowAlcoveWindow({
                 </>
               )}
 
-              {/* Subtle diagonal glass reflection & interactive click shimmer */}
+              {/* Subtle diagonal glass reflection */}
               <polygon points="110,88 188,88 110,238" fill={`url(#${id("glassGlint")})`} pointerEvents="none" />
-              <rect
-                className="alcove-win-shimmer"
-                x="110"
-                y="88"
-                width="117"
-                height="262"
-                fill={`url(#${id("winShimmer")})`}
-                pointerEvents="none"
-              />
 
-              {/* Plane 5: Architectural Walnut/Oak Mullions with Cast Drop Shadows */}
+              {/* Plane 5: Deep Library-Matched Recess Ambient Occlusion (zero cross mullions) */}
               <g pointerEvents="none">
-                <path d="M 111 348.5 L 111 208 A 115 119 0 0 1 226 89" stroke={HWA.c267} strokeOpacity={isLight ? "0.18" : "0.46"} strokeWidth="4.8" fill="none" />
-                <rect x="163.2" y="89" width="6.2" height="259.5" fill={HWA.c247} opacity={isLight ? "0.16" : "0.34"} />
-                <rect x="111" y="206.8" width="115" height="6.2" fill={HWA.c247} opacity={isLight ? "0.16" : "0.34"} />
-                <rect x="161.6" y="89" width="4.8" height="259.5" fill={`url(#${id("c9WoodMulV")})`} />
-                <line x1="162.3" y1="102" x2="162.3" y2="348.5" stroke={c9.mulSpec} strokeOpacity="0.36" strokeWidth="0.7" />
-                <rect x="111" y="205.6" width="115" height="4.8" fill={`url(#${id("c9WoodMulH")})`} />
-                <line x1="111" y1="206.3" x2="226" y2="206.3" stroke={c9.mulSpec} strokeOpacity="0.38" strokeWidth="0.7" />
-                <rect x="161.6" y="205.6" width="4.8" height="4.8" fill={c9.mulJoint} />
-                <line x1="161.6" y1="206.3" x2="166.4" y2="206.3" stroke={c9.mulSpec} strokeOpacity="0.32" strokeWidth="0.65" />
+                <rect x="111" y="89" width="28" height="259.5" fill={`url(#${id("c9RecessL")})`} />
+                <rect x="111" y="89" width="115" height="58" fill={`url(#${id("c9RecessT")})`} />
+                <path d="M 111 348.5 L 111 208 A 115 119 0 0 1 226 89" stroke={HWA.c267} strokeOpacity={isLight ? "0.20" : "0.50"} strokeWidth="4.2" fill="none" />
               </g>
             </g>
 
-            {/* Flush Bay Deck, Recessed Jambs & 2-Step Wood Architrave */}
+            {/* Flush Bay Deck + Library-Matched 3-Step Carved Arch Moulding & Crown Keystone */}
             <path d="M 103.5 352.5 L 111 348.5 H 226 V 352.5 Z" fill={`url(#${id("c9BayDeck")})`} pointerEvents="none" />
             <path d="M 103.5 352.5 L 111 348.5 H 226 V 352.5 Z" fill={`url(#${id("c9BayMoon")})`} pointerEvents="none" />
             <line x1="111" y1="348.5" x2="226" y2="348.5" stroke={c9.glassEdge} strokeOpacity="0.34" strokeWidth="0.7" pointerEvents="none" />
-            <path d="M 103.5 352.5 L 103.5 208 L 111 208 L 111 348.5 Z" fill={`url(#${id("c9JambLeft")})`} pointerEvents="none" />
-            <path d="M 103.5 208 A 122.5 126.5 0 0 1 226 81.5 L 226 89 A 115 119 0 0 0 111 208 Z" fill={`url(#${id("c9JambArch")})`} pointerEvents="none" />
-            <path d="M 104 268 L 104 208 A 122 126 0 0 1 128 138 L 134 143 A 115 119 0 0 0 110.5 208 L 110.5 268 Z" fill={HWA.c268} opacity={isLight ? "0.08" : "0.12"} pointerEvents="none" />
-            <path d="M 156 113 A 115.5 119.5 0 0 1 226 88.5" stroke={HWA.c269} strokeOpacity={isLight ? "0.26" : "0.42"} strokeWidth="0.85" fill="none" pointerEvents="none" />
-            <path d="M 92.5 352.5 L 92.5 208 A 133.5 137.5 0 0 1 226 70.5 L 226 76.5 A 127.5 131.5 0 0 0 98.5 208 L 98.5 352.5 Z" fill={`url(#${id("c9ArchOut")})`} pointerEvents="none" />
-            <path d="M 98.5 352.5 L 98.5 208 A 127.5 131.5 0 0 1 226 76.5 L 226 82 A 122 126 0 0 0 104 208 L 104 352.5 Z" fill={`url(#${id("c9ArchInner")})`} pointerEvents="none" />
-            <path d="M 93.2 352 L 93.2 208 A 132.8 136.8 0 0 1 226 71.2" stroke={`url(#${id("c9SatinBevel")})`} strokeWidth="1.25" fill="none" pointerEvents="none" />
-            <path d="M 98.8 352 L 98.8 208 A 127.2 131.2 0 0 1 226 76.8" stroke={c9.bevelStroke} strokeOpacity="0.34" strokeWidth="0.8" fill="none" pointerEvents="none" />
-            <path d="M 226 81.5 A 122.5 126.5 0 0 0 103.5 208 L 103.5 352.2" stroke={c9.bevelStroke} strokeOpacity="0.32" strokeWidth="0.85" fill="none" pointerEvents="none" />
+            {/* Step 1: Outer carved moulding arch */}
+            <path d="M 88 352.5 L 88 208 A 138 142 0 0 1 226 66 L 226 76 A 128 132 0 0 0 98 208 L 98 352.5 Z" fill={`url(#${id("c9ArchOut")})`} pointerEvents="none" />
+            <path d="M 88.8 352 L 88.8 208 A 137.2 141.2 0 0 1 226 66.8" stroke={`url(#${id("c9SatinBevel")})`} strokeWidth="1.35" fill="none" pointerEvents="none" />
+            {/* Step 2: Deep recessed shadow reveal channel */}
+            <path d="M 98 352.5 L 98 208 A 128 132 0 0 1 226 76 L 226 82.5 A 121.5 125.5 0 0 0 104.5 208 L 104.5 352.5 Z" fill={c9.archOut3} pointerEvents="none" />
+            <path d="M 98.6 352 L 98.6 208 A 127.4 131.4 0 0 1 226 76.6" stroke={c9.bevelStroke} strokeOpacity={isLight ? "0.45" : "0.38"} strokeWidth="0.9" fill="none" pointerEvents="none" />
+            {/* Step 3: Continuous recessed inner jamb (single path — zero seam at y=208, zero blue sliver) */}
+            <path d="M 104.5 352.5 L 104.5 208 A 121.5 125.5 0 0 1 226 82.5 L 226 89 A 115 119 0 0 0 111 208 L 111 348.5 Z" fill={`url(#${id("c9ArchInner")})`} pointerEvents="none" />
+            <path d="M 226 82.5 A 121.5 125.5 0 0 0 104.5 208 L 104.5 352.2" stroke={c9.bevelStroke} strokeOpacity="0.34" strokeWidth="0.85" fill="none" pointerEvents="none" />
+            {/* Crown keystone block (warm trim + subtle brass score line) */}
+            <path d="M 211 64.5 L 226 64.5 L 226 82.5 L 214 82.5 Z" fill={`url(#${id("c9Keystone")})`} stroke={c9.bevelStroke} strokeOpacity={isLight ? "0.50" : "0.44"} strokeWidth="0.85" pointerEvents="none" />
+            <line x1="219.5" y1="68" x2="219.5" y2="79" stroke={HWA.c273} strokeOpacity={isLight ? "0.45" : "0.38"} strokeWidth="0.85" pointerEvents="none" />
           </g>
         ) : (
           <>
@@ -685,9 +705,8 @@ export function HeroWindowAlcoveWindow({
           <path
             d="M 110 354 L 110 208 C 110 134 158 88 226 88"
             stroke={HWA.c193}
-            strokeWidth="14"
-            opacity="0.56"
-            filter={`url(#${id("bsoft")})`}
+            strokeWidth="10"
+            opacity="0.36"
           />
         </g>
           </>

@@ -4,6 +4,7 @@
 
 @import './library-app-base.css';
 @import './library-app-shelves.css';
+@import './library-extras.css';
 
 .hw-library-app .hw-lib-shelf-row {
   position: relative;

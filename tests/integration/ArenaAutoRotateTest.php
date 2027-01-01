@@ -52,7 +52,7 @@ final class ArenaAutoRotateTest extends HearthwriteTestCase {
 
     public function test_ensure_starts_first_catalog_prompt_when_queue_empty(): void {
         $catalog = hw_arena_rotation_catalog();
-        $this->assertCount(4, $catalog);
+        $this->assertCount(52, $catalog);
         $this->assertSame('The Last Message', $catalog[0]['title']);
         $this->assertSame(1, hw_arena_rotation_next_index($catalog, 'The Last Message'));
         $this->assertSame(0, hw_arena_rotation_next_index($catalog, 'The Wrong Door'));

@@ -109,7 +109,7 @@ if (!function_exists('hw_author_dashboard_render_sidebar')) {
                 <ul>
                     <?php foreach ($items as $item) :
                         $slug = (string) ($item['slug'] ?? '');
-                        $is_active = ($slug === $active);
+                        $is_active = ($slug === $active) || ($slug === 'craft-studies' && $active === 'writing-studio');
                         $count = (int) ($counts[$slug] ?? 0);
                         ?>
                         <li>
@@ -151,7 +151,7 @@ if (!function_exists('hw_author_dashboard_render_metrics')) {
         <div class="hw-author-dash__metrics" role="list">
             <?php foreach ($defs as $key => $def) :
                 $card = isset($metrics[$key]) ? $metrics[$key] : [];
-                $value = isset($card['value']) ? (string) $card['value'] : 'â€”';
+                $value = isset($card['value']) ? (string) $card['value'] : '—';
                 $trend = isset($card['trend']) ? (string) $card['trend'] : '';
                 $has_trend = !empty($card['has_trend']) && $trend !== '';
                 $up = isset($card['up']) ? (bool) $card['up'] : true;

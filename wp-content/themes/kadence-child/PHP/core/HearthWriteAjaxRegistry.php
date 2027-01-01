@@ -59,13 +59,16 @@ if (!function_exists('hw_ajax_action_registry')) {
         $registry = [
             /* Weekly Prompt — HearthWriteArenaAjax.php */
             'hw_arena_admin_mod' => ['auth' => 'cap:edit_others_posts', 'limit' => 30],
-            'hw_arena_fragment' => ['mutating' => false, 'auth' => 'guest', 'limit' => 180],
+            'hw_arena_edit_submission' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_arena_nonce', 'limit' => 20, 'window' => 300],
+            'hw_arena_expand_to_serial' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_arena_nonce', 'limit' => 5, 'window' => 300],
             'hw_arena_fragment' => ['mutating' => false, 'auth' => 'guest', 'limit' => 180],
             'hw_arena_leaderboard' => ['mutating' => false, 'auth' => 'guest', 'limit' => 120],
             'hw_arena_report' => ['limit' => 10, 'window' => 300],
             'hw_arena_save_draft' => ['limit' => 60],
             'hw_arena_submit' => ['limit' => 10, 'window' => 300],
+            'hw_arena_toggle_prompt_alerts' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_arena_nonce', 'limit' => 30, 'window' => 60],
             'hw_arena_vote' => ['limit' => 60],
+            'hw_arena_withdraw_submission' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_arena_nonce', 'limit' => 10, 'window' => 300],
 
             /* Author dashboard — analytics and audience */
             'hw_ad_audience_data' => ['mutating' => false, 'limit' => 60],
@@ -75,12 +78,14 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_ad_arc_save' => ['limit' => 30],
             'hw_ad_chapter_assign_structure' => ['limit' => 30],
             'hw_ad_chapter_delete' => ['limit' => 20],
+            'hw_ad_chapter_discard_working_draft' => ['auth' => 'login', 'nonce' => 'hw_ad_chapters', 'limit' => 30],
             'hw_ad_chapter_duplicate' => ['nonce' => 'hw_ad_chapters', 'limit' => 20],
             'hw_ad_chapter_get' => ['mutating' => false, 'limit' => 120],
             'hw_ad_chapter_import_commit' => ['limit' => 10, 'window' => 300],
             'hw_ad_chapter_import_fetch_chunk' => ['limit' => 60],
             'hw_ad_chapter_import_parse' => ['limit' => 20],
             'hw_ad_chapter_list' => ['mutating' => false, 'limit' => 120],
+            'hw_ad_chapter_publish_working_draft' => ['auth' => 'login', 'nonce' => 'hw_ad_chapters', 'limit' => 30],
             'hw_ad_chapter_release' => ['limit' => 30],
             'hw_ad_chapter_reorder' => ['limit' => 30],
             'hw_ad_chapter_save' => ['limit' => 60],
@@ -171,6 +176,10 @@ if (!function_exists('hw_ajax_action_registry')) {
             /* Legacy story-room communities */
             'hw_community_create_reply' => ['limit' => 20],
             'hw_community_create_topic' => ['limit' => 10, 'window' => 300],
+            'hw_community_delete_reply' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 60],
+            'hw_community_delete_topic' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 60],
+            'hw_community_edit_reply' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 60],
+            'hw_community_edit_topic' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 60],
             'hw_community_join' => ['auth' => 'guest', 'limit' => 30],
             'hw_community_list_members' => ['mutating' => false, 'auth' => 'guest', 'limit' => 120],
             'hw_community_moderate' => ['limit' => 30],
@@ -184,6 +193,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             /* Reader interactions — guests participate, so these are the
                highest-volume abuse surface on the site. */
             'hw_create_custom_list' => ['auth' => 'guest', 'limit' => 20],
+            'hw_delete_custom_list' => ['auth' => 'guest', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 300],
             'hw_get_custom_lists' => ['mutating' => false, 'auth' => 'guest', 'limit' => 120],
             'hw_set_reader_status' => ['auth' => 'guest', 'limit' => 60, 'rest' => true],
             'hw_submit_review' => ['auth' => 'login', 'limit' => 10, 'window' => 300],
@@ -226,9 +236,12 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_connect_status' => ['mutating' => false, 'limit' => 30],
             'hw_request_payout' => ['limit' => 5, 'window' => 300],
             'hw_wallet_ledger' => ['mutating' => false, 'limit' => 30],
-            'hw_cosmetics_shop' => ['mutating' => false, 'limit' => 60],
+            'hw_wallet_ledger_csv' => ['mutating' => false, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 10, 'window' => 300],
+            'hw_refund_unspent_pack' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 5, 'window' => 300],
+            'hw_cosmetics_shop' => ['mutating' => false, 'auth' => 'guest', 'nonce' => 'hw_story_nonce', 'limit' => 60],
             'hw_cosmetics_inventory' => ['mutating' => false, 'limit' => 60],
             'hw_cosmetics_purchase' => ['limit' => 20, 'window' => 60],
+            'hw_cosmetics_gift' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 300],
             'hw_cosmetics_equip' => ['limit' => 60],
             'hw_cosmetics_equip_pack' => ['limit' => 60],
             'hw_cosmetics_unequip' => ['limit' => 60],
@@ -237,6 +250,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_cosmetics_set_tile_style' => ['limit' => 60],
             'hw_ad_campaign_create' => ['limit' => 10, 'window' => 300],
             'hw_ad_campaign_update' => ['limit' => 20],
+            'hw_ad_campaign_topup' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 300],
             'hw_ad_campaign_contribute' => ['limit' => 10, 'window' => 300],
 
             /* Notifications */
@@ -256,6 +270,9 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_save_reader_genres' => ['limit' => 30],
 
             /* Progression */
+            'hw_progression_ack_unlocks' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 60, 'window' => 60],
+            'hw_progression_claim_weekly_chest' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 60],
+            'hw_progression_daily_visit' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 30, 'window' => 60],
             'hw_progression_opt_in' => ['limit' => 10],
             'hw_streak_buy_freeze' => ['limit' => 10, 'window' => 300],
             'hw_streak_set_timezone' => ['limit' => 5, 'window' => 300],
@@ -281,6 +298,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_settings_resend_email_verify' => ['limit' => 5, 'window' => 900],
             'hw_settings_save_content_prefs' => ['limit' => 20],
             'hw_settings_save_privacy' => ['limit' => 20],
+            'hw_settings_save_progression_prefs' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 60],
             'hw_settings_unpause_account' => ['limit' => 5, 'window' => 300],
 
             /* Social — posts, communities, votes */
@@ -332,6 +350,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_story_art_submit' => ['limit' => 8, 'window' => 300],
 
             /* Suggestions board */
+            'hw_suggestions_merge' => ['mutating' => true, 'auth' => 'cap:edit_others_posts', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 60],
             'hw_suggestions_set_roadmap_status' => ['auth' => 'cap:edit_others_posts', 'limit' => 30],
 
             /* Chapter reading telemetry — fires on a timer while reading, so the
@@ -377,12 +396,16 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_arc_save_product' => ['limit' => 20],
             'hw_arc_purchase_embers' => ['limit' => 15],
             'hw_arc_download_epub' => ['limit' => 30],
-            'hw_story_set_volume_stub' => ['auth' => 'login', 'nonce' => 'hw_author_dash_nonce', 'module' => 'HearthWriteCreatorLastMile.php'],
-            'hw_reader_set_digest_cadence' => ['auth' => 'login', 'nonce' => 'hw_settings_nonce', 'module' => 'HearthWriteCreatorLastMile.php'],
             'hw_author_export_subscribers_csv' => ['auth' => 'login', 'nonce' => 'hw_author_dash_nonce', 'module' => 'HearthWriteCreatorLastMile.php'],
-            'hw_author_send_announcement' => ['auth' => 'login', 'nonce' => 'hw_author_dash_nonce', 'module' => 'HearthWriteCreatorLastMile.php'],
             'hw_chapter_set_atlas_map' => ['auth' => 'login', 'nonce' => 'hw_author_dash_nonce', 'module' => 'HearthWriteCreatorLastMile.php'],
+            'hw_author_moderate_chapter_comment' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 30],
+            'hw_author_pin_chapter_comment' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 30],
+            'hw_author_mute_story_commenter' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20],
+            'hw_author_reply_review' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20],
+            'hw_author_dispute_review' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 10, 'window' => 300],
             'hw_author_cosmetic_submit' => ['limit' => 10],
+            'hw_author_cosmetic_upload' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 300],
+            'hw_author_cosmetic_manage' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 300],
             'hw_author_membership_story_chapters' => ['limit' => 20],
             'hw_author_membership_subscribe' => ['limit' => 15],
             'hw_checkout_create' => ['limit' => 10, 'window' => 300],
@@ -396,7 +419,26 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_story_volume_set_stub' => ['limit' => 20],
             'hw_save_chapter_digest_pref' => ['limit' => 30],
             'hw_author_announcement_publish' => ['limit' => 10, 'window' => 300],
-            'hw_support_submit' => ['auth' => 'public', 'nonce' => 'hw_support_nonce', 'limit' => 5, 'window' => 600],
+            'hw_support_submit' => ['auth' => 'guest', 'nonce' => 'hw_support_nonce', 'limit' => 5, 'window' => 600],
+
+            /* Wave 2: Beta Preview, Author Webhooks, Multi-Book Series & Collaborators */
+            'hw_beta_link_create' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 300],
+            'hw_beta_link_revoke' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20],
+            'hw_beta_link_list' => ['auth' => 'login', 'mutating' => false, 'nonce' => 'hw_story_nonce', 'limit' => 60],
+            'hw_beta_note_submit' => ['auth' => 'guest', 'nonce' => 'hw_beta_note_nonce', 'limit' => 20],
+            'hw_beta_note_resolve' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 30],
+            'hw_author_webhook_save' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 300],
+            'hw_author_webhook_delete' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20],
+            'hw_author_webhook_test' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 10, 'window' => 300],
+            'hw_series_save' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20],
+            'hw_series_delete' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 10, 'window' => 300],
+            'hw_series_assign_story' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 30],
+            'hw_series_reorder' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 30],
+            'hw_series_follow_toggle' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 30],
+            'hw_collab_invite' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 300],
+            'hw_collab_respond' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20],
+            'hw_collab_remove' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20],
+            'hw_collab_update_split' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 300],
         ];
 
         /**

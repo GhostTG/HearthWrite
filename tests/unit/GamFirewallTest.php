@@ -17,7 +17,10 @@ final class GamFirewallTest extends HearthwriteUnitTestCase {
         $files = array_merge(
             glob($root . '/discovery/*.php') ?: [],
             glob($root . '/content/HearthWriteCalling*.php') ?: [],
-            [$root . '/core/HearthWriteRatings.php']
+            [
+                $root . '/story-reader/HearthWriteRatings.php',
+                $root . '/story-reader/HearthWriteReviewStore.php',
+            ]
         );
         $this->assertNotEmpty($files);
 
@@ -32,9 +35,7 @@ final class GamFirewallTest extends HearthwriteUnitTestCase {
         ];
 
         foreach ($files as $path) {
-            if (!is_readable($path)) {
-                continue;
-            }
+            $this->assertFileIsReadable($path, 'Expected firewall-checked file to exist and be readable: ' . $path);
             $src = (string) file_get_contents($path);
             foreach ($forbidden as $token) {
                 $this->assertStringNotContainsString(
@@ -51,14 +52,15 @@ final class GamFirewallTest extends HearthwriteUnitTestCase {
         $files = array_merge(
             glob($root . '/content/HearthWriteCalling*.php') ?: [],
             glob($root . '/monetization/*.php') ?: [],
-            [$root . '/profile-rpg/HearthWriteStudioActivities.php']
+            [
+                $root . '/profile-rpg/HearthWriteStudioActivities.php',
+                $root . '/profile-rpg/HearthWriteStudioActivitiesHandlers.php',
+            ]
         );
         $this->assertNotEmpty($files);
 
         foreach ($files as $path) {
-            if (!is_readable($path)) {
-                continue;
-            }
+            $this->assertFileIsReadable($path, 'Expected LDS firewall file to exist and be readable: ' . $path);
             $src = (string) file_get_contents($path);
             $this->assertStringNotContainsString(
                 'hw_lds_evidence',
@@ -72,17 +74,18 @@ final class GamFirewallTest extends HearthwriteUnitTestCase {
         $root = $this->phpRoot();
         $files = [
             $root . '/profile-rpg/HearthWriteProgression.php',
+            $root . '/profile-rpg/HearthWriteProgressionRuntime.php',
             $root . '/profile-rpg/HearthWriteProgressionIcons.php',
             $root . '/profile-rpg/HearthWriteProgressionRender.php',
             $root . '/profile-rpg/HearthWriteStreaks.php',
             $root . '/profile-rpg/HearthWriteLdsStudies.php',
+            $root . '/profile-rpg/HearthWriteLdsStudiesHandlers.php',
             $root . '/profile-rpg/HearthWriteStudioActivities.php',
+            $root . '/profile-rpg/HearthWriteStudioActivitiesHandlers.php',
         ];
 
         foreach ($files as $path) {
-            if (!is_readable($path)) {
-                continue;
-            }
+            $this->assertFileIsReadable($path, 'Expected paid-touchpoint file to exist and be readable: ' . $path);
             $src = (string) file_get_contents($path);
             preg_match_all('/hw_(?:wisps|embers)_spend\s*\([^;]+;/', $src, $matches);
             foreach ($matches[0] as $call) {

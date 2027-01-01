@@ -259,46 +259,143 @@ if (!function_exists('hw_library_story_book')) {
     }
 }
 
+if (!function_exists('hw_library_story_published_chapter_ids')) {
+    /**
+     * All published chapter IDs for a story in reading order, without a 200-chapter cap.
+     *
+     * @param int $story_id
+     * @return list<int>
+     */
+    function hw_library_story_published_chapter_ids($story_id) {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return [];
+        }
+        $meta_ids = get_post_meta($story_id, 'hw_story_chapter_ids', true);
+        if (is_string($meta_ids) && $meta_ids !== '') {
+            $decoded = json_decode($meta_ids, true);
+            if (is_array($decoded)) {
+                $meta_ids = $decoded;
+            }
+        }
+        if (is_array($meta_ids) && $meta_ids !== []) {
+            $clean = array_values(array_unique(array_filter(array_map('absint', $meta_ids))));
+            if ($clean !== []) {
+                return $clean;
+            }
+        }
+        global $wpdb;
+        if (!isset($wpdb) || !is_object($wpdb)) {
+            return [];
+        }
+        $ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT p.ID
+             FROM {$wpdb->posts} p
+             INNER JOIN {$wpdb->postmeta} pm
+                 ON pm.post_id = p.ID AND pm.meta_key = 'story' AND pm.meta_value = %s
+             WHERE p.post_type = 'chapter' AND p.post_status = 'publish'
+             ORDER BY p.menu_order ASC, p.post_date ASC, p.ID ASC",
+            (string) $story_id
+        ));
+        return array_values(array_unique(array_filter(array_map('absint', is_array($ids) ? $ids : []))));
+    }
+}
+
+if (!function_exists('hw_library_compute_progress_from_ids')) {
+    /**
+     * Pure progress calculator supporting >200 chapters with canonical floor rounding.
+     *
+     * @param int       $chapter_id   Last-read chapter ID (0 if none).
+     * @param list<int> $chapter_ids  Ordered published chapter IDs for the story.
+     * @param float     $chapter_frac Intra-chapter completion fraction 0..1 (1.0 when completed).
+     * @return array{progress_pct:int,chapters_read:int,total_chapters:int,unread_chapters:int,next_unread_id:int,chapter_ord:int}
+     */
+    function hw_library_compute_progress_from_ids($chapter_id, array $chapter_ids, $chapter_frac = 0.0) {
+        $chapter_id = absint($chapter_id);
+        $ids = array_values(array_filter(array_map('absint', $chapter_ids)));
+        $total = count($ids);
+        if ($total === 0) {
+            return [
+                'progress_pct' => 0,
+                'chapters_read' => 0,
+                'total_chapters' => 0,
+                'unread_chapters' => 0,
+                'next_unread_id' => 0,
+                'chapter_ord' => 0,
+            ];
+        }
+        if ($chapter_id <= 0) {
+            return [
+                'progress_pct' => 0,
+                'chapters_read' => 0,
+                'total_chapters' => $total,
+                'unread_chapters' => $total,
+                'next_unread_id' => (int) $ids[0],
+                'chapter_ord' => 0,
+            ];
+        }
+        $idx = array_search($chapter_id, $ids, true);
+        if ($idx === false) {
+            return [
+                'progress_pct' => 0,
+                'chapters_read' => 0,
+                'total_chapters' => $total,
+                'unread_chapters' => 0,
+                'next_unread_id' => 0,
+                'chapter_ord' => 0,
+            ];
+        }
+        $ord = (int) $idx + 1;
+        $frac = min(1.0, max(0.0, (float) $chapter_frac));
+        if (function_exists('hw_progress_book_pct')) {
+            $pct = hw_progress_book_pct($ord, $total, $frac);
+        } else {
+            $raw = ((($ord - 1) + $frac) / $total) * 100.0;
+            $pct = ($raw >= 100.0) ? 100 : (int) min(100, max(0, floor($raw + 1e-6)));
+        }
+        $unread = max(0, $total - $ord);
+        $next_unread_id = ($unread > 0 && isset($ids[$ord])) ? (int) $ids[$ord] : 0;
+        return [
+            'progress_pct' => $pct,
+            'chapters_read' => $ord,
+            'total_chapters' => $total,
+            'unread_chapters' => $unread,
+            'next_unread_id' => $next_unread_id,
+            'chapter_ord' => $ord,
+        ];
+    }
+}
+
 if (!function_exists('hw_library_progress_meta')) {
     /**
-     * Best-effort chapter label + progress for continue cards.
+     * Best-effort chapter label + progress for continue cards (no 200-chapter cap, floor rounding).
      *
-     * @return array{chapter_id:int,chapter_label:string,progress_pct:int}
+     * @return array{chapter_id:int,chapter_label:string,progress_pct:int,chapters_read:int,total_chapters:int,unread_chapters:int,next_unread_id:int}
      */
     function hw_library_progress_meta($story_id) {
-        $story_id = (int) $story_id;
-        $chapter_id = function_exists('hw_get_last_read_chapter_id') ? (int) hw_get_last_read_chapter_id($story_id) : 0;
+        $story_id = absint($story_id);
+        $chapter_id = function_exists('hw_get_last_read_chapter_id') ? absint(hw_get_last_read_chapter_id($story_id)) : 0;
         $chapter_label = '';
-        $pct = 0;
         if ($chapter_id > 0 && get_post_status($chapter_id) === 'publish') {
             $chapter_label = (string) get_the_title($chapter_id);
         }
-        $chapter_ids = get_posts([
-            'post_type' => 'chapter',
-            'post_status' => 'publish',
-            'posts_per_page' => 200,
-            'orderby' => 'menu_order date',
-            'order' => 'ASC',
-            'fields' => 'ids',
-            'no_found_rows' => true,
-            'update_post_meta_cache' => false,
-            'update_post_term_cache' => false,
-            'meta_query' => [
-                [
-                    'key' => 'story',
-                    'value' => $story_id,
-                    'compare' => '=',
-                ],
-            ],
-        ]);
-        $chapter_ids = array_map('intval', (array) $chapter_ids);
-        $total = count($chapter_ids);
-        if ($total > 0 && $chapter_id > 0) {
-            $idx = array_search($chapter_id, $chapter_ids, true);
-            if ($idx !== false) {
-                $pct = (int) max(1, min(100, round((($idx + 1) / $total) * 100)));
+        $chapter_ids = hw_library_story_published_chapter_ids($story_id);
+        $frac = 0.0;
+        if ($chapter_id > 0 && function_exists('hw_tracking_state_row') && function_exists('hw_current_user_or_guest_key')) {
+            $rk = (string) hw_current_user_or_guest_key();
+            if ($rk !== '') {
+                $row = hw_tracking_state_row($story_id, $chapter_id, $rk);
+                if (is_array($row)) {
+                    if (!empty($row['completed'])) {
+                        $frac = 1.0;
+                    } elseif (!empty($row['milestone_reached'])) {
+                        $frac = min(0.95, max(0.0, ((int) $row['milestone_reached']) / 100.0));
+                    }
+                }
             }
         }
+        $calc = hw_library_compute_progress_from_ids($chapter_id, $chapter_ids, $frac);
+        $total = $calc['total_chapters'];
         if ($chapter_label === '' && $total > 0) {
             $chapter_label = sprintf(
                 /* translators: %d: chapter count */
@@ -309,10 +406,11 @@ if (!function_exists('hw_library_progress_meta')) {
         return [
             'chapter_id' => $chapter_id,
             'chapter_label' => $chapter_label,
-            'progress_pct' => $pct,
-            'chapters_read' => ($total > 0 && $chapter_id > 0 && ($idx = array_search($chapter_id, $chapter_ids, true)) !== false)
-                ? (int) ($idx + 1)
-                : 0,
+            'progress_pct' => $calc['progress_pct'],
+            'chapters_read' => $calc['chapters_read'],
+            'total_chapters' => $total,
+            'unread_chapters' => $calc['unread_chapters'],
+            'next_unread_id' => $calc['next_unread_id'],
         ];
     }
 }

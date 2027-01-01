@@ -25,6 +25,7 @@ if (!function_exists('hw_author_dashboard_get_active_panel')) {
         $valid[] = 'create-story';
         $valid[] = 'chapters';
         $valid[] = 'manage';
+        $valid[] = 'writing-studio';
         return in_array($panel, $valid, true) ? $panel : 'overview';
     }
 }

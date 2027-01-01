@@ -365,17 +365,42 @@ if (!function_exists('hw_reader_atlas_sanitize_map_attrs')) {
                 $out[$key] = sanitize_key((string) $attrs[$key]);
             }
         }
-        if (isset($attrs['floor_level']) && is_numeric($attrs['floor_level'])) {
-            $out['floor_level'] = max(-5, min(20, (int) $attrs['floor_level']));
+        if (isset($attrs['map_setting']) && is_scalar($attrs['map_setting'])) {
+            $setting = sanitize_key((string) $attrs['map_setting']);
+            if (in_array($setting, ['fantasy', 'scifi', 'historical', 'contemporary', 'post_apoc', 'custom'], true)) {
+                $out['map_setting'] = $setting;
+            }
+        }
+        if (isset($attrs['map_lighting']) && is_scalar($attrs['map_lighting'])) {
+            $lighting = sanitize_key((string) $attrs['map_lighting']);
+            if (in_array($lighting, ['day', 'golden', 'dusk', 'night'], true)) {
+                $out['map_lighting'] = $lighting;
+            }
+        }
+        $raw_floor = null;
+        if (isset($attrs['floor']) && is_numeric($attrs['floor'])) {
+            $raw_floor = (int) $attrs['floor'];
+        } elseif (isset($attrs['floor_level']) && is_numeric($attrs['floor_level'])) {
+            $raw_floor = (int) $attrs['floor_level'];
+        }
+        if ($raw_floor !== null) {
+            $clamped_floor = max(-5, min(20, $raw_floor));
+            $out['floor'] = $clamped_floor;
+            $out['floor_level'] = $clamped_floor;
         }
         foreach (['w', 'h'] as $dim) {
             if (isset($attrs[$dim]) && is_numeric($attrs[$dim]) && (int) $attrs[$dim] > 0) {
                 $out[$dim] = min(20000, absint($attrs[$dim]));
             }
         }
-        $scale_raw = $attrs['width_km'] ?? ($attrs['scale_km'] ?? null);
+        $scale_raw = $attrs['scale_km'] ?? ($attrs['width_km'] ?? ($attrs['scaleKm'] ?? null));
         if ($scale_raw !== null && is_numeric($scale_raw) && (int) $scale_raw > 0) {
-            $out['scale_km'] = min(1000000, absint($scale_raw));
+            $scale_km = min(1000000, absint($scale_raw));
+            $out['scale_km'] = $scale_km;
+            $out['scaleKm'] = $scale_km;
+        }
+        if (isset($attrs['portal_id']) && is_numeric($attrs['portal_id']) && (int) $attrs['portal_id'] > 0) {
+            $out['portal_id'] = absint($attrs['portal_id']);
         }
         if (isset($attrs['image_url']) && is_string($attrs['image_url']) && $attrs['image_url'] !== '') {
             $safe_url = esc_url_raw($attrs['image_url'], ['http', 'https']);
@@ -400,76 +425,14 @@ if (!function_exists('hw_reader_atlas_sanitize_map_attrs')) {
 
 if (!function_exists('hw_reader_atlas_sanitize_marker_attrs')) {
     /**
-     * Extract strictly allowlisted public visual attrs for a revealed marker.
+     * Wrapper delegating to HearthWriteReaderAtlasMentions.php (kept under file line cap).
      *
      * @param array<string,mixed> $attrs
      * @return array<string,mixed>
      */
     function hw_reader_atlas_sanitize_marker_attrs(array $attrs, string $resolved_label, string $resolved_swatch): array {
-        $icon = isset($attrs['icon']) && is_scalar($attrs['icon'])
-            ? sanitize_key((string) $attrs['icon'])
-            : '';
-
-        $raw_color = '';
-        if (isset($attrs['color']) && is_scalar($attrs['color'])) {
-            $raw_color = trim((string) $attrs['color']);
-        } elseif (isset($attrs['custom_color']) && is_scalar($attrs['custom_color'])) {
-            $raw_color = trim((string) $attrs['custom_color']);
-        }
-        $color = preg_match('/^#[0-9a-fA-F]{6}$/', $raw_color) ? strtolower($raw_color) : '';
-
-        $curve = '';
-        if (isset($attrs['curve']) && is_scalar($attrs['curve'])) {
-            $curve = sanitize_text_field((string) $attrs['curve']);
-        }
-
-        $raw_line = isset($attrs['line_style']) && is_scalar($attrs['line_style'])
-            ? sanitize_key((string) $attrs['line_style'])
-            : (isset($attrs['style']) && is_scalar($attrs['style']) ? sanitize_key((string) $attrs['style']) : '');
-        $line_style = in_array($raw_line, ['solid', 'dashed', 'dotted'], true) ? $raw_line : 'solid';
-
-        $font_size = '';
-        if (isset($attrs['font_size']) && is_scalar($attrs['font_size'])) {
-            $fs = sanitize_key((string) $attrs['font_size']);
-            if (in_array($fs, ['xs', 'sm', 'md', 'lg', 'xl'], true)) {
-                $font_size = $fs;
-            } elseif (is_numeric($attrs['font_size'])) {
-                $font_size = (string) max(8, min(48, (int) $attrs['font_size']));
-            }
-        }
-
-        $raw_font_style = isset($attrs['font_style']) && is_scalar($attrs['font_style'])
-            ? sanitize_key((string) $attrs['font_style'])
-            : '';
-        $font_style = in_array($raw_font_style, ['normal', 'italic', 'bold', 'serif', 'caps'], true)
-            ? $raw_font_style
-            : '';
-
-        $rotation = 0.0;
-        if (isset($attrs['rotation']) && is_numeric($attrs['rotation']) && is_finite((float) $attrs['rotation'])) {
-            $rot = (float) $attrs['rotation'];
-            if ($rot < -360.0) {
-                $rot = -360.0;
-            } elseif ($rot > 360.0) {
-                $rot = 360.0;
-            }
-            $rotation = round($rot, 1);
-        }
-
-        $label = sanitize_text_field($resolved_label);
-        $label = function_exists('mb_substr') ? mb_substr($label, 0, 120) : substr($label, 0, 120);
-
-        return [
-            'icon' => $icon,
-            'color' => $color,
-            'swatch' => $resolved_swatch,
-            'curve' => $curve,
-            'line_style' => $line_style,
-            'font_size' => $font_size,
-            'font_style' => $font_style,
-            'rotation' => $rotation,
-            'label' => $label,
-        ];
+        require_once __DIR__ . '/HearthWriteReaderAtlasMentions.php';
+        return hw_reader_atlas_sanitize_marker_attrs_impl($attrs, $resolved_label, $resolved_swatch);
     }
 }
 
@@ -667,7 +630,7 @@ if (!function_exists('hw_reader_atlas_build_payload')) {
                 }
 
                 $kind_raw = sanitize_key((string) ($m_attrs['kind'] ?? 'pin'));
-                $kind = in_array($kind_raw, ['pin', 'region', 'route'], true) ? $kind_raw : 'pin';
+                $kind = in_array($kind_raw, ['pin', 'region', 'route', 'label'], true) ? $kind_raw : 'pin';
                 $base_x = hw_reader_atlas_clamp_axis($m_attrs['x'] ?? 50, 50.0);
                 $base_y = hw_reader_atlas_clamp_axis($m_attrs['y'] ?? 50, 50.0);
                 $x = $base_x;
@@ -794,6 +757,7 @@ if (!function_exists('hw_reader_atlas_build_payload')) {
 
                 $revealed_markers[] = [
                     'id' => $marker_id,
+                    'slug' => hw_reader_atlas_marker_slug($marker_name, $marker_id),
                     'name' => $marker_name,
                     'kind' => $kind,
                     'x' => $x,
@@ -854,3 +818,5 @@ if (!function_exists('hw_ajax_reader_atlas_payload')) {
 }
 add_action('wp_ajax_hw_reader_atlas_payload', 'hw_ajax_reader_atlas_payload');
 add_action('wp_ajax_nopriv_hw_reader_atlas_payload', 'hw_ajax_reader_atlas_payload');
+
+require_once __DIR__ . '/HearthWriteReaderAtlasMentions.php';

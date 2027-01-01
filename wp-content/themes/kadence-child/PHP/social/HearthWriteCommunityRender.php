@@ -8,10 +8,85 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!function_exists('hw_community_render_can_author_modify')) {
+    /**
+     * Frontend render helper delegating to HearthWriteCommunityAjax when loaded,
+     * with an inline fallback for frontend GET requests where AJAX handlers aren't loaded.
+     *
+     * @param string              $kind 'topic'|'reply'
+     * @param array<string,mixed> $row
+     * @param int                 $viewer_id
+     * @param bool                $has_children Only used for replies.
+     * @return bool
+     */
+    function hw_community_render_can_author_modify($kind, array $row, $viewer_id = 0, $has_children = false) {
+        if ($kind === 'topic' && function_exists('hw_community_can_author_modify_topic')) {
+            return hw_community_can_author_modify_topic($row, $viewer_id);
+        }
+        if ($kind === 'reply' && function_exists('hw_community_can_author_modify_reply')) {
+            return hw_community_can_author_modify_reply($row, $viewer_id, $has_children);
+        }
+        $viewer_id = $viewer_id > 0 ? (int) $viewer_id : (int) get_current_user_id();
+        if ($viewer_id <= 0 || (int) ($row['author_user_id'] ?? 0) !== $viewer_id) {
+            return false;
+        }
+        $blocked = $kind === 'topic' ? (max(0, (int) ($row['reply_count'] ?? 0)) > 0) : (bool) $has_children;
+        if (!$blocked) {
+            return true;
+        }
+        $created_ts = !empty($row['created_at']) ? strtotime((string) $row['created_at']) : false;
+        $window = max(0, (int) apply_filters('hw_community_author_edit_window_seconds', defined('MINUTE_IN_SECONDS') ? 30 * MINUTE_IN_SECONDS : 1800));
+        return $created_ts && (((int) current_time('timestamp') - $created_ts) <= $window);
+    }
+}
+
+if (!function_exists('hw_community_enqueue_board_script')) {
+    /**
+     * Enqueue & localize the extracted community board script (replaces inline script block).
+     */
+    function hw_community_enqueue_board_script() {
+        static $enqueued = false;
+        if ($enqueued && wp_script_is('hw-community-board', 'enqueued')) {
+            return;
+        }
+        $dir = get_stylesheet_directory();
+        $uri = get_stylesheet_directory_uri();
+        $js = trailingslashit($dir) . 'JS/HearthWriteCommunityBoard.js';
+        if (!is_readable($js)) {
+            return;
+        }
+        wp_enqueue_script('hw-community-board', trailingslashit($uri) . 'JS/HearthWriteCommunityBoard.js', [], (string) filemtime($js), true);
+        if (!$enqueued) {
+            wp_localize_script('hw-community-board', 'hwCommunityBoard', [
+                'ajaxUrl' => admin_url('admin-ajax.php'),
+                'nonce' => wp_create_nonce('hw_story_nonce'),
+                'i18n' => [
+                    'loginRequired' => __('Log in to vote or react.', 'default'), 'replyingTo' => __('Replying to %s', 'default'),
+                    'voteFailed' => __('Vote failed', 'default'), 'reactFailed' => __('Reaction failed', 'default'),
+                    'reportSuccess' => __('Report submitted. Moderators will review it.', 'default'), 'reportFailed' => __('Report failed', 'default'),
+                    'reportNeedReason' => __('Choose or enter a reason for your report.', 'default'), 'modFailed' => __('Moderation failed', 'default'),
+                    'topicNeedTitle' => __('Add a short title or a first line for your post.', 'default'), 'topicFailed' => __('Could not create topic', 'default'),
+                    'replyFailed' => __('Could not post reply', 'default'), 'editSaved' => __('Changes saved.', 'default'),
+                    'editFailed' => __('Could not save changes.', 'default'), 'deleteTopicConfirm' => __('Delete this post permanently? This cannot be undone.', 'default'),
+                    'deleteReplyConfirm' => __('Delete this reply?', 'default'), 'deleteSuccess' => __('Deleted.', 'default'),
+                    'deleteFailed' => __('Could not delete.', 'default'), 'deletedByAuthor' => __('[Deleted by author]', 'default'),
+                    'statusSaved' => __('Roadmap status and official response saved.', 'default'), 'statusFailed' => __('Could not update roadmap status.', 'default'),
+                    'mergeNeedTarget' => __('Enter a valid target suggestion #ID to merge into.', 'default'), 'mergeConfirm' => __('Merge #%1$d into #%2$d? Unique upvotes will transfer to #%2$d.', 'default'),
+                    'mergeSuccess' => __('Merged into #%d.', 'default'), 'mergeFailed' => __('Could not merge suggestions.', 'default'),
+                    'officialResponse' => __('Official response', 'default'),
+                ],
+            ]);
+            $enqueued = true;
+        }
+    }
+}
+
 if (!function_exists('hw_community_render_vote_rail')) {
     function hw_community_render_vote_rail($target_type, $target_id, array $row, $viewer_id) {
         $score = (int) ($row['score'] ?? ((int) ($row['up_count'] ?? 0) - (int) ($row['down_count'] ?? 0)));
-        $mine = hw_community_viewer_vote($target_type, $target_id, $viewer_id);
+        $mine = array_key_exists('viewer_vote', $row)
+            ? (int) $row['viewer_vote']
+            : hw_community_viewer_vote($target_type, $target_id, $viewer_id);
         ob_start();
         ?>
         <div class="hw-community-votes" data-hw-community-votes data-target-type="<?php echo esc_attr($target_type); ?>" data-target-id="<?php echo esc_attr((string) $target_id); ?>">
@@ -49,7 +124,17 @@ if (!function_exists('hw_community_render_reactions')) {
 }
 
 if (!function_exists('hw_community_render_mod_actions')) {
-    function hw_community_render_mod_actions($target_type, $target_id, $scope_type, $scope_id, $viewer_id, $author_id, $status = 'visible') {
+    /**
+     * @param string              $target_type
+     * @param int                 $target_id
+     * @param string              $scope_type
+     * @param int                 $scope_id
+     * @param int                 $viewer_id
+     * @param int                 $author_id
+     * @param string              $status
+     * @param array<string,mixed> $extra Optional: can_edit (bool), can_delete (bool)
+     */
+    function hw_community_render_mod_actions($target_type, $target_id, $scope_type, $scope_id, $viewer_id, $author_id, $status = 'visible', array $extra = []) {
         $target_type = sanitize_key((string) $target_type);
         $target_id = (int) $target_id;
         $viewer_id = (int) $viewer_id;
@@ -58,20 +143,46 @@ if (!function_exists('hw_community_render_mod_actions')) {
             return '';
         }
         $can_mod = hw_community_can_moderate($scope_type, $scope_id, $viewer_id);
+        if (!$can_mod && $scope_type === 'platform' && function_exists('hw_suggestions_can_manage')) {
+            $can_mod = hw_suggestions_can_manage($viewer_id);
+        }
+        $can_edit = !empty($extra['can_edit']);
+        $can_delete = !empty($extra['can_delete']);
         ob_start();
         ?>
         <div class="hw-community__mod-row">
-            <?php if ($author_id !== $viewer_id) : ?>
-                <button type="button" class="hw-community__report hw-btn hw-btn--quiet hw-btn--small" data-hw-community-report data-target-type="<?php echo esc_attr($target_type); ?>" data-target-id="<?php echo esc_attr((string) $target_id); ?>">
-                    <?php echo esc_html__('Report', 'default'); ?>
-                </button>
-            <?php endif; ?>
-            <?php if ($can_mod) : ?>
-                <button type="button" class="hw-community__mod hw-btn hw-btn--quiet hw-btn--small" data-hw-community-mod data-target-type="<?php echo esc_attr($target_type); ?>" data-target-id="<?php echo esc_attr((string) $target_id); ?>" data-status="<?php echo esc_attr($status === 'hidden' ? 'visible' : 'hidden'); ?>">
-                    <?php echo esc_html($status === 'hidden' ? __('Unhide', 'default') : __('Hide', 'default')); ?>
-                </button>
-            <?php endif; ?>
+            <?php if ($can_edit) : ?><button type="button" class="hw-community__author-act hw-btn hw-btn--quiet hw-btn--small" data-hw-community-edit-open data-target-type="<?php echo esc_attr($target_type); ?>" data-target-id="<?php echo esc_attr((string) $target_id); ?>"><?php echo esc_html__('Edit', 'default'); ?></button><?php endif; ?>
+            <?php if ($can_delete) : ?><button type="button" class="hw-community__author-act hw-community__author-act--danger hw-btn hw-btn--quiet hw-btn--small" data-hw-community-delete data-target-type="<?php echo esc_attr($target_type); ?>" data-target-id="<?php echo esc_attr((string) $target_id); ?>"><?php echo esc_html__('Delete', 'default'); ?></button><?php endif; ?>
+            <?php if ($author_id !== $viewer_id) : ?><button type="button" class="hw-community__report hw-btn hw-btn--quiet hw-btn--small" data-hw-community-report data-target-type="<?php echo esc_attr($target_type); ?>" data-target-id="<?php echo esc_attr((string) $target_id); ?>"><?php echo esc_html__('Report', 'default'); ?></button><?php endif; ?>
+            <?php if ($can_mod) : ?><button type="button" class="hw-community__mod hw-btn hw-btn--quiet hw-btn--small" data-hw-community-mod data-target-type="<?php echo esc_attr($target_type); ?>" data-target-id="<?php echo esc_attr((string) $target_id); ?>" data-status="<?php echo esc_attr($status === 'hidden' ? 'visible' : 'hidden'); ?>"><?php echo esc_html($status === 'hidden' ? __('Unhide', 'default') : __('Hide', 'default')); ?></button><?php endif; ?>
         </div>
+        <?php
+        return (string) ob_get_clean();
+    }
+}
+
+if (!function_exists('hw_community_render_report_modal')) {
+    /** Accessible Clay report dialog (replaces browser prompt dialog). */
+    function hw_community_render_report_modal() {
+        $reasons = [
+            'Spam or unsolicited promotion' => __('Spam or unsolicited promotion', 'default'),
+            'Harassment or abusive language' => __('Harassment or abusive language', 'default'),
+            'Off-topic or duplicate' => __('Off-topic or duplicate', 'default'),
+            'Unmarked spoilers' => __('Unmarked spoilers', 'default'),
+            'Other' => __('Other', 'default'),
+        ];
+        ob_start();
+        ?>
+        <dialog class="hw-community__report-modal" data-hw-community-report-modal aria-labelledby="hw-community-report-title">
+            <form class="hw-community__report-form" data-hw-community-report-form method="dialog">
+                <header class="hw-community__report-head"><h3 id="hw-community-report-title"><?php esc_html_e('Report content', 'default'); ?></h3><button type="button" class="hw-community__report-close hw-btn hw-btn--quiet hw-btn--small" data-hw-community-report-close aria-label="<?php esc_attr_e('Close', 'default'); ?>">&times;</button></header>
+                <p class="hw-community__report-intro"><?php esc_html_e('Tell moderators why this post needs review. Reports stay confidential.', 'default'); ?></p>
+                <fieldset class="hw-community__report-reasons"><legend class="screen-reader-text"><?php esc_html_e('Reason', 'default'); ?></legend><?php $first = true; foreach ($reasons as $val => $label) : ?><label class="hw-community__report-choice"><input type="radio" name="report_preset" value="<?php echo esc_attr($val); ?>"<?php echo $first ? ' checked' : ''; ?> /><span><?php echo esc_html($label); ?></span></label><?php $first = false; endforeach; ?></fieldset>
+                <label class="hw-community__report-details-label"><span><?php esc_html_e('Optional details', 'default'); ?></span><textarea name="report_details" rows="3" maxlength="160" placeholder="<?php esc_attr_e('Add brief context for moderators…', 'default'); ?>"></textarea></label>
+                <input type="hidden" name="target_type" value="" data-hw-report-target-type /><input type="hidden" name="target_id" value="0" data-hw-report-target-id />
+                <footer class="hw-community__report-foot"><button type="button" class="hw-btn hw-btn--quiet hw-btn--small" data-hw-community-report-close><?php esc_html_e('Cancel', 'default'); ?></button><button type="submit" class="hw-btn hw-btn--primary hw-btn--small"><?php esc_html_e('Submit report', 'default'); ?></button></footer>
+            </form>
+        </dialog>
         <?php
         return (string) ob_get_clean();
     }
@@ -260,6 +371,8 @@ if (!function_exists('hw_community_render_reply_node')) {
     function hw_community_render_reply_node(array $reply, $viewer_id, $logged_in, $is_platform = false) {
         $depth = (int) ($reply['depth'] ?? 0);
         $id = (int) $reply['id'];
+        $has_children = !empty($reply['children']);
+        $can_author_modify = hw_community_render_can_author_modify('reply', $reply, (int) $viewer_id, $has_children);
         ob_start();
         ?>
         <li class="hw-community__post hw-community__reply" data-reply-id="<?php echo esc_attr((string) $id); ?>" data-depth="<?php echo esc_attr((string) $depth); ?>" style="--hw-reply-depth: <?php echo esc_attr((string) $depth); ?>">
@@ -279,7 +392,17 @@ if (!function_exists('hw_community_render_reply_node')) {
                     · <?php echo esc_html(sprintf(__('Rep %d', 'default'), (int) $reply['author_rep'])); ?>
                     · <time><?php echo esc_html($reply['created_at']); ?></time>
                 </p>
-                <p class="hw-community__copy"><?php echo function_exists('hw_format_inline_spoilers_html') ? hw_format_inline_spoilers_html((string) $reply['body'], false) : nl2br(esc_html((string) $reply['body'])); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
+                <p class="hw-community__copy" data-hw-community-copy="reply" data-target-id="<?php echo esc_attr((string) $id); ?>"><?php echo function_exists('hw_format_inline_spoilers_html') ? hw_format_inline_spoilers_html((string) $reply['body'], false) : nl2br(esc_html((string) $reply['body'])); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
+                <?php if ($can_author_modify) : ?>
+                    <form class="hw-community__inline-edit" data-hw-community-edit-form="reply" data-target-id="<?php echo esc_attr((string) $id); ?>" hidden>
+                        <label class="screen-reader-text" for="hw-edit-reply-<?php echo esc_attr((string) $id); ?>"><?php esc_html_e('Edit reply', 'default'); ?></label>
+                        <textarea id="hw-edit-reply-<?php echo esc_attr((string) $id); ?>" name="body" rows="3" required maxlength="4000"><?php echo esc_textarea((string) $reply['body']); ?></textarea>
+                        <div class="hw-community__reply-actions">
+                            <button type="submit" class="hw-btn hw-btn--primary hw-btn--small"><?php esc_html_e('Save changes', 'default'); ?></button>
+                            <button type="button" class="hw-btn hw-btn--quiet hw-btn--small" data-hw-community-edit-cancel><?php esc_html_e('Cancel', 'default'); ?></button>
+                        </div>
+                    </form>
+                <?php endif; ?>
                 <?php if (!$is_platform) : ?>
                     <?php echo hw_community_render_reactions('reply', $id, $viewer_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php endif; ?>
@@ -292,7 +415,8 @@ if (!function_exists('hw_community_render_reply_node')) {
                     (int) ($reply['scope_id'] ?? 0),
                     $viewer_id,
                     (int) ($reply['author_user_id'] ?? 0),
-                    (string) ($reply['status'] ?? 'visible')
+                    (string) ($reply['status'] ?? 'visible'),
+                    ['can_edit' => $can_author_modify, 'can_delete' => $can_author_modify]
                 );
                 ?>
                 <?php if ($logged_in) : ?>
@@ -319,6 +443,7 @@ if (!function_exists('hw_community_render_reply_node')) {
 
 if (!function_exists('hw_community_render_topics_panel')) {
     function hw_community_render_topics_panel($scope_type, $scope_id, array $opts = []) {
+        hw_community_enqueue_board_script();
         $scope_type = sanitize_key((string) $scope_type);
         $scope_id = (int) $scope_id;
         $compact = !empty($opts['compact']);
@@ -328,11 +453,15 @@ if (!function_exists('hw_community_render_topics_panel')) {
         $is_platform = ($variant === 'platform') || ($scope_type === 'platform' && $scope_id === 0);
         $sort = 'top';
         $filter_roadmap = '';
+        $sug_search = '';
+        $sug_page = 1;
+        $sug_per_page = 20;
+        $sug_query_result = null;
         if ($is_platform) {
             $scope_type = 'platform';
             $scope_id = 0;
             $sort = isset($_GET['hw_sort']) ? sanitize_key(wp_unslash((string) $_GET['hw_sort'])) : 'top'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
-            if (!in_array($sort, ['top', 'new'], true)) {
+            if (!in_array($sort, ['top', 'new', 'discussed'], true)) {
                 $sort = 'top';
             }
             $filter_roadmap = isset($_GET['hw_roadmap']) ? sanitize_key(wp_unslash((string) $_GET['hw_roadmap'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
@@ -356,9 +485,26 @@ if (!function_exists('hw_community_render_topics_panel')) {
             if (!empty($opts['tag']) && function_exists('hw_suggestions_sanitize_category')) {
                 $filter_tag = hw_suggestions_sanitize_category((string) $opts['tag']);
             }
-            $topics = function_exists('hw_suggestions_list_topics')
-                ? hw_suggestions_list_topics($sort, '', 40)
-                : [];
+            // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Shareable navigation query arguments.
+            $sug_search = isset($_GET['hw_q']) ? substr(trim(sanitize_text_field(wp_unslash((string) $_GET['hw_q']))), 0, 120) : '';
+            $sug_page = isset($_GET['hw_page']) ? max(1, absint($_GET['hw_page'])) : 1;
+            // phpcs:enable WordPress.Security.NonceVerification.Recommended
+            if (function_exists('hw_suggestions_query_topics')) {
+                $sug_query_result = hw_suggestions_query_topics([
+                    'page' => $sug_page,
+                    'per_page' => $sug_per_page,
+                    'search' => $sug_search,
+                    'category' => $filter_tag,
+                    'status' => $filter_roadmap,
+                    'sort' => $sort,
+                ]);
+                $topics = $sug_query_result['items'];
+                $sug_page = (int) $sug_query_result['page'];
+            } else {
+                $topics = function_exists('hw_suggestions_list_topics')
+                    ? hw_suggestions_list_topics($sort, $filter_tag, $sug_per_page)
+                    : [];
+            }
             $tag_catalog = function_exists('hw_suggestions_category_catalog')
                 ? hw_suggestions_category_catalog()
                 : [];
@@ -379,6 +525,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
         $nonce = wp_create_nonce('hw_story_nonce');
         $logged_in = is_user_logged_in();
         $viewer_id = get_current_user_id();
+        $can_manage_sug = $is_platform && function_exists('hw_suggestions_can_manage') && hw_suggestions_can_manage($viewer_id);
         $topic_id = isset($_GET['hw_topic']) ? absint($_GET['hw_topic']) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Shareable navigation query argument.
         if ($comments_only && $force_topic_id > 0) {
             $topic_id = $force_topic_id;
@@ -402,18 +549,34 @@ if (!function_exists('hw_community_render_topics_panel')) {
         if ($active) {
             $status = (string) ($active['status'] ?? 'visible');
             $is_author = (int) ($active['author_user_id'] ?? 0) === $viewer_id;
-            if ($status === 'hidden' && !$is_author && !hw_community_can_moderate($scope_type, $scope_id, $viewer_id)) {
+            $can_see_hidden = $is_author
+                || hw_community_can_moderate($scope_type, $scope_id, $viewer_id)
+                || $can_manage_sug;
+            if ($status === 'hidden' && !$can_see_hidden) {
                 $active = null;
                 $topic_id = 0;
             }
         }
 
-        $suggestion_total = ($is_platform && function_exists('hw_suggestions_count_topics'))
-            ? hw_suggestions_count_topics($filter_tag)
-            : 0;
-        $guidebook_url = function_exists('hw_guidebook_home_url')
-            ? hw_guidebook_home_url()
-            : home_url('/guidebook/');
+        $active_sug_meta = ($is_platform && $active && function_exists('hw_suggestions_get_meta'))
+            ? hw_suggestions_get_meta($topic_id)
+            : null;
+        $active_roadmap_status = is_array($active_sug_meta) ? (string) ($active_sug_meta['roadmap_status'] ?? 'under_review') : '';
+        $active_roadmap_label = '';
+        if ($active_roadmap_status !== '' && function_exists('hw_suggestions_roadmap_statuses')) {
+            $active_roadmap_label = (string) (hw_suggestions_roadmap_statuses()[$active_roadmap_status] ?? '');
+        }
+        $active_merged_into_id = is_array($active_sug_meta) ? absint($active_sug_meta['merged_into_id'] ?? 0) : 0;
+        $active_merged_target = ($active_merged_into_id > 0 && function_exists('hw_community_get_topic'))
+            ? hw_community_get_topic($active_merged_into_id)
+            : null;
+
+        $suggestion_total = is_array($sug_query_result)
+            ? (int) $sug_query_result['total']
+            : (($is_platform && function_exists('hw_suggestions_count_topics')) ? hw_suggestions_count_topics($filter_tag) : 0);
+        $suggestion_total_pages = is_array($sug_query_result)
+            ? (int) $sug_query_result['total_pages']
+            : ($suggestion_total > 0 ? 1 : 0);
         $root_classes = 'hw-community hw-community--polished';
         if ($is_platform) {
             $root_classes .= ' hw-suggestions hw-suggestions--page';
@@ -427,7 +590,6 @@ if (!function_exists('hw_community_render_topics_panel')) {
             $root_classes .= ' hw-community--space';
         }
         if ($scope_type === 'story' && !$is_platform && !$compact) {
-            /* Full story discussion boards only — compact story tab stays on dark story chrome */
             $root_classes .= ' hw-community--story';
         }
         if ($active) {
@@ -464,7 +626,6 @@ if (!function_exists('hw_community_render_topics_panel')) {
             } elseif ($compact) {
                 $hero_class .= ' hw-community__hero--quiet hw-community__intro';
             } elseif ($scope_type === 'story') {
-                /* Ivory editorial header — matches modern Communities / Suggestions, not dark cinema bleed */
                 $hero_class .= ' hw-community__hero--editorial';
             } else {
                 $hero_class .= ' hw-community__hero--cinema';
@@ -490,9 +651,9 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                 <a href="<?php echo esc_url($space_url); ?>"><?php echo esc_html($label); ?></a>
                             <?php endif; ?>
                             <span aria-hidden="true">/</span>
-                            <span><?php echo esc_html((string) $active['title']); ?></span>
+                            <span data-hw-community-crumb-title><?php echo esc_html((string) $active['title']); ?></span>
                         </nav>
-                        <h2 class="hw-community__title"><?php echo esc_html((string) $active['title']); ?></h2>
+                        <h2 class="hw-community__title" data-hw-community-topic-heading><?php echo esc_html((string) $active['title']); ?></h2>
                         <p class="hw-community__lede hw-community__lede--meta">
                             <?php
                             $op_uid_hero = (int) ($active['author_user_id'] ?? 0);
@@ -513,13 +674,15 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                     echo '<span class="hw-community__tag">' . esc_html($active_tag_label) . '</span>';
                                 }
                             }
+                            if ($is_platform && $active_roadmap_label !== '') {
+                                echo ' · <span class="hw-suggestions__status hw-suggestions__status--' . esc_attr(sanitize_html_class($active_roadmap_status)) . '" data-hw-sug-status-badge="' . esc_attr((string) $topic_id) . '">' . esc_html($active_roadmap_label) . '</span>';
+                            }
                             ?>
                         </p>
                     <?php else : ?>
                         <?php if ($is_platform) : ?>
                             <h2 class="hw-community__title"><?php echo esc_html__('Suggestions', 'default'); ?></h2>
                             <p class="hw-community__lede"><?php echo esc_html__('Tell us what Hearthwrite should do next. The ideas you vote up are the ones we build first.', 'default'); ?></p>
-
                         <?php else : ?>
                         <?php if ($compact) : ?>
                             <p class="hw-community__kicker"><?php echo esc_html__('Community', 'default'); ?></p>
@@ -615,21 +778,39 @@ if (!function_exists('hw_community_render_topics_panel')) {
             <?php endif; ?>
             <?php if ($active) :
                 $author_id = (int) ($active['author_user_id'] ?? 0);
+                $can_edit_topic = hw_community_render_can_author_modify('topic', $active, $viewer_id);
                 $reply_tree = hw_community_build_reply_tree(hw_community_list_replies($topic_id));
                 ?>
                 <article class="hw-community__topic-view">
                     <?php if (!$comments_only) : ?>
-                    <div class="hw-community__post hw-community__post--op">
+                    <?php if ($is_platform && $active_roadmap_status === 'merged' && $active_merged_into_id > 0) :
+                        $merged_url = function_exists('hw_suggestions_topic_url')
+                            ? hw_suggestions_topic_url($active_merged_into_id)
+                            : add_query_arg('hw_topic', $active_merged_into_id, $space_url);
+                        $merged_title = is_array($active_merged_target) ? (string) ($active_merged_target['title'] ?? '') : '';
+                        ?>
+                        <aside class="hw-suggestions__merged-banner" role="note">
+                            <strong><?php echo esc_html(sprintf(__('Merged into #%d', 'default'), $active_merged_into_id)); ?></strong>
+                            <span><?php esc_html_e('Upvotes were transferred to the primary suggestion:', 'default'); ?></span>
+                            <a href="<?php echo esc_url($merged_url); ?>"><?php echo esc_html($merged_title !== '' ? $merged_title : sprintf(__('Open suggestion #%d', 'default'), $active_merged_into_id)); ?></a>
+                        </aside>
+                    <?php endif; ?>
+                    <div class="hw-community__post hw-community__post--op" data-topic-id="<?php echo esc_attr((string) $topic_id); ?>">
                         <?php echo hw_community_render_vote_rail('topic', $topic_id, $active, $viewer_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         <div class="hw-community__post-body">
-                            <p class="hw-community__thread-label"><?php echo esc_html__('Original post', 'default'); ?></p>
-                            <?php if ($active_tag_label !== '') : ?>
-                                <?php if ($is_platform) : ?>
-                                    <p class="hw-suggestions__cat-label hw-suggestions__cat-label--<?php echo esc_attr(sanitize_html_class($active_tag)); ?>"><?php echo esc_html($active_tag_label); ?></p>
-                                <?php else : ?>
-                                    <p class="hw-community__tag"><?php echo esc_html($active_tag_label); ?></p>
+                            <div class="hw-community__op-badges">
+                                <p class="hw-community__thread-label"><?php echo esc_html__('Original post', 'default'); ?></p>
+                                <?php if ($active_tag_label !== '') : ?>
+                                    <?php if ($is_platform) : ?>
+                                        <span class="hw-suggestions__cat-label hw-suggestions__cat-label--<?php echo esc_attr(sanitize_html_class($active_tag)); ?>"><?php echo esc_html($active_tag_label); ?></span>
+                                    <?php else : ?>
+                                        <span class="hw-community__tag"><?php echo esc_html($active_tag_label); ?></span>
+                                    <?php endif; ?>
                                 <?php endif; ?>
-                            <?php endif; ?>
+                                <?php if ($is_platform && $active_roadmap_label !== '') : ?>
+                                    <span class="hw-suggestions__status hw-suggestions__status--<?php echo esc_attr(sanitize_html_class($active_roadmap_status)); ?>" data-hw-sug-status-badge="<?php echo esc_attr((string) $topic_id); ?>"><?php echo esc_html($active_roadmap_label); ?></span>
+                                <?php endif; ?>
+                            </div>
                             <p class="hw-community__author">
                                 <?php
                                 $op_name = $author_id > 0 ? (string) get_the_author_meta('display_name', $author_id) : __('Reader', 'default');
@@ -655,13 +836,65 @@ if (!function_exists('hw_community_render_topics_panel')) {
                             <?php if (!empty($active['spoiler_chapter']) && (int) $active['spoiler_chapter'] > 0) : ?>
                                 <p class="hw-community__tag hw-community__tag--spoiler"><?php echo esc_html(sprintf(__('Spoilers up to Ch. %d', 'default'), (int) $active['spoiler_chapter'])); ?></p>
                             <?php endif; ?>
-                            <p class="hw-community__copy"><?php echo function_exists('hw_format_inline_spoilers_html') ? hw_format_inline_spoilers_html((string) $active['body'], false) : nl2br(esc_html((string) $active['body'])); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
+                            <p class="hw-community__copy" data-hw-community-copy="topic" data-target-id="<?php echo esc_attr((string) $topic_id); ?>"><?php echo function_exists('hw_format_inline_spoilers_html') ? hw_format_inline_spoilers_html((string) $active['body'], false) : nl2br(esc_html((string) $active['body'])); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
+                            <?php if ($can_edit_topic) : ?>
+                                <form class="hw-community__inline-edit" data-hw-community-edit-form="topic" data-target-id="<?php echo esc_attr((string) $topic_id); ?>" hidden>
+                                    <label class="hw-community__inline-edit-label">
+                                        <span><?php esc_html_e('Title', 'default'); ?></span>
+                                        <input type="text" name="title" required maxlength="120" value="<?php echo esc_attr((string) $active['title']); ?>" />
+                                    </label>
+                                    <label class="hw-community__inline-edit-label">
+                                        <span><?php esc_html_e('Details', 'default'); ?></span>
+                                        <textarea name="body" rows="4" required maxlength="4000"><?php echo esc_textarea((string) $active['body']); ?></textarea>
+                                    </label>
+                                    <div class="hw-community__reply-actions">
+                                        <button type="submit" class="hw-btn hw-btn--primary hw-btn--small"><?php esc_html_e('Save changes', 'default'); ?></button>
+                                        <button type="button" class="hw-btn hw-btn--quiet hw-btn--small" data-hw-community-edit-cancel><?php esc_html_e('Cancel', 'default'); ?></button>
+                                    </div>
+                                </form>
+                            <?php endif; ?>
+                            <?php if ($is_platform && is_array($active_sug_meta)) :
+                                $note_text = trim((string) ($active_sug_meta['staff_note'] ?? ''));
+                                $note_author = trim((string) ($active_sug_meta['staff_author_name'] ?? ''));
+                                $note_time = trim((string) ($active_sug_meta['staff_updated_at'] ?? ''));
+                                ?>
+                                <aside class="hw-suggestions__staff-note" data-hw-sug-staff-note="<?php echo esc_attr((string) $topic_id); ?>"<?php echo $note_text === '' ? ' hidden' : ''; ?>>
+                                    <header class="hw-suggestions__staff-note-head">
+                                        <strong><?php esc_html_e('Official staff response', 'default'); ?></strong>
+                                        <span data-hw-sug-staff-note-meta>
+                                            <?php
+                                            if ($note_author !== '') {
+                                                echo esc_html($note_author);
+                                            }
+                                            if ($note_time !== '') {
+                                                echo ($note_author !== '' ? ' · ' : '') . esc_html(function_exists('hw_suggestions_relative_time') ? hw_suggestions_relative_time($note_time) : $note_time);
+                                            }
+                                            ?>
+                                        </span>
+                                    </header>
+                                    <p class="hw-suggestions__staff-note-copy" data-hw-sug-staff-note-copy><?php echo nl2br(esc_html($note_text)); ?></p>
+                                </aside>
+                            <?php endif; ?>
                             <?php if (!$is_platform) : ?>
                                 <?php echo hw_community_render_reactions('topic', $topic_id, $viewer_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                             <?php endif; ?>
-                            <?php echo hw_community_render_mod_actions('topic', $topic_id, $scope_type, $scope_id, $viewer_id, (int) ($active['author_user_id'] ?? 0), (string) ($active['status'] ?? 'visible')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                            <?php
+                            echo hw_community_render_mod_actions( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                'topic',
+                                $topic_id,
+                                $scope_type,
+                                $scope_id,
+                                $viewer_id,
+                                (int) ($active['author_user_id'] ?? 0),
+                                (string) ($active['status'] ?? 'visible'),
+                                ['can_edit' => $can_edit_topic, 'can_delete' => $can_edit_topic]
+                            );
+                            ?>
                         </div>
                     </div>
+                    <?php if ($is_platform && $can_manage_sug && is_array($active_sug_meta) && function_exists('hw_suggestions_render_staff_controls')) : ?>
+                        <?php echo hw_suggestions_render_staff_controls($topic_id, $active_sug_meta, false); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <?php endif; ?>
                     <?php endif; ?>
                     <div class="hw-community__replies-block">
                         <h3 class="hw-community__section-title"><?php echo $comments_only ? esc_html__('Comments', 'default') : esc_html__('Replies', 'default'); ?></h3>
@@ -707,19 +940,19 @@ if (!function_exists('hw_community_render_topics_panel')) {
             <?php else : ?>
                 <?php if ($is_platform) : ?>
                     <?php
-                    $sort_base = remove_query_arg(['hw_topic', 'hw_cat', 'hw_tag', 'hw_roadmap'], $space_url);
-                    $board_base = add_query_arg('hw_sort', $sort, $sort_base);
                     $roadmap_statuses = function_exists('hw_suggestions_roadmap_statuses') ? hw_suggestions_roadmap_statuses() : [];
                     $composer_default_tag = $filter_tag !== '' ? $filter_tag : 'bug';
                     if (!isset($tag_catalog[$composer_default_tag])) {
                         $composer_default_tag = 'bug';
                     }
+                    $rest_url = function_exists('rest_url') ? rest_url('hw/v1/suggestions') : home_url('/wp-json/hw/v1/suggestions');
                     ?>
                     <?php if ($logged_in) : ?>
                         <form class="hw-community__new-topic hw-community__composer hw-community__composer--new hw-suggestions__composer" data-hw-community-topic data-hw-suggestions-composer>
                             <h3 class="hw-suggestions__composer-title"><?php echo esc_html__('Suggest something', 'default'); ?></h3>
                             <label class="hw-suggestions__label" for="hw-suggestions-title"><?php echo esc_html__('Title', 'default'); ?></label>
-                            <input id="hw-suggestions-title" class="hw-suggestions__title-input" type="text" name="title" maxlength="120" placeholder="<?php echo esc_attr__('A short title', 'default'); ?>" />
+                            <input id="hw-suggestions-title" class="hw-suggestions__title-input" type="text" name="title" maxlength="120" autocomplete="off" placeholder="<?php echo esc_attr__('A short title', 'default'); ?>" data-hw-suggestions-title />
+                            <div class="hw-suggestions__similar" data-hw-suggestions-similar hidden aria-live="polite"></div>
                             <label class="hw-suggestions__label" for="hw-suggestions-body"><?php echo esc_html__('Details', 'default'); ?></label>
                             <textarea id="hw-suggestions-body" name="body" rows="4" required maxlength="4000" placeholder="<?php echo esc_attr__('What would it do, and who would it help?', 'default'); ?>"></textarea>
                             <div class="hw-suggestions__composer-foot">
@@ -742,7 +975,7 @@ if (!function_exists('hw_community_render_topics_panel')) {
                     <?php else : ?>
                         <p class="hw-community__hint hw-suggestions__login-hint"><?php echo esc_html__('Log in to post a suggestion or vote.', 'default'); ?></p>
                     <?php endif; ?>
-                    <div class="hw-community__list-wrap hw-suggestions__board" data-hw-suggestions-board data-hw-suggestions-initial-tag="<?php echo esc_attr($filter_tag); ?>">
+                    <div class="hw-community__list-wrap hw-suggestions__board" data-hw-suggestions-board data-hw-suggestions-rest="<?php echo esc_url($rest_url); ?>" data-hw-suggestions-initial-tag="<?php echo esc_attr($filter_tag); ?>" data-hw-suggestions-initial-roadmap="<?php echo esc_attr($filter_roadmap); ?>" data-hw-suggestions-initial-sort="<?php echo esc_attr($sort); ?>" data-hw-suggestions-initial-query="<?php echo esc_attr($sug_search); ?>" data-hw-suggestions-page="<?php echo esc_attr((string) $sug_page); ?>" data-hw-suggestions-per-page="<?php echo esc_attr((string) $sug_per_page); ?>" data-hw-suggestions-total="<?php echo esc_attr((string) $suggestion_total); ?>" data-hw-suggestions-total-pages="<?php echo esc_attr((string) $suggestion_total_pages); ?>">
                         <div class="hw-community__list-toolbar hw-suggestions__toolbar">
                             <nav class="hw-suggestions__status-tabs" aria-label="<?php echo esc_attr__('Roadmap status', 'default'); ?>">
                                 <button type="button" class="hw-suggestions__status-tab<?php echo $filter_roadmap === '' ? ' is-active' : ''; ?>" data-hw-suggestions-filter="" aria-pressed="<?php echo $filter_roadmap === '' ? 'true' : 'false'; ?>"><?php echo esc_html__('All', 'default'); ?></button>
@@ -752,42 +985,14 @@ if (!function_exists('hw_community_render_topics_panel')) {
                             </nav>
                             <div class="hw-nav-search hw-nav-search--embedded hw-suggestions__search is-open" role="search" data-hw-suggestions-search-wrap>
                                 <div class="hw-nav-search__shell">
-                                    <button
-                                        type="button"
-                                        class="hw-nav-search__button"
-                                        data-hw-suggestions-search-focus
-                                        aria-label="<?php echo esc_attr__('Search suggestions', 'default'); ?>"
-                                    >
-                                        <?php echo function_exists('hw_global_nav_icon')
-                                            ? hw_global_nav_icon('search', 'hw-global-nav__icon')
-                                            : (function_exists('hw_icon') ? hw_icon('search', 'hw-global-nav__icon') : ''); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                    </button>
+                                    <button type="button" class="hw-nav-search__button" data-hw-suggestions-search-focus aria-label="<?php echo esc_attr__('Search suggestions', 'default'); ?>"><?php echo function_exists('hw_global_nav_icon') ? hw_global_nav_icon('search', 'hw-global-nav__icon') : (function_exists('hw_icon') ? hw_icon('search', 'hw-global-nav__icon') : ''); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
                                     <label class="screen-reader-text" for="hw-suggestions-board-search"><?php echo esc_html__('Search suggestions', 'default'); ?></label>
-                                    <input
-                                        id="hw-suggestions-board-search"
-                                        type="search"
-                                        class="hw-nav-search__input"
-                                        data-hw-suggestions-search
-                                        placeholder="<?php echo esc_attr__('Search suggestions…', 'default'); ?>"
-                                        autocomplete="off"
-                                        autocapitalize="off"
-                                        spellcheck="false"
-                                    />
-                                    <button
-                                        type="button"
-                                        class="hw-nav-search__clear"
-                                        data-hw-suggestions-search-clear
-                                        hidden
-                                        aria-label="<?php echo esc_attr__('Clear search', 'default'); ?>"
-                                    >
-                                        <?php echo function_exists('hw_global_nav_icon')
-                                            ? hw_global_nav_icon('close', 'hw-global-nav__icon')
-                                            : (function_exists('hw_icon') ? hw_icon('close', 'hw-global-nav__icon') : ''); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                    </button>
+                                    <input id="hw-suggestions-board-search" type="search" class="hw-nav-search__input" data-hw-suggestions-search value="<?php echo esc_attr($sug_search); ?>" placeholder="<?php echo esc_attr__('Search suggestions…', 'default'); ?>" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                                    <button type="button" class="hw-nav-search__clear" data-hw-suggestions-search-clear<?php echo $sug_search === '' ? ' hidden' : ''; ?> aria-label="<?php echo esc_attr__('Clear search', 'default'); ?>"><?php echo function_exists('hw_global_nav_icon') ? hw_global_nav_icon('close', 'hw-global-nav__icon') : (function_exists('hw_icon') ? hw_icon('close', 'hw-global-nav__icon') : ''); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
                                 </div>
                             </div>
                             <div class="hw-suggestions__sort" role="group" aria-label="<?php echo esc_attr__('Sort suggestions', 'default'); ?>">
-                                <button type="button" class="hw-suggestions__sort-btn<?php echo $sort === 'new' ? '' : ' is-active'; ?>" data-hw-suggestions-sort="top" aria-pressed="<?php echo $sort === 'new' ? 'false' : 'true'; ?>"><?php echo esc_html__('Top', 'default'); ?></button>
+                                <button type="button" class="hw-suggestions__sort-btn<?php echo $sort === 'top' ? ' is-active' : ''; ?>" data-hw-suggestions-sort="top" aria-pressed="<?php echo $sort === 'top' ? 'true' : 'false'; ?>"><?php echo esc_html__('Top', 'default'); ?></button>
                                 <button type="button" class="hw-suggestions__sort-btn<?php echo $sort === 'new' ? ' is-active' : ''; ?>" data-hw-suggestions-sort="new" aria-pressed="<?php echo $sort === 'new' ? 'true' : 'false'; ?>"><?php echo esc_html__('New', 'default'); ?></button>
                             </div>
                             <div class="hw-suggestions__tag-filters" role="group" aria-label="<?php echo esc_attr__('Filter by category', 'default'); ?>">
@@ -797,79 +1002,108 @@ if (!function_exists('hw_community_render_topics_panel')) {
                                 <?php endforeach; ?>
                             </div>
                         </div>
-                        <?php if (!$topics) : ?>
-                            <div class="hw-community__empty-state">
-                                <p class="hw-community__empty"><?php echo esc_html__('No suggestions yet — be the first to share feedback.', 'default'); ?></p>
-                                <?php if ($logged_in) : ?>
-                                    <button type="button" class="hw-suggestions__empty-cta hw-btn hw-btn--primary" data-hw-suggestions-focus-composer><?php esc_html_e('Write the first suggestion', 'default'); ?></button>
-                                <?php endif; ?>
-                            </div>
-                        <?php else : ?>
-                            <?php $has_tag_matches = $filter_tag === '' || in_array($filter_tag, array_column($topics, 'tag'), true); ?>
-                            <div class="hw-suggestions__filter-empty" data-hw-suggestions-filter-empty<?php echo $has_tag_matches ? ' hidden' : ''; ?>>
-                                <p class="hw-community__empty"><?php echo esc_html__('No suggestions match these filters.', 'default'); ?></p>
-                            </div>
-                            <ul class="hw-community__topics hw-suggestions__list" data-hw-suggestions-list<?php echo $has_tag_matches ? '' : ' hidden'; ?>>
-                                <?php foreach ($topics as $topic_index => $topic) :
-                                    $url = add_query_arg('hw_topic', $topic['id'], $space_url);
-                                    $preview = wp_html_excerpt(wp_strip_all_tags((string) ($topic['body'] ?? '')), 180, '…');
-                                    $topic_score = (int) ($topic['score'] ?? 0);
-                                    $topic_tag = (string) ($topic['tag'] ?? '');
-                                    $roadmap_status = (string) ($topic['roadmap_status'] ?? 'under_review');
-                                    $roadmap_label = (string) ($topic['roadmap_label'] ?? '');
-                                    $created_rel = (string) ($topic['created_relative'] ?? '');
-                                    $created_ts = !empty($topic['created_at']) ? (int) strtotime((string) $topic['created_at']) : 0;
-                                    $search_blob = strtolower(trim(implode(' ', array_filter([
-                                        (string) ($topic['title'] ?? ''),
-                                        $preview,
-                                        (string) ($topic['author_name'] ?? ''),
-                                        (string) ($topic['tag_label'] ?? ''),
-                                        $topic_tag,
-                                        $roadmap_label,
-                                    ]))));
-                                    ?>
-                                    <li
-                                        class="hw-community__topic-row hw-suggestions__card<?php echo $topic_score >= 5 ? ' is-rising' : ''; ?>"
-                                        style="--hw-sug-i:<?php echo esc_attr((string) (int) $topic_index); ?>"
-                                        data-sug-cat="<?php echo esc_attr($topic_tag); ?>"
-                                        data-roadmap="<?php echo esc_attr($roadmap_status); ?>"
-                                        data-score="<?php echo esc_attr((string) $topic_score); ?>"
-                                        data-created="<?php echo esc_attr((string) $created_ts); ?>"
-                                        data-search="<?php echo esc_attr($search_blob); ?>"
-                                        <?php echo $filter_tag !== '' && $filter_tag !== $topic_tag ? 'hidden' : ''; ?>
-                                    >
-                                        <?php echo hw_community_render_vote_rail('topic', (int) $topic['id'], $topic, $viewer_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                        <div class="hw-community__topic-main hw-suggestions__card-main">
-                                            <a class="hw-community__topic-title" href="<?php echo esc_url($url); ?>"><strong><?php echo esc_html($topic['title']); ?></strong></a>
-                                            <?php if ($preview !== '') : ?>
-                                                <p class="hw-community__topic-preview"><?php echo esc_html($preview); ?></p>
-                                            <?php endif; ?>
-                                            <span class="hw-community__topic-meta hw-suggestions__card-meta">
-                                                <span class="hw-suggestions__submitter">
-                                                    <span class="hw-suggestions__submitter-label"><?php echo esc_html__('Submitted by', 'default'); ?></span>
-                                                    <?php echo hw_community_author_anchor((int) ($topic['author_user_id'] ?? 0), (string) ($topic['author_name'] ?? '')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                                </span>
-                                                <?php if (!empty($topic['tag_label'])) : ?>
-                                                    <button type="button" class="hw-suggestions__cat-label hw-suggestions__cat-label--<?php echo esc_attr(sanitize_html_class($topic_tag)); ?><?php echo $filter_tag === $topic_tag ? ' is-active' : ''; ?>" data-hw-suggestions-tag-badge="<?php echo esc_attr($topic_tag); ?>" aria-pressed="<?php echo $filter_tag === $topic_tag ? 'true' : 'false'; ?>"><?php echo esc_html($topic['tag_label']); ?></button>
-                                                <?php endif; ?>
+                        <div class="hw-suggestions__filter-empty" data-hw-suggestions-filter-empty<?php echo !empty($topics) ? ' hidden' : ''; ?>>
+                            <p class="hw-community__empty">
+                                <?php
+                                echo esc_html(
+                                    ($sug_search !== '' || $filter_tag !== '' || $filter_roadmap !== '')
+                                        ? __('No suggestions match these filters.', 'default')
+                                        : __('No suggestions yet — be the first to share feedback.', 'default')
+                                );
+                                ?>
+                            </p>
+                            <?php if ($logged_in && $sug_search === '' && $filter_tag === '' && $filter_roadmap === '') : ?>
+                                <button type="button" class="hw-suggestions__empty-cta hw-btn hw-btn--primary" data-hw-suggestions-focus-composer><?php esc_html_e('Write the first suggestion', 'default'); ?></button>
+                            <?php endif; ?>
+                        </div>
+                        <ul class="hw-community__topics hw-suggestions__list" data-hw-suggestions-list aria-live="polite"<?php echo empty($topics) ? ' hidden' : ''; ?>>
+                            <?php foreach ($topics as $topic_index => $topic) :
+                                $url = !empty($topic['url']) ? (string) $topic['url'] : add_query_arg('hw_topic', $topic['id'], $space_url);
+                                $preview = isset($topic['preview'])
+                                    ? (string) $topic['preview']
+                                    : wp_html_excerpt(wp_strip_all_tags((string) ($topic['body'] ?? '')), 180, '…');
+                                $topic_score = (int) ($topic['score'] ?? 0);
+                                $topic_tag = (string) ($topic['tag'] ?? '');
+                                $roadmap_status = (string) ($topic['roadmap_status'] ?? 'under_review');
+                                $roadmap_label = (string) ($topic['roadmap_label'] ?? '');
+                                $staff_note_card = trim((string) ($topic['staff_note'] ?? ''));
+                                $merged_into_id = absint($topic['merged_into_id'] ?? 0);
+                                $merged_into_url = (string) ($topic['merged_into_url'] ?? '');
+                                $created_rel = (string) ($topic['created_relative'] ?? '');
+                                $created_ts = !empty($topic['created_at']) ? (int) strtotime((string) $topic['created_at']) : 0;
+                                $search_blob = strtolower(trim(implode(' ', array_filter([
+                                    (string) ($topic['title'] ?? ''),
+                                    $preview,
+                                    (string) ($topic['author_name'] ?? ''),
+                                    (string) ($topic['tag_label'] ?? ''),
+                                    $topic_tag,
+                                    $roadmap_label,
+                                ]))));
+                                ?>
+                                <li class="hw-community__topic-row hw-suggestions__card<?php echo $topic_score >= 5 ? ' is-rising' : ''; ?>" style="--hw-sug-i:<?php echo esc_attr((string) (int) $topic_index); ?>" data-topic-id="<?php echo esc_attr((string) (int) $topic['id']); ?>" data-sug-cat="<?php echo esc_attr($topic_tag); ?>" data-roadmap="<?php echo esc_attr($roadmap_status); ?>" data-score="<?php echo esc_attr((string) $topic_score); ?>" data-created="<?php echo esc_attr((string) $created_ts); ?>" data-search="<?php echo esc_attr($search_blob); ?>">
+                                    <?php echo hw_community_render_vote_rail('topic', (int) $topic['id'], $topic, $viewer_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                    <div class="hw-community__topic-main hw-suggestions__card-main">
+                                        <a class="hw-community__topic-title" href="<?php echo esc_url($url); ?>"><strong><?php echo esc_html($topic['title']); ?></strong></a>
+                                        <?php if ($preview !== '') : ?>
+                                            <p class="hw-community__topic-preview"><?php echo esc_html($preview); ?></p>
+                                        <?php endif; ?>
+                                        <?php if ($roadmap_status === 'merged' && $merged_into_id > 0 && $merged_into_url !== '') : ?>
+                                            <p class="hw-suggestions__card-merged">
+                                                <a href="<?php echo esc_url($merged_into_url); ?>"><?php echo esc_html(sprintf(__('Merged into #%d', 'default'), $merged_into_id)); ?></a>
+                                            </p>
+                                        <?php elseif ($staff_note_card !== '') : ?>
+                                            <p class="hw-suggestions__card-staff-snippet" data-hw-sug-card-note="<?php echo esc_attr((string) (int) $topic['id']); ?>">
+                                                <strong><?php esc_html_e('Official response:', 'default'); ?></strong>
+                                                <span><?php echo esc_html(wp_html_excerpt(wp_strip_all_tags($staff_note_card), 120, '…')); ?></span>
+                                            </p>
+                                        <?php endif; ?>
+                                        <span class="hw-community__topic-meta hw-suggestions__card-meta">
+                                            <span class="hw-suggestions__submitter">
+                                                <span class="hw-suggestions__submitter-label"><?php echo esc_html__('Submitted by', 'default'); ?></span>
+                                                <?php echo hw_community_author_anchor((int) ($topic['author_user_id'] ?? 0), (string) ($topic['author_name'] ?? '')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                             </span>
-                                        </div>
-                                        <div class="hw-suggestions__card-aside">
-                                            <?php if ($roadmap_label !== '') : ?>
-                                                <span class="hw-suggestions__status hw-suggestions__status--<?php echo esc_attr(sanitize_html_class($roadmap_status)); ?>"><?php echo esc_html($roadmap_label); ?></span>
+                                            <?php if (!empty($topic['tag_label'])) : ?>
+                                                <button type="button" class="hw-suggestions__cat-label hw-suggestions__cat-label--<?php echo esc_attr(sanitize_html_class($topic_tag)); ?><?php echo $filter_tag === $topic_tag ? ' is-active' : ''; ?>" data-hw-suggestions-tag-badge="<?php echo esc_attr($topic_tag); ?>" aria-pressed="<?php echo $filter_tag === $topic_tag ? 'true' : 'false'; ?>"><?php echo esc_html($topic['tag_label']); ?></button>
                                             <?php endif; ?>
-                                            <span class="hw-suggestions__comments" title="<?php echo esc_attr__('Discussion', 'default'); ?>">
-                                                <?php echo function_exists('hw_icon') ? hw_icon('comment', 'hw-suggestions__comments-icon') : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                                <span class="hw-suggestions__comments-count"><?php echo esc_html((string) (int) $topic['reply_count']); ?></span>
-                                            </span>
-                                            <?php if ($created_rel !== '') : ?>
-                                                <span><?php echo esc_html($created_rel); ?></span>
-                                            <?php endif; ?>
-                                        </div>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
-                        <?php endif; ?>
+                                        </span>
+                                        <?php if ($can_manage_sug && function_exists('hw_suggestions_render_staff_controls')) : ?>
+                                            <?php echo hw_suggestions_render_staff_controls((int) $topic['id'], $topic, true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="hw-suggestions__card-aside">
+                                        <?php if ($roadmap_label !== '') : ?>
+                                            <span class="hw-suggestions__status hw-suggestions__status--<?php echo esc_attr(sanitize_html_class($roadmap_status)); ?>" data-hw-sug-status-badge="<?php echo esc_attr((string) (int) $topic['id']); ?>"><?php echo esc_html($roadmap_label); ?></span>
+                                        <?php endif; ?>
+                                        <span class="hw-suggestions__comments" title="<?php echo esc_attr__('Discussion', 'default'); ?>">
+                                            <?php echo function_exists('hw_icon') ? hw_icon('comment', 'hw-suggestions__comments-icon') : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                            <span class="hw-suggestions__comments-count"><?php echo esc_html((string) (int) $topic['reply_count']); ?></span>
+                                        </span>
+                                        <?php if ($created_rel !== '') : ?>
+                                            <span><?php echo esc_html($created_rel); ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                        <nav class="hw-suggestions__pager" data-hw-suggestions-pagination aria-label="<?php esc_attr_e('Suggestions pagination', 'default'); ?>"<?php echo $suggestion_total_pages <= 1 ? ' hidden' : ''; ?>>
+                            <?php
+                            $prev_url = $sug_page > 1 ? add_query_arg('hw_page', $sug_page - 1) : '#';
+                            $next_url = $sug_page < $suggestion_total_pages ? add_query_arg('hw_page', $sug_page + 1) : '#';
+                            ?>
+                            <a class="hw-btn hw-btn--secondary hw-btn--small hw-suggestions__pager-btn" data-hw-suggestions-prev href="<?php echo esc_url($prev_url); ?>"<?php echo $sug_page <= 1 ? ' aria-disabled="true" tabindex="-1"' : ''; ?>><?php esc_html_e('Previous', 'default'); ?></a>
+                            <span class="hw-suggestions__pager-meta" data-hw-suggestions-pager-meta>
+                                <?php
+                                echo esc_html(sprintf(
+                                    /* translators: 1: current page, 2: total pages, 3: total count */
+                                    __('Page %1$d of %2$d · %3$d suggestions', 'default'),
+                                    $sug_page,
+                                    max(1, $suggestion_total_pages),
+                                    $suggestion_total
+                                ));
+                                ?>
+                            </span>
+                            <a class="hw-btn hw-btn--secondary hw-btn--small hw-suggestions__pager-btn" data-hw-suggestions-next href="<?php echo esc_url($next_url); ?>"<?php echo $sug_page >= $suggestion_total_pages ? ' aria-disabled="true" tabindex="-1"' : ''; ?>><?php esc_html_e('Next', 'default'); ?></a>
+                        </nav>
                     </div>
                 <?php else : ?>
                 <?php if ($logged_in) : ?>
@@ -974,311 +1208,10 @@ if (!function_exists('hw_community_render_topics_panel')) {
             <?php elseif (!$compact && ($is_platform || $comments_only)) : ?>
             </div><!-- .hw-community__body -->
             <?php endif; ?>
+            <?php if ($logged_in) : ?>
+                <?php echo hw_community_render_report_modal(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+            <?php endif; ?>
         </div>
-        <script>
-        (function () {
-          var root = document.querySelector('[data-hw-community][data-scope-type="<?php echo esc_js($scope_type); ?>"][data-scope-id="<?php echo esc_js((string) $scope_id); ?>"]');
-          if (!root || root.getAttribute('data-bound') === '1') return;
-          root.setAttribute('data-bound', '1');
-          var ajax = root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php';
-          var nonce = root.getAttribute('data-nonce') || '';
-          var loggedIn = root.getAttribute('data-logged-in') === '1';
-          var membersModal = root.querySelector('[data-hw-community-members-modal]');
-          var membersFull = root.querySelector('[data-hw-community-members-full]');
-          var membersMore = root.querySelector('[data-hw-community-members-more]');
-          var membersEmpty = root.querySelector('[data-hw-community-members-empty]');
-          var membersOffset = 0;
-          var membersPageSize = 40;
-          var membersLoading = false;
-          function post(action, fields) {
-            var fd = new FormData();
-            fd.append('action', action);
-            fd.append('nonce', nonce);
-            fd.append('scope_type', root.getAttribute('data-scope-type') || '');
-            fd.append('scope_id', root.getAttribute('data-scope-id') || '0');
-            Object.keys(fields || {}).forEach(function (k) { fd.append(k, fields[k]); });
-            return fetch(ajax, { method: 'POST', credentials: 'same-origin', body: fd }).then(function (r) { return r.json(); });
-          }
-          function memberLi(m) {
-            var name = (m && m.display_name) ? String(m.display_name) : 'Reader';
-            var url = (m && m.profile_url) ? String(m.profile_url) : '';
-            var avatar = (m && m.avatar) ? String(m.avatar) : '';
-            var rep = m && parseInt(m.rep, 10) > 0 ? parseInt(m.rep, 10) : 0;
-            var open = url
-              ? '<a class="hw-community__member-link" href="' + url.replace(/"/g, '&quot;') + '">'
-              : '<span class="hw-community__member-link">';
-            var close = url ? '</a>' : '</span>';
-            var av = avatar
-              ? '<img class="hw-community__member-avatar" src="' + avatar.replace(/"/g, '&quot;') + '" alt="" width="32" height="32" loading="lazy" decoding="async" />'
-              : '<span class="hw-community__member-avatar hw-community__member-avatar--fallback" aria-hidden="true">' + name.charAt(0).toUpperCase() + '</span>';
-            var meta = '<span class="hw-community__member-meta"><strong class="hw-community__member-name"></strong>'
-              + (rep > 0 ? '<em class="hw-community__member-rep">Rep ' + rep + '</em>' : '')
-              + '</span>';
-            var li = document.createElement('li');
-            li.className = 'hw-community__member';
-            li.innerHTML = open + av + meta + close;
-            var strong = li.querySelector('.hw-community__member-name');
-            if (strong) strong.textContent = name;
-            return li;
-          }
-          function openMembersModal() {
-            if (!membersModal || !membersFull) return;
-            membersModal.hidden = false;
-            membersModal.setAttribute('aria-hidden', 'false');
-            document.documentElement.classList.add('hw-community-members-open');
-            membersOffset = 0;
-            membersFull.innerHTML = '';
-            if (membersEmpty) membersEmpty.hidden = true;
-            if (membersMore) membersMore.hidden = true;
-            loadMembersPage(true);
-          }
-          function closeMembersModal() {
-            if (!membersModal) return;
-            membersModal.hidden = true;
-            membersModal.setAttribute('aria-hidden', 'true');
-            document.documentElement.classList.remove('hw-community-members-open');
-          }
-          function loadMembersPage(reset) {
-            if (!membersFull || membersLoading) return;
-            membersLoading = true;
-            if (membersMore) membersMore.disabled = true;
-            post('hw_community_list_members', {
-              limit: String(membersPageSize),
-              offset: String(reset ? 0 : membersOffset)
-            }).then(function (res) {
-              membersLoading = false;
-              if (membersMore) membersMore.disabled = false;
-              if (!res || !res.success || !res.data) return;
-              var list = Array.isArray(res.data.members) ? res.data.members : [];
-              if (reset) membersFull.innerHTML = '';
-              list.forEach(function (m) { membersFull.appendChild(memberLi(m)); });
-              membersOffset = (reset ? 0 : membersOffset) + list.length;
-              var total = parseInt(res.data.total, 10) || 0;
-              var hasMore = !!res.data.has_more;
-              if (membersEmpty) membersEmpty.hidden = membersFull.children.length > 0;
-              if (membersMore) membersMore.hidden = !hasMore;
-              var countEl = root.querySelector('[data-hw-community-member-count]');
-              if (countEl && total >= 0) countEl.textContent = String(total);
-            }).catch(function () {
-              membersLoading = false;
-              if (membersMore) membersMore.disabled = false;
-            });
-          }
-          function notify(msg, tone) {
-            if (typeof window.hwToast === 'function') {
-              window.hwToast(msg, { tone: tone || 'err' });
-              return;
-            }
-            window.alert(msg);
-          }
-          function needLogin() {
-            if (loggedIn) return false;
-            notify('Log in to vote or react.', 'neutral');
-            return true;
-          }
-          function paintReactions(box, reactions) {
-            if (!box || !Array.isArray(reactions)) return;
-            var map = {};
-            reactions.forEach(function (r) { map[r.emoji] = r; });
-            box.querySelectorAll('[data-emoji]').forEach(function (btn) {
-              var emoji = btn.getAttribute('data-emoji') || '';
-              var data = map[emoji] || { count: 0, mine: false };
-              btn.classList.toggle('is-active', !!data.mine);
-              var em = btn.querySelector('em');
-              var count = parseInt(data.count, 10) || 0;
-              if (count > 0) {
-                if (!em) {
-                  em = document.createElement('em');
-                  btn.appendChild(em);
-                }
-                em.textContent = String(count);
-              } else if (em) {
-                em.remove();
-              }
-            });
-          }
-          var replyForm = root.querySelector('[data-hw-community-reply]');
-          var parentInput = root.querySelector('[data-hw-community-parent-reply]');
-          var replyTarget = root.querySelector('[data-hw-community-reply-target]');
-          var replyCancel = root.querySelector('[data-hw-community-reply-cancel]');
-          function clearReplyTarget() {
-            if (parentInput) parentInput.value = '0';
-            if (replyTarget) {
-              replyTarget.hidden = true;
-              replyTarget.textContent = '';
-            }
-            if (replyCancel) replyCancel.hidden = true;
-          }
-          root.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && membersModal && !membersModal.hidden) {
-              closeMembersModal();
-            }
-          });
-          root.addEventListener('click', function (e) {
-            var spEl = e.target.closest('[data-hw-spoiler]');
-            if (spEl) {
-              e.preventDefault();
-              var nextRev = !spEl.classList.contains('is-revealed');
-              spEl.classList.toggle('is-revealed', nextRev);
-              spEl.setAttribute('aria-expanded', nextRev ? 'true' : 'false');
-              return;
-            }
-            var insSp = e.target.closest('[data-hw-insert-spoiler]');
-            if (insSp) {
-              e.preventDefault();
-              var formEl = insSp.closest('form');
-              var taSp = formEl ? formEl.querySelector('textarea') : null;
-              if (!taSp) return;
-              var s0 = typeof taSp.selectionStart === 'number' ? taSp.selectionStart : taSp.value.length;
-              var s1 = typeof taSp.selectionEnd === 'number' ? taSp.selectionEnd : s0;
-              var sel = taSp.value.slice(s0, s1) || 'spoiler';
-              taSp.value = taSp.value.slice(0, s0) + '||' + sel + '||' + taSp.value.slice(s1);
-              taSp.focus();
-              taSp.setSelectionRange(s0 + 2, s0 + 2 + sel.length);
-              return;
-            }
-            if (e.target.closest('[data-hw-community-members-open]')) {
-              e.preventDefault();
-              openMembersModal();
-              return;
-            }
-            if (e.target.closest('[data-hw-community-members-close]')) {
-              e.preventDefault();
-              closeMembersModal();
-              return;
-            }
-            if (e.target.closest('[data-hw-community-members-more]')) {
-              e.preventDefault();
-              loadMembersPage(false);
-              return;
-            }
-            var replyTo = e.target.closest('[data-hw-community-reply-to]');
-            if (replyTo) {
-              e.preventDefault();
-              if (!replyForm || !parentInput) return;
-              parentInput.value = replyTo.getAttribute('data-hw-community-reply-to') || '0';
-              if (replyTarget) {
-                replyTarget.hidden = false;
-                replyTarget.textContent = 'Replying to ' + (replyTo.getAttribute('data-author') || 'comment');
-              }
-              if (replyCancel) replyCancel.hidden = false;
-              replyForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-              var ta = replyForm.querySelector('textarea');
-              if (ta) ta.focus();
-              return;
-            }
-            if (e.target.closest('[data-hw-community-reply-cancel]')) {
-              e.preventDefault();
-              clearReplyTarget();
-              return;
-            }
-            var voteBtn = e.target.closest('[data-hw-community-votes] [data-vote]');
-            if (voteBtn) {
-              e.preventDefault();
-              if (needLogin()) return;
-              var rail = voteBtn.closest('[data-hw-community-votes]');
-              post('hw_community_vote', {
-                target_type: rail.getAttribute('data-target-type') || '',
-                target_id: rail.getAttribute('data-target-id') || '0',
-                vote: voteBtn.getAttribute('data-vote') || '0'
-              }).then(function (json) {
-                if (!(json && json.success && json.data)) {
-                  notify((json && json.data && json.data.message) || 'Vote failed');
-                  return;
-                }
-                var scoreEl = rail.querySelector('[data-hw-community-score]');
-                if (scoreEl) scoreEl.textContent = String(json.data.score);
-                rail.querySelectorAll('[data-vote]').forEach(function (b) {
-                  b.classList.toggle('is-active', String(b.getAttribute('data-vote')) === String(json.data.mine));
-                });
-              });
-              return;
-            }
-            var reactBtn = e.target.closest('[data-hw-community-react] [data-emoji]');
-            if (reactBtn) {
-              e.preventDefault();
-              if (needLogin()) return;
-              var box = reactBtn.closest('[data-hw-community-react]');
-              post('hw_community_react', {
-                target_type: box.getAttribute('data-target-type') || '',
-                target_id: box.getAttribute('data-target-id') || '0',
-                emoji: reactBtn.getAttribute('data-emoji') || ''
-              }).then(function (json) {
-                if (json && json.success && json.data) {
-                  paintReactions(box, json.data.reactions || []);
-                } else {
-                  notify((json && json.data && json.data.message) || 'Reaction failed');
-                }
-              });
-              return;
-            }
-            var reportBtn = e.target.closest('[data-hw-community-report]');
-            if (reportBtn) {
-              e.preventDefault();
-              if (needLogin()) return;
-              var reason = window.prompt('Why are you reporting this?', 'spam or abuse') || '';
-              if (!reason.trim()) return;
-              post('hw_community_report', {
-                target_type: reportBtn.getAttribute('data-target-type') || '',
-                target_id: reportBtn.getAttribute('data-target-id') || '0',
-                reason: reason.trim()
-              }).then(function (json) {
-                if (json && json.success) notify('Report submitted. Moderators will review it.', 'ok');
-                else notify((json && json.data && json.data.message) || 'Report failed');
-              });
-              return;
-            }
-            var modBtn = e.target.closest('[data-hw-community-mod]');
-            if (modBtn) {
-              e.preventDefault();
-              if (needLogin()) return;
-              post('hw_community_moderate', {
-                target_type: modBtn.getAttribute('data-target-type') || '',
-                target_id: modBtn.getAttribute('data-target-id') || '0',
-                status: modBtn.getAttribute('data-status') || 'hidden'
-              }).then(function (json) {
-                if (json && json.success) location.reload();
-                else notify((json && json.data && json.data.message) || 'Moderation failed');
-              });
-            }
-          });
-          var topicForm = root.querySelector('[data-hw-community-topic]');
-          if (topicForm) {
-            topicForm.addEventListener('submit', function (e) {
-              e.preventDefault();
-              var title = (topicForm.querySelector('[name=title]') || {}).value || '';
-              var body = (topicForm.querySelector('[name=body]') || {}).value || '';
-              var tag = (topicForm.querySelector('[name=tag]') || {}).value || '';
-              var spoilerChapter = (topicForm.querySelector('[name=spoiler_chapter]') || {}).value || '0';
-              title = String(title).trim();
-              body = String(body).trim();
-              if (!title && body) {
-                title = body.split(/\r?\n/)[0].trim().slice(0, 100);
-              }
-              if (!title) {
-                notify('Add a short title or a first line for your suggestion.', 'neutral');
-                return;
-              }
-              post('hw_community_create_topic', { title: title, body: body, tag: tag, spoiler_chapter: spoilerChapter }).then(function (json) {
-                if (json && json.success && json.data && json.data.url) location.href = json.data.url;
-                else notify((json && json.data && json.data.message) || 'Could not create topic');
-              });
-            });
-          }
-          if (replyForm) {
-            replyForm.addEventListener('submit', function (e) {
-              e.preventDefault();
-              var body = (replyForm.querySelector('[name=body]') || {}).value || '';
-              var topicId = (replyForm.querySelector('[name=topic_id]') || {}).value || '0';
-              var parentId = parentInput ? parentInput.value : '0';
-              post('hw_community_create_reply', { body: body, topic_id: topicId, parent_reply_id: parentId }).then(function (json) {
-                if (json && json.success) location.reload();
-                else notify((json && json.data && json.data.message) || 'Could not post reply');
-              });
-            });
-          }
-        })();
-        </script>
         <?php
         return (string) ob_get_clean();
     }

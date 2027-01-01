@@ -9,6 +9,8 @@ import { HubWantToReadProvider } from "../../../shared/h3/hubWantToRead";
 import { WantToReadPin } from "../../../shared/h3/wantToReadKit";
 import { StoryModalProvider } from "../../../shared/story-modal";
 import { Book, Cap, H3ShelfProvider } from "../../../shared/h3/shelf";
+import { PromoCard, type PromoCardDTO } from "../../../components/PromoCard";
+import { insertPromoSlots, type DiscoveryItem } from "../../../lib/insertPromoSlots";
 import { useMediaMax } from "../../../lib/useSwipeNav";
 import { usePhone } from "../../../phone";
 import type {
@@ -16,6 +18,7 @@ import type {
   ExploreItem,
   ExploreQueryState,
   ExploreStoriesPayload,
+  ExploreSuggestTag,
 } from "../../../types/explore";
 import {
   ExploreFilterPanel,
@@ -57,6 +60,8 @@ export type ExploreShelfProps = {
   forcePhone?: boolean;
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
+  onPickSuggestionTag?: (tag: ExploreSuggestTag) => void;
+  onPickSuggestionAuthor?: (authorName: string) => void;
   onLaneChange: (lane: string) => void;
   onCatalogSortChange: (sort: string) => void;
   onSortDirChange: (dir: "asc" | "desc") => void;
@@ -85,6 +90,8 @@ export function ExploreShelf(props: ExploreShelfProps) {
     forcePhone = false,
     onSearchChange,
     onSearchSubmit,
+    onPickSuggestionTag,
+    onPickSuggestionAuthor,
     onLaneChange,
     onCatalogSortChange,
     onSortDirChange,
@@ -121,10 +128,45 @@ export function ExploreShelf(props: ExploreShelfProps) {
     () => (payload?.items ?? []).filter((item) => item.id > 0 && !item.card?.is_dummy),
     [payload],
   );
-  const rows: ExploreItem[][] = [];
-  const rowSize = phone ? realItems.length : cols;
-  for (let i = 0; i < realItems.length; i += rowSize) {
-    rows.push(realItems.slice(i, i + rowSize));
+  const sentFreshInkIds = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    if (query.sortBy !== "fresh_ink" || !realItems.length) return;
+    const freshIds = realItems
+      .slice(0, 12)
+      .map((item) => item.id)
+      .filter((id) => id > 0 && !sentFreshInkIds.current.has(id));
+    if (!freshIds.length) return;
+    freshIds.forEach((id) => sentFreshInkIds.current.add(id));
+    const base = (boot.restUrl || "/wp-json/").replace(/\/+$/, "");
+    void fetch(`${base}/hw/v1/discovery/fresh-ink-impression`, {
+      method: "POST",
+      credentials: "same-origin",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ story_ids: freshIds }),
+    }).catch(() => {});
+  }, [boot.restUrl, query.sortBy, realItems]);
+  const promos = useMemo(
+    () =>
+      Array.isArray(payload?.promos)
+        ? payload.promos.filter((p) => p?.variant === "story" || p?.variant === "external")
+        : [],
+    [payload],
+  );
+  const mixedCells = useMemo<DiscoveryItem<ExploreItem, PromoCardDTO>[]>(
+    () =>
+      insertPromoSlots(realItems, promos, {
+        every: payload?.promo_rules?.every ?? 6,
+        offset: payload?.promo_rules?.offset ?? 2,
+        max: payload?.promo_rules?.max ?? 2,
+        section: payload?.promo_rules?.section ?? "explore",
+      }),
+    [payload, promos, realItems],
+  );
+  const rows: DiscoveryItem<ExploreItem, PromoCardDTO>[][] = [];
+  const rowSize = phone ? mixedCells.length : cols;
+  for (let i = 0; i < mixedCells.length; i += Math.max(1, rowSize)) {
+    rows.push(mixedCells.slice(i, i + Math.max(1, rowSize)));
   }
 
   const chipQuery = tokenQuery ?? query;
@@ -169,6 +211,8 @@ export function ExploreShelf(props: ExploreShelfProps) {
             onToggleMobView={() => setMobView((v) => (v === "list" ? "grid" : "list"))}
             searchValue={searchValue}
             searchPlaceholder={searchPlaceholder}
+            suggestEndpoint={boot.restSuggest}
+            restNonce={boot.restNonce}
             chips={chips}
             visibleTokens={visibleTokens}
             chipQuery={chipQuery}
@@ -176,6 +220,8 @@ export function ExploreShelf(props: ExploreShelfProps) {
             filtersOpen={filtersOpen}
             onSearchChange={onSearchChange}
             onSearchSubmit={onSearchSubmit}
+            onPickSuggestionTag={onPickSuggestionTag}
+            onPickSuggestionAuthor={onPickSuggestionAuthor}
             onRemoveChip={onRemoveChip}
             onOpenFilters={onOpenFilters}
             onCloseFilters={onCloseFilters}
@@ -240,14 +286,41 @@ export function ExploreShelf(props: ExploreShelfProps) {
               </button>
             </div>
           ) : null}
-          {rows.map((row, i) => (
+          {rows.map((row, i) => {
+            const firstKey = row[0]?.kind === "organic" ? row[0].item.id : `promo-${row[0]?.item.id ?? i}`;
+            return (
             <div
-              key={phone ? "phone" : `row-${i}-${row[0].id}`}
+              key={phone ? "phone" : `row-${i}-${firstKey}`}
               className={phone ? undefined : "hw-e7-shelf"}
               style={phone ? undefined : gridStyle}
             >
               <div className={phone ? (mobView === "grid" ? "hw-e7-mob-grid" : "hw-e7-mob-list") : "hw-e7-shelf-rail"} role="list">
-                {row.map((item) => {
+                {row.map((cell) => {
+                  if (cell.kind === "promo") {
+                    const promoWithSurface = {
+                      ...cell.item,
+                      surface: "explore",
+                    } as PromoCardDTO;
+                    const isGrid = phone && mobView === "grid";
+                    return (
+                      <PromoCard
+                        key={`promo-${cell.item.id}-${cell.slotIndex}`}
+                        promo={promoWithSurface}
+                        layout="shelf"
+                        role="listitem"
+                        className={
+                          phone
+                            ? isGrid
+                              ? "hw-e7-mob-card hw-e7-card--promo"
+                              : "hw-e7-book-row hw-e7-card--promo"
+                            : "hw-e7-card hw-e7-card--promo"
+                        }
+                        surface="explore"
+                        restUrl={boot.restUrl}
+                      />
+                    );
+                  }
+                  const item = cell.item;
                   /* Rank tabs only for top-3 podium finishes in ranking/lane order — catalog sorts hide them. */
                   const rank = !catalogOn && item.rank > 0 && item.rank <= 6 ? item.rank : undefined;
                   const card = bookCardFromItem(item);
@@ -265,6 +338,11 @@ export function ExploreShelf(props: ExploreShelfProps) {
                         link
                         titlePlain={phone ? undefined : plain(item.card?.title || item.title)}
                       >
+                        {card.has_atlas ? (
+                          <span className="hw-atlas-card-pill" title="Includes an Interactive Reader Atlas">
+                            Interactive Atlas
+                          </span>
+                        ) : null}
                         {phone && !isGrid && (
                           <>
                             {card.genre && <span className="hw-e7-genre">{plain(card.genre)}</span>}
@@ -282,7 +360,8 @@ export function ExploreShelf(props: ExploreShelfProps) {
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
         {payload && total > 0 ? (
           <ExploreShelfPager

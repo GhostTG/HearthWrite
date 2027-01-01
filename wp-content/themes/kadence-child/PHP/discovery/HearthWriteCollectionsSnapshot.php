@@ -383,6 +383,9 @@ function hw_collections_build_snapshot_v1($force = false) {
             'update_post_term_cache' => false,
         ]);
         $story_ids = array_values(array_filter(array_map('absint', ($q->posts ?: []))));
+        if (function_exists('hw_story_trust_filter_ids')) {
+            $story_ids = hw_story_trust_filter_ids($story_ids);
+        }
 
         $recalc_ran = false;
         if (function_exists('hw_tracking_recalc_discovery') && apply_filters('hw_collections_recalc_discovery_on_build', false, $story_ids, $force)) {
@@ -448,17 +451,14 @@ function hw_collections_build_snapshot_v1($force = false) {
                 'hw_momentum_score' => $momentum,
                 'hw_recent_unique_reader_count_7d' => $recent_unique,
                 'hw_recent_open_count_7d' => $recent_open,
-                'hw_hidden_gem_score' => (float) get_post_meta($sid, 'hw_hidden_gem_score', true),
-                'hw_bingeability_score' => (float) get_post_meta($sid, 'hw_bingeability_score', true),
                 'hw_popularity_score' => (float) get_post_meta($sid, 'hw_popularity_score', true),
-                'hw_critical_score' => (float) get_post_meta($sid, 'hw_critical_score', true),
-                'hw_rising_score' => (float) get_post_meta($sid, 'hw_rising_score', true),
-                'hw_fandom_score' => (float) get_post_meta($sid, 'hw_fandom_score', true),
-                'hw_consistency_score' => (float) get_post_meta($sid, 'hw_consistency_score', true),
-                'hw_new_noteworthy_score' => (float) get_post_meta($sid, 'hw_new_noteworthy_score', true),
             ];
             if (function_exists('hw_ranking_extend_story_row_benchmark_fields')) {
                 $meta_row = hw_ranking_extend_story_row_benchmark_fields($sid, $meta_row);
+            } else {
+                foreach (['hw_hidden_gem_score', 'hw_bingeability_score', 'hw_critical_score', 'hw_rising_score', 'hw_fandom_score', 'hw_consistency_score', 'hw_new_noteworthy_score'] as $mk) {
+                    $meta_row[$mk] = (float) get_post_meta($sid, $mk, true);
+                }
             }
             $pub = (int) get_post_time('U', true, $sid);
             $meta_row['_pub_ts'] = $pub;
@@ -467,26 +467,27 @@ function hw_collections_build_snapshot_v1($force = false) {
             $rows[$sid] = $meta_row;
         }
 
-        $bench_pre = function_exists('hw_ranking_build_benchmark_pack') ? hw_ranking_build_benchmark_pack($rows) : null;
+        $bench = function_exists('hw_ranking_build_benchmark_pack') ? hw_ranking_build_benchmark_pack($rows) : null;
+        $pop_vals = [];
         foreach ($rows as $sid => $mrow) {
-            $pv = (float) hw_home_compute_popularity_score($mrow, $norm, $bench_pre);
+            $pv = (float) hw_home_compute_popularity_score($mrow, $norm, $bench);
             if ($pv <= 0 && !empty($mrow['_is_classic'])) {
                 $pv = (float) HW_CLASSIC_BASELINE_POPULARITY;
             }
-            $rows[$sid]['hw_popularity_score'] = $pv;
-            update_post_meta((int) $sid, 'hw_popularity_score', hw_score_to_stored($pv));
+            $stored_pv = hw_score_to_stored($pv);
+            $rows[$sid]['hw_popularity_score'] = $stored_pv;
+            update_post_meta((int) $sid, 'hw_popularity_score', $stored_pv);
+            $pop_vals[] = (float) $stored_pv;
         }
-        $bench_post = function_exists('hw_ranking_build_benchmark_pack') ? hw_ranking_build_benchmark_pack($rows) : null;
-        if (is_array($bench_post) && function_exists('hw_ranking_persist_site_benchmarks_option')) {
-            hw_ranking_persist_site_benchmarks_option($bench_post['profiles'], 'collections_snapshot');
+        if (is_array($bench) && function_exists('hw_ranking_refresh_benchmark_pack_metric')) {
+            $bench = hw_ranking_refresh_benchmark_pack_metric($bench, 'popularity_stored', $pop_vals);
         }
-        if (is_array($bench_post) && function_exists('hw_ranking_sync_discovery_transient_from_profiles')) {
-            hw_ranking_sync_discovery_transient_from_profiles($bench_post['profiles']);
+        if (is_array($bench)) {
+            if (function_exists('hw_ranking_persist_site_benchmarks_option')) hw_ranking_persist_site_benchmarks_option($bench['profiles'], 'collections_snapshot');
+            if (function_exists('hw_ranking_sync_discovery_transient_from_profiles')) hw_ranking_sync_discovery_transient_from_profiles($bench['profiles']);
+            if (function_exists('hw_ranking_persist_story_percentile_meta')) hw_ranking_persist_story_percentile_meta($rows, $bench['sorted']);
         }
-        if (is_array($bench_post) && function_exists('hw_ranking_persist_story_percentile_meta')) {
-            hw_ranking_persist_story_percentile_meta($rows, $bench_post['sorted']);
-        }
-        $sorted_for_rank = (is_array($bench_post) && !empty($bench_post['sorted'])) ? $bench_post['sorted'] : [];
+        $sorted_for_rank = (is_array($bench) && !empty($bench['sorted'])) ? $bench['sorted'] : [];
 
         $tier1 = (int) $limits['tier1'];
         $tier2 = (int) $limits['tier2'];
@@ -500,23 +501,12 @@ function hw_collections_build_snapshot_v1($force = false) {
         };
 
         $sort_c = static function ($slug, array $m, array $sorted_for_rank) {
-            $field_map = [
-                'critical' => 'hw_critical_score',
-                'rising' => 'hw_rising_score',
-                'hidden_gem' => 'hw_hidden_gem_score',
-                'popularity_stored' => 'hw_popularity_score',
-                'bingeability' => 'hw_bingeability_score',
-                'fandom' => 'hw_fandom_score',
-                'consistency' => 'hw_consistency_score',
-                'new_noteworthy' => 'hw_new_noteworthy_score',
-                'momentum' => 'hw_momentum_score',
-            ];
             $slug = sanitize_key((string) $slug);
-            $field = isset($field_map[$slug]) ? $field_map[$slug] : 'hw_critical_score';
-            if (empty($sorted_for_rank) || !function_exists('hw_ranking_composite_for_metric_slug')) {
-                return (float) ($m[$field] ?? 0);
+            if (!empty($sorted_for_rank) && function_exists('hw_ranking_composite_for_metric_slug')) {
+                return hw_ranking_composite_for_metric_slug($slug, $m, $sorted_for_rank);
             }
-            return hw_ranking_composite_for_metric_slug($slug, $m, $sorted_for_rank);
+            $field_map = ['critical' => 'hw_critical_score', 'rising' => 'hw_rising_score', 'hidden_gem' => 'hw_hidden_gem_score', 'popularity_stored' => 'hw_popularity_score', 'bingeability' => 'hw_bingeability_score', 'fandom' => 'hw_fandom_score', 'consistency' => 'hw_consistency_score', 'new_noteworthy' => 'hw_new_noteworthy_score', 'momentum' => 'hw_momentum_score'];
+            return (float) ($m[$field_map[$slug] ?? 'hw_critical_score'] ?? 0);
         };
 
         $crit = [];
@@ -685,7 +675,7 @@ function hw_collections_build_snapshot_v1($force = false) {
             'version' => HW_COLLECTIONS_SNAPSHOT_VERSION,
             'generated_at' => current_time('mysql'),
             'limits' => $limits,
-            'norms' => (is_array($bench_post) && !empty($bench_post['profiles'])) ? $bench_post['profiles'] : [],
+            'norms' => (is_array($bench) && !empty($bench['profiles'])) ? $bench['profiles'] : [],
             'collections_low_data_mode' => $collections_low_data ? 1 : 0,
             'list_fallback_applied' => $fallback_applied,
             'critically_acclaimed_ids' => $critically_acclaimed_ids,
@@ -704,7 +694,7 @@ function hw_collections_build_snapshot_v1($force = false) {
         ];
 
         $diag_stories = [];
-        $sorted_diag = (is_array($bench_post) && !empty($bench_post['sorted'])) ? $bench_post['sorted'] : [];
+        $sorted_diag = (is_array($bench) && !empty($bench['sorted'])) ? $bench['sorted'] : [];
         foreach (array_slice($story_ids, 0, 80) as $sid) {
             if (!isset($rows[$sid])) {
                 continue;
@@ -738,8 +728,8 @@ function hw_collections_build_snapshot_v1($force = false) {
             'list_fallback_applied' => $fallback_applied,
             'list_diagnostics' => $list_diagnostics,
             'limits' => $limits,
-            'norms' => (is_array($bench_post) && !empty($bench_post['profiles'])) ? $bench_post['profiles'] : [],
-            'benchmark_story_count' => (is_array($bench_post) && isset($bench_post['story_count'])) ? (int) $bench_post['story_count'] : 0,
+            'norms' => (is_array($bench) && !empty($bench['profiles'])) ? $bench['profiles'] : [],
+            'benchmark_story_count' => (is_array($bench) && isset($bench['story_count'])) ? (int) $bench['story_count'] : 0,
             'critically_acclaimed_ids' => $critically_acclaimed_ids,
             'rising_ids' => $rising_ids,
             'hidden_gem_ids' => $hidden_gem_ids,

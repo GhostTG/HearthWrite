@@ -46,6 +46,14 @@ if (!function_exists('hw_home_build_h3_public_section')) {
         if (!function_exists('hw_home_h3_lists')) return $payload;
         $lists = hw_home_h3_lists();
         $rows = is_array($lists['rows'] ?? null) ? $lists['rows'] : [];
+        if (!empty($rows) && function_exists('hw_stories_with_reader_atlas')) {
+            $atlas_map = (array) hw_stories_with_reader_atlas(array_keys($rows));
+            foreach ($atlas_map as $asid => $has) {
+                if ($has && isset($rows[(int) $asid])) {
+                    $rows[(int) $asid]['has_atlas'] = true;
+                }
+            }
+        }
         $hero = [];
         $pool = [];
         foreach (['featured_stories', 'popular', 'trending'] as $key) {
@@ -297,16 +305,12 @@ if (!function_exists('hw_home_build_public_catalog')) {
         if (function_exists('hw_home_h3_attach_legacy_list_keys')) {
             $payload = hw_home_h3_attach_legacy_list_keys($payload);
         }
-        if (function_exists('hw_ad_campaigns_mix_home_hero')) {
-            $payload = hw_ad_campaigns_mix_home_hero($payload);
-        }
         if (function_exists('hw_home_r14_apply_homepage_exclusions')) {
             $payload = hw_home_r14_apply_homepage_exclusions($payload);
         }
         $payload = hw_home_build_h3_public_section($payload);
-        if (function_exists('hw_discovery_grid_promos')) {
-            $payload['promos'] = hw_discovery_grid_promos('home');
-        }
+        // Viewer-scoped promos and sponsored hero slides are overlaid per request outside shared cache.
+        $payload['promos'] = [];
         return $payload;
     }
 }
@@ -572,7 +576,9 @@ if (!function_exists('hw_home_overlay_user_state')) {
             }
             $payload['h3'] = $h3;
         }
-        return $payload;
+        return function_exists('hw_home_overlay_personalization_rails')
+            ? hw_home_overlay_personalization_rails($payload, $reader_key)
+            : $payload;
     }
 }
 
@@ -592,9 +598,10 @@ if (!function_exists('hw_home_build_public_payload')) {
                 $payload['h3']['hero_meta'] = (object) ($payload['h3']['hero_meta'] ?? []);
                 $payload['h3']['follow'] = (object) ($payload['h3']['follow'] ?? []);
             }
-            return $payload;
+            return function_exists('hw_home_attach_viewer_promos') ? hw_home_attach_viewer_promos($payload) : $payload;
         }
-        return hw_home_overlay_user_state($payload);
+        $overlaid = hw_home_overlay_user_state($payload);
+        return function_exists('hw_home_attach_viewer_promos') ? hw_home_attach_viewer_promos($overlaid) : $overlaid;
     }
 }
 
@@ -772,11 +779,11 @@ add_action('rest_api_init', static function () {
             $payload = hw_home_build_public_payload($cache_hit);
             $response = rest_ensure_response($payload);
             $response->header('X-HW-Cache', $cache_hit ? ($is_anonymous ? 'HIT' : 'HIT-SHARED') : 'MISS');
-            if ($is_anonymous && is_array($payload) && empty($payload['flags']['preview_fill'])) {
-                $response->header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-            } else {
-                $response->header('Cache-Control', 'private, no-store');
-            }
+            $pub_ok = ($is_anonymous && is_array($payload) && empty($payload['flags']['preview_fill']));
+            $cc = (is_array($payload) && function_exists('hw_discovery_rest_cache_control'))
+                ? hw_discovery_rest_cache_control($pub_ok, $payload)
+                : (($pub_ok && empty($payload['promos']) && empty($payload['hero_slides'])) ? 'public, max-age=60, stale-while-revalidate=300' : 'private, no-store');
+            $response->header('Cache-Control', $cc);
             return $response;
         },
         'permission_callback' => '__return_true',

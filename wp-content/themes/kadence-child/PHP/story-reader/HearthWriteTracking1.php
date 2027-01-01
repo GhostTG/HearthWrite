@@ -521,6 +521,7 @@ function hw_tracking_record_recent_story_event($story_id,$event_type,$ts=0){
   global $wpdb;
   $when=hw_tracking_t2m((int)($ts?:hw_tracking_now()));
   $reader=hw_tracking_reader_key();
+  if(function_exists('hw_tracking_reader_is_story_owner')&&hw_tracking_reader_is_story_owner($story_id,$reader)) return;
   $events_tbl=hw_tracking_table('hw_tracking_events');
   $wpdb->query($wpdb->prepare("INSERT INTO %i (story_id,chapter_id,reader_key,event_type,event_value,session_id,created_at) VALUES (%d,%d,%s,%s,%d,%s,%s)",$events_tbl,$story_id,0,$reader,$event_type,0,'',$when));
   $count_24h=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE story_id=%d AND event_type=%s AND created_at >= DATE_SUB(%s, INTERVAL 1 DAY)",$events_tbl,$story_id,$event_type,$when));
@@ -581,45 +582,7 @@ function hw_tracking_percentile($values,$percentile){
 }
 }
 
-if(!function_exists('hw_tracking_recompute_discovery_benchmarks')){
-function hw_tracking_recompute_discovery_benchmarks(){
-  $q=new WP_Query(['post_type'=>'story','post_status'=>'publish','posts_per_page'=>-1,'fields'=>'ids','no_found_rows'=>true,'update_post_meta_cache'=>false,'update_post_term_cache'=>false]);
-  $story_ids=array_values(array_filter(array_map('absint',(array)($q->posts?:[]))));
-  if(!empty($story_ids)&&function_exists('update_meta_cache')){
-    foreach(array_chunk($story_ids,200) as $chunk){ update_meta_cache('post',$chunk); }
-  }
-  $unique=[]; $recent=[];
-  foreach($story_ids as $story_id){
-    $u=max(0,(int)get_post_meta($story_id,'hw_story_unique_reader_count',true));
-    $r=max(0,(int)get_post_meta($story_id,'hw_recent_unique_reader_count_7d',true));
-    if($u>0) $unique[]=$u;
-    if($r>0) $recent[]=$r;
-  }
-  $puniq=static function($p) use ($unique){ return hw_tracking_percentile($unique,$p); };
-  $precent=static function($p) use ($recent){ return hw_tracking_percentile($recent,$p); };
-  $slice=[
-    'unique_readers_p50'=>$puniq(0.50),
-    'unique_readers_p60'=>$puniq(0.60),
-    'unique_readers_p75'=>$puniq(0.75),
-    'unique_readers_p90'=>$puniq(0.90),
-    'unique_readers_p95'=>$puniq(0.95),
-    'unique_readers_p99'=>$puniq(0.99),
-    'unique_readers_max'=>empty($unique)?0.0:(float)max($unique),
-    'recent_readers_p50'=>$precent(0.50),
-    'recent_readers_p60'=>$precent(0.60),
-    'recent_readers_p75'=>$precent(0.75),
-    'recent_readers_p90'=>$precent(0.90),
-    'recent_readers_p95'=>$precent(0.95),
-    'recent_readers_p99'=>$precent(0.99),
-    'recent_readers_max'=>empty($recent)?0.0:(float)max($recent),
-    'generated_at'=>hw_tracking_now(),
-  ];
-  $prev=get_transient('hw_discovery_benchmarks');
-  $bench=is_array($prev)?array_merge($prev,$slice):$slice;
-  set_transient('hw_discovery_benchmarks',$bench,30*MINUTE_IN_SECONDS);
-  return $bench;
-}
-}
+// hw_tracking_recompute_discovery_benchmarks() lives in HearthWriteTrackingDecay.php.
 
 if(!function_exists('hw_tracking_get_discovery_benchmarks')){
 function hw_tracking_get_discovery_benchmarks(){
@@ -659,17 +622,11 @@ if(!function_exists('hw_tracking_mark_story_dirty')){
 function hw_tracking_mark_story_dirty($story_id){
   $story_id=absint($story_id);
   if($story_id<=0) return;
-  static $marked=[];
-  if(isset($marked[$story_id])) return;
-  $marked[$story_id]=true;
+  if(function_exists('hw_tracking_dirty_queue_enqueue')&&hw_tracking_dirty_queue_enqueue($story_id,'tracking')) return;
   $dirty=get_option('hw_tracking_dirty_story_ids',[]);
   if(!is_array($dirty)) $dirty=[];
   if(isset($dirty[$story_id])) return;
   $dirty[$story_id]=hw_tracking_now();
-  if(count($dirty)>500){
-    asort($dirty,SORT_NUMERIC);
-    $dirty=array_slice($dirty,-500,null,true);
-  }
   update_option('hw_tracking_dirty_story_ids',$dirty,false);
 }
 }
@@ -684,15 +641,35 @@ function hw_tracking_refresh_recent_counts($story_id,$ts=0){
     "SELECT
       SUM(CASE WHEN event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS open_count,
       COUNT(DISTINCT CASE WHEN event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY) THEN reader_key ELSE NULL END) AS open_unique,
+      COUNT(DISTINCT CASE WHEN event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY) AND reader_key LIKE %s THEN reader_key ELSE NULL END) AS open_unique_auth,
+      COUNT(DISTINCT CASE WHEN event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY) AND reader_key LIKE %s THEN reader_key ELSE NULL END) AS open_unique_guest,
       COUNT(DISTINCT CASE WHEN event_type='open' AND created_at >= DATE_SUB(%s, INTERVAL 14 DAY) AND created_at < DATE_SUB(%s, INTERVAL 7 DAY) THEN reader_key ELSE NULL END) AS prev_open_unique,
-      SUM(CASE WHEN event_type='completion' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS comp_count
-     FROM %i WHERE story_id=%d AND event_type IN ('open','completion') AND created_at >= DATE_SUB(%s, INTERVAL 14 DAY)",
-    $when,$when,$when,$when,$when,$events_tbl,$story_id,$when
+      SUM(CASE WHEN event_type='completion' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS comp_count,
+      SUM(CASE WHEN event_type='follow' AND created_at >= DATE_SUB(%s, INTERVAL 1 DAY) THEN 1 ELSE 0 END) AS follow_24h,
+      SUM(CASE WHEN event_type='follow' AND created_at >= DATE_SUB(%s, INTERVAL 3 DAY) THEN 1 ELSE 0 END) AS follow_3d,
+      SUM(CASE WHEN event_type='follow' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS follow_7d,
+      SUM(CASE WHEN event_type='review' AND created_at >= DATE_SUB(%s, INTERVAL 1 DAY) THEN 1 ELSE 0 END) AS review_24h,
+      SUM(CASE WHEN event_type='review' AND created_at >= DATE_SUB(%s, INTERVAL 3 DAY) THEN 1 ELSE 0 END) AS review_3d,
+      SUM(CASE WHEN event_type='review' AND created_at >= DATE_SUB(%s, INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS review_7d
+     FROM %i WHERE story_id=%d AND event_type IN ('open','completion','follow','review') AND created_at >= DATE_SUB(%s, INTERVAL 14 DAY)",
+    $when,$when,$when,'user\_%',$when,'guest\_%',$when,$when,$when,$when,$when,$when,$when,$when,$when,$events_tbl,$story_id,$when
   ),ARRAY_A);
+  $u7=(int)($row['open_unique']??0);
+  $u7_auth=(int)($row['open_unique_auth']??0);
+  $u7_guest=(int)($row['open_unique_guest']??0);
+  $gw=function_exists('hw_tracking_reader_weight')?hw_tracking_reader_weight('guest_x'):0.35;
+  $u7_weighted=isset($row['open_unique_auth'])||isset($row['open_unique_guest'])?round($u7_auth+($u7_guest*$gw)+max(0,$u7-$u7_auth-$u7_guest),2):(float)$u7;
   update_post_meta($story_id,'hw_recent_open_count_7d',(int)($row['open_count']??0));
-  update_post_meta($story_id,'hw_recent_unique_reader_count_7d',(int)($row['open_unique']??0));
+  update_post_meta($story_id,'hw_recent_unique_reader_count_7d',$u7);
+  update_post_meta($story_id,'hw_recent_weighted_unique_7d',$u7_weighted);
   update_post_meta($story_id,'hw_prev_unique_reader_count_7d',(int)($row['prev_open_unique']??0));
   update_post_meta($story_id,'hw_recent_completion_count_7d',(int)($row['comp_count']??0));
+  update_post_meta($story_id,'hw_recent_follow_count_24h',(int)($row['follow_24h']??0));
+  update_post_meta($story_id,'hw_recent_follow_count_3d',(int)($row['follow_3d']??0));
+  update_post_meta($story_id,'hw_recent_follow_count_7d',(int)($row['follow_7d']??0));
+  update_post_meta($story_id,'hw_recent_review_count_24h',(int)($row['review_24h']??0));
+  update_post_meta($story_id,'hw_recent_review_count_3d',(int)($row['review_3d']??0));
+  update_post_meta($story_id,'hw_recent_review_count_7d',(int)($row['review_7d']??0));
 }
 }
 
@@ -711,11 +688,14 @@ function hw_tracking_refresh_bounce_for_story($story_id,$ts=0){
   foreach(($rows?:[]) as $row){
     $cid=(int)($row['chapter_id']??0); $rk=(string)($row['reader_key']??'');
     if($cid<=0||$rk==='') continue;
-    $ck=$rk.'::'.$cid;
-    if(hw_tracking_mark($cid,'hw_chapter_bounce_reader_keys',$ck,$ts)) hw_tracking_inc($cid,'hw_chapter_bounce_count',1);
-    if(hw_tracking_mark($story_id,'hw_story_bounce_reader_keys',$ck,$ts)) hw_tracking_inc($story_id,'hw_story_bounce_count',1);
+    $is_own=function_exists('hw_tracking_reader_is_story_owner')&&hw_tracking_reader_is_story_owner($story_id,$rk);
+    if(!$is_own){
+      $ck=$rk.'::'.$cid;
+      if(hw_tracking_mark($cid,'hw_chapter_bounce_reader_keys',$ck,$ts)) hw_tracking_inc($cid,'hw_chapter_bounce_count',1);
+      if(hw_tracking_mark($story_id,'hw_story_bounce_reader_keys',$ck,$ts)) hw_tracking_inc($story_id,'hw_story_bounce_count',1);
+      $touched_cids[$cid]=true;
+    }
     $wpdb->update($tbl,['bounce_counted'=>1,'updated_at'=>hw_tracking_t2m($ts)],['id'=>(int)$row['id']],['%d','%s'],['%d']);
-    $touched_cids[$cid]=true;
   }
   if(!empty($touched_cids)){
     $cids=array_keys($touched_cids);
@@ -732,27 +712,7 @@ function hw_tracking_refresh_bounce_for_story($story_id,$ts=0){
 }
 }
 
-if(!function_exists('hw_tracking_process_dirty_stories')){
-function hw_tracking_process_dirty_stories($limit=50){
-  $dirty=get_option('hw_tracking_dirty_story_ids',[]);
-  if(!is_array($dirty)||empty($dirty)) return 0;
-  asort($dirty,SORT_NUMERIC);
-  $batch=array_slice(array_keys($dirty),0,max(1,(int)$limit));
-  $remaining=array_diff_key($dirty,array_flip($batch));
-  update_option('hw_tracking_dirty_story_ids',$remaining,false);
-  if(function_exists('update_meta_cache')) update_meta_cache('post',$batch);
-  $now=hw_tracking_now();
-  $processed=0;
-  foreach($batch as $sid){
-    $sid=absint($sid); if($sid<=0) continue;
-    hw_tracking_refresh_recent_counts($sid,$now);
-    hw_tracking_refresh_bounce_for_story($sid,$now);
-    hw_tracking_recalc_discovery($sid);
-    $processed++;
-  }
-  return $processed;
-}
-}
+// hw_tracking_process_dirty_stories() lives in HearthWriteTrackingDecay.php.
 
 if(!function_exists('hw_tracking_schedule_discovery_benchmark_refresh')){
 function hw_tracking_schedule_discovery_benchmark_refresh(){
@@ -773,7 +733,7 @@ if(!function_exists('hw_tracking_manual_refresh_discovery_benchmarks')){
 function hw_tracking_manual_refresh_discovery_benchmarks(){
   if(!current_user_can('manage_options')) wp_die('Forbidden');
   check_admin_referer('hw_refresh_discovery_benchmarks');
-  hw_tracking_recompute_discovery_benchmarks();
+  hw_tracking_recompute_discovery_benchmarks(true);
   $redirect=wp_get_referer();
   if(!$redirect) $redirect=admin_url();
   wp_safe_redirect($redirect);
@@ -792,6 +752,8 @@ function hw_tracking_recalc_discovery($story_id){
   if(function_exists('hw_discovery_ingest_current_allowed')&&!hw_discovery_ingest_current_allowed($story_id,'recalc')) return;
   $bench=hw_tracking_get_discovery_benchmarks();
   $u=(int)get_post_meta($story_id,'hw_story_unique_reader_count',true);
+  $uw_raw=get_post_meta($story_id,'hw_story_weighted_unique_readers',true);
+  $u_eff=($uw_raw!==''&&$uw_raw!==false&&(float)$uw_raw>=0)?min((float)$u,(float)$uw_raw):(float)$u;
   $f=(int)get_post_meta($story_id,'follow_count',true);
   $r=(int)get_post_meta($story_id,'rating_count',true);
   $c=(int)get_post_meta($story_id,'hw_story_completed_reader_count',true);
@@ -815,11 +777,13 @@ function hw_tracking_recalc_discovery($story_id){
     return min(1.0,max(0.0,log(1.0+max(0.0,(float)$val))/log(1.0+max(1.0,(float)$cap))));
   };
 
-  $underdog=1.0-$log_norm($u,$u_cap);
+  $underdog=1.0-$log_norm($u_eff,$u_cap);
   $hidden=((min(1,max(0,$rw/5))*0.45)+(min(1,max(0,$ret3))*0.35)+($underdog*0.20))*100;
 
   $o7=(int)get_post_meta($story_id,'hw_recent_open_count_7d',true);
   $u7=(int)get_post_meta($story_id,'hw_recent_unique_reader_count_7d',true);
+  $u7w_raw=get_post_meta($story_id,'hw_recent_weighted_unique_7d',true);
+  $u7_eff=($u7w_raw!==''&&$u7w_raw!==false&&(float)$u7w_raw>=0)?min((float)$u7,(float)$u7w_raw):(float)$u7;
   $c7=(int)get_post_meta($story_id,'hw_recent_completion_count_7d',true);
   $f7=(int)get_post_meta($story_id,'hw_recent_follow_count_7d',true);
   $r7=(int)get_post_meta($story_id,'hw_recent_review_count_7d',true);
@@ -827,11 +791,11 @@ function hw_tracking_recalc_discovery($story_id){
   // Bounded week-over-week acceleration multiplier (0.85x - 1.25x) rewards breakout growth over stagnant volume.
   $prev_u7=(int)get_post_meta($story_id,'hw_prev_unique_reader_count_7d',true);
   $vel_mult=1.0;
-  if($u7>0 && $prev_u7>=0){
-    $ratio=($u7+2.0)/($prev_u7+5.0);
+  if($u7_eff>0 && $prev_u7>=0){
+    $ratio=($u7_eff+2.0)/($prev_u7+5.0);
     $vel_mult=max(0.85,min(1.25,0.85+(0.20*min(2.0,$ratio))));
   }
-  $mom_base=((($log_norm($o7,$o7_cap))*0.28)+(($log_norm($u7,$u7_cap))*0.24)+(($log_norm($c7,max(20.0,$u7_cap*0.8)))*0.18)+(($log_norm($f7,max(10.0,$u7_cap*0.4)))*0.16)+(($log_norm($r7,max(5.0,$u7_cap*0.25)))*0.14))*100;
+  $mom_base=((($log_norm($o7,$o7_cap))*0.28)+(($log_norm($u7_eff,$u7_cap))*0.24)+(($log_norm($c7,max(20.0,$u7_cap*0.8)))*0.18)+(($log_norm($f7,max(10.0,$u7_cap*0.4)))*0.16)+(($log_norm($r7,max(5.0,$u7_cap*0.25)))*0.14))*100;
   $mom=min(100.0,$mom_base*$vel_mult);
 
   $p75_unique=(float)($bench['unique_readers_p75']??0);
@@ -863,8 +827,8 @@ function hw_tracking_recalc_discovery($story_id){
       $p75_unique=(0.60*(float)$gp75)+(0.40*$p75_unique);
     }
   }
-  $conf_unique=$p75_unique>0?min(1,max(0,$u/$p75_unique)):min(1,max(0,$u/($u+10)));
-  $conf_recent=$p75_recent>0?min(1,max(0,$u7/$p75_recent)):min(1,max(0,$u7/($u7+10)));
+  $conf_unique=$p75_unique>0?min(1,max(0,$u_eff/$p75_unique)):min(1,max(0,$u_eff/($u_eff+10)));
+  $conf_recent=$p75_recent>0?min(1,max(0,$u7_eff/$p75_recent)):min(1,max(0,$u7_eff/($u7_eff+10)));
   update_post_meta($story_id,'hw_hidden_gem_base_score',hw_score_to_stored($hidden));
   update_post_meta($story_id,'hw_bingeability_base_score',hw_score_to_stored($b));
   update_post_meta($story_id,'hw_momentum_base_score',hw_score_to_stored($mom));
@@ -935,15 +899,15 @@ function hw_tracking_recalc_discovery($story_id){
   $cons_raw=100.0*((0.45*$rec_w)+(0.35*$pub_60d_n)+(0.20*$reg_w));
   update_post_meta($story_id,'hw_consistency_score',hw_score_to_stored($cons_raw));
 
-  $eng=0.38*min(1,max(0,$u7/100))+0.32*min(1,max(0,$mom_final/100))+0.30*min(1,max(0,$rc/5));
+  $eng=0.38*min(1,max(0,$u7_eff/100))+0.32*min(1,max(0,$mom_final/100))+0.30*min(1,max(0,$rc/5));
   $new_raw=100*$age_f*$eng;
   update_post_meta($story_id,'hw_new_noteworthy_score',hw_score_to_stored($new_raw));
 
   // Breakout This Week: true 7d acceleration lane capped below site p90 lifetime readers so legacy giants cannot camp.
   $breakout_raw=0.0;
-  if($u7>=5 && $u<$u_cap){
-    $growth_n=min(1.0,max(0.0,(($u7+1.0)/max(5.0,$prev_u7+3.0))/2.5));
-    $breakout_raw=100.0*((0.60*$growth_n)+(0.40*$log_norm($u7,$u7_cap)));
+  if($u7_eff>=5 && $u_eff<$u_cap){
+    $growth_n=min(1.0,max(0.0,(($u7_eff+1.0)/max(5.0,$prev_u7+3.0))/2.5));
+    $breakout_raw=100.0*((0.60*$growth_n)+(0.40*$log_norm($u7_eff,$u7_cap)));
   }
   update_post_meta($story_id,'hw_breakout_score',hw_score_to_stored($breakout_raw));
 }
@@ -954,8 +918,9 @@ if(!function_exists('hw_tracking_recent')){
 function hw_tracking_recent($story_id,$reader_key,$type,$ts,$defer_rollup=false){
   global $wpdb;
   $story_id=(int)$story_id; if($story_id<=0) return;
-  if(function_exists('hw_discovery_ingest_current_allowed')&&!hw_discovery_ingest_current_allowed($story_id,'recent_event')) return;
   $reader_key=sanitize_text_field((string)$reader_key);
+  if(function_exists('hw_tracking_reader_is_story_owner')&&hw_tracking_reader_is_story_owner($story_id,$reader_key)) return;
+  if(function_exists('hw_discovery_ingest_current_allowed')&&!hw_discovery_ingest_current_allowed($story_id,'recent_event')) return;
   $type=sanitize_key((string)$type);
   $when=hw_tracking_t2m((int)$ts);
   $events_tbl=hw_tracking_table('hw_tracking_events');
@@ -991,6 +956,7 @@ function hw_tracking_session($progress_id,$story_id,$reader_key,$session_id='',$
   global $wpdb;
   $ts=(int)($ts?:hw_tracking_now());
   $reader_key=sanitize_text_field((string)$reader_key);
+  if(function_exists('hw_tracking_reader_is_story_owner')&&hw_tracking_reader_is_story_owner((int)$story_id,$reader_key)) return;
   $incoming=preg_replace('/[^a-zA-Z0-9_\-]/','',sanitize_text_field((string)$session_id));
   $sid=$incoming?:sanitize_text_field((string)get_post_meta($progress_id,'hw_current_session_id',true));
   if($sid==='') $sid='srv_'.$ts.'_'.substr(md5($reader_key.$story_id),0,8);
@@ -1046,7 +1012,7 @@ if(!function_exists('hw_tracking_eng_touch_open')){ function hw_tracking_eng_tou
 if(!function_exists('hw_tracking_eng_touch_time')){ function hw_tracking_eng_touch_time($pid,$cid,$sec){ $story_id=(int)get_post_meta($pid,'interaction_story',true); $rk=hw_tracking_reader_key(); $row=hw_tracking_state_row($story_id,$cid,$rk); $active=(int)($row['active_seconds']??0)+(int)$sec; hw_tracking_state_upsert($story_id,$cid,$rk,['active_seconds'=>$active]); } }
 if(!function_exists('hw_tracking_eng_milestone')){ function hw_tracking_eng_milestone($pid,$cid,$mil){ $story_id=(int)get_post_meta($pid,'interaction_story',true); $rk=hw_tracking_reader_key(); $row=hw_tracking_state_row($story_id,$cid,$rk); $cur=(int)($row['milestone_reached']??0); if($mil>$cur) hw_tracking_state_upsert($story_id,$cid,$rk,['milestone_reached'=>(int)$mil]); } }
 if(!function_exists('hw_tracking_eng_complete')){ function hw_tracking_eng_complete($pid,$cid){ $story_id=(int)get_post_meta($pid,'interaction_story',true); $rk=hw_tracking_reader_key(); hw_tracking_state_upsert($story_id,$cid,$rk,['completed'=>1,'milestone_reached'=>90,'last_completed_at'=>hw_tracking_t2m(hw_tracking_now())]); } }
-if(!function_exists('hw_tracking_refresh_bounce')){ function hw_tracking_refresh_bounce($story_id,$pid,$reader_key,$ts){ global $wpdb; $tbl=hw_tracking_table('hw_tracking_state'); $rows=$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE story_id=%d AND reader_key=%s",$tbl,(int)$story_id,sanitize_text_field((string)$reader_key)),ARRAY_A); foreach(($rows?:[]) as $row){ $opened=hw_tracking_m2t((string)$row['opened_at']); if((int)$row['bounce_counted']===1||$opened<=0) continue; if(($ts-$opened)<HW_TRACKING_BOUNCE_DELAY) continue; if((int)$row['active_seconds']>=10||(int)$row['milestone_reached']>=25||(int)$row['completed']===1) continue; $cid=(int)$row['chapter_id']; $ck=$reader_key.'::'.$cid; $ca=hw_tracking_mark($cid,'hw_chapter_bounce_reader_keys',$ck,$ts); if($ca) hw_tracking_inc($cid,'hw_chapter_bounce_count',1); $sa=hw_tracking_mark($story_id,'hw_story_bounce_reader_keys',$ck,$ts); if($sa) hw_tracking_inc($story_id,'hw_story_bounce_count',1); hw_tracking_state_upsert($story_id,$cid,$reader_key,['bounce_counted'=>1]); $cu=(int)get_post_meta($cid,'hw_chapter_unique_reader_count',true); $cb=(int)get_post_meta($cid,'hw_chapter_bounce_count',true); update_post_meta($cid,'hw_chapter_bounce_rate',hw_tracking_rate($cb,$cu)); } $su=(int)get_post_meta($story_id,'hw_story_unique_reader_count',true); $sb=(int)get_post_meta($story_id,'hw_story_bounce_count',true); update_post_meta($story_id,'hw_story_bounce_rate',hw_tracking_rate($sb,$su)); } }
+if(!function_exists('hw_tracking_refresh_bounce')){ function hw_tracking_refresh_bounce($story_id,$pid,$reader_key,$ts){ if(function_exists('hw_tracking_reader_is_story_owner')&&hw_tracking_reader_is_story_owner($story_id,$reader_key)) return; global $wpdb; $tbl=hw_tracking_table('hw_tracking_state'); $rows=$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE story_id=%d AND reader_key=%s",$tbl,(int)$story_id,sanitize_text_field((string)$reader_key)),ARRAY_A); foreach(($rows?:[]) as $row){ $opened=hw_tracking_m2t((string)$row['opened_at']); if((int)$row['bounce_counted']===1||$opened<=0) continue; if(($ts-$opened)<HW_TRACKING_BOUNCE_DELAY) continue; if((int)$row['active_seconds']>=10||(int)$row['milestone_reached']>=25||(int)$row['completed']===1) continue; $cid=(int)$row['chapter_id']; $ck=$reader_key.'::'.$cid; $ca=hw_tracking_mark($cid,'hw_chapter_bounce_reader_keys',$ck,$ts); if($ca) hw_tracking_inc($cid,'hw_chapter_bounce_count',1); $sa=hw_tracking_mark($story_id,'hw_story_bounce_reader_keys',$ck,$ts); if($sa) hw_tracking_inc($story_id,'hw_story_bounce_count',1); hw_tracking_state_upsert($story_id,$cid,$reader_key,['bounce_counted'=>1]); $cu=(int)get_post_meta($cid,'hw_chapter_unique_reader_count',true); $cb=(int)get_post_meta($cid,'hw_chapter_bounce_count',true); update_post_meta($cid,'hw_chapter_bounce_rate',hw_tracking_rate($cb,$cu)); } $su=(int)get_post_meta($story_id,'hw_story_unique_reader_count',true); $sb=(int)get_post_meta($story_id,'hw_story_bounce_count',true); update_post_meta($story_id,'hw_story_bounce_rate',hw_tracking_rate($sb,$su)); } }
 
 // Marks are the reader's own ledger and are always written; only the public
 // counters they feed are withheld while the reader is quarantined for this story.
@@ -1056,20 +1022,25 @@ if (!function_exists('hw_tracking_unique')) {
     $story_id = absint($story_id);
     $chapter_id = absint($chapter_id);
     $reader_key = sanitize_text_field((string) $reader_key);
-    if ($story_id > 0 && $reader_key !== '' && hw_tracking_reader_is_story_owner($story_id, $reader_key)) {
+    if ($story_id > 0 && $reader_key !== '' && function_exists('hw_tracking_reader_is_story_owner') && hw_tracking_reader_is_story_owner($story_id, $reader_key)) {
       return [
         'chapter_unique' => (int) get_post_meta($chapter_id, 'hw_chapter_unique_reader_count', true),
         'story_unique' => (int) get_post_meta($story_id, 'hw_story_unique_reader_count', true),
       ];
     }
     $scored = !function_exists('hw_discovery_ingest_current_allowed') || hw_discovery_ingest_current_allowed($story_id, 'chapter_unique');
+    $dedup_ok = !function_exists('hw_tracking_guest_hourly_dedup_allowed') || hw_tracking_guest_hourly_dedup_allowed($story_id, $reader_key);
     $ca = hw_tracking_mark($chapter_id, 'hw_chapter_unique_reader_keys', $reader_key, $ts);
-    if ($ca && $scored) {
+    if ($ca && $scored && $dedup_ok) {
       hw_tracking_inc($chapter_id, 'hw_chapter_unique_reader_count', 1);
     }
     $sa = hw_tracking_mark($story_id, 'hw_story_unique_reader_keys', $reader_key, $ts);
-    if ($sa && $scored) {
+    if ($sa && $scored && $dedup_ok) {
       hw_tracking_inc($story_id, 'hw_story_unique_reader_count', 1);
+      $w = function_exists('hw_tracking_reader_weight') ? hw_tracking_reader_weight($reader_key) : 1.0;
+      $cur_w = get_post_meta($story_id, 'hw_story_weighted_unique_readers', true);
+      $base_w = ($cur_w !== '' && $cur_w !== false) ? (float) $cur_w : max(0.0, (float) get_post_meta($story_id, 'hw_story_unique_reader_count', true) - 1.0);
+      update_post_meta($story_id, 'hw_story_weighted_unique_readers', round($base_w + $w, 2));
     }
     return [
       'chapter_unique' => (int) get_post_meta($chapter_id, 'hw_chapter_unique_reader_count', true),
@@ -1078,15 +1049,15 @@ if (!function_exists('hw_tracking_unique')) {
   }
 }
 
-if(!function_exists('hw_tracking_retention')){ function hw_tracking_retention($story_id,$reader_key,$order,$ts){ if($order<=0) return; $scored=!function_exists('hw_discovery_ingest_current_allowed')||hw_discovery_ingest_current_allowed($story_id,'retention'); foreach([1,2,3,5,10] as $n){ if($order<$n) continue; $mk='hw_retention_chapter_'.$n.'_reader_keys'; $ck='hw_retention_chapter_'.$n.'_count'; $add=hw_tracking_mark($story_id,$mk,$reader_key,$ts); if($add&&$scored) hw_tracking_inc($story_id,$ck,1); } $base=(int)get_post_meta($story_id,'hw_retention_chapter_1_count',true); foreach([2,3,5,10] as $n){ $c=(int)get_post_meta($story_id,'hw_retention_chapter_'.$n.'_count',true); update_post_meta($story_id,'hw_retention_chapter_'.$n.'_rate',hw_tracking_rate($c,$base)); } } }
+if(!function_exists('hw_tracking_retention')){ function hw_tracking_retention($story_id,$reader_key,$order,$ts){ if($order<=0) return; $scored=!function_exists('hw_discovery_ingest_current_allowed')||hw_discovery_ingest_current_allowed($story_id,'retention'); if(function_exists('hw_tracking_reader_is_story_owner')&&hw_tracking_reader_is_story_owner($story_id,$reader_key)) return; foreach([1,2,3,5,10] as $n){ if($order<$n) continue; $mk='hw_retention_chapter_'.$n.'_reader_keys'; $ck='hw_retention_chapter_'.$n.'_count'; $add=hw_tracking_mark($story_id,$mk,$reader_key,$ts); if($add&&$scored) hw_tracking_inc($story_id,$ck,1); } $base=(int)get_post_meta($story_id,'hw_retention_chapter_1_count',true); foreach([2,3,5,10] as $n){ $c=(int)get_post_meta($story_id,'hw_retention_chapter_'.$n.'_count',true); update_post_meta($story_id,'hw_retention_chapter_'.$n.'_rate',hw_tracking_rate($c,$base)); } } }
 
-if(!function_exists('hw_tracking_return')){ function hw_tracking_return($story_id,$pid,$reader_key,$prev,$now){ $prev=(int)$prev; if($prev<=0||$now<=$prev) return; $scored=!function_exists('hw_discovery_ingest_current_allowed')||hw_discovery_ingest_current_allowed($story_id,'return'); $elapsed=$now-$prev; $wins=['24h'=>DAY_IN_SECONDS,'3d'=>3*DAY_IN_SECONDS,'7d'=>7*DAY_IN_SECONDS]; foreach($wins as $label=>$sec){ if($elapsed<$sec) continue; $mk='hw_return_'.$label.'_readers'; $ck='hw_return_'.$label.'_count'; $add=hw_tracking_mark($story_id,$mk,$reader_key,$now); if($add){ if($scored) hw_tracking_inc($story_id,$ck,1); hw_tracking_state_upsert($story_id,(int)get_post_meta($pid,'last_read_chapter_id',true),$reader_key,['return_'.$label=>1]); } } $u=(int)get_post_meta($story_id,'hw_story_unique_reader_count',true); foreach(['24h','3d','7d'] as $label){ $c=(int)get_post_meta($story_id,'hw_return_'.$label.'_count',true); update_post_meta($story_id,'hw_return_'.$label.'_rate',hw_tracking_rate($c,$u)); } } }
+if(!function_exists('hw_tracking_return')){ function hw_tracking_return($story_id,$pid,$reader_key,$prev,$now){ $prev=(int)$prev; if($prev<=0||$now<=$prev) return; $scored=!function_exists('hw_discovery_ingest_current_allowed')||hw_discovery_ingest_current_allowed($story_id,'return'); if(function_exists('hw_tracking_reader_is_story_owner')&&hw_tracking_reader_is_story_owner($story_id,$reader_key)) return; $elapsed=$now-$prev; $wins=['24h'=>DAY_IN_SECONDS,'3d'=>3*DAY_IN_SECONDS,'7d'=>7*DAY_IN_SECONDS]; foreach($wins as $label=>$sec){ if($elapsed<$sec) continue; $mk='hw_return_'.$label.'_readers'; $ck='hw_return_'.$label.'_count'; $add=hw_tracking_mark($story_id,$mk,$reader_key,$now); if($add){ if($scored) hw_tracking_inc($story_id,$ck,1); hw_tracking_state_upsert($story_id,(int)get_post_meta($pid,'last_read_chapter_id',true),$reader_key,['return_'.$label=>1]); } } $u=(int)get_post_meta($story_id,'hw_story_unique_reader_count',true); foreach(['24h','3d','7d'] as $label){ $c=(int)get_post_meta($story_id,'hw_return_'.$label.'_count',true); update_post_meta($story_id,'hw_return_'.$label.'_rate',hw_tracking_rate($c,$u)); } } }
 
 // The reader's completion state and the hw_tracking_chapter_completed event
 // (progression XP, quests) are never gated; only the public counters are.
-if(!function_exists('hw_tracking_complete')){ function hw_tracking_complete($story_id,$chapter_id,$pid,$reader_key,$ts){ $scored=!function_exists('hw_discovery_ingest_current_allowed')||hw_discovery_ingest_current_allowed($story_id,'chapter_complete'); update_post_meta($pid,'last_completed_chapter_id',$chapter_id); update_post_meta($pid,'last_completed_at',hw_tracking_t2m($ts)); $new=hw_tracking_mark($chapter_id,'hw_chapter_completed_reader_keys',$reader_key,$ts); if($new){ if($scored) hw_tracking_inc($chapter_id,'hw_chapter_completion_count',1); $add=hw_tracking_mark($story_id,'hw_story_completed_reader_keys',$reader_key,$ts); if($add&&$scored) hw_tracking_inc($story_id,'hw_story_completed_reader_count',1); hw_tracking_recent($story_id,$reader_key,'completion',$ts,true); } hw_tracking_eng_complete($pid,$chapter_id); if($reader_key!=='') delete_transient('hw_lib_weekly_'.md5((string)$reader_key)); do_action('hw_tracking_chapter_completed',(int)$story_id,(int)$chapter_id,(string)$reader_key,(bool)$new); return (bool)$new; } }
+if(!function_exists('hw_tracking_complete')){ function hw_tracking_complete($story_id,$chapter_id,$pid,$reader_key,$ts){ $scored=!function_exists('hw_discovery_ingest_current_allowed')||hw_discovery_ingest_current_allowed($story_id,'chapter_complete'); if(function_exists('hw_tracking_reader_is_story_owner')&&hw_tracking_reader_is_story_owner($story_id,$reader_key)) return false; update_post_meta($pid,'last_completed_chapter_id',$chapter_id); update_post_meta($pid,'last_completed_at',hw_tracking_t2m($ts)); $new=hw_tracking_mark($chapter_id,'hw_chapter_completed_reader_keys',$reader_key,$ts); if($new){ if($scored) hw_tracking_inc($chapter_id,'hw_chapter_completion_count',1); $add=hw_tracking_mark($story_id,'hw_story_completed_reader_keys',$reader_key,$ts); if($add&&$scored) hw_tracking_inc($story_id,'hw_story_completed_reader_count',1); hw_tracking_recent($story_id,$reader_key,'completion',$ts,true); } hw_tracking_eng_complete($pid,$chapter_id); if($reader_key!=='') delete_transient('hw_lib_weekly_'.md5((string)$reader_key)); do_action('hw_tracking_chapter_completed',(int)$story_id,(int)$chapter_id,(string)$reader_key,(bool)$new); return (bool)$new; } }
 
-if(!function_exists('hw_tracking_milestone')){ function hw_tracking_milestone($story_id,$chapter_id,$pid,$reader_key,$mil,$ts){ if(!in_array((int)$mil,[25,50,75,90],true)) return false; $scored=!function_exists('hw_discovery_ingest_current_allowed')||hw_discovery_ingest_current_allowed($story_id,'chapter_milestone'); $added=hw_tracking_mark($chapter_id,'hw_chapter_milestone_'.$mil.'_reader_keys',$reader_key,$ts); if(!$added) return false; if($scored){ hw_tracking_inc($chapter_id,'hw_scroll_'.$mil.'_count',1); hw_tracking_inc($story_id,'hw_story_scroll_'.$mil.'_count',1); } hw_tracking_eng_milestone($pid,$chapter_id,$mil); return true; } }
+if(!function_exists('hw_tracking_milestone')){ function hw_tracking_milestone($story_id,$chapter_id,$pid,$reader_key,$mil,$ts){ if(!in_array((int)$mil,[25,50,75,90],true)) return false; $scored=!function_exists('hw_discovery_ingest_current_allowed')||hw_discovery_ingest_current_allowed($story_id,'chapter_milestone'); if(function_exists('hw_tracking_reader_is_story_owner')&&hw_tracking_reader_is_story_owner($story_id,$reader_key)) return false; $added=hw_tracking_mark($chapter_id,'hw_chapter_milestone_'.$mil.'_reader_keys',$reader_key,$ts); if(!$added) return false; if($scored){ hw_tracking_inc($chapter_id,'hw_scroll_'.$mil.'_count',1); hw_tracking_inc($story_id,'hw_story_scroll_'.$mil.'_count',1); } hw_tracking_eng_milestone($pid,$chapter_id,$mil); return true; } }
 
 if (!function_exists('hw_tracking_ensure_progress_interaction')) {
     function hw_tracking_ensure_progress_interaction($story_id) {
@@ -1098,4 +1069,5 @@ if (!function_exists('hw_tracking_ensure_progress_interaction')) {
     }
 }
 
+require_once __DIR__ . '/HearthWriteTrackingDecay.php';
 require_once __DIR__ . '/HearthWriteTracking1Handlers.php';

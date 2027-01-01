@@ -32,18 +32,9 @@ body.hw-global-nav-active.hw-library-react-shell {
   background-image: none !important;
 }
 
-/* One viewport-fixed grain — continues under transparent footer */
+/* Sitewide fixed feTurbulence overlay removed (caused severe GPU/compositor stalls with Cursor FX). */
 body.hw-global-nav-active::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: var(--hw-texture-opacity, 0.03);
-  mix-blend-mode: multiply;
-  background-image: var(--hw-paper-grain-url, var(--hw-noise-svg));
-  background-size: 280px 280px;
-  background-repeat: repeat;
+  content: none;
 }
 
 /* Avoid double grain where React atmosphere canvases also paint texture */

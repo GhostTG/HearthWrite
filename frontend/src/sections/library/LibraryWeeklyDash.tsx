@@ -1,5 +1,5 @@
 import { LIBRARY_DASH_COLORS } from "../../tokens/palettes/libraryScenes";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { BadgeSeal } from "../../shared/h3/BadgeSeal";
 import type { BadgeTier } from "../../shared/h3/badgeSymbols";
 import type { LibraryWeeklyStatsDTO } from "../../types/library";
@@ -94,10 +94,8 @@ function StreakFlameSvg({ tier, uid }: { tier: StreakTierId; uid: string }) {
   const midId = `hw-fmid-${uid}`;
   const coreId = `hw-fcore-${uid}`;
   const wildId = `hw-fwild-${uid}`;
-  const glowId = `hw-fglow-${uid}`;
 
   const bedRx = tier === "wildfire" ? 42 : tier === "blaze" ? 36 : 30;
-  const blurStd = tier === "wildfire" ? 5.5 : tier === "blaze" ? 4.2 : 2.8;
 
   return (
     <svg
@@ -143,21 +141,20 @@ function StreakFlameSvg({ tier, uid }: { tier: StreakTierId; uid: string }) {
           <stop offset="88%" stopColor={LIBRARY_DASH_COLORS.c16} />
           <stop offset="100%" stopColor={LIBRARY_DASH_COLORS.c17} />
         </linearGradient>
-        <filter id={glowId} x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation={blurStd} result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
       </defs>
 
-      {/* Ambient heat halo for high tiers */}
+      {/* Ambient heat halo (replaces live feGaussianBlur on animated flame group) */}
+      {tier === "kindling" ? (
+        <ellipse cx="60" cy="82" rx="28" ry="26" fill={`url(#${bedId})`} opacity="0.32" />
+      ) : null}
+      {tier === "flame" ? (
+        <ellipse cx="60" cy="74" rx="36" ry="34" fill={`url(#${bedId})`} opacity="0.38" />
+      ) : null}
       {tier === "blaze" ? (
-        <ellipse cx="60" cy="68" rx="44" ry="42" fill={`url(#${bedId})`} opacity="0.45" />
+        <ellipse cx="60" cy="68" rx="44" ry="42" fill={`url(#${bedId})`} opacity="0.48" />
       ) : null}
       {tier === "wildfire" ? (
-        <ellipse cx="60" cy="62" rx="52" ry="48" fill={`url(#${bedId})`} opacity="0.62" />
+        <ellipse cx="60" cy="62" rx="52" ry="48" fill={`url(#${bedId})`} opacity="0.65" />
       ) : null}
 
       {/* Sculpted obsidian-and-coal ember bed */}
@@ -185,7 +182,7 @@ function StreakFlameSvg({ tier, uid }: { tier: StreakTierId; uid: string }) {
 
       {/* Tier 1: Kindling (1-6d) */}
       {tier === "kindling" ? (
-        <g className="hw-lib-flame__tongue" filter={`url(#${glowId})`}>
+        <g className="hw-lib-flame__tongue">
           <path
             d="M60 54 C62 65 72 71 73 84 C73.5 93 67.5 100 60 100 C52.5 100 46.5 93 47 84 C48 75 53 70 55 63 C56.5 67 57.5 68 57.5 68 C57.5 68 58.2 60 60 54 Z"
             fill={`url(#${outerId})`}
@@ -200,7 +197,7 @@ function StreakFlameSvg({ tier, uid }: { tier: StreakTierId; uid: string }) {
 
       {/* Tier 2: Steady Flame (7-13d) */}
       {tier === "flame" ? (
-        <g className="hw-lib-flame__tongue" filter={`url(#${glowId})`}>
+        <g className="hw-lib-flame__tongue">
           <path d="M44 72 C40 80 41 91 48 97 C45 90 46 82 50 76 Z" fill={`url(#${outerId})`} opacity="0.88" />
           <path
             d="M61 32 C64 47 78 57 79 76 C79.5 90 71 100 60 100 C49 100 40.5 90 41 76 C42 62 51 54 53.5 43 C56 49 58 51 58 51 C58 51 58.5 40 61 32 Z"
@@ -217,7 +214,7 @@ function StreakFlameSvg({ tier, uid }: { tier: StreakTierId; uid: string }) {
 
       {/* Tier 3: Blazing Hearth (14-29d) */}
       {tier === "blaze" ? (
-        <g className="hw-lib-flame__tongue" filter={`url(#${glowId})`}>
+        <g className="hw-lib-flame__tongue">
           <path d="M34 52 C29 66 32 84 44 96 C41 84 42 73 48 64 C42 66 38 61 34 52 Z" fill={`url(#${outerId})`} />
           <path d="M87 48 C91 63 87 83 75 96 C79 84 78 72 72 62 C78 65 83 59 87 48 Z" fill={`url(#${outerId})`} />
           <path
@@ -236,7 +233,7 @@ function StreakFlameSvg({ tier, uid }: { tier: StreakTierId; uid: string }) {
 
       {/* Tier 4: Wildfire (30+d) */}
       {tier === "wildfire" ? (
-        <g className="hw-lib-flame__tongue" filter={`url(#${glowId})`}>
+        <g className="hw-lib-flame__tongue">
           <path d="M22 44 C18 62 24 84 40 97 C34 83 34 70 41 58 C33 61 27 54 22 44 Z" fill={`url(#${wildId})`} />
           <path d="M98 40 C102 59 95 83 79 97 C85 83 86 69 78 56 C86 60 93 52 98 40 Z" fill={`url(#${wildId})`} />
           <path d="M36 22 C35 38 42 49 44 64 C37 54 32 45 31 35 C33 30 34.5 26 36 22 Z" fill={`url(#${wildId})`} />
@@ -309,7 +306,37 @@ export function LibraryWeeklyDash({
   onOpenReadingHistory?: () => void;
 }) {
   const flameUid = useId().replace(/:/g, "");
+  const [badgeReady, setBadgeReady] = useState(
+    () => typeof window !== "undefined" && typeof (window as { hwRenderBadgeSvg?: unknown }).hwRenderBadgeSvg === "function",
+  );
+  useEffect(() => {
+    if (badgeReady) return;
+    const check = () => {
+      if (typeof (window as { hwRenderBadgeSvg?: unknown }).hwRenderBadgeSvg === "function") {
+        setBadgeReady(true);
+        return true;
+      }
+      return false;
+    };
+    if (check()) return;
+    window.addEventListener("load", check, { once: true });
+    const timer = window.setInterval(() => {
+      if (check()) window.clearInterval(timer);
+    }, 120);
+    const stop = window.setTimeout(() => window.clearInterval(timer), 4000);
+    return () => {
+      window.removeEventListener("load", check);
+      window.clearInterval(timer);
+      window.clearTimeout(stop);
+    };
+  }, [badgeReady]);
+
   const s = stats ?? DEFAULT_STATS;
+  const readerPathTier = (
+    s.reader_path.tier && s.reader_path.tier >= 1 && s.reader_path.tier <= 4
+      ? s.reader_path.tier
+      : parseReaderPathTier(s.reader_path.tier_label)
+  ) as BadgeTier;
   const maxMin = Math.max(1, ...s.minutes_by_day.map((d) => d.minutes));
   const peakIdx = s.minutes_by_day.reduce(
     (best, d, i, arr) => (d.minutes > arr[best].minutes ? i : best),
@@ -526,14 +553,16 @@ export function LibraryWeeklyDash({
           </div>
 
           <div className="hw-lib-path__head">
-            <span className="hw-lib-path__seal" aria-hidden="true">
+            <span className="hw-lib-path__seal">
               <BadgeSeal
+                key={badgeReady ? "r" : "p"}
                 symbol="reader_chapters"
-                tier={parseReaderPathTier(s.reader_path.tier_label)}
-                size={62}
+                tier={readerPathTier}
+                size={74}
+                label={`${s.reader_path.rank_name} — ${s.reader_path.tier_label} badge`}
               />
             </span>
-            <div>
+            <div className="hw-lib-path__copy">
               <h3 className="hw-lib-path__rank">{s.reader_path.rank_name}</h3>
               <p className="hw-lib-path__xp">
                 {s.reader_path.xp.toLocaleString()} XP · {s.reader_path.xp_to_next.toLocaleString()} XP to{" "}

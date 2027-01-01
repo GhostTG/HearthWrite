@@ -365,7 +365,7 @@ function kchw_hw_route_needs_badges(): bool {
             return true;
         }
     }
-    $uri = isset($_SERVER['REQUEST_URI']) ? strtolower((string) wp_unslash($_SERVER['REQUEST_URI'])) : '';
+    $uri = isset($_SERVER['REQUEST_URI']) ? strtolower(sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI']))) : '';
     if ($uri !== '' && preg_match('#/(studio|leaderboard|rankings|profile|cosmetics)#', $uri)) {
         return true;
     }
@@ -388,7 +388,7 @@ function kchw_hw_route_has_cursor_surface(): bool {
             return true;
         }
     }
-    $uri = isset($_SERVER['REQUEST_URI']) ? strtolower((string) wp_unslash($_SERVER['REQUEST_URI'])) : '';
+    $uri = isset($_SERVER['REQUEST_URI']) ? strtolower(sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI']))) : '';
     return $uri !== '' && strpos($uri, '/studio') !== false;
 }
 
@@ -445,6 +445,7 @@ add_action('wp_enqueue_scripts', static function () {
                         'pixel-dusk' => 'pixel', 'celestial-astrolabe' => 'celestial',
                         'botanical-herbarium' => 'botanical', 'neon-outrun' => 'neon',
                         'gothic-ash' => 'gothic', 'first-hearth' => 'phoenix',
+                        'sakura-shrine' => 'sakura',
                     ];
                     $fx_style = $pack_map[(string) ($fx_pack['id'] ?? '')] ?? 'cozy';
                 }
@@ -743,38 +744,3 @@ add_filter('wpcode_snippet_output', static function ($output, $snippet) {
     }
     return $output;
 }, 10, 2);
-
-/**
- * Speculation Rules hover-prefetching (moderate eagerness) for snappy desktop navigation.
- * Skips wp-admin, auth/logout, checkout, wallet, studio, and query-mutating URLs.
- */
-add_action('wp_footer', static function () {
-    if (is_admin()) {
-        return;
-    }
-    $rules = [
-        'prefetch' => [
-            [
-                'source' => 'document',
-                'where' => [
-                    'and' => [
-                        ['href_matches' => '/*'],
-                        ['not' => ['href_matches' => '/wp-*.php']],
-                        ['not' => ['href_matches' => '/wp-admin/*']],
-                        ['not' => ['href_matches' => '/wp-content/*']],
-                        ['not' => ['href_matches' => '/wp-json/*']],
-                        ['not' => ['href_matches' => '/*\\?*(^|&)action=*']],
-                        ['not' => ['href_matches' => '/login/*']],
-                        ['not' => ['href_matches' => '/register/*']],
-                        ['not' => ['href_matches' => '/checkout/*']],
-                        ['not' => ['href_matches' => '/wallet/*']],
-                        ['not' => ['href_matches' => '/studio/*']],
-                        ['not' => ['selector_matches' => '[rel~="nofollow"], [download], [data-hw-no-prefetch]']],
-                    ],
-                ],
-                'eagerness' => 'moderate',
-            ],
-        ],
-    ];
-    echo "\n<script type=\"speculationrules\">" . wp_json_encode($rules, JSON_UNESCAPED_SLASHES) . "</script>\n";
-}, 99);

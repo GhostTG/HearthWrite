@@ -42,6 +42,73 @@
   object-fit: cover;
 }
 
+.hw-story-hero .hw-cover-wrap--cloth {
+  position: relative;
+  background: var(--hw-cloth-bg, var(--control));
+  color: var(--hw-cloth-fg, var(--text));
+}
+
+.hw-story-hero .hw-cover-cloth {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 28px 22px 28px 28px;
+  text-align: center;
+  box-sizing: border-box;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--shade-clay) 42%, transparent) 0%,
+      color-mix(in srgb, var(--shade-clay) 14%, transparent) 8%,
+      transparent 16%,
+      color-mix(in srgb, var(--hw-cloth-fg, var(--text)) 6%, transparent) 100%
+    );
+}
+
+.hw-story-hero .hw-cover-cloth__spine {
+  position: absolute;
+  inset: 0 auto 0 12px;
+  width: 1px;
+  background: color-mix(in srgb, var(--hw-cloth-fg, var(--text)) 24%, transparent);
+}
+
+.hw-story-hero .hw-cover-cloth__frame {
+  position: absolute;
+  inset: 12px 12px 12px 18px;
+  border: 1px solid color-mix(in srgb, var(--hw-cloth-fg, var(--text)) 22%, transparent);
+  border-radius: var(--r-plank);
+  pointer-events: none;
+}
+
+.hw-story-hero .hw-cover-cloth__title {
+  position: relative;
+  font-family: var(--disp);
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-weight: 600;
+  line-height: 1.18;
+  color: var(--hw-cloth-fg, var(--text));
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: balance;
+}
+
+.hw-story-hero .hw-cover-cloth__author {
+  position: relative;
+  font-family: var(--acc);
+  font-style: italic;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--hw-cloth-fg, var(--text)) 82%, transparent);
+}
+
 .hw-story-capstats {
   display: flex;
   align-items: center;

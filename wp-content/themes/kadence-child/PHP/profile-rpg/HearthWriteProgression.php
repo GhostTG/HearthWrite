@@ -7,6 +7,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/HearthWriteProgressionRuntime.php';
+
 if (!defined('HW_PROGRESSION_DB_VERSION')) {
     define('HW_PROGRESSION_DB_VERSION', 3);
 }
@@ -101,62 +103,9 @@ if (!function_exists('hw_progression_quest_xp_catalog')) {
      * @return array<string, array{track:string,xp:int,bonus:bool,label:string}>
      */
     function hw_progression_quest_xp_catalog() {
-        return [
-            'read_chapter' => [
-                'track' => 'reader',
-                'xp' => 5,
-                'bonus' => true,
-                'label' => __('Read a chapter', 'default'),
-            ],
-            'community_react' => [
-                'track' => 'reader',
-                'xp' => 5,
-                'bonus' => true,
-                'label' => __('React once in community', 'default'),
-            ],
-            'chapter_comment' => [
-                'track' => 'reader',
-                'xp' => 5,
-                'bonus' => true,
-                'label' => __('Leave a chapter comment', 'default'),
-            ],
-            'community_post' => [
-                'track' => 'reader',
-                'xp' => 5,
-                'bonus' => true,
-                'label' => __('Post in community', 'default'),
-            ],
-            'finish_story' => [
-                'track' => 'reader',
-                'xp' => 15,
-                'bonus' => true,
-                'label' => __('Finish a story (shelf)', 'default'),
-            ],
-            'leave_review' => [
-                'track' => 'reader',
-                'xp' => 10,
-                'bonus' => true,
-                'label' => __('Leave a review', 'default'),
-            ],
-            'publish_chapter' => [
-                'track' => 'author',
-                'xp' => 15,
-                'bonus' => true,
-                'label' => __('Publish a chapter', 'default'),
-            ],
-            'arena_response' => [
-                'track' => 'reader',
-                'xp' => 15,
-                'bonus' => true,
-                'label' => __('Submit a Weekly Prompt response', 'default'),
-            ],
-            'follow_story' => [
-                'track' => 'reader',
-                'xp' => 20,
-                'bonus' => false,
-                'label' => __('Follow a story', 'default'),
-            ],
-        ];
+        return function_exists('hw_progression_extended_quest_catalog')
+            ? hw_progression_extended_quest_catalog()
+            : [];
     }
 }
 
@@ -171,9 +120,14 @@ if (!function_exists('hw_progression_quest_done_today_or_week')) {
             return false;
         }
         $catalog = hw_progression_quest_xp_catalog();
-        $weekly = in_array($quest_id, ['finish_story', 'leave_review', 'publish_chapter', 'arena_response', 'follow_story'], true);
-        $period = $weekly ? 'weekly' : 'daily';
-        $key = $period === 'weekly' ? current_time('oW') : current_time('Y-m-d');
+        $period = (string) ($catalog[$quest_id]['period'] ?? '');
+        if ($period !== 'daily' && $period !== 'weekly') {
+            $period = in_array($quest_id, ['finish_story', 'leave_review', 'publish_chapter', 'arena_response', 'follow_story', 'craft_study', 'studio_activity_weekly', 'read_streak_3'], true) ? 'weekly' : 'daily';
+        }
+        $periods = function_exists('hw_progression_user_period_keys')
+            ? hw_progression_user_period_keys($user_id)
+            : ['day' => current_time('Y-m-d'), 'week' => current_time('oW')];
+        $key = $period === 'weekly' ? $periods['week'] : $periods['day'];
         $meta = get_user_meta($user_id, 'hw_progression_quests', true);
         if (!is_array($meta)) {
             return false;
@@ -365,7 +319,7 @@ if (!function_exists('hw_progression_badge_catalog')) {
             return $cache;
         }
         $cache = [
-            // —— Reader / Hearthside ——
+            // —— Reader / Wanderer ——
             'reader_chapters' => [
                 'track' => 'reader',
                 'shape' => 'circle',
@@ -515,7 +469,7 @@ if (!function_exists('hw_progression_badge_catalog')) {
                     ['tier' => 4, 'threshold' => 9999, 'label' => __('3× Champion', 'default'), 'xp' => 350],
                 ],
             ],
-            // —— Author / Hearthwright ——
+            // —— Author / Emberwright ——
             'author_chapters' => [
                 'track' => 'author',
                 'shape' => 'circle',
@@ -801,7 +755,7 @@ if (!function_exists('hw_gam_award_catalog')) {
             return $catalog;
         }
         $catalog = [
-            // Hearthside (Reader) — Daily track cap: 200 XP
+            // Wanderer (Reader) — Daily track cap: 200 XP
             'read_chapter' => ['track' => 'reader', 'class' => 'activity', 'xp' => 10, 'daily_cap' => 120],
             'read_day' => ['track' => 'reader', 'class' => 'activity', 'xp' => 10, 'daily_cap' => 10],
             'streak_tick' => ['track' => 'reader', 'class' => 'activity', 'xp' => 10, 'daily_cap' => 12],
@@ -809,8 +763,9 @@ if (!function_exists('hw_gam_award_catalog')) {
             'review' => ['track' => 'reader', 'class' => 'activity', 'xp' => 25, 'daily_cap' => 50],
             'chapter_comment' => ['track' => 'reader', 'class' => 'activity', 'xp' => 4, 'daily_cap' => 12],
             'community_post' => ['track' => 'reader', 'class' => 'activity', 'xp' => 6, 'daily_cap' => 12],
+            'community_react' => ['track' => 'reader', 'class' => 'activity', 'xp' => 4, 'daily_cap' => 8],
             'prompt_vote' => ['track' => 'reader', 'class' => 'activity', 'xp' => 3, 'daily_cap' => 15],
-            // Hearthwright (Author) — Daily track cap: 250 XP
+            // Emberwright (Author) — Daily track cap: 250 XP
             'chapter_publish' => ['track' => 'author', 'class' => 'activity', 'xp' => 30, 'daily_cap' => 90],
             'writing_goal' => ['track' => 'author', 'class' => 'activity', 'xp' => 15, 'daily_cap' => 15],
             'studio_activity_weekly' => ['track' => 'author', 'class' => 'activity', 'xp' => 8, 'daily_cap' => 8],
@@ -945,9 +900,21 @@ if (!function_exists('hw_gam_sync_totals')) {
         $now_ts = time();
 
         $tier_fn = $track === 'author' ? 'hw_author_tier_from_xp' : 'hw_reader_tier_from_xp';
-        $new_tier = function_exists($tier_fn) ? call_user_func($tier_fn, $new_xp) : ['slug' => '', 'tier' => 1];
+        $new_tier = function_exists($tier_fn) ? call_user_func($tier_fn, $new_xp) : ['slug' => '', 'tier' => 1, 'name' => ''];
         $new_slug = (string) ($new_tier['slug'] ?? '');
-        $new_rank = (int) ($new_tier['tier'] ?? 1);
+        $defs_fn = $track === 'author' ? 'hw_author_tier_definitions' : 'hw_reader_tier_definitions';
+        $rank_from_slug = static function (string $slug) use ($defs_fn): int {
+            if ($slug === '' || !function_exists($defs_fn)) {
+                return 1;
+            }
+            foreach (call_user_func($defs_fn) as $idx => $d) {
+                if ((string) ($d['slug'] ?? '') === $slug) {
+                    return (int) $idx + 1;
+                }
+            }
+            return 1;
+        };
+        $new_rank = isset($new_tier['tier']) ? (int) $new_tier['tier'] : $rank_from_slug($new_slug);
 
         global $wpdb;
         $totals_tbl = hw_progression_totals_table();
@@ -963,15 +930,18 @@ if (!function_exists('hw_gam_sync_totals')) {
 
         $final_slug = $new_slug;
         $shown_since = $now_mysql;
+        $ranked_up = false;
         if (is_array($existing) && !empty($existing['tier_slug'])) {
             $old_slug = (string) $existing['tier_slug'];
             $old_shown_ts = strtotime((string) ($existing['tier_shown_since'] ?? '')) ?: 0;
             $old_xp = (int) ($existing['total_xp'] ?? 0);
-            $old_tier = function_exists($tier_fn) ? call_user_func($tier_fn, $old_xp) : ['tier' => 1];
-            $old_rank = (int) ($old_tier['tier'] ?? 1);
+            $old_tier = function_exists($tier_fn) ? call_user_func($tier_fn, $old_xp) : ['tier' => 1, 'slug' => $old_slug];
+            $old_rank = isset($old_tier['tier']) ? (int) $old_tier['tier'] : $rank_from_slug($old_slug);
 
             if ($old_slug === $new_slug) {
                 $shown_since = (string) ($existing['tier_shown_since'] ?: $now_mysql);
+            } elseif ($new_rank > $old_rank) {
+                $ranked_up = true;
             } elseif (hw_gam_should_preserve_tier($old_rank, $new_rank, $old_shown_ts, $now_ts, $force_demote)) {
                 $final_slug = $old_slug;
                 $shown_since = (string) ($existing['tier_shown_since'] ?: $now_mysql);
@@ -980,6 +950,9 @@ if (!function_exists('hw_gam_sync_totals')) {
 
         update_user_meta($user_id, hw_progression_xp_meta_key($track), $new_xp);
         update_user_meta($user_id, hw_progression_tier_meta_key($track), $final_slug);
+        if ($ranked_up && function_exists('hw_progression_queue_rank_up')) {
+            hw_progression_queue_rank_up($user_id, $track, (string) ($new_tier['name'] ?? ''), $new_rank);
+        }
 
         if (isset($wpdb) && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $totals_tbl)) === $totals_tbl) {
             $wpdb->replace(
@@ -1479,51 +1452,14 @@ if (!function_exists('hw_progression_badge_wall_rows')) {
 
 if (!function_exists('hw_progression_quest_state')) {
     /**
-     * Daily / weekly quest strip (self view).
+     * Daily / weekly quest strip (self view) — delegates to role-personalized rotating pools.
      *
-     * @return array{daily:list<array>,weekly:list<array>}
+     * @return array<string,mixed>
      */
     function hw_progression_quest_state($user_id) {
-        $user_id = absint($user_id);
-        $day = current_time('Y-m-d');
-        $week = current_time('oW');
-        $meta = get_user_meta($user_id, 'hw_progression_quests', true);
-        if (!is_array($meta)) {
-            $meta = [];
-        }
-        $daily_done = (array) ($meta['daily'][$day] ?? []);
-        $weekly_done = (array) ($meta['weekly'][$week] ?? []);
-
-        $catalog = hw_progression_quest_xp_catalog();
-        $daily = [];
-        $weekly = [];
-        foreach (['read_chapter', 'community_react', 'chapter_comment', 'community_post'] as $qid) {
-            $def = $catalog[$qid] ?? null;
-            if (!$def) {
-                continue;
-            }
-            $daily[] = [
-                'id' => $qid,
-                'label' => (string) $def['label'],
-                'done' => !empty($daily_done[$qid]),
-                'xp' => (int) $def['xp'],
-                'bonus' => !empty($def['bonus']),
-            ];
-        }
-        foreach (['finish_story', 'publish_chapter', 'leave_review', 'arena_response', 'follow_story'] as $qid) {
-            $def = $catalog[$qid] ?? null;
-            if (!$def) {
-                continue;
-            }
-            $weekly[] = [
-                'id' => $qid,
-                'label' => (string) $def['label'],
-                'done' => !empty($weekly_done[$qid]),
-                'xp' => (int) $def['xp'],
-                'bonus' => !empty($def['bonus']),
-            ];
-        }
-        return ['daily' => $daily, 'weekly' => $weekly];
+        return function_exists('hw_progression_quest_state_v2')
+            ? hw_progression_quest_state_v2($user_id)
+            : ['daily' => [], 'weekly' => []];
     }
 }
 
@@ -1535,7 +1471,10 @@ if (!function_exists('hw_progression_quest_complete')) {
         if ($user_id <= 0 || $quest_id === '') {
             return false;
         }
-        $key = $period === 'weekly' ? current_time('oW') : current_time('Y-m-d');
+        $periods = function_exists('hw_progression_user_period_keys')
+            ? hw_progression_user_period_keys($user_id)
+            : ['day' => current_time('Y-m-d'), 'week' => current_time('oW')];
+        $key = $period === 'weekly' ? $periods['week'] : $periods['day'];
         $meta = get_user_meta($user_id, 'hw_progression_quests', true);
         if (!is_array($meta)) {
             $meta = [];
@@ -1550,7 +1489,6 @@ if (!function_exists('hw_progression_quest_complete')) {
             return false;
         }
         $meta[$period][$key][$quest_id] = 1;
-        // Prune old keys.
         if (count($meta[$period]) > 14) {
             $meta[$period] = array_slice($meta[$period], -10, null, true);
         }
@@ -1560,16 +1498,14 @@ if (!function_exists('hw_progression_quest_complete')) {
         if (!empty($catalog[$quest_id])) {
             $def = $catalog[$quest_id];
             $xp = (int) $def['xp'];
-            // Weekly Prompt: if Arena points XP already landed, keep small bonus; else pay fuller goal XP.
             if ($quest_id === 'arena_response') {
                 global $wpdb;
                 $tbl = hw_progression_log_table();
                 $day_start = current_time('Y-m-d') . ' 00:00:00';
                 $has_arena = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT id FROM %i WHERE user_id=%d AND reason=%s AND created_at >= %s LIMIT 1",
+                    "SELECT id FROM %i WHERE user_id=%d AND reason IN ('prompt_submit','arena_submit') AND created_at >= %s LIMIT 1",
                     $tbl,
                     $user_id,
-                    'arena_submit',
                     $day_start
                 ));
                 if ($has_arena <= 0) {
@@ -1603,6 +1539,7 @@ if (!function_exists('hw_progression_user_created_quests_enabled')) {
    EARN HOOKS (write-path evaluation)
 ============================================================ */
 
+if (function_exists('add_action')) {
 add_action('wp_ajax_hw_progression_opt_in', static function () {
     check_ajax_referer('hw_story_nonce', 'nonce');
     if (!is_user_logged_in()) {
@@ -1621,7 +1558,6 @@ add_action('hw_tracking_chapter_completed', static function ($story_id, $chapter
     if ($uid <= 0) {
         return;
     }
-    // Personal Progress "Read a chapter" — any completion signal counts for the daily checklist.
     if (function_exists('hw_progression_quest_complete')) {
         hw_progression_quest_complete($uid, 'read_chapter', 'daily');
     }
@@ -1631,7 +1567,7 @@ add_action('hw_tracking_chapter_completed', static function ($story_id, $chapter
     if (function_exists('hw_reader_streak_touch')) {
         hw_reader_streak_touch($uid);
     }
-    hw_progression_grant_xp($uid, 'reader', 20, 'chapter_complete', 'chapter_' . absint($chapter_id));
+    hw_gam_award($uid, 'reader', 'read_chapter', 'chapter_' . absint($chapter_id));
     if (function_exists('hw_reader_milestones_recalc')) {
         hw_reader_milestones_recalc($uid);
     }
@@ -1645,9 +1581,11 @@ add_action('hw_reader_status_changed', static function ($story_id, $status, $old
     if ($uid <= 0 || $status === $old_status || $status === 'none') {
         return;
     }
-    hw_progression_grant_xp($uid, 'reader', 8, 'shelf_status', 'shelf_' . sanitize_key($status) . '_' . absint($story_id));
-    if ($status === 'completed' && function_exists('hw_progression_quest_complete')) {
-        hw_progression_quest_complete($uid, 'finish_story', 'weekly');
+    if ($status === 'completed') {
+        hw_gam_award($uid, 'reader', 'finish_story', 'finish_story_' . absint($story_id));
+        if (function_exists('hw_progression_quest_complete')) {
+            hw_progression_quest_complete($uid, 'finish_story', 'weekly');
+        }
     }
     if (function_exists('hw_reader_milestones_recalc')) {
         hw_reader_milestones_recalc($uid);
@@ -1663,7 +1601,7 @@ add_action('hw_review_submitted', static function ($story_id, $interaction_id, $
     if ($uid <= 0) {
         return;
     }
-    hw_progression_grant_xp($uid, 'reader', 35, 'review', 'review_story_' . absint($story_id));
+    hw_gam_award($uid, 'reader', 'review', 'review_story_' . absint($story_id));
     if (function_exists('hw_progression_quest_complete')) {
         hw_progression_quest_complete($uid, 'leave_review', 'weekly');
     }
@@ -1673,12 +1611,13 @@ add_action('hw_review_submitted', static function ($story_id, $interaction_id, $
 }, 10, 4);
 
 add_action('hw_community_after_reply', static function ($reply_id, $topic_id, $user_id) {
-    unset($reply_id, $topic_id);
+    unset($topic_id);
     $user_id = absint($user_id);
     if ($user_id <= 0) {
         return;
     }
-    hw_progression_grant_xp($user_id, 'reader', 12, 'community_post', 'reply_' . current_time('Ymd') . '_' . $user_id);
+    $ref = absint($reply_id) > 0 ? 'reply_' . absint($reply_id) : 'reply_' . current_time('Ymd') . '_' . $user_id;
+    hw_gam_award($user_id, 'reader', 'community_post', $ref);
     if (function_exists('hw_progression_quest_complete')) {
         hw_progression_quest_complete($user_id, 'community_post', 'daily');
     }
@@ -1696,26 +1635,20 @@ add_action('hw_community_after_react', static function ($user_id, $target_type, 
     if ($user_id <= 0 || !$added) {
         return;
     }
-    hw_progression_grant_xp($user_id, 'reader', 5, 'community_react', 'react_' . current_time('Ymd') . '_' . $user_id);
+    hw_gam_award($user_id, 'reader', 'community_react', 'react_' . current_time('Ymd') . '_' . $user_id);
     if (function_exists('hw_progression_quest_complete')) {
         hw_progression_quest_complete($user_id, 'community_react', 'daily');
     }
 }, 10, 5);
 
 add_action('hw_chapter_comment_created', static function ($comment_id, $chapter_id, $story_id, $user_id, $reader_key, $context) {
-    unset($comment_id, $chapter_id, $story_id, $reader_key, $context);
+    unset($chapter_id, $story_id, $reader_key, $context);
     $user_id = absint($user_id);
     if ($user_id <= 0) {
         return;
     }
-    // Base XP once per day (Progress goal adds a small bonus separately).
-    hw_progression_grant_xp(
-        $user_id,
-        'reader',
-        8,
-        'chapter_comment',
-        'chapter_comment_' . current_time('Ymd') . '_' . $user_id
-    );
+    $ref = absint($comment_id) > 0 ? 'comment_' . absint($comment_id) : 'chapter_comment_' . current_time('Ymd') . '_' . $user_id;
+    hw_gam_award($user_id, 'reader', 'chapter_comment', $ref);
     if (function_exists('hw_progression_quest_complete')) {
         hw_progression_quest_complete($user_id, 'chapter_comment', 'daily');
     }
@@ -1790,6 +1723,7 @@ add_action('hw_progression_badge_awarded', static function ($user_id, $family, $
         ]
     );
 }, 10, 4);
+}
 
 /**
  * Seals / medals / path panels. Icons stay in HearthWriteProgressionIcons.php.
@@ -1826,6 +1760,7 @@ if (hw_progression_request_needs_render()) {
 }
 
 // Phase 5: One-time verified Jobs Board milestone (max once per role; never grants LDS Craft Proofs).
+if (function_exists('add_action')) {
 add_action('hw_calling_peer_claim_settled', static function ($poster_id, $claimer_id, $calling_id, $claim_id) {
     unset($calling_id, $claim_id);
     if (!function_exists('hw_gam_award')) {
@@ -1840,3 +1775,4 @@ add_action('hw_calling_peer_claim_settled', static function ($poster_id, $claime
         hw_gam_award($claimer_id, 'author', 'job_first_verified', 'job_first_provider');
     }
 }, 20, 4);
+}

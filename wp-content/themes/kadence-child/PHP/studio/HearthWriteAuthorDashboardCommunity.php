@@ -519,6 +519,125 @@ if (!function_exists('hw_ad_community_list_owned_social')) {
     }
 }
 
+if (!function_exists('hw_ad_community_recent_chapter_comments')) {
+    /**
+     * Newest chapter comments across an author's stories for the Studio Community inbox.
+     *
+     * @param list<int> $story_ids
+     * @param int       $limit
+     * @return list<array<string,mixed>>
+     */
+    function hw_ad_community_recent_chapter_comments(array $story_ids, int $limit = 30): array {
+        global $wpdb;
+        $story_ids = array_values(array_unique(array_filter(array_map('absint', $story_ids))));
+        $limit = max(1, min(100, (int) $limit));
+        if (!$story_ids || !function_exists('hw_table_name')) {
+            return [];
+        }
+        $table = hw_table_name('hw_chapter_comments');
+        $exists = function_exists('hw_table_exists')
+            ? hw_table_exists($table)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) === $table);
+        if (!$exists) {
+            return [];
+        }
+        $in = implode(',', array_fill(0, count($story_ids), '%d'));
+        $args = array_merge([$table], $story_ids, [$limit]);
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via $args.
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT id, chapter_id, story_id, user_id, content, status, is_pinned, created_at
+                 FROM %i
+                 WHERE story_id IN ({$in}) AND status IN ('approved', 'author_hidden')
+                 ORDER BY created_at DESC, id DESC
+                 LIMIT %d",
+                ...$args
+            ),
+            ARRAY_A
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        $out = [];
+        foreach ((array) $rows as $row) {
+            $cid = (int) ($row['id'] ?? 0);
+            $chid = (int) ($row['chapter_id'] ?? 0);
+            $sid = (int) ($row['story_id'] ?? 0);
+            $uid = (int) ($row['user_id'] ?? 0);
+            $content = (string) ($row['content'] ?? '');
+            $out[] = [
+                'id' => $cid,
+                'chapter_id' => $chid,
+                'chapter_title' => $chid > 0 ? (string) get_the_title($chid) : '',
+                'chapter_url' => $chid > 0 ? (string) get_permalink($chid) : '',
+                'story_id' => $sid,
+                'story_title' => $sid > 0 ? (string) get_the_title($sid) : '',
+                'user_id' => $uid,
+                'author_name' => $uid > 0 ? (string) get_the_author_meta('display_name', $uid) : __('Reader', 'default'),
+                'content' => $content,
+                'excerpt' => wp_html_excerpt(wp_strip_all_tags($content), 180, '…'),
+                'status' => (string) ($row['status'] ?? 'approved'),
+                'is_pinned' => !empty($row['is_pinned']),
+                'created_at' => (string) ($row['created_at'] ?? ''),
+            ];
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('hw_ad_community_muted_commenters')) {
+    /**
+     * Users muted from commenting on an author's stories.
+     *
+     * @param list<int> $story_ids
+     * @param int       $limit
+     * @return list<array<string,mixed>>
+     */
+    function hw_ad_community_muted_commenters(array $story_ids, int $limit = 50): array {
+        global $wpdb;
+        $story_ids = array_values(array_unique(array_filter(array_map('absint', $story_ids))));
+        $limit = max(1, min(100, (int) $limit));
+        if (!$story_ids || !function_exists('hw_table_name')) {
+            return [];
+        }
+        $table = hw_table_name('hw_story_comment_mutes');
+        $exists = function_exists('hw_table_exists')
+            ? hw_table_exists($table)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) === $table);
+        if (!$exists) {
+            return [];
+        }
+        $in = implode(',', array_fill(0, count($story_ids), '%d'));
+        $args = array_merge([$table], $story_ids, [$limit]);
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via $args.
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT id, story_id, muted_user_id, muted_by, reason, created_at
+                 FROM %i
+                 WHERE story_id IN ({$in})
+                 ORDER BY created_at DESC, id DESC
+                 LIMIT %d",
+                ...$args
+            ),
+            ARRAY_A
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        $out = [];
+        foreach ((array) $rows as $row) {
+            $sid = (int) ($row['story_id'] ?? 0);
+            $muid = (int) ($row['muted_user_id'] ?? 0);
+            $out[] = [
+                'id' => (int) ($row['id'] ?? 0),
+                'story_id' => $sid,
+                'story_title' => $sid > 0 ? (string) get_the_title($sid) : '',
+                'muted_user_id' => $muid,
+                'user_name' => $muid > 0 ? (string) get_the_author_meta('display_name', $muid) : __('Reader', 'default'),
+                'reason' => (string) ($row['reason'] ?? ''),
+                'created_at' => (string) ($row['created_at'] ?? ''),
+            ];
+        }
+        return $out;
+    }
+}
+
 require_once __DIR__ . '/HearthWriteAuthorDashboardCommunityRender.php';
 
 

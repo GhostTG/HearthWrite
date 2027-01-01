@@ -1,0 +1,188 @@
+/* Discovery personalization rails, sponsored hero pills, rail PromoCard slots, and Interactive Atlas badge.
+   Strictly Clay tokens — zero raw hex or rgba literals. */
+
+.hw-atlas-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  padding: 2px 7px;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: color-mix(in srgb, var(--cbtn, var(--h3-accent)) 14%, var(--control, var(--h3-card)));
+  border: 1px solid color-mix(in srgb, var(--cbtn, var(--h3-accent)) 32%, var(--cline, var(--h3-line)));
+  color: var(--clink, var(--h3-accent));
+  font: 600 10px / 1.2 var(--ui, var(--h3-ui));
+  letter-spacing: 0.02em;
+  width: fit-content;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.hw-h3 .hpill--sponsored,
+.hw-mob-sponsored {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: color-mix(in srgb, var(--gold, var(--h3-acct)) 18%, var(--control, var(--h3-card)));
+  border: 1px solid color-mix(in srgb, var(--gold, var(--h3-acct)) 44%, var(--cline, var(--h3-line)));
+  color: var(--gold, var(--h3-acct));
+  font: 700 10px / 1 var(--ui, var(--h3-ui));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  width: fit-content;
+}
+
+.hw-h3 .hpill--atlas {
+  background: color-mix(in srgb, var(--cbtn, var(--h3-accent)) 14%, var(--control, var(--h3-card)));
+  border: 1px solid color-mix(in srgb, var(--cbtn, var(--h3-accent)) 34%, var(--cline, var(--h3-line)));
+  color: var(--clink, var(--h3-accent));
+}
+
+/* Shelf-native PromoCard mounted inside H3 horizontal rails (Home New this week, Collections rails) */
+.hw-h3 .bk-col--promo {
+  display: flex;
+  flex-direction: column;
+  width: var(--cw, 180px);
+  flex: 0 0 var(--cw, 180px);
+  min-width: 0;
+}
+
+.hw-h3 .bk-col--promo > .hw-promo-shelf__bk {
+  width: 100%;
+  flex: none;
+}
+
+.hw-mob-rail > .hw-mob-promo-slot {
+  flex: 0 0 106px;
+  width: 106px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hw-mob-rail > .hw-mob-promo-slot .hw-promo-shelf__badge {
+  top: 4px;
+  left: 4px;
+  max-width: calc(100% - 8px);
+  padding: 3px 6px;
+  font-size: 8.5px;
+}
+
+.hw-mob-rail > .hw-mob-promo-slot .hw-promo-shelf__cap {
+  padding: 6px 0 0;
+}
+
+.hw-mob-rail > .hw-mob-promo-slot .hw-promo-shelf__cap .t,
+.hw-mob-rail > .hw-mob-promo-slot .hw-promo-shelf__cap .t a {
+  font: 600 13px / 1.2 var(--disp, var(--h3-disp));
+  color: var(--text, var(--h3-text));
+  text-decoration: none;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Personalized "Because you read [Story X]" & "Picked for you" rails */
+.hw-h3 .hw-byr-head-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hw-h3 .hw-byr-title-link {
+  color: var(--clink, var(--h3-accent));
+  text-decoration: none;
+}
+
+.hw-h3 .hw-byr-title-link:hover {
+  text-decoration: underline;
+}
+
+.hw-h3 .hw-byr-sub {
+  margin: 0;
+  font: 500 12.5px / 1.3 var(--ui, var(--h3-ui));
+  color: var(--muted, var(--h3-muted));
+}
+
+.hw-h3 .hw-byr-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hw-h3 .hw-byr-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--h44-btn-radius, 8px);
+  border: 1px solid var(--cline, var(--h3-line));
+  background: var(--control, var(--h3-card));
+  color: var(--text, var(--h3-text));
+  font: 600 12px / 1 var(--ui, var(--h3-ui));
+  cursor: pointer;
+}
+
+.hw-h3 .hw-byr-undo:hover {
+  border-color: var(--clink, var(--h3-accent));
+  color: var(--clink, var(--h3-accent));
+}
+
+.hw-h3 .hw-byr-reason {
+  margin: 4px 0 0;
+  font: 500 11px / 1.25 var(--ui, var(--h3-ui));
+  color: var(--muted, var(--h3-muted));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hw-h3 .hw-byr-dismiss {
+  margin-top: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--cline, var(--h3-line));
+  border-radius: var(--hw-radius-pill, 999px);
+  background: transparent;
+  color: var(--faint, var(--h3-faint));
+  font: 600 10.5px / 1.2 var(--ui, var(--h3-ui));
+  cursor: pointer;
+  width: fit-content;
+  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.hw-h3 .hw-byr-dismiss:hover,
+.hw-h3 .hw-byr-dismiss:focus-visible {
+  color: var(--text, var(--h3-text));
+  border-color: var(--clink, var(--h3-accent));
+  background: var(--control, var(--h3-card));
+}
+
+.hw-mob-byr-sub {
+  margin: -4px 0 10px;
+  font: 500 11.5px / 1.3 var(--ui, var(--h3-ui));
+  color: var(--muted, var(--h3-muted));
+}
+
+.hw-mob-byr-card-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 0 106px;
+  width: 106px;
+}
+
+.hw-mob-byr-dismiss {
+  padding: 3px 6px;
+  border: 1px solid var(--cline, var(--h3-line));
+  border-radius: var(--hw-radius-pill, 999px);
+  background: transparent;
+  color: var(--faint, var(--h3-faint));
+  font: 600 10px / 1.15 var(--ui, var(--h3-ui));
+  cursor: pointer;
+  width: fit-content;
+}

@@ -2,8 +2,8 @@
  * Profile cosmetic packs.
  * Packs change: frame, username style, badge, page atmosphere, and the
  * profile shell tokens so live chrome matches the Look-picker mockups.
- * Do not paint theme.png onto the page (those mockups include profile UI).
  */
+@import url('./HearthWriteCosmeticPacksV3.css');
 
 /* ----- Frame locked to the avatar box ----- */
 .hw-profile-shell.hw-cosmetic-pack .hw-profile__avatar-wrap {

@@ -62,6 +62,12 @@ if (!function_exists('hw_author_dashboard_render_community')) {
         $pulse_story_ids = $focus_story > 0 ? [$focus_story] : $story_ids;
         $hot_topics = hw_ad_community_hot_topics($pulse_story_ids, 5);
         $unanswered_topics = hw_ad_community_unanswered_topics($pulse_story_ids, 5);
+        $recent_comments = function_exists('hw_ad_community_recent_chapter_comments')
+            ? hw_ad_community_recent_chapter_comments($pulse_story_ids, 30)
+            : [];
+        $muted_commenters = function_exists('hw_ad_community_muted_commenters')
+            ? hw_ad_community_muted_commenters($pulse_story_ids, 50)
+            : [];
         $nonce = wp_create_nonce('hw_ad_community');
         $ajax = admin_url('admin-ajax.php');
         $all_url = function_exists('hw_author_dashboard_panel_url')
@@ -243,6 +249,69 @@ if (!function_exists('hw_author_dashboard_render_community')) {
 
                     <section class="lib-slab hw-studio-slab">
                         <header class="hw-studio-slab__head">
+                            <h2><?php esc_html_e('Recent chapter comments', 'default'); ?></h2>
+                            <?php if ($recent_comments) : ?>
+                                <span class="hw-studio-count"><?php echo esc_html(number_format_i18n(count($recent_comments))); ?></span>
+                            <?php endif; ?>
+                        </header>
+                        <div class="md-well hw-studio-slab__well">
+                            <?php if (!$recent_comments) : ?>
+                                <p class="hw-studio-empty"><?php esc_html_e('No chapter comments yet.', 'default'); ?></p>
+                            <?php else : ?>
+                                <ul class="hw-ad-community__list">
+                                <?php foreach ($recent_comments as $cm) :
+                                    $cm_id = (int) ($cm['id'] ?? 0);
+                                    $cm_status = (string) ($cm['status'] ?? 'approved');
+                                    $cm_hidden = ($cm_status === 'author_hidden');
+                                    $cm_pinned = !empty($cm['is_pinned']);
+                                    $cm_uid = (int) ($cm['user_id'] ?? 0);
+                                    $cm_sid = (int) ($cm['story_id'] ?? 0);
+                                    $cm_bits = array_filter([
+                                        (string) ($cm['story_title'] ?? ''),
+                                        (string) ($cm['chapter_title'] ?? ''),
+                                        hw_ad_community_when((string) ($cm['created_at'] ?? '')),
+                                    ]);
+                                    ?>
+                                    <li class="hw-ad-community__report" data-hw-ad-comment-row="<?php echo esc_attr((string) $cm_id); ?>">
+                                        <div class="hw-studio-row__copy">
+                                            <h3>
+                                                <?php if ((string) ($cm['chapter_url'] ?? '') !== '') : ?>
+                                                    <a href="<?php echo esc_url((string) $cm['chapter_url']); ?>"><?php echo esc_html((string) ($cm['author_name'] ?? '')); ?></a>
+                                                <?php else : ?>
+                                                    <?php echo esc_html((string) ($cm['author_name'] ?? '')); ?>
+                                                <?php endif; ?>
+                                                <?php if ($cm_pinned) : ?>
+                                                    <span class="md-chip" data-hw-ad-pin-chip><?php esc_html_e('Pinned', 'default'); ?></span>
+                                                <?php endif; ?>
+                                                <?php if ($cm_hidden) : ?>
+                                                    <span class="md-chip" data-hw-ad-hidden-chip><?php esc_html_e('Hidden', 'default'); ?></span>
+                                                <?php endif; ?>
+                                            </h3>
+                                            <p><?php echo esc_html(implode(' · ', $cm_bits)); ?></p>
+                                            <p><?php echo esc_html((string) ($cm['excerpt'] ?? '')); ?></p>
+                                        </div>
+                                        <div class="hw-ad-community__report-actions">
+                                            <button type="button" class="cbtn" data-hw-ad-comment-moderate data-comment-id="<?php echo esc_attr((string) $cm_id); ?>" data-status="<?php echo esc_attr($cm_status); ?>">
+                                                <?php echo esc_html($cm_hidden ? __('Restore', 'default') : __('Hide', 'default')); ?>
+                                            </button>
+                                            <button type="button" class="cbtn" data-hw-ad-comment-pin data-comment-id="<?php echo esc_attr((string) $cm_id); ?>" data-pinned="<?php echo $cm_pinned ? '1' : '0'; ?>">
+                                                <?php echo esc_html($cm_pinned ? __('Unpin', 'default') : __('Pin', 'default')); ?>
+                                            </button>
+                                            <?php if ($cm_uid > 0 && $cm_uid !== $user_id && $cm_sid > 0) : ?>
+                                                <button type="button" class="cbtn" data-hw-ad-comment-mute data-story-id="<?php echo esc_attr((string) $cm_sid); ?>" data-user-id="<?php echo esc_attr((string) $cm_uid); ?>">
+                                                    <?php esc_html_e('Mute', 'default'); ?>
+                                                </button>
+                                            <?php endif; ?>
+                                        </div>
+                                    </li>
+                                <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                        </div>
+                    </section>
+
+                    <section class="lib-slab hw-studio-slab">
+                        <header class="hw-studio-slab__head">
                             <h2><?php esc_html_e('Unanswered topics', 'default'); ?></h2>
                             <?php if ($unanswered_topics) : ?>
                                 <span class="hw-studio-count is-alert"><?php echo esc_html(number_format_i18n(count($unanswered_topics))); ?></span>
@@ -297,6 +366,42 @@ if (!function_exists('hw_author_dashboard_render_community')) {
                                         <div class="hw-ad-community__report-actions">
                                             <button type="button" class="cbtn" data-hw-ad-report-dismiss data-report-id="<?php echo esc_attr((string) $report['id']); ?>"><?php esc_html_e('Dismiss', 'default'); ?></button>
                                             <button type="button" class="cbtn" data-hw-ad-report-resolve data-report-id="<?php echo esc_attr((string) $report['id']); ?>" data-target-type="<?php echo esc_attr((string) $report['target_type']); ?>" data-target-id="<?php echo esc_attr((string) $report['target_id']); ?>"><?php esc_html_e('Hide & resolve', 'default'); ?></button>
+                                        </div>
+                                    </li>
+                                <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                        </div>
+                    </section>
+
+                    <section class="lib-slab hw-studio-slab">
+                        <header class="hw-studio-slab__head">
+                            <h2><?php esc_html_e('Muted commenters', 'default'); ?></h2>
+                            <?php if ($muted_commenters) : ?>
+                                <span class="hw-studio-count"><?php echo esc_html(number_format_i18n(count($muted_commenters))); ?></span>
+                            <?php endif; ?>
+                        </header>
+                        <div class="md-well hw-studio-slab__well">
+                            <?php if (!$muted_commenters) : ?>
+                                <p class="hw-studio-empty"><?php esc_html_e('No muted commenters.', 'default'); ?></p>
+                            <?php else : ?>
+                                <ul class="hw-ad-community__list">
+                                <?php foreach ($muted_commenters as $mc) :
+                                    $mc_bits = array_filter([
+                                        (string) ($mc['story_title'] ?? ''),
+                                        (string) ($mc['reason'] ?? ''),
+                                        hw_ad_community_when((string) ($mc['created_at'] ?? '')),
+                                    ]);
+                                    ?>
+                                    <li class="hw-ad-community__report" data-hw-ad-mute-row>
+                                        <div class="hw-studio-row__copy">
+                                            <h3><?php echo esc_html((string) ($mc['user_name'] ?? '')); ?></h3>
+                                            <p><?php echo esc_html(implode(' · ', $mc_bits)); ?></p>
+                                        </div>
+                                        <div class="hw-ad-community__report-actions">
+                                            <button type="button" class="cbtn" data-hw-ad-comment-unmute data-story-id="<?php echo esc_attr((string) (int) ($mc['story_id'] ?? 0)); ?>" data-user-id="<?php echo esc_attr((string) (int) ($mc['muted_user_id'] ?? 0)); ?>">
+                                                <?php esc_html_e('Unmute', 'default'); ?>
+                                            </button>
                                         </div>
                                     </li>
                                 <?php endforeach; ?>
@@ -482,6 +587,128 @@ if (!function_exists('hw_author_dashboard_render_community')) {
                 } else {
                   window.alert((json && json.data && json.data.message) || 'Could not dismiss report');
                 }
+              });
+              return;
+            }
+            var modBtn = e.target.closest('[data-hw-ad-comment-moderate]');
+            if (modBtn) {
+              e.preventDefault();
+              modBtn.disabled = true;
+              post('hw_author_moderate_chapter_comment', {
+                comment_id: modBtn.getAttribute('data-comment-id') || '0'
+              }, true).then(function (json) {
+                modBtn.disabled = false;
+                if (!(json && json.success && json.data)) {
+                  window.alert((json && json.data && json.data.message) || 'Could not update comment');
+                  return;
+                }
+                var isHidden = json.data.status === 'author_hidden';
+                modBtn.setAttribute('data-status', json.data.status || 'approved');
+                modBtn.textContent = isHidden ? 'Restore' : 'Hide';
+                var row = modBtn.closest('[data-hw-ad-comment-row]');
+                if (row) {
+                  var pinBtnInRow = row.querySelector('[data-hw-ad-comment-pin]');
+                  if (pinBtnInRow && !json.data.is_pinned) {
+                    pinBtnInRow.setAttribute('data-pinned', '0');
+                    pinBtnInRow.textContent = 'Pin';
+                  }
+                  var pinChip = row.querySelector('[data-hw-ad-pin-chip]');
+                  if (pinChip && !json.data.is_pinned) pinChip.remove();
+                  var hiddenChip = row.querySelector('[data-hw-ad-hidden-chip]');
+                  if (isHidden && !hiddenChip) {
+                    var h3 = row.querySelector('h3');
+                    if (h3) {
+                      var chip = document.createElement('span');
+                      chip.className = 'md-chip';
+                      chip.setAttribute('data-hw-ad-hidden-chip', '');
+                      chip.textContent = 'Hidden';
+                      h3.appendChild(document.createTextNode(' '));
+                      h3.appendChild(chip);
+                    }
+                  } else if (!isHidden && hiddenChip) {
+                    hiddenChip.remove();
+                  }
+                }
+              }).catch(function () {
+                modBtn.disabled = false;
+              });
+              return;
+            }
+            var pinBtn = e.target.closest('[data-hw-ad-comment-pin]');
+            if (pinBtn) {
+              e.preventDefault();
+              pinBtn.disabled = true;
+              post('hw_author_pin_chapter_comment', {
+                comment_id: pinBtn.getAttribute('data-comment-id') || '0'
+              }, true).then(function (json) {
+                pinBtn.disabled = false;
+                if (!(json && json.success && json.data)) {
+                  window.alert((json && json.data && json.data.message) || 'Could not pin comment');
+                  return;
+                }
+                var isPinned = Boolean(json.data.is_pinned);
+                pinBtn.setAttribute('data-pinned', isPinned ? '1' : '0');
+                pinBtn.textContent = isPinned ? 'Unpin' : 'Pin';
+                var row = pinBtn.closest('[data-hw-ad-comment-row]');
+                if (row) {
+                  var pinChip = row.querySelector('[data-hw-ad-pin-chip]');
+                  if (isPinned && !pinChip) {
+                    var h3 = row.querySelector('h3');
+                    if (h3) {
+                      var chip = document.createElement('span');
+                      chip.className = 'md-chip';
+                      chip.setAttribute('data-hw-ad-pin-chip', '');
+                      chip.textContent = 'Pinned';
+                      h3.appendChild(document.createTextNode(' '));
+                      h3.appendChild(chip);
+                    }
+                  } else if (!isPinned && pinChip) {
+                    pinChip.remove();
+                  }
+                }
+              }).catch(function () {
+                pinBtn.disabled = false;
+              });
+              return;
+            }
+            var muteBtn = e.target.closest('[data-hw-ad-comment-mute]');
+            if (muteBtn) {
+              e.preventDefault();
+              muteBtn.disabled = true;
+              post('hw_author_mute_story_commenter', {
+                story_id: muteBtn.getAttribute('data-story-id') || '0',
+                user_id: muteBtn.getAttribute('data-user-id') || '0',
+                mute: '1'
+              }, true).then(function (json) {
+                if (!(json && json.success)) {
+                  muteBtn.disabled = false;
+                  window.alert((json && json.data && json.data.message) || 'Could not mute commenter');
+                  return;
+                }
+                muteBtn.textContent = 'Muted';
+              }).catch(function () {
+                muteBtn.disabled = false;
+              });
+              return;
+            }
+            var unmuteBtn = e.target.closest('[data-hw-ad-comment-unmute]');
+            if (unmuteBtn) {
+              e.preventDefault();
+              unmuteBtn.disabled = true;
+              post('hw_author_mute_story_commenter', {
+                story_id: unmuteBtn.getAttribute('data-story-id') || '0',
+                user_id: unmuteBtn.getAttribute('data-user-id') || '0',
+                mute: '0'
+              }, true).then(function (json) {
+                if (json && json.success) {
+                  var row = unmuteBtn.closest('[data-hw-ad-mute-row]');
+                  if (row) row.remove();
+                } else {
+                  unmuteBtn.disabled = false;
+                  window.alert((json && json.data && json.data.message) || 'Could not unmute commenter');
+                }
+              }).catch(function () {
+                unmuteBtn.disabled = false;
               });
             }
           });

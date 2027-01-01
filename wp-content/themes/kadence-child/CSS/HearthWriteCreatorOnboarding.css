@@ -1,5 +1,6 @@
 /**
- * Creator onboarding page canvas. The write flow itself is .hw-write.
+ * Creator onboarding page canvas & authentic HearthWrite Writing Studio UI.
+ * 100% theme-pack-adaptive clay tokens (zero hex/rgb literals, zero retired tokens).
  */
 
 body.hw-creator-onboarding-page {
@@ -26,35 +27,1157 @@ body.hw-creator-onboarding-page :is(.entry-hero, .entry-hero-container, .entry-h
   display: none !important;
 }
 
+/* ----- 5-pack Legendary Cosmetic Token Remap (100% theme-pack fidelity) ----- */
+body.hw-creator-onboarding-page.hw-cosmetic-pack--sakura-shrine,
+body.hw-cosmetic-pack--sakura-shrine .hw-creator-onboarding {
+  --room: var(--hw-cos-sakura-ground);
+  --ground: var(--hw-cos-sakura-ground);
+  --surface: var(--hw-cos-sakura-tile);
+  --well: var(--hw-cos-sakura-well);
+  --control: var(--hw-cos-sakura-control);
+  --text: var(--hw-cos-sakura-ink);
+  --muted: var(--hw-cos-sakura-muted);
+  --faint: color-mix(in srgb, var(--hw-cos-sakura-muted) 75%, var(--hw-cos-sakura-tile));
+  --cbtn: var(--hw-cos-sakura-acc);
+  --clink: var(--hw-cos-sakura-acc2);
+  --cline: var(--hw-cos-sakura-border);
+  --pri-ink: var(--hw-cos-sakura-pri-ink);
+  --pri-top: var(--hw-cos-sakura-acc);
+  --pri-bot: color-mix(in srgb, var(--hw-cos-sakura-acc) 82%, var(--hw-cos-sakura-ground));
+  --pri-shine: linear-gradient(180deg, var(--pri-top), var(--pri-bot));
+}
+
+body.hw-creator-onboarding-page.hw-cosmetic-pack--astral-orrery,
+body.hw-cosmetic-pack--astral-orrery .hw-creator-onboarding {
+  --room: var(--hw-cos-orrery-ground);
+  --ground: var(--hw-cos-orrery-ground);
+  --surface: var(--hw-cos-orrery-tile);
+  --well: var(--hw-cos-orrery-well);
+  --control: var(--hw-cos-orrery-control);
+  --text: var(--hw-cos-orrery-ink);
+  --muted: var(--hw-cos-orrery-muted);
+  --faint: color-mix(in srgb, var(--hw-cos-orrery-muted) 75%, var(--hw-cos-orrery-tile));
+  --cbtn: var(--hw-cos-orrery-acc);
+  --clink: var(--hw-cos-orrery-acc2);
+  --cline: var(--hw-cos-orrery-border);
+  --pri-ink: var(--hw-cos-orrery-pri-ink);
+  --pri-top: var(--hw-cos-orrery-acc);
+  --pri-bot: color-mix(in srgb, var(--hw-cos-orrery-acc) 82%, var(--hw-cos-orrery-ground));
+  --pri-shine: linear-gradient(180deg, var(--pri-top), var(--pri-bot));
+}
+
+body.hw-creator-onboarding-page.hw-cosmetic-pack--neon-signal-1989,
+body.hw-cosmetic-pack--neon-signal-1989 .hw-creator-onboarding {
+  --room: var(--hw-cos-signal-ground);
+  --ground: var(--hw-cos-signal-ground);
+  --surface: var(--hw-cos-signal-tile);
+  --well: var(--hw-cos-signal-well);
+  --control: var(--hw-cos-signal-control);
+  --text: var(--hw-cos-signal-ink);
+  --muted: var(--hw-cos-signal-muted);
+  --faint: color-mix(in srgb, var(--hw-cos-signal-muted) 75%, var(--hw-cos-signal-tile));
+  --cbtn: var(--hw-cos-signal-acc);
+  --clink: var(--hw-cos-signal-acc2);
+  --cline: var(--hw-cos-signal-border);
+  --pri-ink: var(--hw-cos-signal-pri-ink);
+  --pri-top: var(--hw-cos-signal-acc);
+  --pri-bot: color-mix(in srgb, var(--hw-cos-signal-acc) 82%, var(--hw-cos-signal-ground));
+  --pri-shine: linear-gradient(180deg, var(--pri-top), var(--pri-bot));
+}
+
+body.hw-creator-onboarding-page.hw-cosmetic-pack--tiffany-conservatory,
+body.hw-cosmetic-pack--tiffany-conservatory .hw-creator-onboarding {
+  --room: var(--hw-cos-tiffany-ground);
+  --ground: var(--hw-cos-tiffany-ground);
+  --surface: var(--hw-cos-tiffany-tile);
+  --well: var(--hw-cos-tiffany-well);
+  --control: var(--hw-cos-tiffany-control);
+  --text: var(--hw-cos-tiffany-ink);
+  --muted: var(--hw-cos-tiffany-muted);
+  --faint: color-mix(in srgb, var(--hw-cos-tiffany-muted) 75%, var(--hw-cos-tiffany-tile));
+  --cbtn: var(--hw-cos-tiffany-acc);
+  --clink: var(--hw-cos-tiffany-acc2);
+  --cline: var(--hw-cos-tiffany-border);
+  --pri-ink: var(--hw-cos-tiffany-pri-ink);
+  --pri-top: var(--hw-cos-tiffany-acc);
+  --pri-bot: color-mix(in srgb, var(--hw-cos-tiffany-acc) 82%, var(--hw-cos-tiffany-ground));
+  --pri-shine: linear-gradient(180deg, var(--pri-top), var(--pri-bot));
+}
+
+body.hw-creator-onboarding-page.hw-cosmetic-pack--kintsugi-ink-ember,
+body.hw-cosmetic-pack--kintsugi-ink-ember .hw-creator-onboarding {
+  --room: var(--hw-cos-kintsugi-ground);
+  --ground: var(--hw-cos-kintsugi-ground);
+  --surface: var(--hw-cos-kintsugi-tile);
+  --well: var(--hw-cos-kintsugi-well);
+  --control: var(--hw-cos-kintsugi-control);
+  --text: var(--hw-cos-kintsugi-ink);
+  --muted: var(--hw-cos-kintsugi-muted);
+  --faint: color-mix(in srgb, var(--hw-cos-kintsugi-muted) 75%, var(--hw-cos-kintsugi-tile));
+  --cbtn: var(--hw-cos-kintsugi-acc);
+  --clink: var(--hw-cos-kintsugi-acc2);
+  --cline: var(--hw-cos-kintsugi-border);
+  --pri-ink: var(--hw-cos-kintsugi-pri-ink);
+  --pri-top: var(--hw-cos-kintsugi-acc);
+  --pri-bot: color-mix(in srgb, var(--hw-cos-kintsugi-acc) 82%, var(--hw-cos-kintsugi-ground));
+  --pri-shine: linear-gradient(180deg, var(--pri-top), var(--pri-bot));
+}
+
+/* ----- Root Canvas & Adaptive Clay Overrides ----- */
 .hw-creator-onboarding {
   box-sizing: border-box;
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 8px var(--gx, 48px) 64px;
+  padding: 16px var(--gx, 48px) 36px;
+  gap: 18px;
   color: var(--text);
   font-family: var(--ui);
 }
 
+.hw-creator-onboarding .lib-slab {
+  background: var(--surface);
+  border: 1px solid var(--cline);
+  border-radius: var(--r-tray);
+  box-shadow: var(--raised);
+  padding: 18px 22px 20px;
+}
+
+.hw-creator-onboarding .md-well {
+  background: var(--well);
+  border: 1px solid var(--cline);
+  border-radius: var(--r-well);
+  box-shadow: var(--recess);
+}
+
+.hw-creator-onboarding .cbtn {
+  background: color-mix(in srgb, var(--text) 7%, var(--surface));
+  border: 1px solid var(--cline);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.hw-creator-onboarding .cbtn.hw-gb-link {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.hw-creator-onboarding .cbtn:hover {
+  background: color-mix(in srgb, var(--text) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--cbtn) 40%, var(--cline));
+}
+
+.hw-creator-onboarding .cbtn.pri {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cbtn) 92%, var(--text) 8%), var(--cbtn));
+  border-color: color-mix(in srgb, var(--cbtn) 75%, var(--cline));
+  color: var(--pri-ink);
+}
+
+.hw-creator-onboarding .cbtn.pri:hover {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cbtn) 84%, var(--text) 16%), var(--cbtn));
+}
+
+.hw-creator-onboarding .clay-pill.m2o-co-pill {
+  background: var(--well);
+  border: 1px solid var(--cline);
+  color: var(--muted);
+  font: 600 12px/1 var(--ui);
+  padding: 6px 12px;
+  border-radius: var(--hw-radius-pill);
+}
+
+.hw-creator-onboarding .jc-si {
+  background: var(--well);
+  border: 1px solid var(--cline);
+  box-shadow: var(--recess);
+  color: var(--cbtn);
+}
+
+/* ----- Compact Header + Integrated Stepper Slab ----- */
+.hw-creator-onboarding .m2o-co-head {
+  display: grid;
+  gap: 12px;
+  padding: 16px 22px;
+  background:
+    radial-gradient(ellipse 46% 120% at 8% 0%, color-mix(in srgb, var(--cbtn) 12%, transparent), transparent 68%),
+    var(--surface);
+}
+
+.hw-creator-onboarding .m2o-co-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+}
+
+.hw-creator-onboarding .m2o-co-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hw-creator-onboarding .m2o-co-mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: block;
+}
+
+.hw-creator-onboarding .m2o-co-title-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.hw-creator-onboarding .m2o-co-head .lib-h1 {
+  font: 600 clamp(26px, 2.3vw, 34px)/1.08 var(--disp);
+  letter-spacing: -0.01em;
+}
+
+.hw-creator-onboarding .m2o-co-sub {
+  margin: 0;
+  color: var(--muted);
+  font: 400 14px/1.4 var(--acc);
+}
+
+.hw-creator-onboarding .m2o-co-head .lib-top-r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.hw-creator-onboarding .m2o-co-head .m2o-steps {
+  padding: 12px 0 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--cline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.hw-creator-onboarding .m2o-st {
+  background: var(--well);
+  border: 1px solid var(--cline);
+  box-shadow: var(--recess);
+  color: var(--muted);
+}
+
+.hw-creator-onboarding .m2o-st .m2o-n {
+  background: color-mix(in srgb, var(--text) 7%, var(--surface));
+  color: var(--text);
+  box-shadow: none;
+}
+
+.hw-creator-onboarding .m2o-st.on,
+.hw-creator-onboarding .m2o-st.is-active {
+  background: color-mix(in srgb, var(--cbtn) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--cbtn) 55%, var(--cline));
+  color: var(--text);
+  box-shadow: none;
+}
+
+.hw-creator-onboarding .m2o-st.on .m2o-n,
+.hw-creator-onboarding .m2o-st.is-active .m2o-n {
+  background: var(--cbtn);
+  color: var(--pri-ink);
+}
+
+.hw-creator-onboarding .m2o-st.done .m2o-n,
+.hw-creator-onboarding .m2o-st.is-complete .m2o-n {
+  background: color-mix(in srgb, var(--ok) 20%, var(--well));
+  color: var(--ok);
+}
+
+.hw-creator-onboarding .m2o-steps .lib-total {
+  background: var(--well);
+  border: 1px solid var(--cline);
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.hw-creator-onboarding .m2o-steps .lib-total b {
+  color: var(--text);
+}
+
+/* ----- Main Two-Column Grid ----- */
+.hw-creator-onboarding .m2o-co-grid {
+  grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.82fr);
+  gap: 20px;
+}
+
+.hw-creator-onboarding .m2o-co-grid--profile {
+  grid-template-columns: minmax(0, 1.28fr) minmax(330px, 0.88fr);
+}
+
+.hw-creator-onboarding .m2o-co-csh {
+  align-items: center;
+  margin: 0 0 14px;
+}
+
+.hw-creator-onboarding .m2o-co-csh .cst {
+  font: 600 24px/1.12 var(--disp);
+}
+
+/* ----- Step 1: Interactive Writing Studio Preview ----- */
+.hw-creator-onboarding .m2o-co-desk {
+  overflow: hidden;
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+.hw-creator-onboarding .m2o-co-desk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--text) 4%, var(--surface));
+  border-bottom: 1px solid var(--cline);
+}
+
+.hw-creator-onboarding .m2o-co-desk-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font: 700 12px/1 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-desk-flame {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.hw-creator-onboarding .m2o-co-desk-status {
+  color: var(--clink);
+  font: 600 11px/1 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-pane {
+  padding: 14px;
+}
+
+.hw-creator-onboarding .m2o-co-pane[hidden] {
+  display: none;
+}
+
+.hw-creator-onboarding .m2o-co-editor-grid {
+  display: grid;
+  grid-template-columns: 185px minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.hw-creator-onboarding .m2o-co-outline {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding-right: 12px;
+  border-right: 1px solid var(--cline);
+}
+
+.hw-creator-onboarding .m2o-co-outline-head {
+  color: var(--muted);
+  font: 700 11px/1.2 var(--ui);
+  margin-bottom: 2px;
+}
+
+.hw-creator-onboarding .m2o-co-chap {
+  display: grid;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+.hw-creator-onboarding .m2o-co-chap.is-current {
+  background: color-mix(in srgb, var(--cbtn) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--cbtn) 44%, var(--cline));
+}
+
+.hw-creator-onboarding .m2o-co-chap b {
+  color: var(--text);
+  font: 600 12px/1.25 var(--ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hw-creator-onboarding .m2o-co-chap span {
+  color: var(--muted);
+  font: 500 11px/1.2 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-manuscript {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--cline);
+}
+
+.hw-creator-onboarding .m2o-co-manuscript-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font: 600 11px/1.2 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-manuscript h3 {
+  margin: 0;
+  color: var(--text);
+  font: 600 22px/1.15 var(--disp);
+}
+
+.hw-creator-onboarding .m2o-co-manuscript p {
+  margin: 0;
+  color: var(--muted);
+  font: 400 13.5px/1.6 var(--acc);
+}
+
+.hw-creator-onboarding .m2o-co-manuscript-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.hw-creator-onboarding .m2o-co-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--well);
+  border: 1px solid var(--cline);
+  color: var(--muted);
+  font: 600 11px/1 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-meta-chip.is-accent {
+  background: color-mix(in srgb, var(--cbtn) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--cbtn) 45%, var(--cline));
+  color: var(--text);
+}
+
+.hw-creator-onboarding .m2o-co-import-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.hw-creator-onboarding .m2o-co-import-drop,
+.hw-creator-onboarding .m2o-co-import-queue {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--cline);
+}
+
+.hw-creator-onboarding .m2o-co-import-drop {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--cbtn) 40%, var(--cline));
+}
+
+.hw-creator-onboarding .m2o-co-import-formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hw-creator-onboarding .m2o-co-import-drop strong {
+  color: var(--text);
+  font: 600 18px/1.2 var(--disp);
+}
+
+.hw-creator-onboarding .m2o-co-import-drop p {
+  margin: 0;
+  color: var(--muted);
+  font: 400 13px/1.45 var(--acc);
+}
+
+.hw-creator-onboarding .m2o-co-queue-row,
+.hw-creator-onboarding .m2o-co-queue-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hw-creator-onboarding .m2o-co-queue-row b {
+  color: var(--text);
+  font: 700 13px/1.2 var(--ui);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hw-creator-onboarding .m2o-co-queue-stats span {
+  color: var(--muted);
+  font: 600 12px/1.2 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-progress {
+  height: 7px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--well);
+  overflow: hidden;
+}
+
+.hw-creator-onboarding .m2o-co-progress-fill {
+  display: block;
+  width: 82%;
+  height: 100%;
+  border-radius: var(--hw-radius-pill);
+  background: linear-gradient(90deg, var(--cbtn), color-mix(in srgb, var(--clink) 75%, var(--cbtn)));
+}
+
+.hw-creator-onboarding .m2o-co-momentum-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.hw-creator-onboarding .m2o-co-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hw-creator-onboarding .m2o-co-kpi {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--cline);
+}
+
+.hw-creator-onboarding .m2o-co-kpi b {
+  color: var(--text);
+  font: 700 22px/1 var(--disp);
+}
+
+.hw-creator-onboarding .m2o-co-kpi span {
+  color: var(--muted);
+  font: 600 11px/1.2 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-bars {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--cline);
+}
+
+.hw-creator-onboarding .m2o-co-bar-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 10px;
+  font: 600 12px/1 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-bar-row span {
+  color: var(--muted);
+}
+
+.hw-creator-onboarding .m2o-co-bar-row b {
+  color: var(--text);
+  text-align: right;
+}
+
+.hw-creator-onboarding .m2o-co-track {
+  height: 7px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--well);
+  overflow: hidden;
+}
+
+.hw-creator-onboarding .m2o-co-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--hw-radius-pill);
+  background: var(--cbtn);
+}
+
+.hw-creator-onboarding .m2o-co-fill--92 { width: 92%; }
+.hw-creator-onboarding .m2o-co-fill--84 { width: 84%; }
+.hw-creator-onboarding .m2o-co-fill--76 { width: 76%; }
+
+/* ----- Step 1 Interactive Pillar Tabs ----- */
+.hw-creator-onboarding .m2o-co-pillars {
+  gap: 10px;
+}
+
+.hw-creator-onboarding .m2o-co-pillar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.hw-creator-onboarding .m2o-co-pillar:hover {
+  border-color: color-mix(in srgb, var(--cbtn) 45%, var(--cline));
+  transform: translateY(-1px);
+}
+
+.hw-creator-onboarding .m2o-co-pillar.is-active {
+  background: color-mix(in srgb, var(--cbtn) 14%, var(--surface));
+  border-color: var(--cbtn);
+  box-shadow: none;
+}
+
+.hw-creator-onboarding .m2o-co-pillar:focus-visible {
+  outline: 2px solid var(--cbtn);
+  outline-offset: 2px;
+}
+
+.hw-creator-onboarding .m2o-co-pillar-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.hw-creator-onboarding .m2o-co-pillar-copy b {
+  font: 700 16px/1.15 var(--disp);
+  color: var(--text);
+}
+
+.hw-creator-onboarding .m2o-co-pillar-copy span {
+  color: var(--muted);
+  font: 500 12px/1.3 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-bar {
+  align-items: center;
+  margin-top: 16px;
+  padding-top: 14px;
+}
+
+.hw-creator-onboarding .m2o-co-guides {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font: 600 12px/1.3 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-guides a {
+  color: var(--clink);
+  text-decoration: none;
+}
+
+.hw-creator-onboarding .m2o-co-guides a:hover {
+  text-decoration: underline;
+}
+
+/* ----- Step 1 Right Aside (Reader Record + Setup Path) ----- */
+.hw-creator-onboarding .m2o-co-aside {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.hw-creator-onboarding .m2o-co-stats {
+  gap: 10px;
+}
+
+.hw-creator-onboarding .m2o-co-stats .jc-stat {
+  padding: 12px;
+}
+
+.hw-creator-onboarding .m2o-co-stats .jc-stat b {
+  font-size: 24px;
+}
+
+.hw-creator-onboarding .m2o-co-roadmap {
+  display: grid;
+  gap: 10px;
+}
+
+.hw-creator-onboarding .m2o-co-roadmap-title {
+  margin: 0;
+  color: var(--text);
+  font: 600 20px/1.15 var(--disp);
+}
+
+.hw-creator-onboarding .m2o-co-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 12px 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.hw-creator-onboarding .m2o-co-checklist li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.hw-creator-onboarding .m2o-co-step-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--text) 7%, var(--surface));
+  border: 1px solid var(--cline);
+  color: var(--muted);
+  font: 700 12px/1 var(--ui);
+  flex: none;
+}
+
+.hw-creator-onboarding .m2o-co-checklist li.is-current .m2o-co-step-dot {
+  background: var(--cbtn);
+  border-color: var(--cbtn);
+  color: var(--pri-ink);
+}
+
+.hw-creator-onboarding .m2o-co-checklist b {
+  display: block;
+  color: var(--text);
+  font: 700 13px/1.25 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-checklist span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font: 400 12.5px/1.4 var(--acc);
+}
+
+/* ----- Step 2: Author Profile Form ----- */
+.hw-creator-onboarding .m2o-co-avr-actions {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.hw-creator-onboarding .m2o-co-field-hint {
+  color: var(--muted);
+  font: 500 12px/1.3 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-genre-chips {
+  gap: 8px;
+}
+
+.hw-creator-onboarding .m2o-co-genre-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--well);
+  border: 1px solid var(--cline);
+  color: var(--text);
+  font: 600 13px/1 var(--ui);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.hw-creator-onboarding .m2o-co-genre-chip:hover {
+  border-color: color-mix(in srgb, var(--cbtn) 45%, var(--cline));
+}
+
+.hw-creator-onboarding .m2o-co-genre-chip.ember,
+.hw-creator-onboarding .m2o-co-genre-chip.is-selected {
+  background: color-mix(in srgb, var(--cbtn) 16%, var(--surface));
+  border-color: var(--cbtn);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.hw-creator-onboarding .m2o-co-genre-chip:has(input:disabled) {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.hw-creator-onboarding .m2o-co-genre-chip:has(input:focus-visible) {
+  outline: 2px solid var(--cbtn);
+  outline-offset: 2px;
+}
+
+.hw-creator-onboarding .m2o-co-genre-ico {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hw-creator-onboarding .m2o-co-ban {
+  gap: 10px;
+}
+
+.hw-creator-onboarding .m2o-co-bn {
+  display: grid;
+  gap: 7px;
+  justify-items: stretch;
+  align-content: start;
+  min-height: 0;
+  padding: 7px 7px 9px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: var(--well);
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+
+.hw-creator-onboarding .m2o-co-bn:hover {
+  border-color: color-mix(in srgb, var(--cbtn) 45%, var(--cline));
+  color: var(--text);
+  transform: translateY(-1px);
+}
+
+.hw-creator-onboarding .m2o-co-bn.on {
+  background: color-mix(in srgb, var(--cbtn) 14%, var(--surface));
+  border-color: var(--cbtn);
+  outline: 1px solid var(--cbtn);
+  outline-offset: -1px;
+  color: var(--text);
+}
+
+.hw-creator-onboarding .m2o-co-bn-swatch {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 34px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--cline);
+}
+
+.hw-creator-onboarding .m2o-co-bn-swatch--walnut {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--text) 12%, var(--surface)), var(--well));
+}
+
+.hw-creator-onboarding .m2o-co-bn-swatch--ember {
+  background:
+    radial-gradient(ellipse 85% 120% at 25% 15%, color-mix(in srgb, var(--cbtn) 58%, transparent), transparent 72%),
+    linear-gradient(140deg, color-mix(in srgb, var(--cbtn) 34%, var(--surface)), var(--well));
+}
+
+.hw-creator-onboarding .m2o-co-bn-swatch--moss {
+  background:
+    radial-gradient(ellipse 85% 120% at 75% 20%, color-mix(in srgb, var(--ok) 46%, transparent), transparent 72%),
+    linear-gradient(140deg, color-mix(in srgb, var(--ok) 26%, var(--surface)), var(--well));
+}
+
+.hw-creator-onboarding .m2o-co-bn-swatch--herringbone {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--text) 6%, var(--surface)), var(--well));
+  color: color-mix(in srgb, var(--text) 24%, transparent);
+}
+
+.hw-creator-onboarding .m2o-co-herringbone {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hw-creator-onboarding .m2o-co-bn-label {
+  font: 700 12px/1.1 var(--ui);
+  text-align: center;
+}
+
+.hw-creator-onboarding .hw-gb-help-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font: 600 12px/1.35 var(--ui);
+  color: var(--muted);
+}
+
+.hw-creator-onboarding .hw-gb-help-strip a {
+  color: var(--clink);
+  text-decoration: none;
+}
+
+.hw-creator-onboarding .hw-gb-help-strip a:hover {
+  text-decoration: underline;
+}
+
+/* ----- Step 2: Live Author Profile Card Preview ----- */
+.hw-creator-onboarding .m2o-pv-panel {
+  position: sticky;
+  top: calc(var(--nav-h, 60px) + 16px);
+}
+
+.hw-creator-onboarding .m2o-pv-card {
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-tray);
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+
+.hw-creator-onboarding .m2o-pv-banner {
+  position: relative;
+  height: 108px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 72% 130% at 22% 10%, color-mix(in srgb, var(--cbtn) 44%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 110% at 86% 24%, color-mix(in srgb, var(--clink) 26%, transparent), transparent 72%),
+    linear-gradient(145deg, color-mix(in srgb, var(--cbtn) 22%, var(--surface)), var(--well));
+  transition: background 0.25s ease;
+}
+
+.hw-creator-onboarding .m2o-pv-banner[data-preset="walnut"] {
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--text) 6%, transparent) 0 1px, transparent 1px 22px),
+    linear-gradient(150deg, color-mix(in srgb, var(--text) 14%, var(--surface)), var(--well));
+}
+
+.hw-creator-onboarding .m2o-pv-banner[data-preset="moss"] {
+  background:
+    radial-gradient(ellipse 75% 120% at 76% 18%, color-mix(in srgb, var(--ok) 36%, transparent), transparent 70%),
+    radial-gradient(ellipse 52% 100% at 18% 80%, color-mix(in srgb, var(--info) 22%, transparent), transparent 72%),
+    linear-gradient(145deg, color-mix(in srgb, var(--ok) 20%, var(--surface)), var(--well));
+}
+
+.hw-creator-onboarding .m2o-pv-banner[data-preset="herringbone"] {
+  background:
+    radial-gradient(ellipse 68% 120% at 50% 0%, color-mix(in srgb, var(--cbtn) 16%, transparent), transparent 72%),
+    linear-gradient(150deg, color-mix(in srgb, var(--text) 7%, var(--surface)), var(--well));
+  color: color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+.hw-creator-onboarding .m2o-pv-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 42%, var(--surface) 100%);
+}
+
+.hw-creator-onboarding .m2o-pv-banner-pattern {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.hw-creator-onboarding .m2o-pv-banner[data-preset="herringbone"] .m2o-pv-banner-pattern {
+  opacity: 0.72;
+}
+
+.hw-creator-onboarding .m2o-pv-preset-badge {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--well) 82%, transparent);
+  border: 1px solid var(--cline);
+  color: var(--text);
+  font: 600 11px/1 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-pv--stacked {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 18px 18px;
+  margin-top: -34px;
+}
+
+.hw-creator-onboarding .m2o-pv-top-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hw-creator-onboarding .m2o-pv-avi {
+  width: 66px;
+  height: 66px;
+  border: 3px solid var(--surface);
+  background: var(--well);
+  box-shadow: var(--raised);
+  font: 700 20px/1 var(--disp);
+}
+
+.hw-creator-onboarding .m2o-pv-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--well);
+  border: 1px solid var(--cline);
+  color: var(--text);
+  font: 700 11px/1 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-co-role-flame {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+
+.hw-creator-onboarding .m2o-pv-meta {
+  display: grid;
+  gap: 6px;
+}
+
+.hw-creator-onboarding .m2o-pv-meta strong {
+  font: 700 24px/1.12 var(--disp);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.hw-creator-onboarding .m2o-pv-handle {
+  color: var(--clink);
+  font: 600 12px/1.25 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-pv-bio {
+  margin: 4px 0 2px;
+  color: var(--muted);
+  font: 400 13.5px/1.55 var(--acc);
+  overflow-wrap: anywhere;
+}
+
+.hw-creator-onboarding .m2o-pv-bio.is-placeholder {
+  font-style: italic;
+  opacity: 0.78;
+}
+
+.hw-creator-onboarding .m2o-pv-genres {
+  margin-top: 2px;
+}
+
+.hw-creator-onboarding .m2o-co-pv-genre {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--well);
+  border: 1px solid var(--cline);
+  color: var(--text);
+  font: 600 12px/1 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-pv-genres-empty {
+  color: var(--muted);
+  font: 500 12px/1.3 var(--ui);
+}
+
+.hw-creator-onboarding .m2o-pv-foot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cline);
+}
+
+.hw-creator-onboarding .m2o-pv-foot > div {
+  display: grid;
+  gap: 2px;
+}
+
+.hw-creator-onboarding .m2o-pv-foot b {
+  color: var(--text);
+  font: 700 15px/1.1 var(--disp);
+}
+
+.hw-creator-onboarding .m2o-pv-foot span {
+  color: var(--muted);
+  font: 600 11px/1.2 var(--ui);
+}
+
+/* ----- Responsive Breakpoints ----- */
+@media (max-width: 1080px) {
+  .hw-creator-onboarding .m2o-co-grid,
+  .hw-creator-onboarding .m2o-co-grid--profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hw-creator-onboarding .m2o-pv-panel {
+    position: static;
+  }
+}
+
 @media (max-width: 767px), (max-height: 500px) and (max-width: 960px) and (hover: none) {
-  .hw-write.hw-creator-onboarding { padding: 14px 16px calc(var(--hw-phone-tab-h, 4rem) + 1rem); }
-  .hw-write.hw-creator-onboarding .lib-top { margin: 0 0 8px; }
-  .hw-write.hw-creator-onboarding .lib-h1 { font-size: 32px; }
-  .hw-write.hw-creator-onboarding .m2o-steps { padding-block: 5px; gap: 6px; margin-bottom: 8px; }
-  .hw-write.hw-creator-onboarding .m2o-main { display: flex; flex-direction: column; }
-  .hw-write.hw-creator-onboarding .m2o-main > .m2o-bar { order: -1; margin: 0 0 12px; padding: 0; border: 0; }
-  .hw-write.hw-creator-onboarding .m2o-ft { grid-template-columns: auto 1fr; align-items: center; padding: 10px; }
-  .hw-write.hw-creator-onboarding :is(.cbtn, .m2o-st[href]) { min-height: 44px; }
-  @media (min-width: 640px) {
-    .hw-write.hw-creator-onboarding[data-step="1"] .m2o-main {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 12px;
-    }
-    .hw-write.hw-creator-onboarding[data-step="1"] .m2o-main > .csh { margin: 0; }
-    .hw-write.hw-creator-onboarding[data-step="1"] .m2o-main > .m2o-bar { grid-area: 1 / 2; margin: 0; }
-    .hw-write.hw-creator-onboarding[data-step="1"] .m2o-main > .m2o-fts { grid-column: 1 / -1; }
+  .hw-write.hw-creator-onboarding {
+    padding: 12px 16px calc(var(--hw-phone-tab-h, 4rem) + 1rem);
+    gap: 14px;
+  }
+  .hw-write.hw-creator-onboarding .lib-slab {
+    padding: 14px 16px;
+  }
+  .hw-write.hw-creator-onboarding .m2o-co-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .hw-write.hw-creator-onboarding .m2o-co-head .lib-h1 {
+    font-size: 28px;
+  }
+  .hw-write.hw-creator-onboarding .m2o-co-head .lib-top-r {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .hw-write.hw-creator-onboarding .m2o-co-head .m2o-steps {
+    padding-top: 10px;
+    gap: 8px;
+  }
+  .hw-write.hw-creator-onboarding .m2o-co-editor-grid,
+  .hw-write.hw-creator-onboarding .m2o-co-import-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hw-write.hw-creator-onboarding .m2o-co-outline {
+    padding-right: 0;
+    padding-bottom: 10px;
+    border-right: 0;
+    border-bottom: 1px solid var(--cline);
+  }
+  .hw-write.hw-creator-onboarding .m2o-co-bar {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .hw-write.hw-creator-onboarding :is(.cbtn, .m2o-st[href]) {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-creator-onboarding .m2o-co-pillar,
+  .hw-creator-onboarding .m2o-co-genre-chip,
+  .hw-creator-onboarding .m2o-co-bn,
+  .hw-creator-onboarding .m2o-pv-banner,
+  .hw-creator-onboarding .m2o-pv-banner-pattern {
+    transition: none;
   }
 }

@@ -142,13 +142,15 @@ if (!function_exists('hw_almanac_index_chip_keys')) {
 
 if (!function_exists('hw_almanac_term')) {
     /**
-     * Dotted glossary link: hover blurb, click opens Studio Almanac topic.
+     * Dotted glossary link: hover/focus blurb popover, click opens the slide-over Help Drawer
+     * (with fallback URL into Studio Almanac topic).
      *
-     * @param string $key   Registry key from hw_almanac_term_defs().
-     * @param string $label Optional visible label override.
+     * @param string              $key   Registry key from hw_almanac_term_defs().
+     * @param string              $label Optional visible label override.
+     * @param array<string,mixed> $opts  Optional: drawer (bool, default true).
      * @return string Safe HTML.
      */
-    function hw_almanac_term($key, $label = '') {
+    function hw_almanac_term($key, $label = '', array $opts = []) {
         $key = sanitize_key((string) $key);
         $defs = hw_almanac_term_defs();
         if (!isset($defs[$key])) {
@@ -161,14 +163,74 @@ if (!function_exists('hw_almanac_term')) {
             ? hw_author_dashboard_panel_url('almanac', ['hw_almanac_topic' => $guide])
             : home_url('/studio/');
         $blurb = (string) $def['blurb'];
+        $use_drawer = !array_key_exists('drawer', $opts) || !empty($opts['drawer']);
+        if ($use_drawer && function_exists('hw_guidebook_enqueue_drawer_assets')) {
+            hw_guidebook_enqueue_drawer_assets();
+        }
+        $drawer_attrs = $use_drawer
+            ? sprintf(' data-hw-help-drawer="1" data-hw-guide-slug="%s"', esc_attr($guide))
+            : '';
 
         return sprintf(
-            '<a class="hw-almanac-term" href="%1$s" data-hw-almanac-term="%2$s" data-blurb="%3$s" title="%3$s">%4$s</a>',
+            '<a class="hw-almanac-term" href="%1$s" data-hw-almanac-term="%2$s" data-blurb="%3$s" title="%3$s"%5$s>%4$s</a>',
             esc_url($url),
             esc_attr($key),
             esc_attr($blurb),
-            esc_html($text)
+            esc_html($text),
+            $drawer_attrs
         );
+    }
+}
+
+if (!function_exists('hw_almanac_contextual_help_strip')) {
+    /**
+     * Compact Clay contextual help bar pairing glossary terms with Help Drawer guides.
+     *
+     * @param string $context studio|analytics|monetization|import|almanac
+     * @return string Safe HTML.
+     */
+    function hw_almanac_contextual_help_strip(string $context = 'studio'): string {
+        $context = sanitize_key($context);
+        $links = [];
+        $learn = static function (string $slug, string $label): string {
+            if (function_exists('hw_guidebook_learn_more_link')) {
+                return hw_guidebook_learn_more_link($slug, $label);
+            }
+            return '<a class="hw-gb-link" href="' . esc_url(home_url('/guidebook/topic/' . sanitize_title($slug) . '/')) . '">' . esc_html($label) . '</a>';
+        };
+        if ($context === 'analytics') {
+            $links = [
+                hw_almanac_term('fan-score'),
+                hw_almanac_term('momentum'),
+                hw_almanac_term('retention'),
+                hw_almanac_term('drop-off'),
+                $learn('understanding-analytics', __('Analytics Guide', 'default')),
+            ];
+        } elseif ($context === 'monetization') {
+            $links = [
+                $learn('supporting-authors', __('Supporting Authors', 'default')),
+                $learn('embers-and-hearthcoin', __('Embers & Payouts', 'default')),
+                $learn('boosts-and-ad-campaigns', __('Story Boosts', 'default')),
+            ];
+        } elseif ($context === 'import') {
+            $links = [
+                $learn('importing-a-story', __('Import Guide', 'default')),
+                $learn('originality', __('Originality & Verification', 'default')),
+                $learn('authors-almanac', __("Author's Almanac", 'default')),
+            ];
+        } else {
+            $links = [
+                hw_almanac_term('story-health'),
+                hw_almanac_term('momentum'),
+                $learn('story-manager-and-atlas', __('Story Manager & Atlas', 'default')),
+                $learn('writing-insights', __('Writing Insights', 'default')),
+                $learn('importing-a-story', __('Import Guide', 'default')),
+            ];
+        }
+        return '<div class="hw-gb-help-strip" role="note" aria-label="' . esc_attr__('Quick guides & glossary', 'default') . '">'
+            . '<span class="hw-gb-help-strip__label">' . esc_html__('Quick help:', 'default') . '</span>'
+            . '<span class="hw-gb-help-strip__links">' . implode('<span aria-hidden="true">·</span>', $links) . '</span>'
+            . '</div>';
     }
 }
 
@@ -403,6 +465,9 @@ if (!function_exists('hw_author_dashboard_render_almanac')) {
         $analytics_url = function_exists('hw_author_dashboard_panel_url')
             ? hw_author_dashboard_panel_url('analytics')
             : $index_url;
+        if (function_exists('hw_guidebook_enqueue_drawer_assets')) {
+            hw_guidebook_enqueue_drawer_assets();
+        }
 
         ob_start();
 
@@ -481,6 +546,7 @@ if (!function_exists('hw_author_dashboard_render_almanac')) {
                         <a class="cbtn pri" href="<?php echo esc_url($analytics_url); ?>"><?php esc_html_e('Analytics', 'default'); ?></a>
                         <a class="cbtn" href="<?php echo esc_url($gb_home); ?>"><?php esc_html_e('Guidebook', 'default'); ?></a>
                     </div>
+                    <?php echo hw_almanac_contextual_help_strip('almanac'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                     <form class="hw-almanac__search" method="get" action="<?php echo esc_url($index_url); ?>">
                         <input type="hidden" name="hw_dashboard" value="almanac" />
                         <label class="screen-reader-text" for="hw-almanac-q"><?php esc_html_e('Search Almanac', 'default'); ?></label>
@@ -535,6 +601,8 @@ if (!function_exists('hw_author_dashboard_render_almanac')) {
                                     <a
                                         class="hw-almanac__term"
                                         href="<?php echo esc_url(hw_almanac_topic_url($p->post_name)); ?>"
+                                        data-hw-help-drawer="1"
+                                        data-hw-guide-slug="<?php echo esc_attr($p->post_name); ?>"
                                         <?php if ($is_pulse) : ?>
                                             data-blurb="<?php echo esc_attr($blurb); ?>"
                                         <?php endif; ?>

@@ -60,12 +60,12 @@ if (!function_exists('kchw_hw_request_relative_path')) {
     function kchw_hw_request_relative_path(): string {
         static $memo_uri = null;
         static $memo_path = '';
-        $raw_uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $raw_uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI'])) : '';
         if ($memo_uri === $raw_uri) {
             return $memo_path;
         }
         $memo_uri = $raw_uri;
-        $uri = $raw_uri !== '' ? sanitize_text_field(wp_unslash($raw_uri)) : '';
+        $uri = $raw_uri;
         if ($uri === '') {
             $memo_path = '';
             return '';
@@ -158,8 +158,8 @@ if (!function_exists('kchw_hw_frontend_route_key')) {
     function kchw_hw_frontend_route_key(): string {
         static $memo_sig = null;
         static $memo_key = '';
-        $sig = (isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '')
-            . '|' . (isset($_SERVER['REQUEST_METHOD']) ? (string) $_SERVER['REQUEST_METHOD'] : '')
+        $sig = (isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI'])) : '')
+            . '|' . (isset($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_METHOD'])) : '')
             . '|' . (function_exists('hw_schema_is_current') && hw_schema_is_current() ? '1' : '0');
         if ($memo_sig === $sig) {
             return $memo_key;
@@ -199,6 +199,7 @@ if (!function_exists('kchw_hw_frontend_route_key')) {
             '/studio/' => 'studio',
             '/write/' => 'studio',
             '/guidebook/' => 'guidebook',
+            '/changelog/' => 'guidebook',
             '/help/' => 'guidebook',
             '/writing-arena/' => 'arena',
             '/job-board/' => 'quest-board',
@@ -239,9 +240,9 @@ if (!function_exists('kchw_hw_lightweight_api_route_key')) {
         static $memo_sig = null;
         static $memo_key = '';
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only route/action classification for lazy module skipping.
-        $raw_action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
-        $sig = (isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '')
-            . '|' . (isset($_SERVER['REQUEST_METHOD']) ? (string) $_SERVER['REQUEST_METHOD'] : '')
+        $raw_action = isset($_REQUEST['action']) ? sanitize_key(wp_unslash((string) $_REQUEST['action'])) : '';
+        $sig = (isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI'])) : '')
+            . '|' . (isset($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_METHOD'])) : '')
             . '|' . $raw_action
             . '|' . (function_exists('hw_schema_is_current') && hw_schema_is_current() ? '1' : '0');
         if ($memo_sig === $sig) {
@@ -588,6 +589,18 @@ kchw_hw_require_child_php('HearthWriteMembershipWidget.php');
 }
 if (!function_exists('hw_volume_stub_info')) {
     kchw_hw_require_child_php('HearthWriteStubbedVolumes.php');
+}
+if (!function_exists('hw_series_install')) {
+    kchw_hw_require_child_php('HearthWriteSeries.php');
+}
+if (!function_exists('hw_collaborators_install')) {
+    kchw_hw_require_child_php('HearthWriteCollaborators.php');
+}
+if (!function_exists('hw_beta_preview_install_tables')) {
+    kchw_hw_require_child_php('HearthWriteBetaPreview.php');
+}
+if (!function_exists('hw_author_webhooks_install_tables')) {
+    kchw_hw_require_child_php('HearthWriteAuthorWebhooks.php');
 }
 if (!function_exists('hw_cover_builder_palettes')) {
     kchw_hw_require_child_php('HearthWriteCoverBuilder.php');
@@ -1133,6 +1146,7 @@ if (!function_exists('kchw_hw_wallet_ajax_should_load')) {
             'hw_connect_status',
             'hw_request_payout',
             'hw_wallet_ledger',
+            'hw_refund_unspent_pack',
         ];
         return in_array($action, $wallet_actions, true) || str_starts_with($action, 'hw_wallet_');
     }
@@ -1350,7 +1364,7 @@ add_action('wp', static function () {
  */
 if (
     !function_exists('hw_guidebook_home_url')
-    && kchw_hw_should_load_frontend_module(['guidebook', 'studio', 'settings', 'launch', 'arena', 'communities', 'premium'])
+    && kchw_hw_should_load_frontend_module(['guidebook', 'changelog', 'studio', 'settings', 'launch', 'arena', 'communities', 'premium', 'creator-onboarding', 'profile', 'explore'])
 ) {
     kchw_hw_require_child_php('HearthWriteGuidebook.php');
 }
@@ -1432,7 +1446,7 @@ add_action('wp', static function () {
     }
     if (
         !function_exists('hw_guidebook_home_url')
-        && ($slug === 'guidebook' || has_shortcode($content, 'hearthwrite_guidebook'))
+        && ($slug === 'guidebook' || $slug === 'changelog' || has_shortcode($content, 'hearthwrite_guidebook') || has_shortcode($content, 'hearthwrite_changelog'))
     ) {
         kchw_hw_require_child_php('HearthWriteGuidebook.php');
     }
@@ -1462,8 +1476,8 @@ add_filter('body_class', static function ($classes) {
 
     $hw_page_slugs = [
         'studio', 'explore', 'collections', 'library', 'notifications',
-        'communities', 'profile', 'guidebook', 'rankings', 'contests', 'for-authors', 'writing-arena', 'quest-board', 'job-board',
-        'creators', 'premium', 'wallet', 'creator-onboarding', 'settings', 'suggestions',
+        'communities', 'profile', 'guidebook', 'changelog', 'rankings', 'contests', 'for-authors', 'writing-arena', 'quest-board', 'job-board',
+        'creators', 'premium', 'wallet', 'cosmetics', 'creator-onboarding', 'settings', 'suggestions',
         'originality',
         'founding-authors',
         'affiliates',
@@ -1482,6 +1496,7 @@ add_filter('body_class', static function ($classes) {
                 || has_shortcode($content, 'hearthwrite_notifications')
                 || has_shortcode($content, 'hearthwrite_settings')
                 || has_shortcode($content, 'hearthwrite_wallet')
+                || has_shortcode($content, 'hearthwrite_cosmetics')
                 || has_shortcode($content, 'hearthwrite_premium')
                 || has_shortcode($content, 'hearthwrite_founding_authors')
                 || has_shortcode($content, 'hearthwrite_affiliates')
@@ -1490,6 +1505,7 @@ add_filter('body_class', static function ($classes) {
                 || has_shortcode($content, 'hearthwrite_rankings')
                 || has_shortcode($content, 'hearthwrite_profile')
                 || has_shortcode($content, 'hearthwrite_guidebook')
+                || has_shortcode($content, 'hearthwrite_changelog')
                 || has_shortcode($content, 'hearthwrite_writing_arena')
                 || has_shortcode($content, 'hearthwrite_weekly_prompt')
                 || has_shortcode($content, 'hearthwrite_quest_board')

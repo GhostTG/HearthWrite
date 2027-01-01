@@ -74,7 +74,7 @@ add_action('save_post_' . HW_ARENA_CPT, static function ($post_id) {
     if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
         return;
     }
-    if (!current_user_can('edit_post', $post_id)) {
+    if (!current_user_can('edit_others_posts')) {
         return;
     }
 
@@ -97,7 +97,12 @@ add_action('save_post_' . HW_ARENA_CPT, static function ($post_id) {
     } elseif ($status === 'active') {
         hw_arena_activate_prompt($post_id);
     }
-    delete_transient('hw_arena_home_card');
+    if (function_exists('hw_arena_bust_home_card_cache')) {
+        hw_arena_bust_home_card_cache();
+    } else {
+        delete_transient('hw_arena_home_card_v5');
+        delete_transient('hw_arena_home_card');
+    }
 });
 
 add_filter('manage_' . HW_ARENA_CPT . '_posts_columns', static function ($cols) {
@@ -152,7 +157,7 @@ add_action('admin_menu', static function () {
         'edit.php?post_type=' . HW_ARENA_CPT,
         __('Weekly Prompt submissions', 'default'),
         __('Submissions', 'default'),
-        'edit_posts',
+        'edit_others_posts',
         'hw-arena-submissions',
         'hw_arena_admin_render_submissions_page'
     );
@@ -167,7 +172,7 @@ add_action('admin_menu', static function () {
 });
 
 function hw_arena_admin_render_submissions_page() {
-    if (!current_user_can('edit_posts')) {
+    if (!current_user_can('edit_others_posts')) {
         return;
     }
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only admin filter query param.
@@ -335,6 +340,7 @@ function hw_arena_admin_render_settings_page() {
             'min_words' => max(1, absint($_POST['min_words'] ?? $cfg['min_words'])),
             'max_words' => max(1, absint($_POST['max_words'] ?? $cfg['max_words'])),
             'max_title' => max(20, absint($_POST['max_title'] ?? $cfg['max_title'])),
+            'edit_grace_minutes' => absint($_POST['edit_grace_minutes'] ?? $cfg['edit_grace_minutes']),
             'votes_per_user_per_prompt' => absint($_POST['votes_per_user_per_prompt'] ?? $cfg['votes_per_user_per_prompt']),
             'require_published_to_vote' => empty($_POST['require_published_to_vote']) ? 0 : 1,
             'vote_while_active_only' => empty($_POST['vote_while_active_only']) ? 0 : 1,
@@ -349,6 +355,7 @@ function hw_arena_admin_render_settings_page() {
     $fields = [
         'min_words' => __('Min words', 'default'),
         'max_words' => __('Max words', 'default'),
+        'edit_grace_minutes' => __('Typo edit grace window (minutes)', 'default'),
         'votes_per_user_per_prompt' => __('Votes per user per prompt (0 = unlimited)', 'default'),
         'archive_after_days' => __('Archive closed prompts after (days)', 'default'),
         'xp_submit' => __('XP: submit', 'default'),
@@ -390,4 +397,87 @@ function hw_arena_admin_render_settings_page() {
         <p class="description"><?php echo esc_html(sprintf(__('DB version: %s', 'default'), HW_ARENA_DB_VERSION)); ?></p>
     </div>
     <?php
+}
+
+if (!function_exists('hw_arena_list_open_reports')) {
+    /**
+     * @return list<array<string,mixed>>
+     */
+    function hw_arena_list_open_reports($limit = 50) {
+        global $wpdb;
+        if (!function_exists('hw_table_name')) {
+            return [];
+        }
+        $t = hw_table_name('hw_prompt_reports');
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) {
+            return [];
+        }
+        $limit = max(1, min(100, (int) $limit));
+        $rows = $wpdb->get_results(
+            $wpdb->prepare("SELECT * FROM %i WHERE status = 'open' ORDER BY created_at DESC LIMIT %d", $t, $limit),
+            ARRAY_A
+        );
+        return is_array($rows) ? $rows : [];
+    }
+}
+
+if (!function_exists('hw_arena_admin_list_submissions')) {
+    /**
+     * @return list<array<string,mixed>>
+     */
+    function hw_arena_admin_list_submissions($args = []) {
+        global $wpdb;
+        if (!function_exists('hw_table_name')) {
+            return [];
+        }
+        $t = hw_table_name('hw_prompt_submissions');
+        $status = sanitize_key((string) ($args['status'] ?? ''));
+        $prompt_id = (int) ($args['prompt_id'] ?? 0);
+        $limit = max(1, min(100, (int) ($args['limit'] ?? 40)));
+        $where = ['1=1'];
+        $params = [];
+        if ($status !== '' && in_array($status, ['draft', 'published', 'hidden', 'withdrawn'], true)) {
+            $where[] = 'status=%s';
+            $params[] = $status;
+        } else {
+            $where[] = "status IN ('published','hidden')";
+        }
+        if ($prompt_id > 0) {
+            $where[] = 'prompt_id=%d';
+            $params[] = $prompt_id;
+        }
+        $sql = 'SELECT * FROM ' . $t . ' WHERE ' . implode(' AND ', $where) . ' ORDER BY updated_at DESC, id DESC LIMIT %d';
+        $params[] = $limit;
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+        $rows = $wpdb->get_results($wpdb->prepare($sql, $params), ARRAY_A);
+        return is_array($rows) ? $rows : [];
+    }
+}
+
+if (!function_exists('hw_arena_normalize_datetime_input')) {
+    function hw_arena_normalize_datetime_input($raw) {
+        $raw = trim(str_replace('T', ' ', (string) $raw));
+        if ($raw === '') {
+            return '';
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', $raw)) {
+            $raw .= ':00';
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $raw)) {
+            return $raw;
+        }
+        $ts = strtotime($raw);
+        return $ts ? wp_date('Y-m-d H:i:s', $ts) : '';
+    }
+}
+
+if (!function_exists('hw_arena_datetime_local_value')) {
+    function hw_arena_datetime_local_value($mysql) {
+        $mysql = trim((string) $mysql);
+        if ($mysql === '') {
+            return '';
+        }
+        $ts = strtotime($mysql);
+        return $ts ? date_i18n('Y-m-d\TH:i', $ts) : '';
+    }
 }

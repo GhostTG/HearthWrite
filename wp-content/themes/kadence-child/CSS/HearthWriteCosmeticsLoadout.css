@@ -3,15 +3,15 @@
 .hw-cosmetics .m2c-stage__grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: 14px;
   align-items: stretch;
 }
 
 .hw-cosmetics .m2c-stage__card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  gap: 8px;
+  padding: 12px 14px;
 }
 
 .hw-cosmetics .m2c-stage__card-head {
@@ -22,13 +22,13 @@
 }
 
 .hw-cosmetics .m2c-stage__card-head h3 {
-  font: 600 22px/1.1 var(--disp);
+  font: 600 19px/1.1 var(--disp);
   color: var(--text);
 }
 
 .hw-cosmetics .m2c-stage__banner {
   position: relative;
-  height: 76px;
+  height: 48px;
   border-radius: var(--radius-sm);
   overflow: hidden;
   border: 1px solid var(--cline);
@@ -54,16 +54,16 @@
 .hw-cosmetics .m2c-stage__hero-row {
   display: flex;
   align-items: center;
-  gap: 28px;
-  padding: 16px 14px 10px;
+  gap: 18px;
+  padding: 4px 6px 2px;
   overflow: visible;
 }
 
 .hw-cosmetics .m2c-stage__av-wrap {
   position: relative;
-  width: 104px;
-  height: 104px;
-  margin: 34px 36px 28px 34px;
+  width: 68px;
+  height: 68px;
+  margin: 16px 20px 12px 16px;
   flex: none;
   display: grid;
   place-items: center;
@@ -92,8 +92,8 @@
 }
 
 .hw-cosmetics .m2c-stage__av {
-  width: 104px;
-  height: 104px;
+  width: 68px;
+  height: 68px;
   border-radius: var(--hw-radius-pill);
   object-fit: cover;
   border: 1px solid var(--cline);
@@ -104,7 +104,7 @@
   min-width: 0;
   flex: 1;
   display: grid;
-  gap: 10px;
+  gap: 6px;
 }
 
 .hw-cosmetics .m2c-stage__name {
@@ -112,15 +112,15 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font: 600 34px/1.08 var(--disp);
+  font: 600 24px/1.08 var(--disp);
   color: var(--text);
 }
 
 .hw-cosmetics .m2c-stage__comment {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 14px 16px;
+  gap: 12px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   background: var(--surface);
   border: 1px solid var(--cline);
@@ -132,10 +132,6 @@
   width: 34px;
   height: 34px;
   margin: 10px 12px;
-  flex: none;
-}
-  height: 34px;
-  margin: 6px;
   flex: none;
   display: grid;
   place-items: center;
@@ -168,7 +164,9 @@
 }
 
 .hw-cosmetics .m2c-stage__window {
-  height: 112px;
+  flex: 1 1 auto;
+  min-height: 110px;
+  max-height: 156px;
   border-radius: var(--radius-sm);
   overflow: hidden;
   border: 1px solid var(--cline);
@@ -228,8 +226,8 @@
 }
 .hw-cosmetics .m2c-stage__reader-card {
   display: grid;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: 6px;
+  padding: 10px 12px;
   border-radius: var(--radius);
   border: 1px solid var(--cline);
   background: var(--well);
@@ -243,7 +241,7 @@
   gap: 6px;
 }
 .hw-cosmetics .m2c-stage__reader-prose {
-  font: 400 13.5px/1.55 var(--body);
+  font: 400 12.5px/1.4 var(--body);
   color: var(--text);
 }
 .hw-cosmetics .m2c-stage__reader-prose.is-muted {

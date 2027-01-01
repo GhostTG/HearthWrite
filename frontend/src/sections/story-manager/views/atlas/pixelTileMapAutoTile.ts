@@ -15,8 +15,10 @@ import { H, W } from "./engine";
 import {
   drawCrispPixelRoadTile,
   drawPixelAtlasSprite,
+  ensureGenreLoaded,
   getPixelAtlasTileCanvas,
   hasLoadedAtlasSprite,
+  resolveSpriteSourceRect,
   type PixelAtlasCompassDir,
   type PixelAtlasGenre,
 } from "./atlasPixelAtlasLoader";
@@ -264,13 +266,91 @@ export function renderAutoTiledRoadsAndBridges(ctx: CanvasRenderingContext2D, gr
   }
 }
 
+// Pixel-exact normalized crop bounds for v4.5 fantasy fortification sprites (71x61 h, 33x98 v)
+const FW = {
+  vW: 22, gStub: 6, hIn: 3 / 71, hEdge: 1 / 71, hMid: 35.5 / 71, hV0: 1 / 61, hV1: 60 / 61,
+  vU0: 1 / 33, vU1: 32 / 33, vOpenN: 6 / 98, vMid0: 19 / 98, vHalf: 38 / 98, vMid1: 57 / 98, vCap1: 97 / 98,
+} as const;
+
+function drawFantasyWallSlice(
+  ctx: CanvasRenderingContext2D, slug: "f15-castle-wall-h" | "f15-castle-wall-v",
+  u0: number, v0: number, u1: number, v1: number, dx: number, dy: number, dw: number, dh: number,
+): boolean {
+  const atlas = ensureGenreLoaded("fantasy");
+  if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
+  const rect = atlas.bySlug.get(slug);
+  const pageImg = rect ? (atlas.pages[rect.page ?? 0] ?? atlas.img) : null;
+  if (!rect || !pageImg) return false;
+  const src = resolveSpriteSourceRect(atlas, rect, pageImg);
+  const sx = src.sx + src.sw * u0;
+  const sy = src.sy + src.sh * v0;
+  const sw = Math.max(1, src.sw * (u1 - u0));
+  const sh = Math.max(1, src.sh * (v1 - v0));
+  let deviceScale = 1;
+  if (typeof ctx.getTransform === "function") {
+    const m = ctx.getTransform();
+    deviceScale = Math.max(0.25, Math.hypot(m.a, m.b));
+  }
+  const effectiveScale = Math.min(dw / sw, dh / sh) * deviceScale;
+  const smooth = atlas.quality === "mobile" || effectiveScale < 0.5;
+  ctx.save();
+  ctx.imageSmoothingEnabled = smooth;
+  if (smooth) ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(pageImg, sx, sy, sw, sh, dx, dy, dw, dh);
+  ctx.restore();
+  return true;
+}
+
+function drawFantasyWallTile(
+  ctx: CanvasRenderingContext2D, c: number, r: number,
+  hasN: boolean, hasE: boolean, hasS: boolean, hasW: boolean,
+  mode: "straight" | "corner" | "gateV" | "gateH",
+): void {
+  const x0 = c * TILE;
+  const y0 = r * TILE;
+  const half = TILE * 0.5;
+  const vx = Math.round(x0 + half - FW.vW * 0.5);
+
+  if (mode === "gateV") {
+    if (hasN) drawFantasyWallSlice(ctx, "f15-castle-wall-v", FW.vU0, FW.vMid0, FW.vU1, FW.vHalf, vx, y0, FW.vW, half + 1);
+    if (hasS) drawFantasyWallSlice(ctx, "f15-castle-wall-v", FW.vU0, FW.vHalf, FW.vU1, FW.vMid1, vx, y0 + half, FW.vW, half + 1);
+    return;
+  }
+  if (mode === "gateH") {
+    const stubU = ((1 - FW.hIn * 2) * FW.gStub) / TILE;
+    if (hasW) drawFantasyWallSlice(ctx, "f15-castle-wall-h", FW.hIn, FW.hV0, FW.hIn + stubU, FW.hV1, x0, y0, FW.gStub, TILE);
+    if (hasE) drawFantasyWallSlice(ctx, "f15-castle-wall-h", 1 - FW.hIn - stubU, FW.hV0, 1 - FW.hIn, FW.hV1, x0 + TILE - FW.gStub, y0, FW.gStub + 1, TILE);
+    return;
+  }
+  if (mode === "corner") {
+    if (hasW) drawFantasyWallSlice(ctx, "f15-castle-wall-h", FW.hIn, FW.hV0, FW.hMid, FW.hV1, x0, y0, half, TILE);
+    if (hasE) drawFantasyWallSlice(ctx, "f15-castle-wall-h", FW.hMid, FW.hV0, 1 - FW.hIn, FW.hV1, x0 + half, y0, half + 1, TILE);
+    if (hasN) drawFantasyWallSlice(ctx, "f15-castle-wall-v", FW.vU0, FW.vMid0, FW.vU1, FW.vHalf, vx, y0, FW.vW, half + 1);
+    if (hasS) drawFantasyWallSlice(ctx, "f15-castle-wall-v", FW.vU0, FW.vHalf, FW.vU1, FW.vMid1, vx, y0 + half, FW.vW, half + 1);
+    return;
+  }
+  if (hasN || hasS) {
+    if (!hasS) {
+      drawFantasyWallSlice(ctx, "f15-castle-wall-v", FW.vU0, FW.vMid0, FW.vU1, FW.vHalf, vx, y0, FW.vW, half + 1);
+      drawFantasyWallSlice(ctx, "f15-castle-wall-v", FW.vU0, FW.vMid1, FW.vU1, FW.vCap1, vx, y0 + half, FW.vW, half + 6);
+    } else if (!hasN) {
+      drawFantasyWallSlice(ctx, "f15-castle-wall-v", FW.vU0, FW.vOpenN, FW.vU1, FW.vMid1, vx, y0, FW.vW, TILE + 1);
+    } else {
+      drawFantasyWallSlice(ctx, "f15-castle-wall-v", FW.vU0, FW.vMid0, FW.vU1, FW.vMid1, vx, y0, FW.vW, TILE + 1);
+    }
+    return;
+  }
+  const u0 = hasW ? FW.hIn : FW.hEdge;
+  const u1 = hasE ? 1 - FW.hIn : 1 - FW.hEdge;
+  drawFantasyWallSlice(ctx, "f15-castle-wall-h", u0, FW.hV0, u1, FW.hV1, x0, y0, hasE ? TILE + 1 : TILE, TILE);
+}
+
 export function renderAutoTiledWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][], genre: PixelAtlasGenre): void {
   const isPostApoc = genre === "postApoc";
   const isFantasy = genre === "fantasy";
-  const gates: Array<{ c: number; r: number; isVertical: boolean }> = [];
-  const corners: Array<{ c: number; r: number }> = [];
+  const pass2: Array<{ c: number; r: number; kind: "corner" | "gateV" | "gateH" }> = [];
 
-  // Pass 1: Draw continuous unified curtain wall tiles (same 64px/tile masonry as gates & bastions!)
+  // Pass 1: Draw continuous unified curtain wall tiles (cropped seamless masonry for Fantasy v4.5)
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       if (!grid[r][c].wall || grid[r][c].water) continue;
@@ -282,7 +362,9 @@ export function renderAutoTiledWalls(ctx: CanvasRenderingContext2D, grid: TileCe
 
       if (grid[r][c].road) {
         const isVertical = (hasN || hasS) && !(hasE && hasW);
-        gates.push({ c, r, isVertical });
+        const kind = isVertical ? "gateV" : "gateH";
+        pass2.push({ c, r, kind });
+        if (isFantasy) drawFantasyWallTile(ctx, c, r, hasN, hasE, hasS, hasW, kind);
         continue;
       }
 
@@ -293,32 +375,35 @@ export function renderAutoTiledWalls(ctx: CanvasRenderingContext2D, grid: TileCe
 
       const isCorner = (hasN || hasS) && (hasE || hasW);
       if (isCorner) {
-        corners.push({ c, r });
+        pass2.push({ c, r, kind: "corner" });
         if (isFantasy) {
-          // Draw BOTH horizontal & vertical wall segments through the corner so wall masonry
-          // connects flush into all 4 sides of the corner bastion tower with zero grass gap!
-          drawGridTile(ctx, "fantasy", "f15-castle-wall-h", c, r);
-          drawGridTile(ctx, "fantasy", "f15-castle-wall-v", c, r);
+          drawFantasyWallTile(ctx, c, r, hasN, hasE, hasS, hasW, "corner");
         } else {
           drawGridTile(ctx, genre, "39-stonewall-c", c, r);
           if (genre === "historical") drawGridTile(ctx, "historical", "32-castle-bastion", c, r);
         }
+      } else if (isFantasy) {
+        drawFantasyWallTile(ctx, c, r, hasN, hasE, hasS, hasW, "straight");
       } else if (hasN || hasS) {
-        drawGridTile(ctx, genre, isFantasy ? "f15-castle-wall-v" : "38-stonewall-v", c, r);
+        drawGridTile(ctx, genre, "38-stonewall-v", c, r);
       } else {
-        drawGridTile(ctx, genre, isFantasy ? "f15-castle-wall-h" : "37-stonewall-h", c, r);
+        drawGridTile(ctx, genre, "37-stonewall-h", c, r);
       }
     }
   }
 
-  // Pass 2: Draw cohesive Corner Bastion Watchtowers & Full-Road-Width Gatehouses cleanly ON TOP of wall joints!
+  // Pass 2: Draw Y-sorted Corner Watchtowers & Full-Road-Width Gatehouses cleanly ON TOP of wall joints
   if (isFantasy) {
-    for (const { c, r } of corners) {
-      drawPixelAtlasSprite(ctx, "fantasy", "f04-watchtower", c * TILE + TILE * 0.5, r * TILE + TILE * 0.44, TILE * 1.48);
-    }
-    for (const { c, r, isVertical } of gates) {
-      const gateSlug = isVertical ? "f16-castle-gate-ew" : "f16-castle-gate";
-      drawPixelAtlasSprite(ctx, "fantasy", gateSlug, c * TILE + TILE * 0.5, r * TILE + TILE * 0.46, TILE * 2.02);
+    pass2.sort((a, b) => a.r - b.r || a.c - b.c);
+    for (const { c, r, kind } of pass2) {
+      const cx = c * TILE + TILE * 0.5;
+      if (kind === "corner") {
+        drawPixelAtlasSprite(ctx, "fantasy", "f04-watchtower", cx, r * TILE + TILE * 0.02, TILE * 1.96);
+      } else if (kind === "gateV") {
+        drawPixelAtlasSprite(ctx, "fantasy", "f16-castle-gate-ew", cx, r * TILE + TILE * 0.72, TILE * 2.4);
+      } else {
+        drawPixelAtlasSprite(ctx, "fantasy", "f16-castle-gate", cx, r * TILE + TILE * 0.26, TILE * 2.02);
+      }
     }
   }
 }
@@ -385,9 +470,3 @@ export function buildingSupportsDir(genre: PixelAtlasGenre, slug: string, dir: P
   if (dir === "w" && hasAtlasSprite(genre, `${slug}-e`)) return true;
   return false;
 }
-
-/**
- * Picks the street-facing 8-way compass direction for a building lot.
- * Supports corner diagonals (`se`/`sw`/`ne`/`nw`) when true 8-way sprites exist,
- * and North frontage when true `-n` sprites exist so doorways always open onto streets.
- */

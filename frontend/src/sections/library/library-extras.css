@@ -1,0 +1,322 @@
+/* Library Updates feed, search bar, desktop status switcher, reorder controls, and phone Rec List manager. Clay tokens only. */
+
+.hw-library-app .lib-tabhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+.hw-library-app .lib-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 2px;
+  padding: 4px;
+}
+.hw-library-app .lib-tabs::-webkit-scrollbar { display: none; }
+.hw-library-app .lib-tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: 36px;
+  padding: 0 11px;
+  gap: 6px;
+}
+.hw-library-app .lib-tab .lt {
+  font: 600 17px/1 var(--disp);
+}
+.hw-library-app .lib-tab .ln {
+  min-width: 20px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+.hw-library-app .hw-lib-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  flex-wrap: nowrap;
+}
+.hw-library-app .hw-lib-search {
+  display: inline-flex;
+  align-items: center;
+}
+.hw-library-app .hw-lib-search__input {
+  width: clamp(140px, 14vw, 196px);
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+@media (max-width: 980px) {
+  .hw-library-app .lib-tabhead {
+    flex-wrap: wrap;
+  }
+  .hw-library-app .hw-lib-toolbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .hw-library-app .hw-lib-search {
+    flex: 1 1 auto;
+  }
+  .hw-library-app .hw-lib-search__input {
+    width: 100%;
+  }
+}
+
+.hw-library-app .hw-lib-unread-badge {
+  background: var(--cbtn);
+  color: var(--pri-ink);
+  border-color: transparent;
+  font: 700 11px/1.1 var(--ui);
+  padding: 4px 9px;
+  min-height: 24px;
+}
+.hw-library-app .hw-lib-unread-badge--sm {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: var(--hw-radius-pill);
+  font-size: 10.5px;
+  vertical-align: middle;
+}
+.hw-library-app .hw-lib-caught-pill {
+  background: var(--well);
+  color: var(--muted);
+  min-height: 24px;
+  padding: 4px 9px;
+  font-size: 11px;
+}
+.hw-library-app .hw-lib-bm-pill {
+  background: color-mix(in srgb, var(--cbtn) 14%, var(--control));
+  color: var(--clink);
+  min-height: 26px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+}
+.hw-library-app .hw-lib-bm-chip {
+  border-color: var(--clink);
+  color: var(--clink);
+}
+
+.hw-library-app .hw-lib-card-bm {
+  display: inline-block;
+  margin-top: 3px;
+  color: var(--clink);
+  font: 600 11px/1.25 var(--ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.hw-library-app .hw-lib-card-bm:hover { text-decoration: underline; }
+
+.hw-library-app .hw-lib-status-switch {
+  display: block;
+  margin-top: 6px;
+}
+.hw-library-app .hw-lib-status-switch select {
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius-sm);
+  background: var(--control);
+  color: var(--text);
+  font: 600 11.5px/1.2 var(--ui);
+  cursor: pointer;
+}
+
+.hw-library-app .hw-lib-reorder-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 5px;
+}
+.hw-library-app .hw-lib-reorder-btn {
+  appearance: none;
+  min-width: 28px;
+  min-height: 26px;
+  padding: 2px 7px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius-sm);
+  background: var(--control);
+  color: var(--text);
+  font: 700 12px/1 var(--ui);
+  cursor: pointer;
+}
+.hw-library-app .hw-lib-reorder-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hw-library-app .hw-lib-btn-sm {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 12.5px;
+}
+.hw-library-app .hw-lib-btn-danger {
+  background: var(--cbtn);
+  color: var(--pri-ink);
+  border-color: transparent;
+}
+.hw-library-app .hw-lib-btn-danger-ghost {
+  color: var(--clink);
+}
+.hw-library-app .hw-library-app__list-block.is-focused {
+  padding: 12px 14px;
+  border-radius: var(--r-shelf);
+  background: color-mix(in srgb, var(--well) 70%, transparent);
+  box-shadow: var(--recess);
+}
+
+/* Updates cover-first shelf cards (matching Want to Read rail) */
+.hw-library-app .hw-lib-update-face {
+  display: flex;
+  flex-direction: column;
+}
+.hw-library-app .hw-lib-update-face__badge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 3;
+  min-height: 20px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  line-height: 1.1;
+  pointer-events: none;
+  box-shadow: var(--raised);
+}
+.hw-library-app .hw-lib-update-face__cap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+.hw-library-app .hw-lib-update-face__meta {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font: 500 11.5px/1.3 var(--ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hw-library-app .hw-lib-update-face__when {
+  color: var(--faint);
+  font: 500 10.5px/1.2 var(--ui);
+  margin-top: 2px;
+}
+
+/* Phone extensions */
+.hw-library-app .hw-lib-phone-search {
+  margin: 0.45rem 0 0.65rem;
+}
+.hw-library-app .hw-lib-phone-search .hw-library-app__input {
+  width: 100%;
+}
+.hw-library-app .hw-lib-phone-list-btn {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--cline);
+  background: var(--control);
+  color: var(--text);
+  cursor: pointer;
+}
+.hw-library-app .hw-lib-menu-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--cline);
+}
+.hw-library-app .hw-lib-menu-heading {
+  display: block;
+  padding: 4px 10px 2px;
+  color: var(--muted);
+  font: 700 10.5px/1.2 var(--ui);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.hw-library-app .hw-lib-menu-danger {
+  color: var(--clink);
+}
+.hw-library-app .hw-lib-phone-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hw-library-app .hw-lib-phone-list-card {
+  border: 1px solid var(--cline);
+  border-radius: var(--r-shelf);
+  background: var(--control);
+  box-shadow: var(--raised);
+  overflow: hidden;
+}
+.hw-library-app .hw-lib-phone-list-card__toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.hw-library-app .hw-lib-phone-list-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hw-library-app .hw-lib-phone-list-card__meta {
+  color: var(--muted);
+  font: 500 12px/1.2 var(--ui);
+}
+.hw-library-app .hw-lib-phone-list-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--cline);
+}
+.hw-library-app .hw-lib-phone-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+}
+.hw-library-app .hw-lib-phone-blurb-form {
+  display: grid;
+  gap: 6px;
+}
+.hw-library-app .hw-lib-phone-list-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hw-library-app .hw-lib-phone-list-item {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+.hw-library-app .hw-lib-phone-list-item__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hw-library-app .hw-lib-phone-list-item__title {
+  font: 600 14px/1.25 var(--disp);
+  color: var(--text);
+}
+.hw-library-app .hw-lib-phone-list-item__btns {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}

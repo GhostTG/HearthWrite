@@ -78,7 +78,7 @@ if (!function_exists('hw_stats_public_summary')) {
                 'label' => 'Consistency',
                 'meta' => 'hw_consistency_score',
                 'value' => round($story_id > 0 ? (float) get_post_meta($story_id, 'hw_consistency_score', true) : 0.0, 2),
-                'blurb' => 'Last-update recency (~55-day half-life) plus recent opens/completions relative to audience size.',
+                'blurb' => '60-day published chapter cadence: last chapter recency, 60-day chapter output, and inter-chapter schedule regularity.',
                 'related_momentum' => round($momentum, 2),
             ],
         ];

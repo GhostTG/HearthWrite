@@ -172,10 +172,10 @@ if (!function_exists('hw_notifications_pref_catalog')) {
             ],
             'arena' => [
                 'label' => __('Weekly Prompts', 'default'),
-                'desc' => __('Weekly prompts, placements, and prompt milestones.', 'default'),
+                'desc' => __('Weekly prompts, placements, votes, draft reminders, and prompt streaks.', 'default'),
                 'section' => 'inapp',
                 'inapp' => true,
-                'types' => ['arena_prompt_live', 'arena_placement', 'arena_badge'],
+                'types' => ['arena_prompt_live', 'arena_placement', 'arena_badge', 'arena_streak', 'arena_vote_received', 'arena_draft_deadline'],
             ],
             'badges' => [
                 'label' => __('Badges & progression', 'default'),
@@ -564,153 +564,7 @@ if (!function_exists('hw_notifications_queue_weekly_chapter_digest')) {
     }
 }
 
-if (!function_exists('hw_notifications_flush_weekly_chapter_digests')) {
-    /** @return void */
-    function hw_notifications_flush_weekly_chapter_digests() {
-        $uids = get_users([
-            'meta_key' => 'hw_weekly_chapter_digest_queue',
-            'fields' => 'ID',
-            'number' => 500,
-        ]);
-        if (empty($uids)) {
-            return;
-        }
-        foreach ($uids as $uid_raw) {
-            $uid = (int) $uid_raw;
-            if ($uid <= 0) {
-                continue;
-            }
-            $queue = get_user_meta($uid, 'hw_weekly_chapter_digest_queue', true);
-            delete_user_meta($uid, 'hw_weekly_chapter_digest_queue');
-            if (!is_array($queue) || empty($queue)) {
-                continue;
-            }
-            $count = count($queue);
-            $stories = [];
-            $lines = [];
-            foreach ($queue as $item) {
-                $st = trim((string) ($item['story_title'] ?? ''));
-                $ct = trim((string) ($item['chapter_title'] ?? ''));
-                $u = trim((string) ($item['url'] ?? ''));
-                if ($st !== '') {
-                    $stories[$st] = true;
-                }
-                $lines[] = "• {$st} — {$ct}" . ($u !== '' ? "\n  {$u}" : '');
-            }
-            $story_names = implode(', ', array_slice(array_keys($stories), 0, 3));
-            $first = $queue[0];
-            hw_notifications_insert(
-                'user_' . $uid,
-                'chapter_publish',
-                (int) ($first['story_id'] ?? 0),
-                (int) ($first['chapter_id'] ?? 0),
-                [
-                    'title' => sprintf(_n('%d new chapter in your weekly digest', '%d new chapters in your weekly digest', $count, 'default'), $count),
-                    'story_title' => $story_names !== '' ? $story_names : __('Followed stories', 'default'),
-                    'url' => home_url('/library/'),
-                ]
-            );
-            $user = get_user_by('id', $uid);
-            $opt = get_user_meta($uid, 'hw_email_new_chapter', true);
-            if ($user && $user->user_email && $opt !== '0' && $opt !== 0) {
-                $subject = sprintf('[%s] Your weekly chapter digest (%d new)', wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES), $count);
-                $body = "Here are the new chapters from stories on your weekly digest schedule:\n\n"
-                    . implode("\n\n", $lines)
-                    . "\n\nOpen your Library: " . home_url('/library/') . "\n";
-                wp_mail($user->user_email, $subject, $body);
-            }
-        }
-    }
-}
-add_action('hw_community_weekly_digest', 'hw_notifications_flush_weekly_chapter_digests', 20);
-
-if (!function_exists('hw_notifications_fanout_chapter_publish')) {
-    function hw_notifications_fanout_chapter_publish($chapter_id) {
-        $chapter_id = (int) $chapter_id;
-        if ($chapter_id <= 0 || get_post_type($chapter_id) !== 'chapter') {
-            return;
-        }
-        $story_id = (int) get_post_meta($chapter_id, 'story', true);
-        if ($story_id <= 0 || !function_exists('hw_table_name')) {
-            return;
-        }
-        global $wpdb;
-        $tbl = hw_table_name('hw_reader_interactions');
-        $tbl_ok = function_exists('hw_table_exists')
-            ? hw_table_exists($tbl)
-            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl);
-        if (!$tbl_ok) {
-            return;
-        }
-        $followers = $wpdb->get_col($wpdb->prepare(
-            "SELECT reader_key FROM %i WHERE story_id=%d AND interaction_type='follow' LIMIT 2000",
-            $tbl,
-            $story_id
-        ));
-        $title = get_the_title($chapter_id);
-        $story_title = get_the_title($story_id);
-        $url = get_permalink($chapter_id);
-        $n = 0;
-        foreach ($followers ?: [] as $rk) {
-            if ($n >= 500) {
-                break;
-            }
-            $uid = (strpos($rk, 'user_') === 0) ? (int) substr($rk, 5) : 0;
-            if ($uid > 0) {
-                $cadence = hw_story_notify_cadence_for_user($uid, $story_id);
-                if ($cadence === 'mute') {
-                    continue;
-                }
-                if ($cadence === 'digest') {
-                    hw_notifications_queue_weekly_chapter_digest($uid, $story_id, $chapter_id, $story_title, $title, $url);
-                    $n++;
-                    continue;
-                }
-            }
-            hw_notifications_insert($rk, 'chapter_publish', $story_id, $chapter_id, [
-                'title' => $title,
-                'story_title' => $story_title,
-                'url' => $url,
-            ]);
-            $n++;
-            if ($uid > 0) {
-                hw_notifications_maybe_email_new_chapter($uid, $story_title, $title, $url);
-            }
-        }
-    }
-}
-
-add_action('transition_post_status', static function ($new, $old, $post) {
-    if (!$post instanceof WP_Post || $post->post_type !== 'chapter') {
-        return;
-    }
-    if ($new === 'publish' && $old !== 'publish') {
-        hw_notifications_fanout_chapter_publish((int) $post->ID);
-    }
-}, 20, 3);
-
-if (!function_exists('hw_notifications_maybe_email_new_chapter')) {
-    function hw_notifications_maybe_email_new_chapter($user_id, $story_title, $chapter_title, $url) {
-        $user_id = (int) $user_id;
-        $user = get_user_by('id', $user_id);
-        if (!$user || !$user->user_email) {
-            return;
-        }
-        $opt = get_user_meta($user_id, 'hw_email_new_chapter', true);
-        if ($opt === '0' || $opt === 0) {
-            return;
-        }
-        $day_key = 'hw_email_nc_' . $user_id . '_' . gmdate('Ymd');
-        $sent = (int) get_transient($day_key);
-        if ($sent >= 8) {
-            return;
-        }
-        set_transient($day_key, $sent + 1, DAY_IN_SECONDS);
-        $subject = sprintf('[%s] New chapter: %s', wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES), $chapter_title);
-        $body = "A story you follow published a new chapter.\n\nStory: {$story_title}\nChapter: {$chapter_title}\n{$url}\n";
-        wp_mail($user->user_email, $subject, $body);
-    }
-}
+// Chapter publish fanout, delivery resolution, email dedup, and digest delegation live in HearthWriteNotificationsHandlers.php.
 
 if (!function_exists('hw_notifications_unread_count')) {
     function hw_notifications_unread_count($reader_key) {
@@ -923,18 +777,29 @@ if (!function_exists('hw_notifications_type_meta')) {
             ];
         }
         if (strpos($type, 'arena_') === 0) {
-            $kind = __('Arena', 'default');
+            $kind = __('Weekly Prompt', 'default');
+            $icon = 'trophy';
             if ($type === 'arena_badge') {
                 $kind = __('Badge', 'default');
+                $icon = 'gift';
             } elseif ($type === 'arena_placement') {
                 $kind = __('Placement', 'default');
             } elseif ($type === 'arena_prompt_live') {
                 $kind = __('Prompt', 'default');
+            } elseif ($type === 'arena_streak') {
+                $kind = __('Streak', 'default');
+                $icon = 'fire';
+            } elseif ($type === 'arena_vote_received') {
+                $kind = __('Vote', 'default');
+                $icon = 'star';
+            } elseif ($type === 'arena_draft_deadline') {
+                $kind = __('Reminder', 'default');
+                $icon = 'quill';
             }
             return [
                 'group' => strpos($type, 'badge') !== false ? 'badges' : 'arena',
                 'kind' => $kind,
-                'icon' => strpos($type, 'badge') !== false ? 'gift' : 'trophy',
+                'icon' => $icon,
             ];
         }
         if ($type === 'progression_badge') {

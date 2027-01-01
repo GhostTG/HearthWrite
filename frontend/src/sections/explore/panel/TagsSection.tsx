@@ -20,6 +20,10 @@ export function TagsSection({
     tagTerms,
     visibleTags,
     hiddenTagCount,
+    globalMatches,
+    isGlobalSearching,
+    tagSort,
+    setTagSort,
     findPlaceholder,
     tagQ,
     setTagQ,
@@ -27,10 +31,45 @@ export function TagsSection({
     setTagsExpanded,
     selectTagCat,
   } = tags;
+
+  const toggleRegularTag = (category: string, slug: string) => {
+    const next = cycleTri(draft.tags[category] ?? [], draft.excludedTags[category] ?? [], slug);
+    onChange({
+      ...draft,
+      tags: { ...draft.tags, [category]: next.included },
+      excludedTags: { ...draft.excludedTags, [category]: next.excluded },
+    });
+  };
+
+  const toggleContentFlag = (slug: string) => {
+    const excludedTags = { ...draft.excludedTags };
+    excludedTags[CONTENT_FLAG] = toggleInList(excludedTags[CONTENT_FLAG], slug);
+    /* Exclude-only: never put content flags in included tags. */
+    const nextTags = { ...draft.tags };
+    if (nextTags[CONTENT_FLAG]?.length) {
+      nextTags[CONTENT_FLAG] = nextTags[CONTENT_FLAG].filter((s) => s !== slug);
+    }
+    onChange({ ...draft, tags: nextTags, excludedTags });
+  };
+
   return (
     <>
-      <Group title="Tags" summary={tagSummary}>
-        {tagNav.length ? (
+      <Group
+        title="Tags"
+        summary={tagSummary}
+        action={
+          <Seg
+            label="Tag order"
+            value={tagSort}
+            options={[
+              { key: "popular", label: "Popular" },
+              { key: "az", label: "A–Z" },
+            ]}
+            onChange={(mode) => setTagSort(mode === "az" ? "az" : "popular")}
+          />
+        }
+      >
+        {tagNav.length && !isGlobalSearching ? (
           <div className="hw-e7-panel__tabs" role="tablist" aria-label="Tag category">
             {tagNav.map((key) => {
               const count = tagCategories[key]?.length ?? 0;
@@ -42,9 +81,7 @@ export function TagsSection({
                   role="tab"
                   aria-selected={selected}
                   className={selected ? "is-on" : undefined}
-                  onClick={() => {
-                              selectTagCat(key);
-                  }}
+                  onClick={() => selectTagCat(key)}
                 >
                   {tagLabels[key] || key.replace(/_/g, " ")}
                   {count > 0 ? <em>{count}</em> : null}
@@ -77,41 +114,73 @@ export function TagsSection({
             }
           />
         </div>
-        <div className="hw-e7-panel__chips">
-          {visibleTags.map((term) => {
-            const on = (draft.tags[activeTagCat] ?? []).includes(term.slug);
-            const out = (draft.excludedTags[activeTagCat] ?? []).includes(term.slug);
-            return (
-              <Chip
-                key={term.slug}
-                label={term.name}
-                on={on}
-                out={out}
-                onClick={() => {
-                  const next = cycleTri(
-                    draft.tags[activeTagCat] ?? [],
-                    draft.excludedTags[activeTagCat] ?? [],
-                    term.slug,
-                  );
-                  onChange({
-                    ...draft,
-                    tags: { ...draft.tags, [activeTagCat]: next.included },
-                    excludedTags: { ...draft.excludedTags, [activeTagCat]: next.excluded },
-                  });
-                }}
-              />
-            );
-          })}
-        </div>
-        {hiddenTagCount > 0 ? (
-          <button
-            type="button"
-            className="hw-e7-panel__more"
-            onClick={() => setTagsExpanded((v) => !v)}
-          >
-            {tagsExpanded ? "Show fewer" : `Show all ${tagTerms.length}`}
-          </button>
-        ) : null}
+
+        {isGlobalSearching ? (
+          <div className="hw-e7-panel__global-hits">
+            <p className="hw-e7-panel__global-meta">
+              {globalMatches.length === 0
+                ? `No tags matching “${tagQ.trim()}” across all categories.`
+                : `Showing ${globalMatches.length} matching ${globalMatches.length === 1 ? "tag" : "tags"} across all categories`}
+            </p>
+            <div className="hw-e7-panel__chips">
+              {globalMatches.map(({ term, category, categoryLabel, isContentFlag }) => {
+                const on = !isContentFlag && (draft.tags[category] ?? []).includes(term.slug);
+                const out = (draft.excludedTags[category] ?? []).includes(term.slug);
+                const countStr = (term.count ?? 0) > 0 ? ` · ${term.count}` : "";
+                return (
+                  <Chip
+                    key={`${category}-${term.slug}`}
+                    label={term.name}
+                    hint={`${categoryLabel}${countStr}`}
+                    on={on}
+                    out={out}
+                    ariaLabel={
+                      isContentFlag
+                        ? out
+                          ? `${term.name} (${categoryLabel}), excluded`
+                          : `Exclude ${term.name} (${categoryLabel})`
+                        : out
+                          ? `${term.name} (${categoryLabel}), excluded`
+                          : `${term.name} (${categoryLabel})`
+                    }
+                    onClick={() =>
+                      isContentFlag ? toggleContentFlag(term.slug) : toggleRegularTag(category, term.slug)
+                    }
+                  />
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="hw-e7-panel__chips">
+              {visibleTags.map((term) => {
+                const on = (draft.tags[activeTagCat] ?? []).includes(term.slug);
+                const out = (draft.excludedTags[activeTagCat] ?? []).includes(term.slug);
+                const countHint = (term.count ?? 0) > 0 ? String(term.count) : undefined;
+                return (
+                  <Chip
+                    key={term.slug}
+                    label={term.name}
+                    hint={countHint}
+                    on={on}
+                    out={out}
+                    onClick={() => toggleRegularTag(activeTagCat, term.slug)}
+                  />
+                );
+              })}
+            </div>
+            {hiddenTagCount > 0 ? (
+              <button
+                type="button"
+                className="hw-e7-panel__more"
+                onClick={() => setTagsExpanded((v) => !v)}
+              >
+                {tagsExpanded ? "Show fewer" : `Show all ${tagTerms.length}`}
+              </button>
+            ) : null}
+          </>
+        )}
       </Group>
 
       <Group title="Mature Content" summary={flagOut ? `${flagOut} hidden` : "Any"}>
@@ -122,18 +191,10 @@ export function TagsSection({
               <Chip
                 key={term.slug}
                 label={term.name}
+                hint={(term.count ?? 0) > 0 ? String(term.count) : undefined}
                 out={out}
                 ariaLabel={out ? `${term.name}, excluded` : `Exclude ${term.name}`}
-                onClick={() => {
-                  const excludedTags = { ...draft.excludedTags };
-                  excludedTags[CONTENT_FLAG] = toggleInList(excludedTags[CONTENT_FLAG], term.slug);
-                  /* Exclude-only: never put content flags in included tags. */
-                  const tags = { ...draft.tags };
-                  if (tags[CONTENT_FLAG]?.length) {
-                    tags[CONTENT_FLAG] = tags[CONTENT_FLAG].filter((s) => s !== term.slug);
-                  }
-                  onChange({ ...draft, tags, excludedTags });
-                }}
+                onClick={() => toggleContentFlag(term.slug)}
               />
             );
           })}

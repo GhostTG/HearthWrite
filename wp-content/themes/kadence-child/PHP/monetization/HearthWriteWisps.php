@@ -74,20 +74,21 @@ if (!function_exists('hw_wisps_migrate_soft_balances')) {
         if (!$tbl_ok) {
             return false;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $hard_sql = function_exists('hw_ledger_hard_ember_sql')
+            ? hw_ledger_hard_ember_sql()
+            : "(entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend') OR meta_json LIKE '%\"hard\":true%' OR meta_json LIKE '%\"hard\": true%')";
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $hard_sql is static SQL.
         $wpdb->query(
             $wpdb->prepare(
                 "UPDATE %i
                 SET account_type = 'wisps', currency = 'WSP'
                 WHERE account_type IN ('embers', 'hearthcoin')
                 AND currency IN ('EMB', 'HCN')
-                AND entry_type NOT IN ('purchase', 'webhook_credit', 'stripe_credit', 'premium_stipend')
-                AND (meta_json IS NULL OR (meta_json NOT LIKE %s AND meta_json NOT LIKE %s))",
-                $tbl,
-                '%"hard":true%',
-                '%"hard": true%'
+                AND NOT {$hard_sql}",
+                $tbl
             )
         );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         update_option('hw_wisps_soft_migrated_v1', '1', true);
         if (function_exists('hw_boot_flag_set')) {
             hw_boot_flag_set('wisps_soft_migrated_v1', '1');
@@ -193,19 +194,15 @@ if (!function_exists('hw_wisps_balance')) {
         $type_ph = implode(',', array_fill(0, count($types), '%s'));
         $cur_ph = implode(',', array_fill(0, count($currencies), '%s'));
         $case = hw_ledger_balance_sql();
+        $hard_sql = function_exists('hw_ledger_hard_ember_sql')
+            ? hw_ledger_hard_ember_sql()
+            : "(entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend') OR meta_json LIKE '%\"hard\":true%' OR meta_json LIKE '%\"hard\": true%')";
         // Exclude hard Embers rows still on account_type=embers with hard meta / purchase types.
         $sql = "SELECT COALESCE(SUM({$case}), 0) FROM %i
             WHERE account_id=%d
             AND account_type IN ({$type_ph})
             AND currency IN ({$cur_ph})
-            AND NOT (
-                account_type = 'embers'
-                AND (
-                    entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend')
-                    OR meta_json LIKE '%\"hard\":true%'
-                    OR meta_json LIKE '%\"hard\": true%'
-                )
-            )";
+            AND NOT (account_type = 'embers' AND {$hard_sql})";
         $params = array_merge([$tbl, $user_id], $types, $currencies);
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders and static $case bound via $params.
         return max(0, (int) $wpdb->get_var($wpdb->prepare($sql, $params)));
@@ -297,6 +294,9 @@ if (!function_exists('hw_wisps_spend')) {
             ['reason' => $reason, 'kind' => 'soft'],
             is_array($extra_meta) ? $extra_meta : []
         );
+        $hard_sql = function_exists('hw_ledger_hard_ember_sql')
+            ? hw_ledger_hard_ember_sql()
+            : "(entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend') OR meta_json LIKE '%\"hard\":true%' OR meta_json LIKE '%\"hard\": true%')";
         $result = hw_ledger_debit([
             'account_type' => HW_WISPS_ACCOUNT,
             'account_id' => $user_id,
@@ -308,14 +308,7 @@ if (!function_exists('hw_wisps_spend')) {
             // Dual-read soft history; exclude hard Embers rows still on account_type=embers.
             'account_types' => hw_wisps_soft_account_types(),
             'currencies' => hw_wisps_soft_currencies(),
-            'balance_extra' => "NOT (
-                account_type = 'embers'
-                AND (
-                    entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend')
-                    OR meta_json LIKE '%\"hard\":true%'
-                    OR meta_json LIKE '%\"hard\": true%'
-                )
-            )",
+            'balance_extra' => "NOT (account_type = 'embers' AND {$hard_sql})",
         ]);
         if (empty($result['ok'])) {
             return [
@@ -550,6 +543,103 @@ if (!function_exists('hw_wisps_transfer')) {
     }
 }
 
+if (!function_exists('hw_wisps_activity_label')) {
+    /**
+     * @param string              $entry_type
+     * @param array<string,mixed> $meta
+     * @param bool                $is_negative
+     * @return string
+     */
+    function hw_wisps_activity_label($entry_type, array $meta = [], $is_negative = false) {
+        $reason = sanitize_key((string) ($meta['reason'] ?? ''));
+        $wisps = function_exists('hw_wisps_label') ? hw_wisps_label(true) : __('Wisps', 'default');
+        if ($reason === 'peer_send') {
+            return function_exists('hw_wallet_peer_activity_label')
+                ? hw_wallet_peer_activity_label($wisps, 'send', $meta)
+                : __('Sent Wisps to a member', 'default');
+        }
+        if ($reason === 'peer_receive') {
+            return function_exists('hw_wallet_peer_activity_label')
+                ? hw_wallet_peer_activity_label($wisps, 'receive', $meta)
+                : __('Received Wisps from a member', 'default');
+        }
+        if ($reason === 'peer_refund') {
+            return function_exists('hw_wallet_peer_activity_label')
+                ? hw_wallet_peer_activity_label($wisps, 'refund', $meta)
+                : __('Wisp transfer restored', 'default');
+        }
+        $label_map = [
+            'welcome_gift' => __('Welcome gift', 'default'),
+            'streak_milestone' => __('Streak milestone chest', 'default'),
+            'weekly_quest' => __('Weekly quest reward', 'default'),
+            'cosmetic_purchase' => __('Purchased cosmetic', 'default'),
+            'cosmetic_refund' => __('Cosmetic refund', 'default'),
+            'calling_complete' => __('Jobs Board reward', 'default'),
+            'hearth_gift' => __('Offered to the Hearth', 'default'),
+            'daily_visit' => __('Daily hearth visit', 'default'),
+            'engagement' => __('Reading engagement', 'default'),
+        ];
+        if (isset($label_map[$reason])) {
+            return $label_map[$reason];
+        }
+        return $is_negative ? __('Spent Wisps', 'default') : __('Earned Wisps', 'default');
+    }
+}
+
+if (!function_exists('hw_wisps_welcome_gift_amount')) {
+    /** Welcome Wisp grant on signup completion (default 50 Wisps). */
+    function hw_wisps_welcome_gift_amount() {
+        return max(0, (int) apply_filters('hw_wisps_welcome_gift_amount', 50));
+    }
+}
+
+if (!function_exists('hw_wisps_grant_welcome_gift')) {
+    /**
+     * Idempotent 50-Wisp welcome gift on signup completion (bypasses daily earn cap).
+     *
+     * @param int $user_id
+     * @return array{ok:bool,balance:int,duplicate:bool,granted:int}
+     */
+    function hw_wisps_grant_welcome_gift($user_id) {
+        $user_id = absint($user_id);
+        $amount = hw_wisps_welcome_gift_amount();
+        if ($user_id <= 0 || $amount <= 0 || !hw_wisps_enabled()) {
+            return ['ok' => false, 'balance' => 0, 'duplicate' => false, 'granted' => 0];
+        }
+        return hw_wisps_grant($user_id, $amount, 'welcome_gift', 'wsp_welcome_' . $user_id, ['source' => 'signup']);
+    }
+}
+if (function_exists('add_action')) {
+    add_action('user_register', 'hw_wisps_grant_welcome_gift', 20, 1);
+    add_action('hw_user_signup_completed', 'hw_wisps_grant_welcome_gift', 20, 1);
+}
+
+if (!function_exists('hw_wisps_grant_streak_milestone')) {
+    /**
+     * Bonus Wisp chests on 7 / 14 / 30-day streak milestones (Phase B Wisp loop balance).
+     *
+     * @param int    $user_id
+     * @param int    $streak_days
+     * @param string $track
+     * @return array{ok:bool,balance:int,duplicate:bool,granted:int}
+     */
+    function hw_wisps_grant_streak_milestone($user_id, $streak_days, $track = 'read') {
+        $user_id = absint($user_id);
+        $streak_days = absint($streak_days);
+        $track = sanitize_key((string) $track) ?: 'read';
+        $table = (array) apply_filters('hw_wisps_streak_milestone_rewards', [7 => 25, 14 => 50, 30 => 100]);
+        $amount = isset($table[$streak_days]) ? max(0, (int) $table[$streak_days]) : 0;
+        if ($user_id <= 0 || $amount <= 0 || !hw_wisps_enabled()) {
+            return ['ok' => false, 'balance' => 0, 'duplicate' => false, 'granted' => 0];
+        }
+        $key = 'wsp_streak_' . $track . '_' . $streak_days . '_' . $user_id;
+        return hw_wisps_grant($user_id, $amount, 'streak_milestone', $key, ['track' => $track, 'days' => $streak_days]);
+    }
+}
+if (function_exists('add_action')) {
+    add_action('hw_streak_milestone_reached', 'hw_wisps_grant_streak_milestone', 10, 3);
+}
+
 if (!function_exists('hw_wisps_recent_activity')) {
     /**
      * @return list<array<string,mixed>>
@@ -572,13 +662,17 @@ if (!function_exists('hw_wisps_recent_activity')) {
         $currencies = hw_wisps_soft_currencies();
         $type_ph = implode(',', array_fill(0, count($types), '%s'));
         $cur_ph = implode(',', array_fill(0, count($currencies), '%s'));
+        $hard_sql = function_exists('hw_ledger_hard_ember_sql')
+            ? hw_ledger_hard_ember_sql()
+            : "(entry_type IN ('purchase','webhook_credit','stripe_credit','premium_stipend') OR meta_json LIKE '%\"hard\":true%' OR meta_json LIKE '%\"hard\": true%')";
         $sql = "SELECT id, entry_type, amount_cents, meta_json, created_at FROM %i
             WHERE account_id=%d
             AND account_type IN ({$type_ph})
             AND currency IN ({$cur_ph})
+            AND NOT (account_type = 'embers' AND {$hard_sql})
             ORDER BY id DESC LIMIT %d";
         $params = array_merge([$tbl, $user_id], $types, $currencies, [$limit]);
-        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders bound via $params.
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders and static $hard_sql bound via $params.
         $rows = $wpdb->get_results($wpdb->prepare($sql, $params), ARRAY_A);
         if (!is_array($rows)) {
             return [];
@@ -594,35 +688,16 @@ if (!function_exists('hw_wisps_recent_activity')) {
             }
             $type = (string) ($row['entry_type'] ?? '');
             $amount = (int) ($row['amount_cents'] ?? 0);
-            $signed = in_array($type, ['spend', 'escrow_hold', 'listing_fee'], true) ? -$amount : $amount;
-            $reason = sanitize_key((string) ($meta['reason'] ?? ''));
-            $wisps = function_exists('hw_wisps_label') ? hw_wisps_label(true) : __('Wisps', 'default');
-            if ($reason === 'peer_send') {
-                $label = function_exists('hw_wallet_peer_activity_label')
-                    ? hw_wallet_peer_activity_label($wisps, 'send', $meta)
-                    : __('Sent Wisps to a member', 'default');
-            } elseif ($reason === 'peer_receive') {
-                $label = function_exists('hw_wallet_peer_activity_label')
-                    ? hw_wallet_peer_activity_label($wisps, 'receive', $meta)
-                    : __('Received Wisps from a member', 'default');
-            } elseif ($reason === 'peer_refund') {
-                $label = function_exists('hw_wallet_peer_activity_label')
-                    ? hw_wallet_peer_activity_label($wisps, 'refund', $meta)
-                    : __('Wisp transfer restored', 'default');
-            } else {
-                $label_map = [
-                    'hearth_gift' => __('Offered to the Hearth', 'default'),
-                    'daily_visit' => __('Daily hearth visit', 'default'),
-                    'engagement' => __('Reading engagement', 'default'),
-                ];
-                $label = $label_map[$reason] ?? ($signed < 0 ? __('Spent Wisps', 'default') : __('Earned Wisps', 'default'));
-            }
+            $is_debit = function_exists('hw_ledger_is_debit_entry_type')
+                ? hw_ledger_is_debit_entry_type($type)
+                : in_array($type, ['spend', 'escrow_hold', 'listing_fee', 'payout', 'peer_send', 'tip'], true);
+            $signed = $is_debit ? -abs($amount) : abs($amount);
             $out[] = [
                 'id' => (int) ($row['id'] ?? 0),
                 'currency' => 'wisps',
                 'entry_type' => $type,
                 'amount' => $signed,
-                'label' => $label,
+                'label' => hw_wisps_activity_label($type, $meta, $signed < 0),
                 'created_at' => (string) ($row['created_at'] ?? ''),
             ];
         }

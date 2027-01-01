@@ -2,7 +2,7 @@
 /**
  * Gamification v4 — Daily Streaks, Earned Graces & Freezes Engine.
  *
- * Kinds: 'read' (Hearthside), 'write' (Hearthwright), 'prompt' (Weekly Prompt).
+ * Kinds: 'read' (Wanderer), 'write' (Emberwright), 'prompt' (Weekly Prompt).
  * Rules (locked in gamification_v4_spec.md §4):
  * - Earned grace: +1 freeze every 7 consecutive real (non-frozen) streak days.
  * - Bank cap: max 2 freezes banked per streak kind across all sources.
@@ -627,6 +627,7 @@ if (!function_exists('hw_streak_buy_freeze')) {
    AJAX ENDPOINTS (REGISTERED IN HearthWriteAjaxRegistry.php)
 ============================================================ */
 
+if (function_exists('add_action')) {
 add_action('wp_ajax_hw_streak_buy_freeze', static function () {
     if (!is_user_logged_in()) {
         wp_send_json_error(['message' => __('Sign in required.', 'default')], 401);
@@ -663,3 +664,109 @@ add_action('wp_ajax_hw_streak_set_timezone', static function () {
     }
     wp_send_json_success($res);
 });
+}
+
+/* ============================================================
+   STREAK-AT-RISK EVENING NUDGE CRON (3 HOURS BEFORE MIDNIGHT)
+============================================================ */
+
+if (!function_exists('hw_streak_is_evening_nudge_window')) {
+    /**
+     * Pure check: whether $local_now falls inside the user's evening nudge hour (default 21:00 = 3h before midnight).
+     */
+    function hw_streak_is_evening_nudge_window(DateTimeInterface $local_now, int $nudge_hour = 21): bool {
+        return ((int) $local_now->format('G')) === max(0, min(23, $nudge_hour));
+    }
+}
+
+if (!function_exists('hw_streak_run_evening_nudges')) {
+    /**
+     * Notify users with >= 5-day active streaks who have not ticked today when it is ~3h before midnight in their hw_tz.
+     *
+     * @return int Number of notifications dispatched.
+     */
+    function hw_streak_run_evening_nudges(): int {
+        global $wpdb;
+        if (!isset($wpdb) || !function_exists('hw_notifications_insert')) {
+            return 0;
+        }
+        $tbl = function_exists('hw_streaks_table') ? hw_streaks_table() : ($wpdb->prefix . 'hw_streaks');
+        $has_tbl = function_exists('hw_table_exists')
+            ? hw_table_exists($tbl)
+            : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl);
+        if (!$has_tbl) {
+            return 0;
+        }
+
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT user_id, kind, current, last_day, freezes
+             FROM %i
+             WHERE current >= 5 AND kind IN ('read','write')
+             ORDER BY current DESC
+             LIMIT 300",
+            $tbl
+        ), ARRAY_A);
+        if (!is_array($rows) || empty($rows)) {
+            return 0;
+        }
+
+        $nudge_hour = (int) apply_filters('hw_streak_nudge_hour', 21);
+        $sent = 0;
+        foreach ($rows as $row) {
+            $uid = absint($row['user_id'] ?? 0);
+            $kind = sanitize_key((string) ($row['kind'] ?? 'read'));
+            $current = (int) ($row['current'] ?? 0);
+            $last_day = (string) ($row['last_day'] ?? '');
+            $freezes = (int) ($row['freezes'] ?? 0);
+            if ($uid <= 0 || $current < 5 || !in_array($kind, ['read', 'write'], true)) {
+                continue;
+            }
+            if (function_exists('hw_progression_is_quiet_mode') && hw_progression_is_quiet_mode($uid)) {
+                continue;
+            }
+            try {
+                $tz = hw_gam_user_timezone($uid);
+                $local_now = new DateTimeImmutable('now', $tz);
+            } catch (Exception $e) {
+                continue;
+            }
+            if (!hw_streak_is_evening_nudge_window($local_now, $nudge_hour)) {
+                continue;
+            }
+            $today = $local_now->format('Y-m-d');
+            $yesterday = $local_now->modify('-1 day')->format('Y-m-d');
+            if ($last_day === $today || $last_day !== $yesterday) {
+                continue;
+            }
+            $sent_key = 'hw_streak_nudge_sent_' . $kind;
+            if ((string) get_user_meta($uid, $sent_key, true) === $today) {
+                continue;
+            }
+            update_user_meta($uid, $sent_key, $today);
+            $is_write = ($kind === 'write');
+            $title = $is_write
+                ? sprintf(__('Keep your %d-day writing streak alive tonight', 'default'), $current)
+                : sprintf(__('Keep your %d-day reading streak alive tonight', 'default'), $current);
+            $url = $is_write ? home_url('/studio/') : home_url('/library/');
+            hw_notifications_insert('user_' . $uid, 'progression_badge', 0, 0, [
+                'title' => $title,
+                'url' => $url,
+                'kind' => $kind,
+                'streak_days' => $current,
+                'freezes' => $freezes,
+                'nudge' => 'streak_at_risk',
+            ]);
+            $sent++;
+        }
+        return $sent;
+    }
+}
+
+if (function_exists('add_action')) {
+    add_action('hw_streak_evening_nudge_cron', 'hw_streak_run_evening_nudges');
+    add_action('init', static function () {
+        if (function_exists('wp_next_scheduled') && function_exists('wp_schedule_event') && !wp_next_scheduled('hw_streak_evening_nudge_cron')) {
+            wp_schedule_event(time() + 300, 'hourly', 'hw_streak_evening_nudge_cron');
+        }
+    }, 30);
+}

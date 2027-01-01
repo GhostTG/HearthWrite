@@ -9,6 +9,11 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+$hw_promo_render = __DIR__ . '/HearthWriteStudioPromotionsRender.php';
+if (is_readable($hw_promo_render)) {
+    require_once $hw_promo_render;
+}
+
 if (!function_exists('hw_mono_icon')) {
     function hw_mono_icon(string $name): string {
         if (function_exists('hw_author_dashboard_icon')) {
@@ -131,6 +136,9 @@ if (!function_exists('hw_mono_campaign_chip')) {
         if ($status === 'open') {
             return hw_mono_chip(__('Active', 'default'), 't-strong', $role);
         }
+        if ($status === 'scheduled') {
+            return hw_mono_chip(__('Scheduled', 'default'), 't-watch', $role);
+        }
         if ($status === 'paused') {
             return hw_mono_chip(__('Paused', 'default'), 't-watch', $role);
         }
@@ -189,7 +197,7 @@ if (!function_exists('hw_mono_chart_block')) {
         $head = '';
         if ($sum > 0) {
             $legend = $compact ? '' : '<div class="hw-mono-legend"><span class="md-chip"><i class="hw-mono-dot" aria-hidden="true"></i>' . esc_html__('Earned', 'default') . '</span><span class="md-chip"><i class="hw-mono-dot is-out" aria-hidden="true"></i>' . esc_html__('Cash-outs + campaign spend', 'default') . '</span></div>';
-            $head = '<div class="hw-mono-charthead"><div><p class="hw-studio-earn__k">' . esc_html__('Earnings · last 12 months', 'default') . '</p><p class="hw-studio-earn__n">' . esc_html(number_format_i18n($sum)) . ' <small>' . esc_html__('Embers', 'default') . '</small></p></div>' . $legend . '</div>';
+            $head = '<div class="hw-mono-charthead"><div><p class="hw-studio-earn__k">' . esc_html__('Earnings · Last 12 months', 'default') . '</p><p class="hw-studio-earn__n">' . esc_html(number_format_i18n($sum)) . ' <small>' . esc_html__('Embers', 'default') . '</small></p></div>' . $legend . '</div>';
         }
         $class = $compact ? ' hw-mono-chart is-compact' : ' hw-mono-chart';
         return '<section class="lib-slab hw-studio-slab' . $class . '" aria-label="' . esc_attr($aria) . '"><div class="lib-well hw-studio-slab__well">' . $head . $chart . '</div></section>';
@@ -198,6 +206,10 @@ if (!function_exists('hw_mono_chart_block')) {
 
 if (!function_exists('hw_mono_panel_overview')) {
     /**
+     * Unified Monetization Overview — folds Earnings (12-month chart & lifetime breakdown)
+     * and Payouts (Stripe Connect, withdrawable balance, payout request form & history)
+     * into a balanced 2-column Clay grid.
+     *
      * @param array<string,mixed> $ctx
      */
     function hw_mono_panel_overview(array $ctx): string {
@@ -208,31 +220,64 @@ if (!function_exists('hw_mono_panel_overview')) {
             return is_callable($tab_url) ? (string) $tab_url($slug) : '';
         };
         $month_delta = hw_mono_month_delta((int) ($earnings['this_month'] ?? 0), (int) ($earnings['prev_month'] ?? 0));
-        $html = '<div class="hw-mono-hero"><div class="hw-studio-kpis">';
+
+        $html = '<div class="hw-studio-kpis hw-mono-kpis hw-mono-kpis--4">';
         $html .= hw_mono_kpi('fire', number_format_i18n((int) ($earnings['this_month'] ?? 0)), __('This month', 'default'), $month_delta);
         $html .= hw_mono_kpi('money-bag', number_format_i18n((int) ($earnings['lifetime'] ?? 0)), __('Lifetime earned', 'default'));
+        $html .= hw_mono_kpi('wallet', number_format_i18n((int) ($ctx['withdrawable'] ?? 0)), __('Withdrawable', 'default'));
         $html .= hw_mono_kpi('check', number_format_i18n((int) ($earnings['payout_total'] ?? 0)), __('Cashed out', 'default'));
-        $html .= '</div>' . hw_mono_chart_block($earnings, true) . '</div>';
+        $html .= '</div>';
+
+        $html .= '<div id="earnings">' . hw_mono_chart_block($earnings, false) . '</div>';
+
         $html .= '<div class="hw-studio-grid"><div class="hw-studio-col">';
-        $html .= hw_mono_open(__('Lifetime earnings by source', 'default'), hw_mono_link($link('earnings'), __('Earnings', 'default')));
-        foreach (['tips' => __('Tips & donations', 'default'), 'jobs' => __('Jobs Board payout', 'default'), 'gifts' => __('Peer gifts', 'default')] as $key => $label) {
+        $guide = (string) ($ctx['guide'] ?? '');
+        $html .= hw_mono_open(__('Lifetime earnings by source', 'default'), $guide !== '' ? hw_mono_link($guide, __('Guidebook', 'default')) : '');
+        foreach (['tips' => __('Tips & donations', 'default'), 'cosmetics' => __('Story cosmetics (70/30)', 'default'), 'jobs' => __('Jobs Board payout', 'default'), 'gifts' => __('Peer gifts', 'default')] as $key => $label) {
             $html .= '<div class="hw-studio-earn__row"><span>' . esc_html($label) . '</span><b>' . esc_html(number_format_i18n((int) ($streams[$key] ?? 0))) . '</b></div>';
         }
         $html .= hw_mono_close();
+
         $campaigns = is_array($ctx['campaigns']) ? $ctx['campaigns'] : [];
         $html .= hw_mono_open(__('Your campaigns', 'default'), hw_mono_count(count($campaigns), __('Campaigns', 'default')) . hw_mono_link($link('promotions'), __('Promotions', 'default')));
         $html .= hw_mono_campaign_list($campaigns, true);
         $html .= hw_mono_close();
+
         $html .= hw_mono_open(__('Recent tips', 'default'), hw_mono_link($link('tips'), __('Tips', 'default')));
         $html .= hw_mono_tip_list(is_array($earnings['tips'] ?? null) ? $earnings['tips'] : [], false);
         $html .= hw_mono_close();
-        $html .= '</div><div class="hw-studio-col">';
-        $html .= hw_mono_payout_card($ctx, true);
-        $html .= hw_mono_open(__('Payout history', 'default'), hw_mono_count(count(is_array($earnings['payouts'] ?? null) ? $earnings['payouts'] : []), __('Payouts', 'default')));
-        $html .= hw_mono_payout_list(is_array($earnings['payouts'] ?? null) ? $earnings['payouts'] : [], (int) $ctx['cents'], (int) $ctx['payout_bps']);
+
+        $html .= hw_mono_open(__('Platform fee matrix', 'default'));
+        $html .= '<div class="hw-studio-earn__row"><span></span><b class="hw-mono-th">' . esc_html__('You keep / platform', 'default') . '</b></div>';
+        foreach ((array) $ctx['fees'] as $fee) {
+            if (!is_array($fee)) {
+                continue;
+            }
+            $html .= '<div class="hw-studio-earn__row"><span>' . esc_html((string) ($fee['label'] ?? '')) . '</span><b>' . esc_html(hw_mono_fee_pair((int) ($fee['bps'] ?? 0))) . '</b></div>';
+        }
         $html .= hw_mono_close();
+
+        $html .= '</div><div class="hw-studio-col" id="payouts">';
+        $html .= hw_mono_payout_card($ctx, false);
+
+        $payouts = is_array($earnings['payouts'] ?? null) ? $earnings['payouts'] : [];
+        $html .= hw_mono_open(__('Payout history', 'default'), hw_mono_count(count($payouts), __('Payouts', 'default')));
+        $html .= hw_mono_payout_list($payouts, (int) $ctx['cents'], (int) $ctx['payout_bps']);
+        $html .= hw_mono_close();
+
         $html .= hw_mono_open(__('Desk status', 'default'));
         $html .= '<div class="hw-studio-earn__row"><span>' . esc_html__('Paid chapters', 'default') . '</span><b>' . (!empty($ctx['paid_on']) ? hw_mono_chip(__('On', 'default'), 't-strong') : hw_mono_chip(__('Off', 'default'), 't-quiet')) . '</b></div>';
+        $pools = is_array($ctx['pools'] ?? null) ? $ctx['pools'] : [];
+        $active_pool_embers = 0;
+        foreach ($pools as $p) {
+            if (is_array($p)) {
+                $active_pool_embers += (int) ($p['remaining_embers'] ?? 0);
+            }
+        }
+        $boost_badge = $pools !== []
+            ? hw_mono_chip(sprintf(__('%1$s active · %2$s EMB', 'default'), number_format_i18n(count($pools)), number_format_i18n($active_pool_embers)), 't-strong')
+            : hw_mono_chip(__('None', 'default'), 't-quiet');
+        $html .= '<div class="hw-studio-earn__row"><span>' . esc_html__('Boosts & pools', 'default') . '</span><b>' . $boost_badge . '</b></div>';
         $html .= '<div class="hw-studio-earn__row"><span>' . esc_html__('Support links', 'default') . '</span><b>' . esc_html(sprintf(
             /* translators: 1: stories with a support URL, 2: stories owned */
             __('%1$s of %2$s stories', 'default'),
@@ -246,70 +291,9 @@ if (!function_exists('hw_mono_panel_overview')) {
             number_format_i18n((int) $ctx['wisps'])
         )) . '</b></div>';
         $html .= hw_mono_close();
-        $html .= hw_mono_open(__('Platform fee matrix', 'default'));
-        $html .= '<div class="hw-studio-earn__row"><span></span><b class="hw-mono-th">' . esc_html__('You keep / platform', 'default') . '</b></div>';
-        foreach ((array) $ctx['fees'] as $fee) {
-            if (!is_array($fee)) {
-                continue;
-            }
-            $html .= '<div class="hw-studio-earn__row"><span>' . esc_html((string) ($fee['label'] ?? '')) . '</span><b>' . esc_html(hw_mono_fee_pair((int) ($fee['bps'] ?? 0))) . '</b></div>';
-        }
-        $html .= hw_mono_close();
+
         $html .= '</div></div>';
         return $html;
-    }
-}
-
-if (!function_exists('hw_mono_campaign_list')) {
-    /**
-     * @param list<array<string,mixed>> $campaigns
-     */
-    function hw_mono_campaign_list(array $campaigns, bool $compact): string {
-        if ($campaigns === []) {
-            return '<p class="hw-studio-empty">' . esc_html__('No campaigns yet.', 'default') . '</p>';
-        }
-        $head = $compact
-            ? ['', __('Story', 'default'), __('Budget', 'default'), __('Remaining', 'default'), __('Impressions', 'default'), '']
-            : [__('Story', 'default'), __('Placement', 'default'), __('Status', 'default'), __('Remaining', 'default'), __('Impressions', 'default'), __('Ends', 'default'), ''];
-        $class = $compact ? 'hw-mono-camp is-compact' : 'hw-mono-camp';
-        $html = '<div role="table"><div role="row" class="hw-studio-row hw-mono-tr ' . $class . ' is-head">';
-        foreach ($head as $label) {
-            $html .= '<span role="columnheader" class="hw-mono-th">' . esc_html($label) . '</span>';
-        }
-        $html .= '</div>';
-        foreach ($campaigns as $campaign) {
-            $status = sanitize_key((string) ($campaign['status'] ?? ''));
-            $title = (string) ($campaign['story_title'] ?? '');
-            $placement = (string) ($campaign['placement_label'] ?? '');
-            $tier = (string) ($campaign['tier'] ?? '');
-            if ($tier !== '') {
-                $placement .= ' · ' . ucfirst($tier);
-            }
-            $id = (int) ($campaign['id'] ?? 0);
-            $html .= '<div role="row" class="hw-studio-row hw-mono-tr ' . $class . '" data-campaign-id="' . esc_attr((string) $id) . '">';
-            if ($compact) {
-                $cover = function_exists('hw_studio_top_story_cover') ? hw_studio_top_story_cover((int) ($campaign['story_id'] ?? 0)) : '';
-                $html .= $cover !== ''
-                    ? '<img role="cell" class="hw-mono-cv" src="' . esc_url($cover) . '" alt="">'
-                    : '<span role="cell" class="hw-mono-cv"></span>';
-                $html .= '<span role="cell"><b>' . esc_html($title) . '</b><em>' . esc_html($placement) . '</em></span>';
-                $html .= '<b role="cell">' . esc_html(number_format_i18n((int) ($campaign['gross_embers'] ?? 0))) . '</b>';
-                $html .= '<b role="cell">' . esc_html(number_format_i18n((int) ($campaign['remaining_embers'] ?? 0))) . '</b>';
-                $html .= '<b role="cell">' . esc_html(number_format_i18n((int) ($campaign['impressions'] ?? 0))) . '</b>';
-                $html .= hw_mono_campaign_actions($id, $status);
-            } else {
-                $html .= '<b role="cell">' . esc_html($title) . '</b>';
-                $html .= '<span role="cell">' . esc_html($placement) . '</span>';
-                $html .= hw_mono_campaign_chip($status, true);
-                $html .= '<b role="cell">' . esc_html(number_format_i18n((int) ($campaign['remaining_embers'] ?? 0))) . '</b>';
-                $html .= '<b role="cell">' . esc_html(number_format_i18n((int) ($campaign['impressions'] ?? 0))) . '</b>';
-                $end = (string) ($campaign['period_end'] ?? '');
-                $html .= '<span role="cell">' . esc_html($end !== '' ? hw_mono_date($end, 'M j') : '—') . '</span>';
-                $html .= hw_mono_campaign_actions($id, $status);
-            }
-            $html .= '</div>';
-        }
-        return $html . '</div>';
     }
 }
 
@@ -321,21 +305,22 @@ if (!function_exists('hw_mono_tip_list')) {
         if ($tips === []) {
             return '<p class="hw-studio-empty">' . esc_html__('No tips yet.', 'default') . '</p>';
         }
-        $class = $with_story ? 'hw-mono-tips' : 'hw-mono-tips is-short';
-        $html = '<div role="table"><div role="row" class="hw-studio-row hw-mono-tr ' . $class . ' is-head"><span role="columnheader" class="hw-mono-th">' . esc_html__('Date', 'default') . '</span>';
+        $html = '<div class="hw-mono-table-wrap"><table class="hw-mono-table hw-mono-table--tips"><thead><tr>';
+        $html .= '<th scope="col">' . esc_html__('Date', 'default') . '</th>';
         if ($with_story) {
-            $html .= '<span role="columnheader" class="hw-mono-th">' . esc_html__('Story', 'default') . '</span>';
+            $html .= '<th scope="col">' . esc_html__('Story', 'default') . '</th>';
         }
-        $html .= '<span role="columnheader" class="hw-mono-th">' . esc_html__('You received', 'default') . '</span></div>';
+        $html .= '<th scope="col" class="is-num">' . esc_html__('You received', 'default') . '</th>';
+        $html .= '</tr></thead><tbody>';
         foreach ($tips as $tip) {
-            $html .= '<div role="row" class="hw-studio-row hw-mono-tr ' . $class . '"><span role="cell">' . esc_html(hw_mono_date((string) ($tip['created_at'] ?? ''))) . '</span>';
+            $html .= '<tr><td>' . esc_html(hw_mono_date((string) ($tip['created_at'] ?? ''))) . '</td>';
             if ($with_story) {
                 $story = (string) ($tip['story_title'] ?? '');
-                $html .= '<span role="cell">' . esc_html($story !== '' ? $story : '—') . '</span>';
+                $html .= '<td>' . esc_html($story !== '' ? $story : '—') . '</td>';
             }
-            $html .= '<b role="cell" class="ap-up">+' . esc_html(number_format_i18n((int) ($tip['amount'] ?? 0))) . '</b></div>';
+            $html .= '<td class="is-num"><strong class="ap-up">+' . esc_html(number_format_i18n((int) ($tip['amount'] ?? 0))) . '</strong></td></tr>';
         }
-        return $html . '</div>';
+        return $html . '</tbody></table></div>';
     }
 }
 
@@ -347,12 +332,18 @@ if (!function_exists('hw_mono_payout_list')) {
         if ($payouts === []) {
             return '<p class="hw-studio-empty">' . esc_html__('No cash-outs yet.', 'default') . '</p>';
         }
-        $html = '<div role="table"><div role="row" class="hw-studio-row hw-mono-tr hw-mono-pay is-head"><span role="columnheader" class="hw-mono-th">' . esc_html__('Date', 'default') . '</span><span role="columnheader" class="hw-mono-th">' . esc_html__('Embers', 'default') . '</span><span role="columnheader" class="hw-mono-th">' . esc_html__('Transfer estimate', 'default') . '</span></div>';
+        $html = '<div class="hw-mono-table-wrap"><table class="hw-mono-table hw-mono-table--payouts"><thead><tr>';
+        $html .= '<th scope="col">' . esc_html__('Date', 'default') . '</th>';
+        $html .= '<th scope="col" class="is-num">' . esc_html__('Embers', 'default') . '</th>';
+        $html .= '<th scope="col" class="is-num">' . esc_html__('Transfer estimate', 'default') . '</th>';
+        $html .= '</tr></thead><tbody>';
         foreach ($payouts as $payout) {
             $amount = (int) ($payout['amount'] ?? 0);
-            $html .= '<div role="row" class="hw-studio-row hw-mono-tr hw-mono-pay"><b role="cell">' . esc_html(hw_mono_date((string) ($payout['created_at'] ?? ''))) . '</b><b role="cell">' . esc_html(number_format_i18n($amount)) . '</b><b role="cell">' . esc_html(hw_mono_transfer_usd($amount, $cents, $bps)) . '</b></div>';
+            $html .= '<tr><td><strong>' . esc_html(hw_mono_date((string) ($payout['created_at'] ?? ''))) . '</strong></td>';
+            $html .= '<td class="is-num"><strong>' . esc_html(number_format_i18n($amount)) . '</strong></td>';
+            $html .= '<td class="is-num"><strong>' . esc_html(hw_mono_transfer_usd($amount, $cents, $bps)) . '</strong></td></tr>';
         }
-        return $html . '</div>';
+        return $html . '</tbody></table></div>';
     }
 }
 
@@ -360,10 +351,8 @@ if (!function_exists('hw_mono_payout_card')) {
     /**
      * @param array<string,mixed> $ctx
      */
-    function hw_mono_payout_card(array $ctx, bool $compact): string {
-        $tab_url = $ctx['tab_url'];
-        $tools = $compact && is_callable($tab_url) ? hw_mono_link((string) $tab_url('payouts'), __('Payouts', 'default')) : '';
-        $html = hw_mono_open(__('Creator payouts', 'default'), $tools);
+    function hw_mono_payout_card(array $ctx, bool $compact = false): string {
+        $html = hw_mono_open(__('Creator payouts', 'default'));
         $withdraw = (int) $ctx['withdrawable'];
         $cents = (int) $ctx['cents'];
         $bps = (int) $ctx['payout_bps'];
@@ -443,53 +432,10 @@ if (!function_exists('hw_mono_payout_card')) {
                 }
             }
             $html .= '<p class="hw-mono-msg" data-hw-mono-msg hidden></p>';
-        } elseif ($on) {
-            $href = is_callable($tab_url) ? (string) $tab_url('payouts') : '';
-            $html .= '<a class="cbtn pri" href="' . esc_url($href) . '">' . esc_html__('Request payout', 'default') . '</a>';
         } elseif (!$on) {
             $html .= '<button type="button" class="cbtn pri" data-hw-mono-connect ' . (empty($ctx['stripe_live']) ? 'disabled' : '') . '>' . esc_html__('Connect with Stripe', 'default') . '</button>';
         }
         return $html . hw_mono_close();
-    }
-}
-if (!function_exists('hw_mono_panel_earnings')) {
-    /**
-     * @param array<string,mixed> $ctx
-     */
-    function hw_mono_panel_earnings(array $ctx): string {
-        $earnings = is_array($ctx['earnings']) ? $ctx['earnings'] : [];
-        $streams = is_array($earnings['by_stream'] ?? null) ? $earnings['by_stream'] : [];
-        $html = '<div class="hw-studio-kpis hw-mono-kpis hw-mono-kpis--3">';
-        $html .= hw_mono_kpi('money-bag', number_format_i18n((int) ($earnings['lifetime'] ?? 0)), __('Lifetime earned', 'default'));
-        $html .= hw_mono_kpi('fire', number_format_i18n((int) ($earnings['this_month'] ?? 0)), __('This month', 'default'), hw_mono_month_delta((int) ($earnings['this_month'] ?? 0), (int) ($earnings['prev_month'] ?? 0)));
-        $html .= hw_mono_kpi('check', number_format_i18n((int) ($earnings['payout_total'] ?? 0)), __('Cashed out', 'default'));
-        $html .= '</div>' . hw_mono_chart_block($earnings, false);
-        $guide = (string) ($ctx['guide'] ?? '');
-        $html .= hw_mono_open(__('Breakdown', 'default'), $guide !== '' ? hw_mono_link($guide, __('Guidebook', 'default')) : '');
-        $html .= '<div class="hw-studio-row hw-mono-tr hw-mono-break is-head"><span class="hw-mono-th">' . esc_html__('Source', 'default') . '</span><span class="hw-mono-th">' . esc_html__('Lifetime Embers', 'default') . '</span></div>';
-        foreach (['tips' => __('Tips', 'default'), 'jobs' => __('Jobs Board', 'default'), 'gifts' => __('Peer gifts', 'default')] as $key => $label) {
-            $html .= '<div class="hw-studio-row hw-mono-tr hw-mono-break"><b>' . esc_html($label) . '</b><b class="ap-up">' . esc_html(number_format_i18n((int) ($streams[$key] ?? 0))) . '</b></div>';
-        }
-        return $html . hw_mono_close();
-    }
-}
-if (!function_exists('hw_mono_panel_payouts')) {
-    /**
-     * @param array<string,mixed> $ctx
-     */
-    function hw_mono_panel_payouts(array $ctx): string {
-        $earnings = is_array($ctx['earnings']) ? $ctx['earnings'] : [];
-        $html = '<div class="hw-studio-kpis hw-mono-kpis hw-mono-kpis--3">';
-        $html .= hw_mono_kpi('check', number_format_i18n((int) $ctx['withdrawable']), __('Withdrawable', 'default'));
-        $html .= hw_mono_kpi('money-bag', number_format_i18n((int) ($earnings['payout_total'] ?? 0)), __('Cashed out', 'default'));
-        $html .= hw_mono_kpi('fire', number_format_i18n((int) $ctx['payout_min']), __('Min cash-out', 'default'));
-        $html .= '</div><div class="hw-studio-grid hw-mono-paygrid">';
-        $payouts = is_array($earnings['payouts'] ?? null) ? $earnings['payouts'] : [];
-        $html .= hw_mono_open(__('Payout history', 'default'), hw_mono_count(count($payouts), __('Payouts', 'default')));
-        $html .= hw_mono_payout_list($payouts, (int) $ctx['cents'], (int) $ctx['payout_bps']);
-        $html .= hw_mono_close();
-        $html .= hw_mono_payout_card($ctx, false);
-        return $html . '</div>';
     }
 }
 
@@ -556,99 +502,20 @@ if (!function_exists('hw_mono_panel_paid')) {
     }
 }
 
-if (!function_exists('hw_mono_panel_promotions')) {
+if (!function_exists('hw_mono_panel_webhooks')) {
     /**
+     * Studio -> Monetization -> Webhooks tab (Discord & custom chapter webhooks).
+     *
      * @param array<string,mixed> $ctx
      */
-    function hw_mono_panel_promotions(array $ctx): string {
-        $campaigns = is_array($ctx['campaigns']) ? $ctx['campaigns'] : [];
-        $live = 0;
-        $remaining = 0;
-        $lifetime_impr = 0;
-        $ids = [];
-        foreach ($campaigns as $campaign) {
-            if (!is_array($campaign)) {
-                continue;
-            }
-            $status = (string) ($campaign['status'] ?? '');
-            if ($status === 'open') {
-                $live++;
-            }
-            if (in_array($status, ['open', 'paused'], true)) {
-                $remaining += (int) ($campaign['remaining_embers'] ?? 0);
-            }
-            $lifetime_impr += (int) ($campaign['impressions'] ?? 0);
-            $ids[] = (int) ($campaign['id'] ?? 0);
+    function hw_mono_panel_webhooks(array $ctx): string {
+        $uid = (int) ($ctx['user_id'] ?? 0) ?: get_current_user_id();
+        if (function_exists('hw_author_webhooks_render_studio_card')) {
+            return hw_author_webhooks_render_studio_card($uid);
         }
-        $windows = is_array($ctx['impressions']) ? $ctx['impressions'] : null;
-        $html = '<div class="hw-studio-kpis hw-mono-kpis hw-mono-kpis--3">';
-        $html .= hw_mono_kpi('fire', number_format_i18n($live), __('Live campaigns', 'default'));
-        if (is_array($windows)) {
-            $html .= hw_mono_kpi('eye', number_format_i18n((int) ($windows['recent'] ?? 0)), __('Impressions · 30d', 'default'), hw_mono_delta((int) ($windows['recent'] ?? 0), (int) ($windows['previous'] ?? 0), __('vs prev 30d', 'default'), __('New this window', 'default')));
-        } else {
-            $html .= hw_mono_kpi('eye', number_format_i18n($lifetime_impr), __('Impressions', 'default'));
-        }
-        $html .= hw_mono_kpi('money-bag', number_format_i18n($remaining), __('Remaining budget', 'default'));
-        $html .= '</div>';
-        $html .= hw_mono_open(__('Your campaigns', 'default'), hw_mono_count(count($campaigns), __('Campaigns', 'default')));
-        $html .= hw_mono_campaign_list($campaigns, false);
-        $html .= hw_mono_close();
-        $html .= '<div class="hw-studio-grid">';
-        $html .= hw_mono_open(__('Start a campaign', 'default'));
-        $stories = is_array($ctx['published']) ? $ctx['published'] : [];
-        $placements = is_array($ctx['placements']) ? $ctx['placements'] : [];
-        if ($stories === [] || $placements === []) {
-            $html .= '<p class="hw-studio-empty">' . esc_html__('Publish a story before you can buy placement.', 'default') . '</p>';
-        } else {
-            $html .= '<form class="hw-mono-form" data-hw-mono-campaign><label class="hw-mono-field"><span>' . esc_html__('Story', 'default') . '</span><select name="story_id" required>';
-            foreach ($stories as $story) {
-                if (!is_array($story)) {
-                    continue;
-                }
-                $html .= '<option value="' . esc_attr((string) ($story['id'] ?? 0)) . '">' . esc_html((string) ($story['title'] ?? '')) . '</option>';
-            }
-            $html .= '</select></label><label class="hw-mono-field"><span>' . esc_html__('Placement', 'default') . '</span><select name="placement" required data-hw-mono-placement>';
-            foreach ($placements as $key => $spec) {
-                if (!is_array($spec)) {
-                    continue;
-                }
-                $html .= '<option value="' . esc_attr((string) $key) . '" data-min="' . esc_attr((string) ($spec['min_budget_7d'] ?? 250)) . '">' . esc_html((string) ($spec['label'] ?? $key)) . '</option>';
-            }
-            $html .= '</select></label><div class="hw-mono-field"><span>' . esc_html__('Duration', 'default') . '</span><div class="lib-seg" role="group" aria-label="' . esc_attr__('Duration', 'default') . '">';
-            foreach ([7 => __('7 days', 'default'), 14 => __('14 days', 'default'), 30 => __('30 days', 'default')] as $days => $label) {
-                $on = $days === 14;
-                $html .= '<button type="button" data-hw-mono-day="' . esc_attr((string) $days) . '" class="' . ($on ? 'on' : '') . '" aria-pressed="' . ($on ? 'true' : 'false') . '">' . esc_html($label) . '</button>';
-            }
-            $html .= '</div><input type="hidden" name="days" value="14" data-hw-mono-days></div>';
-            $html .= '<label class="hw-mono-field"><span>' . esc_html__('Budget (Embers)', 'default') . '</span><input type="number" name="budget" min="1" step="1" value="500" required data-hw-mono-budget></label>';
-            $html .= '<div class="hw-studio-earn__row"><span>' . esc_html__('Platform share', 'default') . ' (<span data-hw-mono-fee-pct></span>)</span><b data-hw-mono-fee-amt>0</b></div>';
-            $html .= '<div class="hw-studio-earn__row"><span>' . esc_html__('Delivery budget', 'default') . '</span><b data-hw-mono-delivery>0</b></div>';
-            $html .= '<p class="hw-mono-msg" data-hw-mono-campaign-msg hidden></p>';
-            $html .= '<button type="submit" class="cbtn pri">' . hw_mono_icon('fire') . esc_html__('Launch campaign', 'default') . '</button></form>';
-        }
-        $html .= hw_mono_close();
-        $pools = is_array($ctx['pools']) ? $ctx['pools'] : [];
-        $html .= hw_mono_open(__('Community hearths', 'default'), hw_mono_count(count($pools), __('Hearths', 'default')));
-        if ($pools === []) {
-            $html .= '<p class="hw-studio-empty">' . esc_html__('No community hearths yet.', 'default') . '</p>';
-        } else {
-            foreach ($pools as $pool) {
-                if (!is_array($pool)) {
-                    continue;
-                }
-                $cover = function_exists('hw_studio_top_story_cover') ? hw_studio_top_story_cover((int) ($pool['story_id'] ?? 0)) : '';
-                $html .= '<div class="hw-studio-row hw-mono-support">';
-                $html .= $cover !== '' ? '<img class="hw-mono-cv" src="' . esc_url($cover) . '" alt="">' : '<span class="hw-mono-cv" aria-hidden="true"></span>';
-                $html .= '<span><b>' . esc_html((string) ($pool['title'] ?? '')) . '</b><em>' . esc_html(sprintf(
-                    /* translators: %s: contributor count */
-                    __('%s contributors', 'default'),
-                    number_format_i18n((int) ($pool['contributors'] ?? 0))
-                )) . '</em></span>';
-                $html .= '<b>' . esc_html(number_format_i18n((int) ($pool['remaining_embers'] ?? 0))) . '</b></div>';
-            }
-        }
-        $recs = function_exists('hw_creator_ui_hearth_recs_panel') ? hw_creator_ui_hearth_recs_panel($ctx) : '';
-        return $html . hw_mono_close() . '</div>' . $recs;
+        return hw_mono_open(__('Discord & Webhooks', 'default'))
+            . '<p class="hw-studio-empty">' . esc_html__('Webhooks are unavailable right now.', 'default') . '</p>'
+            . hw_mono_close();
     }
 }
 
@@ -657,7 +524,10 @@ if (!function_exists('hw_author_dashboard_render_monetization')) {
         $user_id = absint($user_id) ?: get_current_user_id();
         $raw_tab = filter_input(INPUT_GET, 'hw_mono_tab');
         $tab = is_string($raw_tab) ? sanitize_key($raw_tab) : 'overview';
-        $valid = ['overview', 'earnings', 'payouts', 'tips', 'paid', 'promotions'];
+        if (in_array($tab, ['earnings', 'payouts'], true)) {
+            $tab = 'overview';
+        }
+        $valid = ['overview', 'tips', 'paid', 'cosmetics', 'promotions', 'webhooks'];
         if (!in_array($tab, $valid, true)) {
             $tab = 'overview';
         }
@@ -726,6 +596,7 @@ if (!function_exists('hw_author_dashboard_render_monetization')) {
             ? hw_stripe_connect_status_summary($user_id)
             : ['onboarded' => false];
         $ctx = [
+            'user_id' => $user_id,
             'earnings' => $earnings,
             'published' => $published,
             'campaigns' => $campaigns,
@@ -758,11 +629,11 @@ if (!function_exists('hw_author_dashboard_render_monetization')) {
         ];
         $labels = [
             'overview' => __('Overview', 'default'),
-            'earnings' => __('Earnings', 'default'),
-            'payouts' => __('Payouts', 'default'),
             'tips' => __('Tips', 'default'),
             'paid' => __('Paid chapters', 'default'),
+            'cosmetics' => __('Cosmetics', 'default'),
             'promotions' => __('Promotions', 'default'),
+            'webhooks' => __('Webhooks', 'default'),
         ];
         $wallet = (string) $ctx['wallet'];
         $buy = $wallet . '#buy';
@@ -774,6 +645,7 @@ if (!function_exists('hw_author_dashboard_render_monetization')) {
             data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
             data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>"
             data-stripe-live="<?php echo !empty($ctx['stripe_live']) ? '1' : '0'; ?>"
+            data-author-premium="<?php echo !empty($ctx['premium']) ? '1' : '0'; ?>"
             data-payout-bps="<?php echo esc_attr((string) $ctx['payout_bps']); ?>"
             data-payout-free-min="<?php echo esc_attr((string) $ctx['payout_free_min']); ?>"
             data-payout-early-fee-cents="<?php echo esc_attr((string) $ctx['payout_early_fee_cents']); ?>"
@@ -800,16 +672,16 @@ if (!function_exists('hw_author_dashboard_render_monetization')) {
             </nav>
             <p class="hw-mono-policy" role="note"><strong><?php esc_html_e('Fan fiction', 'default'); ?></strong> <?php esc_html_e('Fan fiction is excluded from HearthWrite’s monetization scheme because authors do not hold full commercial rights to the material.', 'default'); ?></p>
             <?php
-            if ($tab === 'earnings') {
-                echo hw_mono_panel_earnings($ctx); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            } elseif ($tab === 'payouts') {
-                echo hw_mono_panel_payouts($ctx); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            } elseif ($tab === 'tips') {
+            if ($tab === 'tips') {
                 echo hw_mono_panel_tips($ctx); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             } elseif ($tab === 'paid') {
                 echo hw_mono_panel_paid($ctx); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            } elseif ($tab === 'cosmetics') {
+                echo hw_mono_panel_cosmetics($ctx); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             } elseif ($tab === 'promotions') {
                 echo hw_mono_panel_promotions($ctx); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            } elseif ($tab === 'webhooks') {
+                echo hw_mono_panel_webhooks($ctx); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             } else {
                 echo hw_mono_panel_overview($ctx); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             }

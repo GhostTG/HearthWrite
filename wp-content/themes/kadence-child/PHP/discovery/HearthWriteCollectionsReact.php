@@ -609,12 +609,25 @@ if (!function_exists('hw_collections_build_public_payload')) {
         // Optional shared Rec List (?rec_list=<id>).
         $active_rec_list = null;
         $rec_list_id = absint($rec_list_id);
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Public read-only query param for shared Rec List spotlight.
         if ($rec_list_id <= 0 && isset($_GET['rec_list'])) {
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only query param for shared Rec List spotlight.
             $rec_list_id = absint($_GET['rec_list']);
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         if ($rec_list_id > 0 && function_exists('hw_get_public_rec_list')) {
             $active_rec_list = hw_get_public_rec_list($rec_list_id, true);
+        }
+
+        $maturity_bucket = function_exists('hw_explore_viewer_maturity_bucket')
+            ? hw_explore_viewer_maturity_bucket(get_current_user_id())
+            : 'blk_explicit';
+        $promos = function_exists('hw_discovery_grid_promos')
+            ? (array) hw_discovery_grid_promos('collections', ['maturity_bucket' => $maturity_bucket])
+            : [];
+        $because_you_read = null;
+        if (function_exists('hw_home_build_because_you_read_rail') && (is_user_logged_in() || !empty($_COOKIE['hw_guest_key']))) {
+            $rk = function_exists('hw_peek_user_or_guest_key') ? (string) hw_peek_user_or_guest_key() : '';
+            $because_you_read = hw_home_build_because_you_read_rail($rk, get_current_user_id(), [], 8);
         }
 
         return [
@@ -623,6 +636,14 @@ if (!function_exists('hw_collections_build_public_payload')) {
             'active_rec_list' => $active_rec_list,
             'public_rec_lists' => $base['public_rec_lists'],
             'genre_spotlight' => $base['genre_spotlight'],
+            'promos' => $promos,
+            'promo_rules' => [
+                'every' => 6,
+                'offset' => 2,
+                'max' => 2,
+                'section' => 'collections',
+            ],
+            'because_you_read' => $because_you_read,
             'flags' => $base['flags'],
         ];
     }
@@ -690,7 +711,7 @@ if (!function_exists('hw_collections_prepare_react_island_assets')) {
             'registerUrl' => wp_registration_url(),
             'loggedIn' => is_user_logged_in() ? 1 : 0,
         ];
-        wp_add_inline_script('hw-collections-boot', 'window.HearthwriteCollections=' . wp_json_encode($boot) . ';', 'before');
+        wp_add_inline_script('hw-collections-boot', 'window.HearthwriteCollections=' . wp_json_encode($boot, JSON_HEX_TAG | JSON_HEX_AMP) . ';', 'before');
 
         return function_exists('hw_frontend_enqueue_island') && hw_frontend_enqueue_island('collections');
     }
@@ -755,11 +776,11 @@ add_action('rest_api_init', static function () {
             $response = rest_ensure_response($payload);
             $response->header('X-HW-Cache', $cache_hit ? 'HIT' : 'MISS');
             $is_anonymous = (get_current_user_id() === 0 && !is_user_logged_in() && empty($_COOKIE['hw_guest_key']));
-            if ($is_anonymous && $rec_list_id <= 0) {
-                $response->header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-            } else {
-                $response->header('Cache-Control', 'private, no-store');
-            }
+            $pub_ok = ($is_anonymous && $rec_list_id <= 0 && is_array($payload));
+            $cc = (is_array($payload) && function_exists('hw_discovery_rest_cache_control'))
+                ? hw_discovery_rest_cache_control($pub_ok, $payload)
+                : (($pub_ok && empty($payload['promos'])) ? 'public, max-age=60, stale-while-revalidate=300' : 'private, no-store');
+            $response->header('Cache-Control', $cc);
             return $response;
         },
         'permission_callback' => '__return_true',

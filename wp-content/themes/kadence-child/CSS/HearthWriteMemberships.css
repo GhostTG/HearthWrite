@@ -66,22 +66,11 @@
 }
 
 .hw-membership-widget__actions,
-.hw-membership-widget__tips,
 .hw-tier-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--hw-space-2, 8px);
-}
-
-.hw-membership-widget__tips {
-  padding-top: var(--hw-space-2, 8px);
-  border-top: 1px solid var(--hw-line);
-}
-
-.hw-membership-widget__tips-label {
-  color: var(--hw-muted);
-  font-size: var(--hw-fs-sm, 0.875rem);
 }
 
 /* Studio Paid Chapters — full-width vertical rhythm & cohesive Clay controls */

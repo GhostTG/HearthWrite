@@ -18,6 +18,15 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!function_exists('hw_score_to_stored')) {
+    $hw_helpers_path = function_exists('kchw_hw_resolve_php_path')
+        ? kchw_hw_resolve_php_path('HearthWriteHelpers.php')
+        : dirname(__DIR__) . '/core/HearthWriteHelpers.php';
+    if (is_readable($hw_helpers_path)) {
+        require_once $hw_helpers_path;
+    }
+}
+
 if (!defined('HW_RANKING_SITE_BENCHMARKS_OPTION')) {
     define('HW_RANKING_SITE_BENCHMARKS_OPTION', 'hw_ranking_site_benchmarks_v1');
 }
@@ -42,11 +51,22 @@ if (!function_exists('hw_ranking_distribution_profile')) {
             ];
         }
         sort($vals, SORT_NUMERIC);
-        $pct = static function ($p) use ($vals) {
-            if (!function_exists('hw_tracking_percentile')) {
-                return 0.0;
+        $pct = static function ($p) use ($vals, $count) {
+            if (function_exists('hw_tracking_percentile')) {
+                return (float) hw_tracking_percentile($vals, $p);
             }
-            return (float) hw_tracking_percentile($vals, $p);
+            if ($count === 1) {
+                return (float) $vals[0];
+            }
+            $p = max(0.0, min(1.0, (float) $p));
+            $rank = $p * ($count - 1);
+            $low = (int) floor($rank);
+            $high = (int) ceil($rank);
+            if ($low === $high) {
+                return (float) $vals[$low];
+            }
+            $weight = $rank - $low;
+            return (float) $vals[$low] + (((float) $vals[$high] - (float) $vals[$low]) * $weight);
         };
         return [
             'p50' => $pct(0.50),
@@ -112,9 +132,6 @@ if (!function_exists('hw_ranking_compress_percentile_blend')) {
         $sqrt = sqrt($b / 100.0);
         $out = 99.0 * $sqrt;
         $out = (float) apply_filters('hw_ranking_compress_percentile_blend', $out, $b);
-        if (!function_exists('hw_score_to_stored')) {
-            return max(0.0, min(100.0, round($out, 2)));
-        }
         return hw_score_to_stored($out);
     }
 }
@@ -196,10 +213,20 @@ if (!function_exists('hw_ranking_collect_metric_arrays_from_rows')) {
                 $arr[] = (float) $v;
             };
 
-            $push($out['readers'], (float) $u);
+            // Consistent non-zero population for reach/activity benchmarks so
+            // unread or idle catalog tails do not collapse p50/p75/p90 to 0.
+            if ($u > 0) {
+                $push($out['readers'], (float) $u);
+            }
             $push($out['follows'], (float) $f);
-            $push($out['recent_unique_7d'], (float) ($row['hw_recent_unique_reader_count_7d'] ?? 0));
-            $push($out['recent_open_7d'], (float) ($row['hw_recent_open_count_7d'] ?? 0));
+            $ru7 = max(0, (int) ($row['hw_recent_unique_reader_count_7d'] ?? 0));
+            if ($ru7 > 0) {
+                $push($out['recent_unique_7d'], (float) $ru7);
+            }
+            $ro7 = max(0, (int) ($row['hw_recent_open_count_7d'] ?? 0));
+            if ($ro7 > 0) {
+                $push($out['recent_open_7d'], (float) $ro7);
+            }
             $push($out['rating_count'], (float) $rc);
             $push($out['rating_weighted'], $rw);
             $push($out['rating_quality'], $rq);
@@ -246,6 +273,28 @@ if (!function_exists('hw_ranking_build_benchmark_pack')) {
             'sorted' => $sorted,
             'story_count' => count($rows),
         ];
+    }
+}
+
+if (!function_exists('hw_ranking_refresh_benchmark_pack_metric')) {
+    /**
+     * Refresh a single metric slug inside an existing benchmark pack (e.g.
+     * `popularity_stored` after computing `hw_popularity_score`) without
+     * recomputing all 25 metric distributions a second time.
+     *
+     * @param array{profiles:array<string,array>,sorted:array<string,float[]>,story_count:int} $pack
+     * @param string  $slug
+     * @param float[] $values
+     * @return array{profiles:array<string,array>,sorted:array<string,float[]>,story_count:int}
+     */
+    function hw_ranking_refresh_benchmark_pack_metric(array $pack, string $slug, array $values): array {
+        $slug = sanitize_key($slug);
+        if ($slug === '') {
+            return $pack;
+        }
+        $pack['profiles'][$slug] = hw_ranking_distribution_profile($values);
+        $pack['sorted'][$slug] = hw_ranking_sorted_copy($values);
+        return $pack;
     }
 }
 
@@ -396,9 +445,6 @@ if (!function_exists('hw_ranking_popularity_fallback_norm')) {
         $r_norm = $rw / 5.0;
         $c_conf = min(1, $rc / $c_target);
         $rating_component = $r_norm * $c_conf;
-        if (!function_exists('hw_score_to_stored')) {
-            return max(0.0, min(100.0, round(100 * ((0.45 * $u_norm) + (0.30 * $f_norm) + (0.25 * $rating_component)), 2)));
-        }
         return hw_score_to_stored(100 * ((0.45 * $u_norm) + (0.30 * $f_norm) + (0.25 * $rating_component)));
     }
 }
@@ -495,6 +541,7 @@ if (!function_exists('hw_ranking_sync_discovery_transient_from_profiles')) {
             'recent_readers_p90' => $g('recent_unique_7d', 'p90'),
             'recent_readers_p95' => $g('recent_unique_7d', 'p95'),
             'recent_readers_p99' => $g('recent_unique_7d', 'p99'),
+            'recent_readers_max' => $g('recent_unique_7d', 'max'),
             'follow_conversion_p50' => $g('follow_conversion', 'p50'),
             'follow_conversion_p75' => $g('follow_conversion', 'p75'),
             'follow_conversion_p90' => $g('follow_conversion', 'p90'),

@@ -2678,7 +2678,9 @@ body.hw-author-dashboard-page main.site-main > header {
 @media (max-width: 1320px) {
   .hw-author-dash,
   .hw-author-dashboard-shell {
-    width: var(--hw-layout-content);
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
   }
 
   .hw-ad-hero-grid {
@@ -3597,6 +3599,20 @@ body.hw-author-dashboard-page main.site-main > header {
 
 .hw-studio-slab__head {
   border-bottom: 0;
+}
+
+@media (min-width: 901px) and (max-width: 1440px) {
+  .hw-author-dash,
+  .hw-author-dashboard-shell {
+    --hw-dash-sidebar-w: clamp(192px, 15.5vw, 218px);
+  }
+  .hw-author-dash__cols {
+    gap: clamp(16px, 1.8vw, 22px);
+  }
+  .hw-studio-grid {
+    grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+    gap: 18px;
+  }
 }
 
 @media (max-width: 1060px) {

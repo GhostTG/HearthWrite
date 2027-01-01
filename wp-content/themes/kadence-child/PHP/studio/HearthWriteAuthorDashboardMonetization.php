@@ -38,6 +38,10 @@ if (!function_exists('hw_author_dashboard_monetization_fee_rows')) {
                 'bps' => function_exists('hw_monetization_fee_bps_featured') ? (int) hw_monetization_fee_bps_featured() : 3000,
             ],
             [
+                'label' => __('Story cosmetics (70/30)', 'default'),
+                'bps' => 3000,
+            ],
+            [
                 'label' => __('Peer gifts', 'default'),
                 'bps' => function_exists('hw_monetization_fee_bps_peer_embers') ? (int) hw_monetization_fee_bps_peer_embers() : 500,
             ],
@@ -95,6 +99,9 @@ if (!function_exists('hw_author_dashboard_monetization_classify_entry')) {
         }
         if ($type === 'escrow_release' || $stream === 'jobs' || $stream === 'callings') {
             return 'jobs';
+        }
+        if ($type === 'author_cosmetic_credit' || $type === 'cosmetic_split' || $stream === 'cosmetics') {
+            return 'cosmetics';
         }
         if ($type === 'peer_receive') {
             return 'gifts';
@@ -181,7 +188,7 @@ if (!function_exists('hw_author_dashboard_monetization_sums')) {
      */
     function hw_author_dashboard_monetization_sums(int $user_id, array $month_keys, string $range_start, string $range_end, string $this_key, string $prev_key): array {
         global $wpdb;
-        $by_stream = ['tips' => 0, 'jobs' => 0, 'gifts' => 0, 'ads' => 0, 'other' => 0];
+        $by_stream = ['tips' => 0, 'jobs' => 0, 'gifts' => 0, 'cosmetics' => 0, 'ads' => 0, 'other' => 0];
         $month_earned = [];
         $month_out = [];
         foreach ($month_keys as $key) {
@@ -211,6 +218,7 @@ if (!function_exists('hw_author_dashboard_monetization_sums')) {
                     CASE
                         WHEN entry_type = 'tip_credit' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') = 'tips' THEN 'tips'
                         WHEN entry_type = 'escrow_release' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') IN ('jobs', 'callings') THEN 'jobs'
+                        WHEN entry_type IN ('author_cosmetic_credit', 'cosmetic_split') OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') = 'cosmetics' THEN 'cosmetics'
                         WHEN entry_type = 'peer_receive' THEN 'gifts'
                         WHEN entry_type = 'escrow_refund' AND (
                             COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') = 'ads'
@@ -222,7 +230,7 @@ if (!function_exists('hw_author_dashboard_monetization_sums')) {
                 WHERE account_id = %d
                   AND account_type = %s
                   AND amount_cents > 0
-                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund', 'advance_chapter_credit', 'membership_credit', 'ad_revshare_credit', 'arc_download_credit', 'author_cosmetic_credit')
+                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund', 'advance_chapter_credit', 'membership_credit', 'ad_revshare_credit', 'arc_download_credit', 'author_cosmetic_credit', 'cosmetic_split')
              ) AS credited
              WHERE cls <> 'ads'
              GROUP BY cls",
@@ -243,6 +251,7 @@ if (!function_exists('hw_author_dashboard_monetization_sums')) {
                     CASE
                         WHEN entry_type = 'tip_credit' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') = 'tips' THEN 'tips'
                         WHEN entry_type = 'escrow_release' OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') IN ('jobs', 'callings') THEN 'jobs'
+                        WHEN entry_type IN ('author_cosmetic_credit', 'cosmetic_split') OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') = 'cosmetics' THEN 'cosmetics'
                         WHEN entry_type = 'peer_receive' THEN 'gifts'
                         WHEN entry_type = 'escrow_refund' AND (
                             COALESCE(JSON_UNQUOTE(JSON_EXTRACT(meta_json, '$.stream')), '') = 'ads'
@@ -254,7 +263,7 @@ if (!function_exists('hw_author_dashboard_monetization_sums')) {
                 WHERE account_id = %d
                   AND account_type = %s
                   AND amount_cents > 0
-                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund', 'advance_chapter_credit', 'membership_credit', 'ad_revshare_credit', 'arc_download_credit', 'author_cosmetic_credit')
+                  AND entry_type IN ('tip_credit', 'escrow_release', 'peer_receive', 'escrow_refund', 'advance_chapter_credit', 'membership_credit', 'ad_revshare_credit', 'arc_download_credit', 'author_cosmetic_credit', 'cosmetic_split')
              ) AS credited
              WHERE cls <> 'ads'
                AND created_at >= %s
@@ -393,7 +402,7 @@ if (!function_exists('hw_author_dashboard_monetization_sums')) {
             }
         }
         return [
-            'lifetime' => $by_stream['tips'] + $by_stream['jobs'] + $by_stream['gifts'] + $by_stream['other'],
+            'lifetime' => $by_stream['tips'] + $by_stream['jobs'] + $by_stream['gifts'] + $by_stream['cosmetics'] + $by_stream['other'],
             'this_month' => $this_month,
             'prev_month' => $prev_month,
             'prev_tips' => $prev_tips,
@@ -535,9 +544,22 @@ if (!function_exists('hw_author_dashboard_monetization_published_stories')) {
         $out = [];
         foreach ((array) $ids as $id) {
             $id = absint($id);
+            $cover = get_the_post_thumbnail_url($id, 'medium_large');
+            $excerpt = wp_trim_words(wp_strip_all_tags((string) get_post_field('post_excerpt', $id)), 20);
+            if ($excerpt === '') {
+                $excerpt = wp_trim_words(wp_strip_all_tags((string) get_post_field('post_content', $id)), 20);
+            }
+            $author_id = (int) get_post_field('post_author', $id);
+            $author_name = $author_id > 0 ? (string) get_the_author_meta('display_name', $author_id) : '';
+            $genres = wp_get_object_terms($id, 'genre', ['fields' => 'names']);
+            $genre = (is_array($genres) && !empty($genres)) ? (string) $genres[0] : '';
             $out[] = [
                 'id' => $id,
                 'title' => (string) get_the_title($id),
+                'cover' => $cover ? (string) $cover : '',
+                'excerpt' => (string) $excerpt,
+                'author' => $author_name,
+                'genre' => $genre,
             ];
         }
         return $out;

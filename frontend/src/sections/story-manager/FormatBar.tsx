@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import type { HighlightTone, TextAlignValue } from "./writing/docExtensions";
-import { parseChartItems, type InlineFontKey, type TextColorKey } from "./writing/docRichExtensions";
+import { parseChartItems, type CalloutTone, type InlineFontKey, type TextColorKey } from "./writing/docRichExtensions";
 
 export type ProsePrefs = {
   font: "lora" | "sans" | "display";
@@ -19,7 +19,14 @@ type FormatBarProps = {
 };
 
 type StyleName = "body" | "h1" | "h2" | "h3" | "h4";
-type PopoverName = null | "style" | "align" | "font" | "color" | "highlight" | "typo" | "table" | "chart" | "symbols" | "more";
+type PopoverName = null | "style" | "align" | "font" | "color" | "highlight" | "typo" | "table" | "chart" | "callout" | "symbols" | "more";
+
+const CALLOUT_TONES: Array<{ id: CalloutTone; label: string }> = [
+  { id: "system", label: "System box" },
+  { id: "lore", label: "Lore note" },
+  { id: "letter", label: "Letter" },
+  { id: "notice", label: "Notice" },
+];
 
 const INLINE_FONTS: Array<{ id: InlineFontKey; label: string }> = [
   { id: "lora", label: "Lora (Serif)" },
@@ -342,6 +349,59 @@ export function FormatBar({ editor, onLink, onUploadImage, prosePrefs, onProsePr
         <Tool label="Quote" active={!!editor?.isActive("blockquote")} onMouseDown={keepFocus(() => editor?.chain().focus().toggleBlockquote().run())}>
           <QuoteIcon />
         </Tool>
+        <div className="hw-sm-style">
+          <Tool label="Callout box" active={openMenu === "callout" || !!editor?.isActive("docCallout")} onMouseDown={keepFocus(() => toggleMenu("callout"))}>
+            <CalloutIcon />
+          </Tool>
+          {openMenu === "callout" ? (
+            <div className="hw-sm-style-menu" role="menu">
+              {CALLOUT_TONES.map((tone) => (
+                <button
+                  key={tone.id}
+                  type="button"
+                  role="menuitem"
+                  className={editor?.isActive("docCallout", { tone: tone.id }) ? "is-active" : ""}
+                  onMouseDown={keepFocus(() => {
+                    if (editor?.isActive("docCallout")) {
+                      editor.chain().focus().setDocCalloutTone(tone.id).run();
+                    } else {
+                      editor?.chain().focus().insertDocCallout(tone.id).run();
+                    }
+                    setOpenMenu(null);
+                  })}
+                >
+                  <span>{tone.label}</span>
+                </button>
+              ))}
+              {editor?.isActive("docCallout") ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onMouseDown={keepFocus(() => {
+                    editor?.chain().focus().unsetDocCallout().run();
+                    setOpenMenu(null);
+                  })}
+                >
+                  <span>Remove callout</span>
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        <Tool
+          label="Spoiler block"
+          active={!!editor?.isActive("docSpoiler")}
+          onMouseDown={keepFocus(() => {
+            if (!editor) return;
+            if (editor.isActive("docSpoiler")) {
+              editor.chain().focus().unsetDocSpoiler().run();
+            } else {
+              editor.chain().focus().insertDocSpoiler("Spoiler").run();
+            }
+          })}
+        >
+          <SpoilerIcon />
+        </Tool>
         <Tool label="Link" active={!!editor?.isActive("link")} onMouseDown={keepFocus(onLink)}>
           <LinkIcon />
         </Tool>
@@ -584,6 +644,12 @@ export function FormatBar({ editor, onLink, onUploadImage, prosePrefs, onProsePr
               <button type="button" role="menuitem" onMouseDown={keepFocus(() => { editor?.chain().focus().setHorizontalRule().run(); setOpenMenu(null); })}>
                 Scene break
               </button>
+              <button type="button" role="menuitem" onMouseDown={keepFocus(() => { editor?.chain().focus().insertDocCallout("system").run(); setOpenMenu(null); })}>
+                System box
+              </button>
+              <button type="button" role="menuitem" onMouseDown={keepFocus(() => { editor?.chain().focus().insertDocSpoiler("Spoiler").run(); setOpenMenu(null); })}>
+                Spoiler block
+              </button>
               <button type="button" role="menuitem" onMouseDown={keepFocus(() => { editor?.chain().focus().insertDocTable({ rows: 3, cols: 3 }).run(); setOpenMenu(null); })}>
                 Insert 3×3 table
               </button>
@@ -751,6 +817,25 @@ function QuoteIcon() {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true">
       <path d="M6.5 4.5c-2 .4-3 1.6-3 3.2V12h3.2V8.2H5.2M12.5 4.5c-2 .4-3 1.6-3 3.2V12H12.7V8.2h-1.5" />
+    </svg>
+  );
+}
+
+function CalloutIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="2.5" y="3" width="11" height="10" rx="1.6" />
+      <path d="M5.5 6.5h5M5.5 9.5h3.5" />
+    </svg>
+  );
+}
+
+function SpoilerIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M2 8s2.3-3.5 6-3.5S14 8 14 8s-2.3 3.5-6 3.5S2 8 2 8Z" />
+      <circle cx="8" cy="8" r="1.5" />
+      <path d="M3 13 13 3" />
     </svg>
   );
 }

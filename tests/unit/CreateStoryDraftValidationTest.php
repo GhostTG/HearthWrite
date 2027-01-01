@@ -232,4 +232,36 @@ final class CreateStoryDraftValidationTest extends HearthwriteUnitTestCase {
             'onboarding_nonce' => 'valid-onboarding-nonce',
         ]));
     }
+
+    public function test_ai_disclosure_validation_defaults_to_human_written_and_accepts_valid_modes(): void {
+        Functions\when('sanitize_key')->alias(static function ($value) {
+            return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string) $value));
+        });
+        Functions\when('sanitize_text_field')->returnArg(1);
+        Functions\when('sanitize_textarea_field')->returnArg(1);
+        Functions\when('sanitize_file_name')->returnArg(1);
+        Functions\when('esc_url_raw')->returnArg(1);
+        Functions\when('absint')->alias(static function ($value) {
+            return abs((int) $value);
+        });
+        Functions\when('__')->returnArg(1);
+
+        $base = [
+            'title' => 'Draft story',
+            'description' => 'Description',
+            'subtitle' => 'Hook',
+            'content_rating' => 'teen',
+            'primary_genre' => 1,
+        ];
+
+        $defaulted = hw_cs_validate_story_payload($base);
+        $invalid = hw_cs_validate_story_payload(array_merge($base, ['ai_disclosure' => 'bogus']));
+        $assisted = hw_cs_validate_story_payload(array_merge($base, ['ai_disclosure' => 'ai_assisted_editing']));
+        $generated = hw_cs_validate_story_payload(array_merge($base, ['ai_disclosure' => 'ai_generated']));
+
+        $this->assertSame('human_written', $defaulted['data']['ai_disclosure']);
+        $this->assertSame('human_written', $invalid['data']['ai_disclosure']);
+        $this->assertSame('ai_assisted_editing', $assisted['data']['ai_disclosure']);
+        $this->assertSame('ai_generated', $generated['data']['ai_disclosure']);
+    }
 }

@@ -80,12 +80,20 @@
   color: var(--pc-ink) !important;
   backdrop-filter: blur(12px);
 }
-.hw-profile-hybrid[data-cos-container] :is(.bento-tile, .bento-tile.is-sunken, .bento-tile--between, .side-box, .steam-crest, .hw-prog-aside-card) {
+.hw-profile-hybrid[data-cos-container] :is(.bento-tile, .bento-tile.is-sunken, .bento-tile--between, .side-box, .steam-crest, .hw-prog-aside-card:not(.hw-prog-quests)) {
   background: var(--pc-tile) !important;
   border: 1.5px solid var(--pc-border) !important;
   border-radius: var(--pc-r) !important;
   box-shadow: var(--pc-shadow) !important;
   color: var(--pc-ink) !important;
+}
+.hw-profile-hybrid[data-cos-container] .side-box--quests .hw-prog-aside-card,
+.hw-profile-hybrid .side-box--quests .hw-prog-aside-card {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
 }
 .hw-profile-hybrid[data-cos-container] :is(.bento-well, .shelf-well, .seal-tile, .bar-track) {
   background: var(--pc-well) !important;
@@ -136,15 +144,14 @@
   color: var(--pc-muted) !important;
 }
 
-/* Live Seamless Full-Height Backdrop — dissolves directly into active ground (--pc-ground when themed, --room standalone) with zero black-then-white banding */
-.hw-profile-hybrid[data-cos-backdrop="1"] .steam-backdrop {
-  position: relative !important;
-  overflow: hidden !important;
-  background: var(--room) !important;
-}
+/* Live Seamless Full-Height Backdrop — dissolves directly into active sitewide theme (transparent canvas over body --room + theme pattern) */
+.hw-profile-hybrid[data-cos-backdrop="1"],
+.hw-profile-hybrid[data-cos-backdrop="1"] .steam-backdrop,
 .hw-profile-hybrid[data-cos-container][data-cos-backdrop="1"],
 .hw-profile-hybrid[data-cos-container][data-cos-backdrop="1"] .steam-backdrop {
-  background: var(--pc-ground, var(--room)) !important;
+  position: relative !important;
+  overflow: hidden !important;
+  background: transparent !important;
 }
 .hw-profile-hybrid[data-cos-backdrop="1"] .steam-bg-media {
   position: absolute !important;
@@ -160,17 +167,19 @@
   mask-image: linear-gradient(
     to bottom,
     var(--text) 0%,
-    var(--text) 38%,
-    color-mix(in srgb, var(--text) 68%, transparent) 62%,
-    color-mix(in srgb, var(--text) 22%, transparent) 84%,
-    transparent 100%
+    var(--text) 42%,
+    color-mix(in srgb, var(--text) 78%, transparent) 60%,
+    color-mix(in srgb, var(--text) 42%, transparent) 76%,
+    color-mix(in srgb, var(--text) 12%, transparent) 90%,
+    transparent 98%
   );
   -webkit-mask-image: linear-gradient(
     to bottom,
     var(--text) 0%,
-    var(--text) 38%,
-    color-mix(in srgb, var(--text) 68%, transparent) 62%,
-    color-mix(in srgb, var(--text) 22%, transparent) 84%,
-    transparent 100%
+    var(--text) 42%,
+    color-mix(in srgb, var(--text) 78%, transparent) 60%,
+    color-mix(in srgb, var(--text) 42%, transparent) 76%,
+    color-mix(in srgb, var(--text) 12%, transparent) 90%,
+    transparent 98%
   );
 }

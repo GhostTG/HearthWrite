@@ -75,7 +75,7 @@
 }
 
 .hw-promo-card__cover--ad {
-  background-color: color-mix(in srgb, var(--hw-elevated) 88%, #1a1410);
+  background-color: color-mix(in srgb, var(--hw-elevated) 88%, var(--hw-bg));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -116,6 +116,16 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--hw-text-soft);
+}
+
+.hw-promo-card__hook {
+  color: var(--hw-text);
+  font-style: italic;
+}
+
+.hw-promo-card--story .hw-promo-card__badge {
+  color: var(--hw-accent-strong);
+  border-color: color-mix(in srgb, var(--hw-accent) 46%, var(--hw-border));
 }
 
 .hw-promo-card__cta {
@@ -236,4 +246,158 @@
 
 .hw-promo-card--adsense:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
   display: none;
+}
+
+/*
+ * Shelf-native boosted / promoted book (Explore, Home, Collections):
+ * Shares exact 2:3 cover-above-plank + caption-below-plank anatomy with sibling H3 Books
+ * so covers sit flush on the shelf plank without clipping or lifting sibling books.
+ */
+.hw-promo-shelf__bk {
+  position: relative;
+}
+
+.hw-promo-shelf__cov {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--hw-card-aspect, 2 / 3);
+  overflow: hidden;
+  border-radius: var(--jacket, var(--hw-radius-md));
+  background: var(--well, var(--hw-card));
+  box-shadow: var(--clay-cover, var(--hw-shadow-md));
+}
+
+.hw-promo-shelf--story .hw-promo-shelf__cov {
+  box-shadow:
+    var(--clay-cover, var(--hw-shadow-md)),
+    inset 0 0 0 1px color-mix(in srgb, var(--cbtn, var(--hw-accent)) 52%, transparent);
+}
+
+.hw-promo-shelf__cov > .cvl {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-decoration: none;
+  color: inherit;
+}
+
+.hw-promo-shelf__cov > .cvl img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.hw-promo-shelf__cov--text > .cvl {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2.25rem var(--hw-space-sm) var(--hw-space-sm);
+  text-align: center;
+  background: var(--surface, var(--hw-elevated));
+}
+
+.hw-promo-shelf__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--hw-space-xs);
+}
+
+.hw-promo-shelf__stage-title {
+  font: 700 1rem / 1.2 var(--disp, var(--h3-disp));
+  color: var(--text, var(--hw-text-strong));
+}
+
+.hw-promo-shelf__stage-cta {
+  font: 700 0.7rem / 1 var(--ui, var(--h3-ui));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--clink, var(--hw-accent-strong));
+}
+
+.hw-promo-shelf__badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 4;
+  max-width: calc(100% - 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  padding: 3.5px 7px;
+  border-radius: var(--hw-radius-pill);
+  border: 1px solid color-mix(in srgb, var(--cbtn, var(--hw-accent)) 52%, transparent);
+  background: color-mix(in srgb, var(--well, var(--hw-bg)) 82%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--text, var(--hw-text-strong));
+  font: 700 8.5px / 1 var(--ui, var(--h3-ui));
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hw-promo-shelf__cap {
+  min-width: 0;
+}
+
+.hw-promo-shelf__meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  max-width: 100%;
+  min-width: 0;
+  font: 600 11.5px / 1.2 var(--ui, var(--h3-ui));
+  color: var(--clink, var(--hw-accent-strong));
+}
+
+.hw-promo-shelf__meta > span:last-child {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hw-promo-shelf__dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: var(--hw-radius-pill);
+  background: var(--cbtn, var(--hw-accent));
+}
+
+html[data-theme="light"] .hw-promo-shelf__badge {
+  background: color-mix(in srgb, var(--surface, var(--hw-elevated)) 90%, transparent);
+  color: color-mix(in srgb, var(--clink, var(--hw-accent-strong)) 78%, var(--text, var(--hw-text-strong)));
+}
+
+html[data-theme="light"] .hw-promo-shelf__meta {
+  color: color-mix(in srgb, var(--clink, var(--hw-accent-strong)) 82%, var(--text, var(--hw-text-strong)));
+}
+
+.hw-promo-shelf--adsense:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+  display: none;
+}
+
+.hw-e7-book-row .hw-promo-shelf__bk {
+  width: 60px;
+  flex: none;
+}
+
+.hw-e7-book-row .hw-promo-shelf__badge,
+.hw-e7-mob-card .hw-promo-shelf__badge {
+  display: none;
+}
+
+.hw-e7-mob-card .hw-promo-shelf__meta {
+  font-size: 10px;
+  gap: 4px;
 }

@@ -1,11 +1,18 @@
 <?php
 declare(strict_types=1);
 
+use Brain\Monkey;
+use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 
 final class FoundingCohortTest extends TestCase {
     public static function setUpBeforeClass(): void {
+        Monkey\setUp();
+        Functions\when('add_shortcode')->justReturn(true);
+        Functions\when('add_action')->justReturn(true);
+        Functions\when('add_filter')->justReturn(true);
         require_once __DIR__ . '/../../wp-content/themes/kadence-child/PHP/monetization/HearthWriteFoundingCohort.php';
+        Monkey\tearDown();
     }
 
     public function testSeatSummaryCapsAt100(): void {
@@ -69,5 +76,15 @@ final class FoundingCohortTest extends TestCase {
         ]);
         $this->assertFalse($already['qualified']);
         $this->assertContains('already_granted', $already['reasons']);
+
+        $aiStory = hw_founding_evaluate_metrics([
+            'published_words' => 8000,
+            'substantive_chapters' => 5,
+            'good_standing' => true,
+            'originality_ok' => true,
+            'human_written_ok' => false,
+        ]);
+        $this->assertFalse($aiStory['qualified']);
+        $this->assertContains('ai_disclosure_not_human_written', $aiStory['reasons']);
     }
 }

@@ -5,7 +5,7 @@
  * - Schema: hw_arc_products & hw_arc_purchases (migration 0018).
  * - Packaging: uses existing server EPUB 3 generator hw_story_export_build_epub()
  *   (DRM-free, watermark-free) behind HMAC-signed expiring download URLs.
- * - Payments: Embers or Stripe Elements Card at 90/10 -> ember_payable (arc_download_credit).
+ * - Payments: Embers or Stripe Elements Card at 90/10 -> embers (arc_download_credit).
  * - UI: Studio volume pricing panel, Story Page purchase card, and Library -> Downloads list.
  *
  * @package Kadence_Child
@@ -223,7 +223,7 @@ if (!function_exists('hw_arc_user_purchase')) {
 
 if (!function_exists('hw_arc_record_purchase_and_credit')) {
     /**
-     * Idempotently credit 90% to author ember_payable (arc_download_credit) and record hw_arc_purchases.
+     * Idempotently credit 90% to author embers (arc_download_credit) and record hw_arc_purchases.
      *
      * @param array<string,mixed> $product
      * @return array{ok:bool,credited:int,duplicate?:bool,error?:string}
@@ -253,12 +253,13 @@ if (!function_exists('hw_arc_record_purchase_and_credit')) {
         try {
             $write = hw_ledger_write([
                 'account_id' => $author_id,
-                'account_type' => 'ember_payable',
+                'account_type' => 'embers',
                 'currency' => 'EMB',
                 'amount' => $creator,
                 'entry_type' => 'arc_download_credit',
                 'key' => 'arc:' . sanitize_text_field($payment_ref),
                 'meta' => [
+                    'hard' => true,
                     'product_id' => $product_id,
                     'story_id' => absint($product['story_id'] ?? 0),
                     'volume_id' => absint($product['volume_id'] ?? 0),

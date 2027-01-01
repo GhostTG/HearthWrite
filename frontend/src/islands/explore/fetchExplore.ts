@@ -1,8 +1,11 @@
 import type {
   ExploreCountPayload,
   ExploreFiltersSchema,
+  ExploreHideLibraryMode,
   ExploreQueryState,
+  ExploreSavedRecipe,
   ExploreStoriesPayload,
+  ExploreSuggestPayload,
 } from "../../types/explore";
 import { fillExploreCardSlots } from "../../lib/fillExploreCardSlots";
 
@@ -84,6 +87,7 @@ export function buildExploreStoriesParams(query: ExploreQueryState): URLSearchPa
   if (query.contentRatings?.length) params.set("content_rating", query.contentRatings.join(","));
   if (query.languages?.length) params.set("language", query.languages.join(","));
   if (query.updatedWithin) params.set("updated_within", query.updatedWithin);
+  if (query.hideLibrary?.length) params.set("hide_library", query.hideLibrary.join(","));
   for (const [cat, slugs] of Object.entries(query.tags)) {
     if (slugs.length) params.set(cat, slugs.join(","));
   }
@@ -236,15 +240,111 @@ export async function fetchExploreCount(
   return normalized;
 }
 
-/** Shareable URL params: genre, sort_by, search, tag. */
+/** Shareable URL params: genre, sort_by, search, tag/tags. */
 export function readExploreUrlTagSlugs(): string[] {
   const params = new URLSearchParams(window.location.search);
-  const raw = params.get("tag");
+  const raw = [params.get("tag"), params.get("tags")].filter(Boolean).join(",");
   if (!raw) return [];
-  return raw
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  return [
+    ...new Set(
+      raw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+/** Instant autocomplete suggestions (Stories, Authors, Tags) for Explore search bar. */
+export async function fetchExploreSuggest(
+  endpoint: string,
+  q: string,
+  restNonce?: string,
+  signal?: AbortSignal,
+): Promise<ExploreSuggestPayload> {
+  const clean = q.trim();
+  if (clean.length < 2) return { stories: [], authors: [], tags: [] };
+  const sep = endpoint.includes("?") ? "&" : "?";
+  const res = await fetch(`${endpoint}${sep}q=${encodeURIComponent(clean)}`, {
+    credentials: "include",
+    headers: authHeaders(restNonce),
+    signal,
+  });
+  if (!res.ok) return { stories: [], authors: [], tags: [] };
+  const data = (await res.json()) as Partial<ExploreSuggestPayload>;
+  return {
+    stories: Array.isArray(data.stories) ? data.stories : [],
+    authors: Array.isArray(data.authors) ? data.authors : [],
+    tags: Array.isArray(data.tags) ? data.tags : [],
+  };
+}
+
+export async function fetchExploreRecipes(
+  endpoint: string,
+  restNonce?: string,
+  signal?: AbortSignal,
+): Promise<{ recipes: ExploreSavedRecipe[]; limit: number; is_premium: boolean; upgrade_url?: string }> {
+  const res = await fetch(endpoint, {
+    credentials: "include",
+    headers: authHeaders(restNonce),
+    signal,
+  });
+  if (!res.ok) return { recipes: [], limit: 3, is_premium: false };
+  const data = (await res.json()) as {
+    recipes?: ExploreSavedRecipe[];
+    limit?: number;
+    is_premium?: boolean;
+    upgrade_url?: string;
+  };
+  return {
+    recipes: Array.isArray(data.recipes) ? data.recipes : [],
+    limit: Number(data.limit) || 3,
+    is_premium: Boolean(data.is_premium),
+    upgrade_url: data.upgrade_url,
+  };
+}
+
+export async function saveExploreRecipe(
+  endpoint: string,
+  name: string,
+  query: ExploreQueryState,
+  restNonce?: string,
+): Promise<{ ok: boolean; message?: string; recipes?: ExploreSavedRecipe[]; limit?: number; upgrade_url?: string; code?: string }> {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+  };
+  if (restNonce) headers["X-WP-Nonce"] = restNonce;
+  const res = await fetch(endpoint, {
+    method: "POST",
+    credentials: "include",
+    headers,
+    body: JSON.stringify({ name, query }),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    message?: string;
+    recipes?: ExploreSavedRecipe[];
+    limit?: number;
+    upgrade_url?: string;
+    code?: string;
+  };
+  return { ok: Boolean(res.ok && data.ok), ...data };
+}
+
+export async function deleteExploreRecipe(
+  endpoint: string,
+  recipeId: string,
+  restNonce?: string,
+): Promise<{ ok: boolean; recipes?: ExploreSavedRecipe[] }> {
+  const base = endpoint.replace(/\/$/, "");
+  const res = await fetch(`${base}/${encodeURIComponent(recipeId)}`, {
+    method: "DELETE",
+    credentials: "include",
+    headers: authHeaders(restNonce),
+  });
+  const data = (await res.json().catch(() => ({}))) as { ok?: boolean; recipes?: ExploreSavedRecipe[] };
+  return { ok: Boolean(res.ok && data.ok), recipes: data.recipes };
 }
 
 export function placeTagSlugsInCategories(
@@ -363,7 +463,9 @@ const EXPLORE_URL_RESERVED = new Set([
   "content_rating",
   "language",
   "updated_within",
+  "hide_library",
   "tag",
+  "tags",
   "preview",
   "count_only",
   "preview_n",
@@ -440,6 +542,15 @@ export function readExploreQueryFromUrl(defaultSort: string): Partial<ExploreQue
   if (languages.length) out.languages = languages;
   const updatedWithin = params.get("updated_within");
   if (updatedWithin) out.updatedWithin = updatedWithin;
+  const hideLibRaw = csvParam(params, "hide_library");
+  if (hideLibRaw.length) {
+    const valid = hideLibRaw.flatMap((v): ExploreHideLibraryMode[] => {
+      if (v === "all" || v === "1" || v === "true") return ["library", "dropped", "completed"];
+      if (v === "library" || v === "dropped" || v === "completed") return [v];
+      return [];
+    });
+    if (valid.length) out.hideLibrary = [...new Set(valid)];
+  }
   const page = Number(params.get("page") || 0);
   if (page > 0) out.page = page;
   const perPage = Number(params.get("per_page") || 0);

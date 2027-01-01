@@ -37,7 +37,7 @@ if (!defined('HW_SCHEMA_VERSION')) {
      * table or index changes. The `schema_manifest` drift rule fails the build
      * if a module's own version constant moves without that happening.
      */
-    define('HW_SCHEMA_VERSION', 19);
+    define('HW_SCHEMA_VERSION', 24);
 }
 
 if (!defined('HW_SCHEMA_LOCK_NAME')) {
@@ -149,6 +149,7 @@ if (!function_exists('hw_schema_known_tables')) {
             'hw_chapter_comment_votes',
             'hw_chapter_emoji_reactions',
             'hw_chapter_poll_votes',
+            'hw_story_comment_mutes',
             'hw_prompt_submissions',
             'hw_prompt_votes',
             'hw_prompt_event_log',
@@ -175,6 +176,12 @@ if (!function_exists('hw_schema_known_tables')) {
             'hw_ad_revenue_periods',
             'hw_arc_products',
             'hw_arc_purchases',
+            'hw_beta_preview_links',
+            'hw_beta_notes',
+            'hw_author_webhooks',
+            'hw_series',
+            'hw_series_items',
+            'hw_story_collaborators',
         ], true);
         return $tables;
     }
@@ -374,7 +381,7 @@ if (!function_exists('hw_schema_installers')) {
             'hw_install_scalable_tables' => ['tables' => 5, 'lazy' => false, 'note' => 'interactions, votes, likes, lists'],
             'hw_tracking_install_tables' => ['tables' => 8, 'lazy' => false, 'note' => 'marks, state, sessions, events, signals'],
             'hw_ratings_install_tables' => ['tables' => 1, 'lazy' => false, 'note' => 'reviewer profiles'],
-            'hw_chapter_discussion_install_tables' => ['tables' => 3, 'lazy' => false, 'note' => 'comments, votes, reactions'],
+            'hw_chapter_discussion_install_tables' => ['tables' => 5, 'lazy' => false, 'note' => 'comments, votes, reactions, polls, story mutes'],
             'hw_arena_install_tables' => ['tables' => 4, 'lazy' => false, 'note' => 'prompts; reindexes at v1.1'],
             'hw_notifications_install' => ['tables' => 1, 'lazy' => false, 'note' => 'notifications'],
             'hw_account_audit_install' => ['tables' => 1, 'lazy' => false, 'note' => 'account audit'],
@@ -389,6 +396,10 @@ if (!function_exists('hw_schema_installers')) {
             'hw_affiliates_install' => ['tables' => 2, 'lazy' => false, 'note' => 'self-serve affiliate links and commission ledger'],
             'hw_chapter_ad_revshare_install' => ['tables' => 2, 'lazy' => false, 'note' => '70% chapter ad impressions and monthly settlement periods'],
             'hw_arc_downloads_install' => ['tables' => 2, 'lazy' => false, 'note' => '90/10 DRM-free completed-arc EPUB products and purchases'],
+            'hw_beta_preview_install_tables' => ['tables' => 2, 'lazy' => true, 'note' => 'beta reader private draft links and paragraph notes'],
+            'hw_author_webhooks_install_tables' => ['tables' => 1, 'lazy' => true, 'note' => 'author Discord and custom publish webhooks'],
+            'hw_series_install' => ['tables' => 2, 'lazy' => true, 'note' => 'multi-book series and ordered series items'],
+            'hw_collaborators_install' => ['tables' => 1, 'lazy' => true, 'note' => 'co-author and editor story collaborators'],
         ];
     }
 }

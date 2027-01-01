@@ -36,6 +36,29 @@ function escapeHtml(value: string): string {
 
 export function htmlToMarkdown(html: string): string {
   const md = (html || "")
+    .replace(
+      /<aside\b[^>]*data-hw-callout="([^"]+)"[^>]*>([\s\S]*?)<\/aside>/gi,
+      (_, tone: string, inner: string) => {
+        const body = htmlToMarkdown(inner)
+          .split("\n")
+          .map((line) => (line ? `> ${line}` : ">"))
+          .join("\n");
+        return `\n\n> **[${tone.toUpperCase()}]**\n${body}\n\n`;
+      },
+    )
+    .replace(
+      /<details\b[^>]*class="[^"]*hw-chapter-spoiler[^"]*"[^>]*>([\s\S]*?)<\/details>/gi,
+      (_, inner: string) => {
+        const sumMatch = inner.match(/<summary[^>]*>([\s\S]*?)<\/summary>/i);
+        const label = sumMatch ? decodeEntities(sumMatch[1].replace(/<[^>]+>/g, "")).trim() || "Spoiler" : "Spoiler";
+        const rest = inner.replace(/<summary[^>]*>[\s\S]*?<\/summary>/i, "");
+        const body = htmlToMarkdown(rest)
+          .split("\n")
+          .map((line) => (line ? `> ${line}` : ">"))
+          .join("\n");
+        return `\n\n> **Spoiler — ${label}**\n${body}\n\n`;
+      },
+    )
     .replace(/<hr[^>]*>/gi, "\n\n***\n\n")
     .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, "\n\n## $1\n\n")
     .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, "\n\n### $1\n\n")
@@ -54,8 +77,21 @@ export function htmlToMarkdown(html: string): string {
 
 export function htmlToPlain(html: string): string {
   const txt = (html || "")
+    .replace(
+      /<aside\b[^>]*data-hw-callout="([^"]+)"[^>]*>([\s\S]*?)<\/aside>/gi,
+      (_, tone: string, inner: string) => `\n\n[${tone.toUpperCase()}]\n${htmlToPlain(inner)}\n[/${tone.toUpperCase()}]\n\n`,
+    )
+    .replace(
+      /<details\b[^>]*class="[^"]*hw-chapter-spoiler[^"]*"[^>]*>([\s\S]*?)<\/details>/gi,
+      (_, inner: string) => {
+        const sumMatch = inner.match(/<summary[^>]*>([\s\S]*?)<\/summary>/i);
+        const label = sumMatch ? decodeEntities(sumMatch[1].replace(/<[^>]+>/g, "")).trim() || "Spoiler" : "Spoiler";
+        const rest = inner.replace(/<summary[^>]*>[\s\S]*?<\/summary>/i, "");
+        return `\n\n[SPOILER: ${label}]\n${htmlToPlain(rest)}\n[/SPOILER]\n\n`;
+      },
+    )
     .replace(/<hr[^>]*>/gi, "\n\n* * *\n\n")
-    .replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi, "\n\n")
+    .replace(/<\/(p|div|h[1-6]|li|blockquote|aside|details|summary)>/gi, "\n\n")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, "");
   return decodeEntities(txt)
@@ -114,6 +150,8 @@ export function compileManuscript(doc: ExportDocument, format: ExportFormat, inc
   .chapter { page-break-before: always; margin-top: 3rem; }
   hr { border: 0; text-align: center; margin: 2rem 0; }
   hr::after { content: "* * *"; color: ${MANUSCRIPT_EXPORT_COLORS.sceneBreak}; }
+  aside.hw-chapter-callout, details.hw-chapter-spoiler { margin: 1.5rem 0; padding: 1rem 1.25rem; border-left: 3px solid ${MANUSCRIPT_EXPORT_COLORS.titleDivider}; }
+  details.hw-chapter-spoiler summary { font-weight: 600; cursor: pointer; }
 </style>
 </head>
 <body>

@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { color, grid, H, readPalette, W, type Scene } from "./engine";
 import type { LightingMood, WorldSetting } from "./mapModel";
 import { readFeatures, readLayers, type AtlasBase, type WorldClimate, type WorldSeaLevel, type WorldStyle, type WorldTheme } from "./presets";
@@ -6,10 +6,12 @@ import type { SculptOp } from "./worldSculpt";
 import { hasBlankOp } from "./worldSculpt";
 import { renderBlankBase2D, renderBuilderOps2D, renderBuilderSelection2D, renderSingleBuilderOp2D } from "./atlasBuilderOps";
 import {
+  computeAtlasBackingSize,
   getPixelAtlasRevision,
   onPixelAtlasReady,
   preloadPixelAtlasGenres,
   requiredPixelGenresFor,
+  upgradePixelAtlasToFull,
   type PixelAtlasGenre,
 } from "./atlasPixelAtlasLoader";
 import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
@@ -108,6 +110,7 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
   const baseCacheRef = useRef<{ key: string; canvas: HTMLCanvasElement } | null>(null);
   const samplerRef = useRef<CanvasRenderingContext2D | null>(null);
   const sizeRef = useRef({ w: 0, h: 0 });
+  const [upscalingBacking, setUpscalingBacking] = useState(false);
   const propsRef = useRef({ preset, seed, style, setting, lighting, theme, climate, seaLevel, scaleKm, floor, layers, features, sculptOps, selectedOpId, hoveredOpId, previewOp, zoomScale, preview, interactive });
   propsRef.current = { preset, seed, style, setting, lighting, theme, climate, seaLevel, scaleKm, floor, layers, features, sculptOps, selectedOpId, hoveredOpId, previewOp, zoomScale, preview, interactive };
 
@@ -124,23 +127,24 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
     const p = propsRef.current;
     // During active sculpting/dragging, render at fast 1x interactive resolution (up to 16x fewer pixels)
     // and automatically sharpen back to full hi-DPI zoom resolution the moment the stroke ends.
-    const fastInteractive = Boolean(p.interactive) && !p.preview;
-    const baseDpr = p.preview || fastInteractive ? 1 : Math.min(2, window.devicePixelRatio || 1);
-    const zScale = p.zoomScale || 1;
-    const zoomBoost = p.preview || fastInteractive
-      ? 1
-      : zScale >= 3.0
-        ? 3.25
-        : zScale >= 2.0
-          ? 2.25
-          : zScale >= 1.25
-            ? 1.5
-            : 1;
-    const maxW = p.preview ? 480 : fastInteractive ? 960 : 3840;
-    const rawW = Math.round(canvas.clientWidth * baseDpr * zoomBoost);
-    const scaleClamp = rawW > maxW ? maxW / rawW : 1;
-    const nextW = Math.max(1, Math.round(rawW * scaleClamp));
-    const nextH = Math.max(1, Math.round(canvas.clientHeight * baseDpr * zoomBoost * scaleClamp));
+    const isMobileViewport =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      (window.matchMedia("(max-width: 900px)").matches || window.matchMedia("(pointer: coarse)").matches);
+    const backing = computeAtlasBackingSize({
+      preset: p.preset,
+      clientWidth: canvas.clientWidth,
+      clientHeight: canvas.clientHeight,
+      devicePixelRatio: window.devicePixelRatio || 1,
+      zoomScale: p.zoomScale || 1,
+      preview: p.preview,
+      interactive: p.interactive,
+      isMobileViewport,
+      logicalWidth: W,
+    });
+    setUpscalingBacking((prev) => (prev === backing.usePixelatedCss ? prev : backing.usePixelatedCss));
+    const nextW = backing.width;
+    const nextH = backing.height;
     const resized = nextW !== sizeRef.current.w || nextH !== sizeRef.current.h;
     if (!force && !resized) return;
     if (resized) {
@@ -339,9 +343,13 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
   const zoomTier = pZoomTier(preview, interactive, zoomScale);
   useEffect(() => {
     if (preview) return;
+    if (zoomScale >= 2.25 && isProceduralPreset(preset) && typeof window !== "undefined" && !window.matchMedia?.("(pointer: coarse)").matches) {
+      const needed = requiredPixelGenresFor(preset, setting);
+      if (needed.length > 0) upgradePixelAtlasToFull(needed);
+    }
     const t = window.setTimeout(() => paintRef.current(false), 110);
     return () => window.clearTimeout(t);
-  }, [zoomTier, preview]);
+  }, [zoomTier, preview, zoomScale, preset, setting]);
 
   // 60fps lightweight overlay canvas for cursor ghost preview, hover highlight, live dragging road/wall, and drag-to-size room
   useEffect(() => {
@@ -373,7 +381,7 @@ export const AtlasCanvas = memo(function AtlasCanvas({ preset, seed, style, sett
   }, [previewOp, hoveredOpId, selectedOpId, sculptOps, zoomScale, setting, lighting, seed]);
 
   const isPixelPreset = preset === "city" || preset === "dungeon" || preset === "floorplan";
-  const rasterStyle = isPixelPreset && !preview && zoomScale > 1.05
+  const rasterStyle = isPixelPreset && !preview && (zoomScale > 1.05 || upscalingBacking)
     ? ({ imageRendering: "pixelated" } as const)
     : undefined;
 

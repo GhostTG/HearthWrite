@@ -1,5 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { CardDTO } from "../../types/card";
+import type { LibraryListDTO } from "../../types/library";
+import type { ShelfStatusId } from "./libraryActions";
+import { SHELF_STATUS_OPTIONS, type LibraryBookmarkDTO } from "./libraryShelfData";
 
 export type LibraryProgressMeta = {
   progress: number;
@@ -12,6 +15,14 @@ type LibraryProgressCardProps = {
   menuOpen: boolean;
   onOpenMenu: () => void;
   onCloseMenu: () => void;
+  currentShelf?: Exclude<ShelfStatusId, "none"> | null;
+  unreadChapters?: number;
+  nextUnreadUrl?: string;
+  bookmark?: LibraryBookmarkDTO | null;
+  lists?: LibraryListDTO[];
+  onMoveStatus?: (story: CardDTO, status: Exclude<ShelfStatusId, "none">) => void;
+  onRemove?: (story: CardDTO) => void;
+  onToggleList?: (listId: string, story: CardDTO) => void;
 };
 
 function genreChips(story: CardDTO): string[] {
@@ -30,20 +41,28 @@ function genreChips(story: CardDTO): string[] {
   return out;
 }
 
-/** Vertical phone Library card: cover + title/author/tags + terracotta progress. */
+/** Vertical phone Library card: cover + title/author/tags + terracotta progress + full action menu. */
 export function LibraryProgressCard({
   story,
   progress,
   menuOpen,
   onOpenMenu,
   onCloseMenu,
+  currentShelf = null,
+  unreadChapters = 0,
+  nextUnreadUrl,
+  bookmark = null,
+  lists = [],
+  onMoveStatus,
+  onRemove,
+  onToggleList,
 }: LibraryProgressCardProps) {
   const menuId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [flipUp, setFlipUp] = useState(false);
-  const pct = Math.max(0, Math.min(100, Math.round(progress.progress)));
+  const pct = Math.max(0, Math.min(100, Math.floor(progress.progress)));
   const chips = genreChips(story);
-  const href = story.chapter_url || story.url || "#";
+  const href = (unreadChapters > 0 && nextUnreadUrl) || story.chapter_url || story.url || "#";
   const dummy = Boolean(story.is_dummy) || story.id <= 0;
 
   useEffect(() => {
@@ -67,7 +86,7 @@ export function LibraryProgressCard({
     const btn = wrapRef.current?.querySelector("button");
     if (btn) {
       const rect = btn.getBoundingClientRect();
-      setFlipUp(window.innerHeight - rect.bottom < 180);
+      setFlipUp(window.innerHeight - rect.bottom < 260);
     }
   }, [menuOpen]);
 
@@ -89,7 +108,17 @@ export function LibraryProgressCard({
         <span className="hw-library-progress-card__body">
           <span className="hw-library-progress-card__head">
             <span className="hw-library-progress-card__titles">
-              <span className="hw-library-progress-card__title">{story.title}</span>
+              <span className="hw-library-progress-card__title">
+                {story.title}
+                {unreadChapters > 0 ? (
+                  <span className="hw-lib-unread-badge hw-lib-unread-badge--sm">
+                    +{unreadChapters} new
+                  </span>
+                ) : null}
+              </span>
+              {story.author ? (
+                <span className="hw-library-progress-card__author">{story.author}</span>
+              ) : null}
             </span>
           </span>
           {chips.length ? (
@@ -99,6 +128,11 @@ export function LibraryProgressCard({
                   {label}
                 </span>
               ))}
+              {bookmark?.chapter_url ? (
+                <span className="hw-library-progress-card__chip hw-lib-bm-chip">
+                  Bookmarked
+                </span>
+              ) : null}
             </span>
           ) : null}
           <span className="hw-library-progress-card__progress">
@@ -143,9 +177,79 @@ export function LibraryProgressCard({
             {dummy ? (
               <p className="hw-library-progress-card__menu-note">Preview only.</p>
             ) : (
-              <a className="hw-library-progress-card__menu-item" role="menuitem" href={href}>
-                Open story
-              </a>
+              <>
+                <a className="hw-library-progress-card__menu-item" role="menuitem" href={href}>
+                  {unreadChapters > 0 ? `Read +${unreadChapters} new` : "Open story"}
+                </a>
+                {bookmark?.chapter_url ? (
+                  <a
+                    className="hw-library-progress-card__menu-item"
+                    role="menuitem"
+                    href={`${bookmark.chapter_url}#hw-resume-bookmark`}
+                  >
+                    Jump to bookmark
+                  </a>
+                ) : null}
+                {onMoveStatus ? (
+                  <>
+                    <div className="hw-lib-menu-sep" role="separator" />
+                    <span className="hw-lib-menu-heading">Move to shelf</span>
+                    {SHELF_STATUS_OPTIONS.filter((o) => o.id !== currentShelf).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="menuitem"
+                        className="hw-library-progress-card__menu-item"
+                        onClick={() => {
+                          onCloseMenu();
+                          onMoveStatus(story, opt.id);
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </>
+                ) : null}
+                {onToggleList && lists.length > 0 ? (
+                  <>
+                    <div className="hw-lib-menu-sep" role="separator" />
+                    <span className="hw-lib-menu-heading">Custom lists</span>
+                    {lists.slice(0, 5).map((list) => {
+                      const inList = (list.stories ?? []).some((s) => s.id === story.id);
+                      return (
+                        <button
+                          key={list.id}
+                          type="button"
+                          role="menuitem"
+                          className="hw-library-progress-card__menu-item"
+                          onClick={() => {
+                            onCloseMenu();
+                            onToggleList(list.id, story);
+                          }}
+                        >
+                          {inList ? `✓ ${list.title}` : `+ ${list.title}`}
+                        </button>
+                      );
+                    })}
+                  </>
+                ) : null}
+                {onRemove ? (
+                  <>
+                    <div className="hw-lib-menu-sep" role="separator" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="hw-library-progress-card__menu-item hw-lib-menu-danger"
+                      onClick={() => {
+                        onCloseMenu();
+                        onRemove(story);
+                      }}
+                    >
+                      Remove from shelf
+                    </button>
+                  </>
+                ) : null}
+              </>
             )}
           </div>
         ) : null}

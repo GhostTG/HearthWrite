@@ -529,6 +529,224 @@ if (!function_exists('hw_author_dashboard_render_analytics')) {
                 <?php else :
                     // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- returns escaped HTML from internal analytics renderer.
                     echo hw_ad_render_analytics_workspace_tab($active, $ctx);
+                    if ($active === 'chapters' && $story_id > 0) :
+                        $scroll_funnels = is_array($ctx['chapter_scroll_funnels'] ?? null)
+                            ? $ctx['chapter_scroll_funnels']
+                            : (function_exists('hw_ad_analytics_chapter_scroll_funnels') ? hw_ad_analytics_chapter_scroll_funnels($story_id, $timeframe) : []);
+                        if ($scroll_funnels !== []) :
+                            ?>
+                            <section class="lib-slab ap-card v6-c s12" data-hw-scroll-depth-funnel>
+                                <div class="md-well">
+                                    <header class="ap-h v6-h">
+                                        <div class="ap-ht"><h3><?php esc_html_e('Scroll-Depth Funnel', 'default'); ?></h3></div>
+                                    </header>
+                                    <div class="ap-tbl-wrap">
+                                        <table class="ap-tbl">
+                                            <thead>
+                                                <tr>
+                                                    <th><?php esc_html_e('Chapter', 'default'); ?></th>
+                                                    <th><?php esc_html_e('Opens', 'default'); ?></th>
+                                                    <th>25%</th>
+                                                    <th>50%</th>
+                                                    <th>75%</th>
+                                                    <th><?php esc_html_e('Complete', 'default'); ?></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <?php foreach ($scroll_funnels as $row) :
+                                                    $funnel = is_array($row['funnel'] ?? null) ? $row['funnel'] : null;
+                                                    ?>
+                                                    <tr>
+                                                        <td><?php echo esc_html(sprintf(__('Ch. %1$d · %2$s', 'default'), (int) ($row['number'] ?? 0), (string) ($row['title'] ?? ''))); ?></td>
+                                                        <td><?php echo esc_html(number_format_i18n((int) ($row['opens'] ?? 0))); ?></td>
+                                                        <?php if ($funnel === null) : ?>
+                                                            <td>—</td>
+                                                            <td>—</td>
+                                                            <td>—</td>
+                                                            <td>—</td>
+                                                        <?php else : ?>
+                                                            <td>
+                                                                <span><?php echo esc_html((string) $funnel['p25']); ?>%</span>
+                                                                <?php echo hw_ad_an_track((float) $funnel['p25'], 'hu-info'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                                            </td>
+                                                            <td>
+                                                                <span><?php echo esc_html((string) $funnel['p50']); ?>%</span>
+                                                                <?php echo hw_ad_an_track((float) $funnel['p50'], 'hu-gold'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                                            </td>
+                                                            <td>
+                                                                <span><?php echo esc_html((string) $funnel['p75']); ?>%</span>
+                                                                <?php echo hw_ad_an_track((float) $funnel['p75'], 'hu-ember'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                                            </td>
+                                                            <td>
+                                                                <span><?php echo esc_html((string) $funnel['complete']); ?>%</span>
+                                                                <?php echo hw_ad_an_track((float) $funnel['complete'], 'hu-ok'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                                            </td>
+                                                        <?php endif; ?>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </section>
+                            <?php
+                        endif;
+                    endif;
+                    if ($active === 'reception' && $story_id > 0 && function_exists('hw_review_cards')) :
+                        $reception_cards = hw_review_cards($story_id, 20, 'recent');
+                        $reception_nonce = wp_create_nonce('hw_story_nonce');
+                        $reception_ajax = admin_url('admin-ajax.php');
+                        ?>
+                        <section class="lib-slab ap-card v6-c s12" data-hw-reception-responses data-ajax="<?php echo esc_url($reception_ajax); ?>" data-nonce="<?php echo esc_attr($reception_nonce); ?>">
+                            <div class="md-well">
+                                <header class="ap-h v6-h">
+                                    <div class="ap-ht"><h3><?php esc_html_e('Review Responses', 'default'); ?></h3></div>
+                                </header>
+                                <?php if ($reception_cards === []) : ?>
+                                    <?php echo hw_ad_an_empty(__('No reviews yet.', 'default')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                <?php else : ?>
+                                    <ul class="ap-revs">
+                                        <?php foreach ($reception_cards as $rcard) :
+                                            $rid = (int) ($rcard['review_id'] ?? 0);
+                                            $ruid = (int) ($rcard['user_id'] ?? 0);
+                                            $rname = $ruid > 0 ? (string) get_the_author_meta('display_name', $ruid) : __('Hearthwrite Reader', 'default');
+                                            $rtext = trim(wp_strip_all_tags((string) ($rcard['text'] ?? '')));
+                                            $reply_html = trim((string) ($rcard['author_reply_html'] ?? ''));
+                                            $reply_plain = trim(wp_strip_all_tags($reply_html));
+                                            $reply_date = (string) ($rcard['author_reply_date_label'] ?? '');
+                                            ?>
+                                            <li data-hw-reception-review="<?php echo esc_attr((string) $rid); ?>">
+                                                <div class="ap-rh">
+                                                    <strong><?php echo esc_html($rname); ?></strong>
+                                                    <b><?php echo esc_html(number_format_i18n((float) ($rcard['overall'] ?? 0), 1)); ?></b>
+                                                    <span><?php echo esc_html((string) ($rcard['date_label'] ?? '')); ?></span>
+                                                </div>
+                                                <?php if ($rtext !== '') : ?>
+                                                    <p><?php echo esc_html(wp_html_excerpt($rtext, 240, '…')); ?></p>
+                                                <?php endif; ?>
+                                                <div class="hw-review-author-reply" data-hw-author-reply-box<?php echo $reply_html === '' ? ' hidden' : ''; ?>>
+                                                    <header class="hw-review-author-reply__head">
+                                                        <strong><?php esc_html_e('Author response', 'default'); ?></strong>
+                                                        <small data-hw-author-reply-date><?php echo esc_html($reply_date); ?></small>
+                                                    </header>
+                                                    <div class="hw-review-author-reply__body" data-hw-author-reply-body><?php echo $reply_html !== '' ? wpautop(wp_kses_post($reply_html)) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sanitized via wp_kses_post ?></div>
+                                                </div>
+                                                <form class="hw-ad-review-reply-form" data-hw-review-reply-form data-review-id="<?php echo esc_attr((string) $rid); ?>">
+                                                    <textarea class="hw-input" name="reply" rows="2" maxlength="1500" placeholder="<?php echo esc_attr__('Write an author response…', 'default'); ?>"><?php echo esc_textarea($reply_plain); ?></textarea>
+                                                    <div class="hw-ad-community__report-actions">
+                                                        <button type="submit" class="cbtn pri sm"><?php echo esc_html($reply_html !== '' ? __('Update response', 'default') : __('Reply', 'default')); ?></button>
+                                                        <?php if ($reply_html !== '') : ?>
+                                                            <button type="button" class="cbtn sm" data-hw-review-reply-delete data-review-id="<?php echo esc_attr((string) $rid); ?>"><?php esc_html_e('Delete response', 'default'); ?></button>
+                                                        <?php endif; ?>
+                                                        <button type="button" class="cbtn sm" data-hw-review-dispute data-review-id="<?php echo esc_attr((string) $rid); ?>"><?php esc_html_e('Dispute', 'default'); ?></button>
+                                                        <span class="hw-ad-community__status" data-hw-review-reply-status role="status"></span>
+                                                    </div>
+                                                </form>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                <?php endif; ?>
+                            </div>
+                        </section>
+                        <script>
+                        (function () {
+                          var box = document.querySelector('[data-hw-reception-responses]');
+                          if (!box || box.getAttribute('data-bound') === '1') return;
+                          box.setAttribute('data-bound', '1');
+                          var ajax = box.getAttribute('data-ajax') || '';
+                          var nonce = box.getAttribute('data-nonce') || '';
+                          function post(action, fields) {
+                            var fd = new FormData();
+                            fd.append('action', action);
+                            fd.append('nonce', nonce);
+                            Object.keys(fields || {}).forEach(function (k) { fd.append(k, fields[k]); });
+                            return fetch(ajax, { method: 'POST', credentials: 'same-origin', body: fd }).then(function (r) { return r.json(); });
+                          }
+                          box.addEventListener('submit', function (e) {
+                            var form = e.target.closest('[data-hw-review-reply-form]');
+                            if (!form) return;
+                            e.preventDefault();
+                            var rid = form.getAttribute('data-review-id') || '0';
+                            var ta = form.querySelector('textarea[name="reply"]');
+                            var status = form.querySelector('[data-hw-review-reply-status]');
+                            var btn = form.querySelector('[type="submit"]');
+                            var reply = ta ? String(ta.value || '').trim() : '';
+                            if (!reply) return;
+                            if (btn) btn.disabled = true;
+                            post('hw_author_reply_review', { review_id: rid, reply: reply }).then(function (json) {
+                              if (btn) btn.disabled = false;
+                              if (!(json && json.success && json.data)) {
+                                if (status) status.textContent = (json && json.data && json.data.message) || 'Could not save response.';
+                                return;
+                              }
+                              var li = form.closest('[data-hw-reception-review]');
+                              if (li) {
+                                var rbox = li.querySelector('[data-hw-author-reply-box]');
+                                var rbody = li.querySelector('[data-hw-author-reply-body]');
+                                var rdate = li.querySelector('[data-hw-author-reply-date]');
+                                if (rbody) rbody.textContent = reply;
+                                if (rdate) rdate.textContent = json.data.date_label || '';
+                                if (rbox) rbox.hidden = false;
+                              }
+                              if (btn) btn.textContent = 'Update response';
+                              if (status) status.textContent = 'Saved.';
+                            }).catch(function () {
+                              if (btn) btn.disabled = false;
+                              if (status) status.textContent = 'Network error.';
+                            });
+                          });
+                          box.addEventListener('click', function (e) {
+                            var delBtn = e.target.closest('[data-hw-review-reply-delete]');
+                            if (delBtn) {
+                              e.preventDefault();
+                              var rid = delBtn.getAttribute('data-review-id') || '0';
+                              var li = delBtn.closest('[data-hw-reception-review]');
+                              var status = li ? li.querySelector('[data-hw-review-reply-status]') : null;
+                              delBtn.disabled = true;
+                              post('hw_author_reply_review', { review_id: rid, delete: '1' }).then(function (json) {
+                                delBtn.disabled = false;
+                                if (!(json && json.success)) {
+                                  if (status) status.textContent = (json && json.data && json.data.message) || 'Could not delete response.';
+                                  return;
+                                }
+                                if (li) {
+                                  var rbox = li.querySelector('[data-hw-author-reply-box]');
+                                  var rbody = li.querySelector('[data-hw-author-reply-body]');
+                                  var ta = li.querySelector('textarea[name="reply"]');
+                                  if (rbody) rbody.textContent = '';
+                                  if (rbox) rbox.hidden = true;
+                                  if (ta) ta.value = '';
+                                }
+                                delBtn.remove();
+                                if (status) status.textContent = 'Deleted.';
+                              }).catch(function () {
+                                delBtn.disabled = false;
+                              });
+                              return;
+                            }
+                            var dispBtn = e.target.closest('[data-hw-review-dispute]');
+                            if (dispBtn) {
+                              e.preventDefault();
+                              var rid2 = dispBtn.getAttribute('data-review-id') || '0';
+                              var li2 = dispBtn.closest('[data-hw-reception-review]');
+                              var status2 = li2 ? li2.querySelector('[data-hw-review-reply-status]') : null;
+                              dispBtn.disabled = true;
+                              post('hw_author_dispute_review', { review_id: rid2 }).then(function (json) {
+                                if (!(json && json.success)) {
+                                  dispBtn.disabled = false;
+                                  if (status2) status2.textContent = (json && json.data && json.data.message) || 'Could not submit dispute.';
+                                  return;
+                                }
+                                dispBtn.textContent = 'Disputed';
+                                if (status2) status2.textContent = json.data && json.data.already_open ? 'Dispute already open.' : 'Dispute queued.';
+                              }).catch(function () {
+                                dispBtn.disabled = false;
+                              });
+                            }
+                          });
+                        })();
+                        </script>
+                    <?php endif;
                 endif; ?>
             </div>
         </div>

@@ -133,7 +133,15 @@ final class MonetizationHardeningTest extends HearthwriteUnitTestCase {
     }
 
     public function test_webhook_event_rejects_livemode_mismatch_and_fires_risk_hook(): void {
+        Functions\when('absint')->alias(static fn($v) => abs((int) $v));
         Functions\when('sanitize_text_field')->alias(static fn($v) => trim((string) $v));
+        Functions\when('sanitize_email')->returnArg(1);
+        Functions\when('apply_filters')->alias(static fn($hook, $val) => $val);
+        Functions\when('get_transient')->justReturn(false);
+        Functions\when('set_transient')->justReturn(true);
+        Functions\when('get_option')->alias(static fn($k, $d = '') => $k === 'admin_email' ? 'admin@test.local' : $d);
+        Functions\when('wp_mail')->justReturn(true);
+        Functions\when('wp_remote_post')->justReturn([]);
         Functions\when('hw_stripe_secret_key')->justReturn('sk_test_12345');
 
         // Live event against test key must be rejected.

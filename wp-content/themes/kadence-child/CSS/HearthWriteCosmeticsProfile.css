@@ -701,15 +701,16 @@
 .hw-profile-hybrid[data-cos-backdrop-key="sakura-shrine"] .steam-bg-media,
 .hw-profile-hybrid[data-cos-frame="moonlit-sakura-shrine"] .hw-cosmetic-frame__img { image-rendering: pixelated; }
 
-/* First Hearth Sanctuary Backdrop: full-width 16:9 reveal with top Winged Solar frieze + both burning braziers 100% visible! */
+/* First Hearth Sanctuary Backdrop: native 1080p GPU-decoded video loop dissolving smoothly into any active sitewide theme */
 .hw-profile-hybrid[data-cos-backdrop="1"]:is([data-cos-backdrop-key="first-hearth"], .hw-cosmetic-pack--first-hearth) .steam-backdrop {
   padding-top: clamp(92px, 7.6vw, 138px) !important;
-  background: var(--pc-ground, var(--room)) !important;
+  background: transparent !important;
 }
 .hw-profile-hybrid[data-cos-backdrop="1"]:is([data-cos-backdrop-key="first-hearth"], .hw-cosmetic-pack--first-hearth) .steam-bg-media {
   position: absolute !important;
   top: 0 !important;
   left: 0 !important;
+  display: block !important;
   width: 100% !important;
   height: auto !important;
   min-height: 0 !important;
@@ -717,19 +718,23 @@
   object-fit: contain !important;
   object-position: center top !important;
   opacity: 1 !important;
+  transform: translateZ(0) !important;
+  backface-visibility: hidden !important;
   mask-image: linear-gradient(
     to bottom,
     var(--text) 0%,
-    var(--text) 72%,
-    color-mix(in srgb, var(--text) 45%, transparent) 88%,
-    transparent 100%
+    var(--text) 66%,
+    color-mix(in srgb, var(--text) 62%, transparent) 80%,
+    color-mix(in srgb, var(--text) 20%, transparent) 91%,
+    transparent 98%
   ) !important;
   -webkit-mask-image: linear-gradient(
     to bottom,
     var(--text) 0%,
-    var(--text) 72%,
-    color-mix(in srgb, var(--text) 45%, transparent) 88%,
-    transparent 100%
+    var(--text) 66%,
+    color-mix(in srgb, var(--text) 62%, transparent) 80%,
+    color-mix(in srgb, var(--text) 20%, transparent) 91%,
+    transparent 98%
   ) !important;
 }
 .hw-profile-hybrid[data-cos-backdrop="1"]:is([data-cos-backdrop-key="first-hearth"], .hw-cosmetic-pack--first-hearth) .steam-backdrop::after {

@@ -125,6 +125,7 @@ if (!function_exists('hw_explore_card_dto_from_data')) {
             'updated_7d' => array_key_exists('updated_7d', $card_data)
                 ? (bool) $card_data['updated_7d']
                 : (function_exists('hw_home_pack_updated_7d') ? hw_home_pack_updated_7d($sid) : false),
+            'has_atlas' => !empty($card_data['has_atlas']),
         ];
         if (is_array($cloth)) {
             $dto['cloth'] = $cloth;
@@ -159,19 +160,29 @@ if (!function_exists('hw_explore_prepare_react_island_assets')) {
         wp_enqueue_script('hw-explore-boot');
 
         $polish = function_exists('hw_explore_polish_enabled') ? hw_explore_polish_enabled() : true;
+        $uid = get_current_user_id();
+        $is_premium = $uid > 0 && (
+            (function_exists('hw_user_has_premium') && hw_user_has_premium($uid))
+            || (function_exists('hw_user_has_reader_premium') && hw_user_has_reader_premium($uid))
+            || (function_exists('hw_user_has_author_premium') && hw_user_has_author_premium($uid))
+        );
         $boot = [
             'restStories' => rest_url('hw/v1/explore/stories'),
             'restFilters' => rest_url('hw/v1/explore/filters'),
+            'restSuggest' => rest_url('hw/v1/explore/suggest'),
+            'restRecipes' => rest_url('hw/v1/explore/recipes'),
             'restUrl' => rest_url(),
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('hw_story_nonce'),
             'restNonce' => wp_create_nonce('wp_rest'),
             'assetBase' => function_exists('hw_frontend_app_uri') ? hw_frontend_app_uri() : '',
             'loggedIn' => is_user_logged_in() ? 1 : 0,
+            'isPremium' => $is_premium ? 1 : 0,
+            'premiumUrl' => home_url('/premium/'),
             'defaultSort' => $polish ? 'momentum' : 'most_readers',
             'homeUrl' => home_url('/'),
         ];
-        wp_add_inline_script('hw-explore-boot', 'window.HearthwriteExplore=' . wp_json_encode($boot) . ';', 'before');
+        wp_add_inline_script('hw-explore-boot', 'window.HearthwriteExplore=' . wp_json_encode($boot, JSON_HEX_TAG | JSON_HEX_AMP) . ';', 'before');
 
         return function_exists('hw_frontend_enqueue_island') && hw_frontend_enqueue_island('explore');
     }
@@ -236,25 +247,25 @@ add_action('wp_head', static function () {
     $filters_base = rest_url('hw/v1/explore/filters');
     $filters_authed = add_query_arg('_wpnonce', $nonce, $filters_base);
 
-    $stories_params = [
-        'page' => 1,
-        'per_page' => 27,
-        'sort_by' => $default_sort,
-    ];
+    $stories_endpoint = rest_url('hw/v1/explore/stories');
+    $tail_params = ['sort_by' => $default_sort];
     if ($default_sort === 'most_readers') {
-        $stories_params['sort_dir'] = 'desc';
-        $stories_params['lane'] = 'most_readers';
+        $tail_params['sort_dir'] = 'desc';
+        $tail_params['lane'] = 'most_readers';
     }
-    $stories_base = rest_url('hw/v1/explore/stories') . '?' . http_build_query($stories_params, '', '&', PHP_QUERY_RFC3986);
-    $stories_authed = add_query_arg('_wpnonce', $nonce, $stories_base);
+    $tail_qs = http_build_query($tail_params, '', '&', PHP_QUERY_RFC3986);
 
     echo '<link rel="preload" href="' . esc_url($filters_authed) . '" as="fetch" crossorigin="use-credentials">' . "\n";
+    // Compute the exact same fitted per_page as ExploreApp.tsx (fittedExplorePerPage) so <head> prefetch always hits.
     $js = '(function(){var h={Accept:"application/json","X-WP-Nonce":' . wp_json_encode($nonce) . '};'
         . 'function go(u){return fetch(u,{credentials:"include",headers:h}).then(function(r){if(!r.ok)throw new Error("explore "+r.status);return r.json();}).then(function(d){return{ok:true,data:d};},function(e){return{ok:false,err:e};});}'
+        . 'function fitPP(){var w=Math.min(Math.max(0,(window.innerWidth||1440)-96),2464);var c=9;if(w<1120){var cw=w>=700?126:160,mg=w>=700?14:18;c=Math.max(1,Math.floor((w+mg)/(cw+mg)));}return c<=9?27:Math.ceil(27/c)*c;}'
         . 'window.__hwExploreFiltersPrefetch={url:' . wp_json_encode($filters_base) . ',promise:go(' . wp_json_encode($filters_authed) . ')};'
         . 'var s=window.location.search||"";'
         . 'if(!s||/^\\?(theme=[^&]*)?$/i.test(s)){'
-        . 'window.__hwExploreStoriesPrefetch={url:' . wp_json_encode($stories_base) . ',promise:go(' . wp_json_encode($stories_authed) . ')};'
+        . 'var pp=fitPP();var base=' . wp_json_encode($stories_endpoint) . '+"?page=1&per_page="+pp+"&"+' . wp_json_encode($tail_qs) . ';'
+        . 'var authed=base+"&_wpnonce="+encodeURIComponent(' . wp_json_encode($nonce) . ');'
+        . 'window.__hwExploreStoriesPrefetch={url:base,promise:go(authed)};'
         . '}})();';
     echo '<script id="hw-explore-payload-prefetch">' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }, 2);

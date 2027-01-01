@@ -208,4 +208,17 @@ describe("computePanelSummary", () => {
     const many = computePanelSummary(makeDraft(), SAMPLE_SCHEMA, 1234, false);
     expect(many.showLabel).toBe(`Show ${(1234).toLocaleString()} stories`);
   });
+
+  it("counts ai_disclosure under rating section without inflating tag summaries", () => {
+    const draft = makeDraft({
+      tags: { ai_disclosure: ["human_verified"] },
+      tagMatchMode: "all",
+    });
+    const result = computePanelSummary(draft, SAMPLE_SCHEMA, 9, false);
+
+    expect(result.tagSummary).toBe("Any");
+    expect(result.railItems.find((item) => item.key === "tags")?.count).toBe(0);
+    expect(result.railItems.find((item) => item.key === "rating")?.count).toBe(1);
+    expect(result.activeCount).toBe(1);
+  });
 });

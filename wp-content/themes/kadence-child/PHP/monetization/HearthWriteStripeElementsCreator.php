@@ -248,12 +248,13 @@ if (!function_exists('hw_checkout_credit_author_membership_renewal')) {
             $idem_key = 'stripe:am_inv:' . sanitize_text_field($invoice_id);
             $write = hw_ledger_write([
                 'account_id' => $author_id,
-                'account_type' => 'ember_payable',
+                'account_type' => 'embers',
                 'currency' => 'EMB',
                 'amount' => $creator_embers,
                 'entry_type' => 'membership_credit',
                 'key' => $idem_key,
                 'meta' => [
+                    'hard' => true,
                     'ref_type' => 'author_membership',
                     'ref_id' => $subscription_id !== '' ? $subscription_id : $invoice_id,
                     'member_user_id' => $member_user_id,
@@ -456,12 +457,13 @@ if (!function_exists('hw_checkout_fulfill_tip_intent')) {
         try {
             $write = hw_ledger_write([
                 'account_id' => $author_id,
-                'account_type' => 'ember_payable',
+                'account_type' => 'embers',
                 'currency' => 'EMB',
                 'amount' => $creator,
                 'entry_type' => 'tip_credit',
                 'key' => 'stripe:tip_pi:' . $pi_id,
                 'meta' => [
+                    'hard' => true,
                     'ref_type' => 'story_tip',
                     'ref_id' => (string) $story_id,
                     'from_user_id' => $user_id,

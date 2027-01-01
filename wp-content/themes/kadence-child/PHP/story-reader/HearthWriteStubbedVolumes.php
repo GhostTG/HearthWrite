@@ -22,7 +22,10 @@ if (!function_exists('hw_volume_stub_info')) {
             return ['stubbed' => false, 'sample_chapters' => 3, 'store_url' => '', 'store_label' => ''];
         }
         $stubbed = (bool) get_post_meta($volume_id, 'hw_volume_stubbed', true);
-        $sample = max(0, min(20, (int) (get_post_meta($volume_id, 'hw_volume_sample_chapters', true) ?: 3)));
+        $raw_sample = get_post_meta($volume_id, 'hw_volume_sample_chapters', true);
+        $sample = ($raw_sample === '' || $raw_sample === false || $raw_sample === null)
+            ? 3
+            : max(0, min(20, (int) $raw_sample));
         $url = esc_url_raw((string) get_post_meta($volume_id, 'hw_volume_store_url', true));
         $label = trim(sanitize_text_field((string) get_post_meta($volume_id, 'hw_volume_store_label', true)));
         if ($label === '') {
@@ -202,7 +205,7 @@ add_action('wp_ajax_hw_story_volume_set_stub', static function () {
         wp_send_json_error(['message' => __('Volume does not belong to this story.', 'default')], 404);
     }
     $stubbed = !empty($_POST['stubbed']) ? '1' : '0';
-    $sample = max(0, min(20, absint($_POST['sample_chapters'] ?? 3)));
+    $sample = isset($_POST['sample_chapters']) ? max(0, min(20, absint($_POST['sample_chapters']))) : 3;
     $url = isset($_POST['store_url']) ? esc_url_raw(wp_unslash((string) $_POST['store_url'])) : '';
     if ($url !== '' && !preg_match('#^https?://#i', $url)) {
         wp_send_json_error(['message' => __('Store URL must start with https://', 'default')], 400);

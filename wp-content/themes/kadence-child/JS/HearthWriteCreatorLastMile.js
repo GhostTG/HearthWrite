@@ -17,8 +17,11 @@
     });
   }
 
-  function showMsg(root, text) {
-    var el = root && root.querySelector('[data-hw-clm-msg]');
+  function showMsg(root, text, selector) {
+    var el = root && root.querySelector(selector || '[data-hw-clm-msg]');
+    if (!el && selector) {
+      el = root && root.querySelector('[data-hw-clm-msg]');
+    }
     if (!el) return;
     el.textContent = text;
     el.hidden = false;
@@ -130,13 +133,15 @@
           var row = swap.closest('.hw-clm-row');
           if (row) row.remove();
           showMsg(sp, 'Swap response saved.');
+        } else {
+          showMsg(sp, (res && res.data && res.data.message) || 'Could not save swap response.');
         }
       });
       return;
     }
 
     // 2. Author Subscribers CSV Export
-    var csvBtn = e.target.closest('[data-hw-clm-export-csv]');
+    var csvBtn = e.target.closest('[data-hw-clm-csv-export]');
     if (csvBtn) {
       var cp = csvBtn.closest('.hw-clm-panel');
       csvBtn.disabled = true;
@@ -152,59 +157,243 @@
           a.click();
           a.remove();
           setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-          showMsg(cp, 'Exported ' + (res.data.count || 0) + ' subscriber rows.');
+          showMsg(cp, 'Exported ' + (res.data.count || 0) + ' subscriber rows.', '[data-hw-clm-csv-msg]');
         } else {
-          showMsg(cp, (res && res.data && res.data.message) || 'Could not export CSV.');
+          showMsg(cp, (res && res.data && res.data.message) || 'Could not export CSV.', '[data-hw-clm-csv-msg]');
         }
       }).catch(function () {
         csvBtn.disabled = false;
-        showMsg(cp, 'Network error exporting CSV.');
+        showMsg(cp, 'Network error exporting CSV.', '[data-hw-clm-csv-msg]');
+      });
+      return;
+    }
+
+    // 3a. Reader Digest Save Button (/settings/)
+    var digestSave = e.target.closest('[data-hw-clm-digest-save]');
+    if (digestSave) {
+      var card = digestSave.closest('[data-hw-clm-digest-card]') || digestSave.closest('[data-hw-clm-digest-root]');
+      var sel = card && card.querySelector('[data-hw-clm-digest-cadence]');
+      if (!sel) return;
+      digestSave.disabled = true;
+      var payload = { cadence: sel.value };
+      var optIn = card && card.querySelector('[data-hw-clm-email-export-toggle]');
+      if (optIn) {
+        payload.allow_author_email_export = optIn.checked ? '1' : '0';
+      }
+      post('hw_save_chapter_digest_pref', payload, 'storyNonce').then(function (res) {
+        digestSave.disabled = false;
+        showMsg(card, res && res.success ? 'Saved.' : ((res && res.data && res.data.message) || 'Could not save.'));
+      }).catch(function () {
+        digestSave.disabled = false;
+        showMsg(card, 'Network error saving digest preference.');
+      });
+      return;
+    }
+
+    // 3b. Two-Stage Non-Blocking Story Digest Popover (Expand, Save, Dismiss)
+    var popupExpand = e.target.closest('[data-hw-clm-popup-expand]');
+    if (popupExpand) {
+      var pop = popupExpand.closest('[data-hw-clm-digest-popup]');
+      if (pop) {
+        pop.setAttribute('data-stage', 'expanded');
+        var compactStage = pop.querySelector('[data-hw-clm-stage-compact]');
+        var expandedStage = pop.querySelector('[data-hw-clm-stage-expanded]');
+        if (compactStage) compactStage.hidden = true;
+        if (expandedStage) expandedStage.hidden = false;
+        if (typeof positionDigestPopup === 'function') {
+          positionDigestPopup();
+        }
+      }
+      return;
+    }
+
+    var popupSave = e.target.closest('[data-hw-clm-popup-save]');
+    if (popupSave) {
+      var popCard = popupSave.closest('[data-hw-clm-digest-popup]');
+      var picked = popCard && popCard.querySelector('input[name="hw_clm_digest_interval"]:checked');
+      var cadence = picked ? picked.value : 'weekly';
+      popupSave.disabled = true;
+      post('hw_save_chapter_digest_pref', { cadence: cadence }, 'storyNonce').then(function (res) {
+        popupSave.disabled = false;
+        if (res && res.success) {
+          showMsg(popCard, 'Saved');
+          window.setTimeout(function () {
+            if (popCard) popCard.hidden = true;
+          }, 450);
+        } else {
+          showMsg(popCard, (res && res.data && res.data.message) || 'Could not save.');
+        }
+      }).catch(function () {
+        popupSave.disabled = false;
+        showMsg(popCard, 'Network error saving digest preference.');
+      });
+      return;
+    }
+
+    var popupClose = e.target.closest('[data-hw-clm-popup-close]');
+    if (popupClose) {
+      var pc = popupClose.closest('[data-hw-clm-digest-popup]');
+      if (pc) pc.hidden = true;
+      return;
+    }
+  });
+
+  // 3c. Post-Follow Story Digest Popover Trigger (anchored directly beneath .hw-story-follow)
+  var digestPopup = document.querySelector('[data-hw-clm-digest-popup]');
+  var digestAnchorBtn = null;
+  var positionDigestPopup = function () {
+    if (!digestPopup || digestPopup.hidden || !digestAnchorBtn) return;
+    var rect = digestAnchorBtn.getBoundingClientRect();
+    var popRect = digestPopup.getBoundingClientRect();
+    var maxLeft = Math.max(12, window.innerWidth - popRect.width - 12);
+    var left = Math.max(12, Math.min(rect.left, maxLeft));
+    var top = rect.bottom + 8;
+    if (top + popRect.height > window.innerHeight - 12 && rect.top - popRect.height - 8 >= 12) {
+      top = rect.top - popRect.height - 8;
+    }
+    digestPopup.style.left = Math.round(left) + 'px';
+    digestPopup.style.top = Math.round(top) + 'px';
+  };
+  if (digestPopup) {
+    var storyRoot = document.querySelector('[data-hw-story-root]') || document;
+    var openDigestPopup = function (anchorEl) {
+      digestAnchorBtn = anchorEl || storyRoot.querySelector('.hw-story-follow');
+      if (digestPopup.parentNode !== document.body && document.body) {
+        document.body.appendChild(digestPopup);
+      }
+      digestPopup.setAttribute('data-stage', 'compact');
+      var compactStage = digestPopup.querySelector('[data-hw-clm-stage-compact]');
+      var expandedStage = digestPopup.querySelector('[data-hw-clm-stage-expanded]');
+      if (compactStage) compactStage.hidden = false;
+      if (expandedStage) expandedStage.hidden = true;
+      var msgEl = digestPopup.querySelector('[data-hw-clm-msg]');
+      if (msgEl) {
+        msgEl.textContent = '';
+        msgEl.hidden = true;
+      }
+      digestPopup.hidden = false;
+      positionDigestPopup();
+    };
+    storyRoot.querySelectorAll('.hw-story-follow').forEach(function (fb) {
+      var isFollowActive = function () {
+        return fb.classList.contains('is-active') || fb.getAttribute('aria-pressed') === 'true';
+      };
+      var wasActive = isFollowActive();
+      if (typeof MutationObserver === 'function') {
+        new MutationObserver(function () {
+          var nowActive = isFollowActive();
+          if (!wasActive && nowActive) {
+            openDigestPopup(fb);
+          }
+          wasActive = nowActive;
+        }).observe(fb, { attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+      }
+    });
+    window.addEventListener('scroll', positionDigestPopup, { capture: true, passive: true });
+    window.addEventListener('resize', positionDigestPopup, { passive: true });
+    document.addEventListener('click', function (ev) {
+      if (digestPopup.hidden) return;
+      if (digestPopup.contains(ev.target)) return;
+      if (digestAnchorBtn && digestAnchorBtn.contains(ev.target)) return;
+      if (ev.target && ev.target.closest && ev.target.closest('.hw-story-follow')) return;
+      digestPopup.hidden = true;
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !digestPopup.hidden) {
+        digestPopup.hidden = true;
+      }
+    });
+  }
+
+  // 3d. Opt-In Email Export Toggle
+  document.addEventListener('change', function (e) {
+    var exportToggle = e.target.closest('[data-hw-clm-email-export-toggle]');
+    if (exportToggle) {
+      var checked = !!exportToggle.checked;
+      document.querySelectorAll('[data-hw-clm-email-export-toggle]').forEach(function (cb) {
+        if (cb !== exportToggle) cb.checked = checked;
+      });
+      var rootEl = exportToggle.closest('[data-hw-clm-digest-root]') || exportToggle.closest('form');
+      post('hw_save_chapter_digest_pref', { allow_author_email_export: checked ? '1' : '0' }, 'storyNonce').then(function (res) {
+        if (rootEl) {
+          showMsg(rootEl, res && res.success ? 'Saved.' : ((res && res.data && res.data.message) || 'Could not save.'));
+        }
       });
     }
   });
 
-  // 3. Reader Digest Cadence (/settings/ & Story Hero Follow Popover)
-  document.addEventListener('change', function (e) {
-    var sel = e.target.closest('[data-hw-clm-digest-select]');
-    if (!sel) return;
-    var root = sel.closest('[data-hw-clm-digest-root]');
-    post('hw_reader_set_digest_cadence', { cadence: sel.value }, 'nonce').then(function (res) {
-      showMsg(root, res && res.success ? 'Digest preference saved (' + sel.value + ').' : 'Could not update digest cadence.');
-    });
-  });
-
-  // 4. Author Announcement Composer
+  // 4. Author Announcement Composer (unified on hw_author_announcement_publish)
   document.addEventListener('submit', function (e) {
     var form = e.target.closest('[data-hw-clm-announce-form]');
     if (!form) return;
     e.preventDefault();
     var btn = form.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
-    post('hw_author_send_announcement', {
+    post('hw_author_announcement_publish', {
       story_id: form.story_id ? form.story_id.value : 0,
       subject: form.subject ? form.subject.value : '',
       body: form.body ? form.body.value : ''
-    }, 'nonce').then(function (res) {
+    }, 'storyNonce').then(function (res) {
       if (btn) btn.disabled = false;
-      showMsg(form, (res && res.data && res.data.message) || (res && res.success ? 'Announcement queued.' : 'Could not send announcement.'));
+      if (res && res.success) {
+        if (form.subject) form.subject.value = '';
+        if (form.body) form.body.value = '';
+      }
+      showMsg(form, (res && res.data && res.data.message) || (res && res.success ? 'Announcement published.' : 'Could not publish announcement.'));
     }).catch(function () {
       if (btn) btn.disabled = false;
-      showMsg(form, 'Network error sending announcement.');
+      showMsg(form, 'Network error publishing announcement.');
     });
   });
 
-  // 5. KU Stub Volume Form (Studio -> Chapters)
+  // 5. KU Stub Volume Form (Studio -> Chapters, unified on hw_story_volume_set_stub)
+  var stubForm = document.querySelector('[data-hw-clm-stub-form]');
+  if (stubForm && stubForm.volume_id && stubForm.volume_id.tagName === 'SELECT') {
+    var syncStubFields = function () {
+      var opt = stubForm.volume_id.options[stubForm.volume_id.selectedIndex];
+      if (!opt) return;
+      if (stubForm.stubbed) stubForm.stubbed.checked = opt.getAttribute('data-stubbed') === '1';
+      if (stubForm.sample_chapters) stubForm.sample_chapters.value = opt.getAttribute('data-sample-chapters') || '3';
+      if (stubForm.store_url) stubForm.store_url.value = opt.getAttribute('data-store-url') || '';
+      if (stubForm.store_label) stubForm.store_label.value = opt.getAttribute('data-store-label') || '';
+    };
+    stubForm.volume_id.addEventListener('change', syncStubFields);
+  }
+
   document.addEventListener('submit', function (e) {
     var form = e.target.closest('[data-hw-clm-stub-form]');
     if (!form) return;
     e.preventDefault();
-    post('hw_story_set_volume_stub', {
+    var btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    var sampleVal = form.sample_chapters ? parseInt(form.sample_chapters.value, 10) : 3;
+    if (isNaN(sampleVal)) sampleVal = 3;
+    sampleVal = Math.max(0, Math.min(20, sampleVal));
+    post('hw_story_volume_set_stub', {
       story_id: form.story_id ? form.story_id.value : 0,
-      volume_id: form.volume_id ? form.volume_id.value : 1,
+      volume_id: form.volume_id ? form.volume_id.value : 0,
       stubbed: form.stubbed && form.stubbed.checked ? 1 : 0,
-      retail_url: form.retail_url ? form.retail_url.value : ''
-    }, 'nonce').then(function (res) {
+      sample_chapters: sampleVal,
+      store_url: form.store_url ? form.store_url.value : '',
+      store_label: form.store_label ? form.store_label.value : ''
+    }, 'storyNonce').then(function (res) {
+      if (btn) btn.disabled = false;
+      if (res && res.success && res.data && form.volume_id && form.volume_id.tagName === 'SELECT') {
+        var opt = form.volume_id.options[form.volume_id.selectedIndex];
+        if (opt) {
+          var isStubbed = !!res.data.stubbed;
+          var base = (opt.textContent || '').replace(/\s*\u2014\s*In stores\s*$/, '');
+          opt.textContent = isStubbed ? base + ' \u2014 In stores' : base;
+          opt.setAttribute('data-stubbed', isStubbed ? '1' : '0');
+          opt.setAttribute('data-sample-chapters', String(res.data.sample_chapters !== undefined ? res.data.sample_chapters : sampleVal));
+          opt.setAttribute('data-store-url', String(res.data.store_url || ''));
+          opt.setAttribute('data-store-label', String(res.data.store_label || ''));
+        }
+      }
       showMsg(form, res && res.success ? 'Saved.' : ((res && res.data && res.data.message) || 'Could not save.'));
+    }).catch(function () {
+      if (btn) btn.disabled = false;
+      showMsg(form, 'Network error saving volume settings.');
     });
   });
 
@@ -220,27 +409,5 @@
     }, 'nonce').then(function (res) {
       showMsg(form, res && res.success ? 'Map saved.' : ((res && res.data && res.data.message) || 'Could not save map.'));
     });
-  });
-})();
-
-// Keep the "Sold in stores only" switch in sync with the chosen volume.
-(function () {
-  var stubForm = document.querySelector('[data-hw-clm-stub-form]');
-  if (!stubForm || !stubForm.volume_id || !stubForm.stubbed || stubForm.volume_id.tagName !== 'SELECT') return;
-  var storeOnly = {};
-  Array.prototype.forEach.call(stubForm.volume_id.options, function (o) {
-    storeOnly[o.value] = /\u2014\s*In stores\s*$/.test(o.textContent || '');
-  });
-  stubForm.volume_id.addEventListener('change', function () {
-    stubForm.stubbed.checked = !!storeOnly[stubForm.volume_id.value];
-  });
-  stubForm.addEventListener('submit', function () {
-    window.setTimeout(function () {
-      var opt = stubForm.volume_id.options[stubForm.volume_id.selectedIndex];
-      if (!opt) return;
-      var base = (opt.textContent || '').replace(/\s*\u2014\s*In stores\s*$/, '');
-      opt.textContent = stubForm.stubbed.checked ? base + ' \u2014 In stores' : base;
-      storeOnly[opt.value] = !!stubForm.stubbed.checked;
-    }, 600);
   });
 })();

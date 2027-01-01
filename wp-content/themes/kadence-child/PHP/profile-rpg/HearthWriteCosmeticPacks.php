@@ -65,7 +65,10 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                 'id' => 'sakura-shrine',
                 'title' => __('Moonlit Sakura Shrine', 'default'),
                 'rarity' => 'legendary',
+                'currency_type' => 'real_money',
+                'price' => 1500,
                 'price_embers' => 1500,
+                'owned_by_default' => false,
                 'exclusive_label' => __('Legendary Animated Bundle', 'default'),
                 'blurb' => __('Animated 16-bit pixel-art moonlit shrine backdrop, swaying paper-lantern & sakura avatar border, vermilion lacquer shelf, pixel torii divider, and sakura charm cursor.', 'default'),
                 'swatch' => ['#0b0a1a', '#ff9ec2', '#fa9e38'],
@@ -80,7 +83,10 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                 'id' => 'astral-orrery',
                 'title' => __('Astral Orrery', 'default'),
                 'rarity' => 'legendary',
+                'currency_type' => 'real_money',
+                'price' => 1500,
                 'price_embers' => 1500,
+                'owned_by_default' => false,
                 'exclusive_label' => __('Legendary 3D Animated Bundle', 'default'),
                 'blurb' => __('Animated 3D brushed-gold armillary border with orbiting starlight comet, rotating celestial observatory backdrop, royal sapphire container, wide astrolabe divider, and brass compass cursor.', 'default'),
                 'swatch' => ['#050918', '#f5c852', '#4aa8ff'],
@@ -146,7 +152,9 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                 'id' => 'cozy-meadow',
                 'title' => __('Hearthside Meadow', 'default'),
                 'rarity' => 'uncommon',
-                'owned_by_default' => true,
+                'currency_type' => 'site_currency',
+                'price' => 3200,
+                'owned_by_default' => false,
                 'exclusive_label' => __('Cozy Grand Bundle', 'default'),
                 'blurb' => __('Countryside meadow backdrop, Solstice Repoussé circular frame, honey-oak shelf, stitched brass divider, and golden quill cursor.', 'default'),
                 'swatch' => ['#221812', '#f0c27b', '#d9824c'],
@@ -161,7 +169,9 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                 'id' => 'pastel-cliffs',
                 'title' => __('Cloudberry Cliffs', 'default'),
                 'rarity' => 'uncommon',
-                'owned_by_default' => true,
+                'currency_type' => 'site_currency',
+                'price' => 3200,
+                'owned_by_default' => false,
                 'exclusive_label' => __('Pastel Grand Bundle', 'default'),
                 'blurb' => __('Airy Magic Cliffs sky backdrop, frosted milk-glass stage, Cloudberry Blossom frame, macaron pastel spines, and star wand cursor.', 'default'),
                 'swatch' => ['#f6eeff', '#ff8fab', '#7bf1a8'],
@@ -176,7 +186,9 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                 'id' => 'pixel-dusk',
                 'title' => __('Dusk Cartridge 16-Bit', 'default'),
                 'rarity' => 'rare',
-                'owned_by_default' => true,
+                'currency_type' => 'site_currency',
+                'price' => 6000,
+                'owned_by_default' => false,
                 'exclusive_label' => __('16-Bit Grand Bundle', 'default'),
                 'blurb' => __('Mountain at Dusk pixel backdrop, 16-bit RPG double-bevel stage, circular pixel crown frame, arcade divider, and 8-bit gauntlet cursor.', 'default'),
                 'swatch' => ['#18102e', '#5be7ff', '#ffd166'],
@@ -191,7 +203,9 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                 'id' => 'celestial-astrolabe',
                 'title' => __('Starlight Astrolabe', 'default'),
                 'rarity' => 'rare',
-                'owned_by_default' => true,
+                'currency_type' => 'site_currency',
+                'price' => 6000,
+                'owned_by_default' => false,
                 'exclusive_label' => __('Celestial Grand Bundle', 'default'),
                 'blurb' => __('Seamless nebula night sky backdrop, circular Starlight Astrolabe frame, midnight-gold spines, orbital divider, and brass compass cursor.', 'default'),
                 'swatch' => ['#0d1222', '#9bc0f5', '#ebd089'],
@@ -206,7 +220,9 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                 'id' => 'botanical-herbarium',
                 'title' => __('Sunlit Herbarium', 'default'),
                 'rarity' => 'uncommon',
-                'owned_by_default' => true,
+                'currency_type' => 'site_currency',
+                'price' => 3200,
+                'owned_by_default' => false,
                 'exclusive_label' => __('Botanical Grand Bundle', 'default'),
                 'blurb' => __('Sun-dappled forest backdrop, emerald conservatory stage, Key to the Archive frame, ivy-brass divider, and gilded fern cursor.', 'default'),
                 'swatch' => ['#0e1b14', '#cfa666', '#7ed195'],
@@ -221,7 +237,9 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                 'id' => 'neon-outrun',
                 'title' => __('Warped Outrun 1989', 'default'),
                 'rarity' => 'rare',
-                'owned_by_default' => true,
+                'currency_type' => 'site_currency',
+                'price' => 6000,
+                'owned_by_default' => false,
                 'exclusive_label' => __('Neon Grand Bundle', 'default'),
                 'blurb' => __('Warped City skyline backdrop, CRT scanline neon stage, armored cyber-ring frame, circuit-trace divider, and laser pointer cursor.', 'default'),
                 'swatch' => ['#100722', '#00f0ff', '#ff4ecd'],
@@ -236,7 +254,9 @@ if (!function_exists('hw_cosmetic_packs_catalog')) {
                 'id' => 'gothic-ash',
                 'title' => __('Cathedral of Ash', 'default'),
                 'rarity' => 'rare',
-                'owned_by_default' => true,
+                'currency_type' => 'site_currency',
+                'price' => 6000,
+                'owned_by_default' => false,
                 'exclusive_label' => __('Gothic Grand Bundle', 'default'),
                 'blurb' => __('Gothicvania moonlit town backdrop, obsidian & antique gold stage, Cathedral Rose frame, gothic diamond divider, and silver dagger cursor.', 'default'),
                 'swatch' => ['#0d0a10', '#e8bc72', '#8c2d3b'],
@@ -269,6 +289,25 @@ if (!function_exists('hw_cosmetic_pack_get')) {
             return '';
         }
         return hw_cosmetic_pack_sanitize((string) get_user_meta($user_id, 'hw_cosmetic_pack', true));
+    }
+}
+
+if (!function_exists('hw_cosmetic_pack_preview_get')) {
+    /**
+     * Read-only query-string pack preview (?hw_preview_pack=<pack-id>).
+     * Works for both logged-out and logged-in visitors with zero DB writes.
+     */
+    function hw_cosmetic_pack_preview_get(): string {
+        if (is_admin()) {
+            return '';
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only visual preview query param.
+        if (!isset($_GET['hw_preview_pack'])) {
+            return '';
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $raw = sanitize_key((string) wp_unslash($_GET['hw_preview_pack']));
+        return $raw !== '' ? hw_cosmetic_pack_sanitize($raw) : '';
     }
 }
 
@@ -383,22 +422,53 @@ if (!function_exists('hw_cosmetic_pack_shell_class')) {
     }
 }
 
-if (!function_exists('hw_cosmetic_pack_render_frame')) {
-    function hw_cosmetic_pack_render_frame($user_id) {
-        $pack = hw_cosmetic_pack_resolve($user_id);
-        if (!$pack || empty($pack['frame']['url'])) {
+if (!function_exists('hw_cosmetic_pack_render_frame_for_pack')) {
+    /**
+     * Render avatar frame wrapper for a resolved cosmetic pack array.
+     *
+     * @param array<string,mixed> $pack
+     * @param bool                $compact When true (inline comments/feeds), emit lightweight <img>.
+     */
+    function hw_cosmetic_pack_render_frame_for_pack(array $pack, bool $compact = false): string {
+        if (empty($pack['frame']['url'])) {
             return '';
         }
         $pack_id = sanitize_html_class((string) ($pack['id'] ?? ''));
         $label = (string) ($pack['frame']['label'] ?? __('Profile frame', 'default'));
         $scale = $pack_id === 'first-hearth' ? 1.92 : 1.76;
+        $frame_url = (string) $pack['frame']['url'];
+        $extra_attrs = '';
+        $media_html = (!$compact && function_exists('hw_cosmetics_render_media_tag'))
+            ? hw_cosmetics_render_media_tag($frame_url, [
+                'alpha' => true,
+                'class' => 'hw-cosmetic-frame__img',
+                'video_class' => 'hw-cosmetic-frame__video',
+                'width' => 160,
+                'height' => 160,
+                'preload' => 'auto',
+            ])
+            : sprintf(
+                '<img class="hw-cosmetic-frame__img" src="%s" alt="" width="160" height="160" loading="lazy" decoding="async" />',
+                esc_url($frame_url)
+            );
         return sprintf(
-            '<span class="hw-cosmetic-frame%1$s" style="--hw-frame-scale:%4$.2f;" aria-hidden="true"><img class="hw-cosmetic-frame__img" src="%2$s" alt="" width="160" height="160" loading="lazy" decoding="async" /><span class="screen-reader-text">%3$s</span></span>',
+            '<span class="hw-cosmetic-frame%1$s" style="--hw-frame-scale:%4$.2f;"%5$s aria-hidden="true">%2$s<span class="screen-reader-text">%3$s</span></span>',
             $pack_id !== '' ? ' hw-cosmetic-frame--' . $pack_id : '',
-            esc_url((string) $pack['frame']['url']),
+            $media_html,
             esc_html($label),
-            $scale
+            $scale,
+            $extra_attrs
         );
+    }
+}
+
+if (!function_exists('hw_cosmetic_pack_render_frame')) {
+    function hw_cosmetic_pack_render_frame($user_id, bool $compact = false) {
+        $pack = hw_cosmetic_pack_resolve($user_id);
+        if (!$pack || empty($pack['frame']['url'])) {
+            return '';
+        }
+        return hw_cosmetic_pack_render_frame_for_pack($pack, $compact);
     }
 }
 
@@ -486,6 +556,9 @@ if (!function_exists('hw_cosmetic_packs_should_enqueue')) {
         if (is_admin()) {
             return false;
         }
+        if (function_exists('hw_cosmetic_pack_preview_get') && hw_cosmetic_pack_preview_get() !== '') {
+            return true;
+        }
         if (function_exists('hw_cosmetics_is_page') && hw_cosmetics_is_page()) {
             return true;
         }
@@ -538,6 +611,16 @@ if (!function_exists('hw_cosmetic_packs_enqueue_assets')) {
             return;
         }
         $deps = [];
+        $arch = trailingslashit($dir) . 'assets/cosmetics/archetypes.css';
+        if (is_readable($arch)) {
+            wp_enqueue_style(
+                'hw-cosmetics-archetypes',
+                trailingslashit($uri) . 'assets/cosmetics/archetypes.css',
+                [],
+                'v3-' . (string) filemtime($arch)
+            );
+            $deps[] = 'hw-cosmetics-archetypes';
+        }
         if (wp_style_is('hw-profile', 'enqueued') || wp_style_is('hw-profile', 'registered')) {
             $deps[] = 'hw-profile';
         }
@@ -577,11 +660,20 @@ add_filter('body_class', static function ($classes) {
             $uid = absint(wp_unslash($_GET['user'])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         }
     }
-    $pack_id = function_exists('hw_cosmetic_pack_get') ? hw_cosmetic_pack_get($uid) : '';
+    if ($uid > 0 && function_exists('hw_profile_genre_onboarding_should_show') && hw_profile_genre_onboarding_should_show($uid)) {
+        return $classes;
+    }
+    $preview_pack_id = function_exists('hw_cosmetic_pack_preview_get') ? hw_cosmetic_pack_preview_get() : '';
+    $pack_id = $preview_pack_id !== ''
+        ? $preview_pack_id
+        : (function_exists('hw_cosmetic_pack_get') ? hw_cosmetic_pack_get($uid) : '');
     if ($pack_id !== '') {
         $classes[] = 'hw-has-cosmetic-theme';
         $classes[] = 'hw-cosmetic-pack--' . sanitize_html_class($pack_id);
-        $pack = function_exists('hw_cosmetic_pack_resolve') ? hw_cosmetic_pack_resolve($uid) : null;
+        $catalog = function_exists('hw_cosmetic_packs_catalog') ? hw_cosmetic_packs_catalog() : [];
+        $pack = $preview_pack_id !== ''
+            ? ($catalog[$preview_pack_id] ?? null)
+            : (function_exists('hw_cosmetic_pack_resolve') ? hw_cosmetic_pack_resolve($uid) : null);
         $tone = is_array($pack) ? sanitize_key((string) ($pack['atmosphere']['tone'] ?? 'light')) : 'light';
         $classes[] = $tone === 'dark' ? 'hw-cosmetic-theme--dark' : 'hw-cosmetic-theme--light';
     }

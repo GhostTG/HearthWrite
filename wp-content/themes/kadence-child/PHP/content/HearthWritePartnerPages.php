@@ -363,13 +363,6 @@ if (!function_exists('hw_founding_authors_shortcode')) {
             <div class="lib-top">
                 <h1 class="lib-h1"><?php esc_html_e('Founding Authors', 'default'); ?></h1>
                 <div class="lib-top-r">
-                    <?php
-                    $hw_fc_status = function_exists('hw_founding_cohort_status') ? hw_founding_cohort_status() : ['claimed' => 0, 'cap' => 100, 'remaining' => 100, 'is_full' => false];
-                    $hw_fc_label = $hw_fc_status['is_full']
-                        ? sprintf(__('%1$d / %2$d Founding Seats Claimed · Cohort Closed', 'default'), (int) $hw_fc_status['claimed'], (int) $hw_fc_status['cap'])
-                        : sprintf(__('%1$d / %2$d Founding Seats Claimed · %3$d left', 'default'), (int) $hw_fc_status['claimed'], (int) $hw_fc_status['cap'], (int) $hw_fc_status['remaining']);
-                    ?>
-                    <span class="clay-pill lib-count hw-founding-counter" data-hw-founding-claimed="<?php echo (int) $hw_fc_status['claimed']; ?>" data-hw-founding-cap="<?php echo (int) $hw_fc_status['cap']; ?>"><?php echo esc_html($hw_fc_label); ?></span>
                     <a class="cbtn pri" href="<?php echo esc_url($cta_url); ?>"><?php esc_html_e('Start Publishing', 'default'); ?></a>
                 </div>
             </div>
@@ -380,7 +373,7 @@ if (!function_exists('hw_founding_authors_shortcode')) {
                 </header>
 
                 <div class="hw-fh-preview" data-cos-backdrop="first-hearth">
-                    <img class="hw-fh-preview__bg" src="<?php echo esc_url($cosm . 'backdrops/first-hearth.webp'); ?>" alt="<?php esc_attr_e('Hall of the First Hearth animated sanctuary backdrop', 'default'); ?>" width="1920" height="1080" loading="eager" decoding="async" />
+                    <video class="hw-fh-preview__bg" src="<?php echo esc_url($cosm . 'backdrops/first-hearth.mp4'); ?>" poster="<?php echo esc_url($cosm . 'backdrops/first-hearth.webp'); ?>" width="1920" height="1080" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>
                     <div class="hw-fh-preview__card">
                         <div class="hw-fh-preview__av">
                             <span class="hw-fh-preview__av-core" aria-hidden="true">FH</span>

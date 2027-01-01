@@ -164,6 +164,15 @@ if (!function_exists('hw_ledger_write')) {
         $key = sanitize_text_field((string) ($entry['key'] ?? ''));
         $meta = (array) ($entry['meta'] ?? []);
 
+        // Unify legacy ember_payable credits into canonical hard embers account.
+        if ($account_type === 'ember_payable') {
+            $account_type = 'embers';
+            $currency = 'EMB';
+            $meta['hard'] = true;
+        } elseif ($account_type === 'embers' && function_exists('hw_ledger_hard_ember_entry_types') && in_array($entry_type, hw_ledger_hard_ember_entry_types(), true)) {
+            $meta['hard'] = true;
+        }
+
         $fail = static function ($error) {
             return ['ok' => false, 'duplicate' => false, 'entry_id' => 0, 'error' => $error];
         };
@@ -281,6 +290,7 @@ if (!function_exists('hw_ledger_balance_sql')) {
             WHEN 'ad_revshare_credit' THEN amount_cents
             WHEN 'arc_download_credit' THEN amount_cents
             WHEN 'author_cosmetic_credit' THEN amount_cents
+            WHEN 'cosmetic_split' THEN amount_cents
             WHEN 'payout_reverse' THEN amount_cents
             WHEN 'peer_receive' THEN amount_cents
             WHEN 'escrow_refund' THEN amount_cents
@@ -291,6 +301,9 @@ if (!function_exists('hw_ledger_balance_sql')) {
             WHEN 'payout' THEN -amount_cents
             WHEN 'peer_send' THEN -amount_cents
             WHEN 'tip' THEN -amount_cents
+            WHEN 'refund_clawback' THEN -amount_cents
+            WHEN 'dispute_clawback' THEN -amount_cents
+            WHEN 'pack_refund' THEN -amount_cents
             ELSE 0
         END";
     }
@@ -483,32 +496,6 @@ if (!function_exists('hw_ledger_debit')) {
         } finally {
             $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock_name));
         }
-    }
-}
-
-if (!function_exists('hw_monetization_stripe_configured')) {
-    function hw_monetization_stripe_configured() {
-        $pk = function_exists('hw_stripe_publishable_key')
-            ? hw_stripe_publishable_key()
-            : (defined('HW_STRIPE_PUBLISHABLE_KEY') ? (string) HW_STRIPE_PUBLISHABLE_KEY : '');
-        $sk = function_exists('hw_stripe_secret_key')
-            ? hw_stripe_secret_key()
-            : (defined('HW_STRIPE_SECRET_KEY') ? (string) HW_STRIPE_SECRET_KEY : '');
-        if ($pk === '' && defined('HW_STRIPE_PUBLISHABLE_KEY')) {
-            $pk = (string) HW_STRIPE_PUBLISHABLE_KEY;
-        }
-        if ($sk === '' && defined('HW_STRIPE_SECRET_KEY')) {
-            $sk = (string) HW_STRIPE_SECRET_KEY;
-        }
-        if ($pk === '') {
-            $env_pk = getenv('HW_STRIPE_PUBLISHABLE_KEY');
-            $pk = is_string($env_pk) ? $env_pk : '';
-        }
-        if ($sk === '') {
-            $env_sk = getenv('HW_STRIPE_SECRET_KEY');
-            $sk = is_string($env_sk) ? $env_sk : '';
-        }
-        return $pk !== '' && $sk !== '';
     }
 }
 
@@ -793,3 +780,5 @@ add_filter('hw_chapter_reader_payload', static function ($payload, $chapter_id) 
     $payload['can_read'] = hw_can_read_chapter($chapter_id);
     return $payload;
 }, 10, 2);
+
+require_once __DIR__ . '/HearthWriteMonetizationReconcile.php';

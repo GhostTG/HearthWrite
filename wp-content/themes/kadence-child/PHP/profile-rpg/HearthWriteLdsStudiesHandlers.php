@@ -173,7 +173,8 @@ if (!function_exists('hw_lds_leaderboard')) {
         $all = $wpdb->get_results($wpdb->prepare(
             "SELECT user_id, COUNT(*) AS proofs
              FROM %i
-             WHERE verification_mode IN ('automated_drill','manuscript_proof','peer_curated')
+             WHERE is_public = 1
+               AND verification_mode IN ('automated_drill','manuscript_proof','peer_curated')
              GROUP BY user_id
              ORDER BY proofs DESC, MIN(id) ASC
              LIMIT 100",
@@ -185,8 +186,14 @@ if (!function_exists('hw_lds_leaderboard')) {
         if (is_array($all)) {
             $rank = 0;
             foreach ($all as $r) {
-                $rank += 1;
                 $uid = (int) ($r['user_id'] ?? 0);
+                if ($uid <= 0) {
+                    continue;
+                }
+                if (function_exists('hw_progression_is_leaderboard_opted_out') && hw_progression_is_leaderboard_opted_out($uid)) {
+                    continue;
+                }
+                $rank += 1;
                 $proofs = min(20, (int) ($r['proofs'] ?? 0));
                 $u = get_userdata($uid);
                 $name = ($u && !empty($u->display_name)) ? (string) $u->display_name : ('Writer #' . $uid);
@@ -281,24 +288,34 @@ if (!function_exists('hw_lds_build_bootstrap')) {
     }
 }
 
-if (function_exists('add_shortcode')) {
-add_shortcode('hw_craft_studies', static function () {
-    wp_enqueue_script('hw-studio-cue', trailingslashit(get_stylesheet_directory_uri()) . 'assets/studio-instruments/studio-cue.js', array(), '1', true);
-    if (!is_user_logged_in()) {
-        return '<div class="hw-lds-desk"><p>' . esc_html__('Sign in to practice Craft Studies.', 'default') . '</p></div>';
-    }
-    if (function_exists('hw_frontend_enqueue_island')) {
-        hw_frontend_enqueue_island('craft-studies');
-    }
-    $uid = get_current_user_id();
-    $boot = hw_lds_build_bootstrap($uid);
-    $boot['initialTab'] = 'craft';
-    if (function_exists('hw_studio_build_bootstrap')) {
-        $boot['soloStudio'] = hw_studio_build_bootstrap($uid);
-    }
+if (function_exists('add_action')) {
+    $hw_lds_register_shortcode = static function () {
+        if (!function_exists('add_shortcode')) {
+            return;
+        }
+        add_shortcode('hw_craft_studies', static function () {
+            wp_enqueue_script('hw-studio-cue', trailingslashit(get_stylesheet_directory_uri()) . 'assets/studio-instruments/studio-cue.js', array(), '1', true);
+            if (!is_user_logged_in()) {
+                return '<div class="hw-lds-desk"><p>' . esc_html__('Sign in to practice Craft Studies.', 'default') . '</p></div>';
+            }
+            if (function_exists('hw_frontend_enqueue_island')) {
+                hw_frontend_enqueue_island('craft-studies');
+            }
+            $uid = get_current_user_id();
+            $boot = hw_lds_build_bootstrap($uid);
+            $boot['initialTab'] = 'craft';
+            if (function_exists('hw_studio_build_bootstrap')) {
+                $boot['soloStudio'] = hw_studio_build_bootstrap($uid);
+            }
 
-    return '<div id="hw-craft-studies-root" data-hw-island="craft-studies"></div>'
-        . '<script>window.__HW_CRAFT_STUDIES__=' . wp_json_encode($boot) . ';</script>';
-});
+            return '<div id="hw-craft-studies-root" data-hw-island="craft-studies"></div>'
+                . '<script>window.__HW_CRAFT_STUDIES__=' . wp_json_encode($boot, JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>';
+        });
+    };
+    if (function_exists('did_action') && did_action('init')) {
+        $hw_lds_register_shortcode();
+    } else {
+        add_action('init', $hw_lds_register_shortcode, 20);
+    }
 }
 

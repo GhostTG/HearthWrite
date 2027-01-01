@@ -114,6 +114,30 @@
     return !!(window.Stripe && cfg.pk && cfg.items);
   }
 
+  function listEmberPacks() {
+    var items = (cfg && cfg.items) || {};
+    var packs = [];
+    Object.keys(items).forEach(function (k) {
+      if (k.indexOf("embers:") === 0 && items[k] && Number(items[k].embers || 0) > 0) {
+        packs.push(items[k]);
+      }
+    });
+    packs.sort(function (a, b) {
+      return Number(a.embers || 0) - Number(b.embers || 0);
+    });
+    return packs;
+  }
+
+  function pickPackForShortfall(minNeeded) {
+    var needed = Math.max(1, Number(minNeeded || 0));
+    var packs = listEmberPacks();
+    if (!packs.length) return null;
+    for (var i = 0; i < packs.length; i++) {
+      if (Number(packs[i].embers || 0) >= needed) return packs[i];
+    }
+    return packs[packs.length - 1];
+  }
+
   function setMsg(text, ok) {
     if (!state) return;
     var el = state.root.querySelector("[data-hw-co-msg]");
@@ -263,7 +287,13 @@
         if (state !== s) return;
         s.busy = false;
         showDone((json.data && json.data.message) || "");
-        document.dispatchEvent(new CustomEvent("hw:checkout:success", { detail: { kind: s.kind, id: s.id, data: json.data || {} } }));
+        var detail = { kind: s.kind, id: s.id, data: json.data || {}, shortfall: s.minNeeded || 0 };
+        document.dispatchEvent(new CustomEvent("hw:checkout:success", { detail: detail }));
+        if (typeof s.onSuccess === "function") {
+          try {
+            s.onSuccess(detail);
+          } catch (cbErr) {}
+        }
       })
       .catch(function (err) {
         if (state !== s) return;
@@ -273,14 +303,56 @@
       });
   }
 
-  function open(kind, id, opener, intervalOrOpts) {
+  function packPickerHtml(selectedPackId, minNeeded) {
+    var packs = listEmberPacks();
+    if (!packs.length) return "";
+    var note = "";
+    if (minNeeded > 0) {
+      var tpl = t("shortfallNote") || "You need %s more Embers to continue. Pick a pack below — your action will resume automatically.";
+      note = '<p class="hw-co__msg is-ok" style="margin:0 0 10px;color:var(--text)">' + esc(tpl.replace("%s", fmt(minNeeded))) + "</p>";
+    }
+    var pills = packs
+      .map(function (p) {
+        var active = p.pack_id === selectedPackId;
+        var st =
+          "flex:1;min-width:96px;padding:8px 10px;border-radius:var(--radius);border:1px solid " +
+          (active ? "var(--cbtn)" : "var(--cline)") +
+          ";background:" +
+          (active ? "var(--control)" : "var(--well)") +
+          ";color:var(--text);font:700 12px/1.2 var(--ui);cursor:pointer;text-align:center";
+        return (
+          '<button type="button" data-hw-co-pack="' + esc(p.pack_id) + '" style="' + st + '"' +
+          (active ? ' aria-pressed="true"' : ' aria-pressed="false"') + ">" +
+          esc(fmt(p.embers)) + " · " + esc(money(p.listed_cents)) + "</button>"
+        );
+      })
+      .join("");
+    return note + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px" role="group" aria-label="' + esc(t("choosePack") || "Choose Ember pack") + '">' + pills + "</div>";
+  }
+
+  function open(kind, idOrOpts, opener, intervalOrOpts) {
     if (!available()) return false;
-    var opts = intervalOrOpts && typeof intervalOrOpts === "object" ? intervalOrOpts : null;
+    var shortOpts = null;
+    var id = idOrOpts;
+    if (kind === "embers" && idOrOpts && typeof idOrOpts === "object") {
+      shortOpts = idOrOpts;
+      var chosen = shortOpts.packId ? cfg.items["embers:" + shortOpts.packId] : pickPackForShortfall(shortOpts.minNeeded);
+      id = chosen ? chosen.pack_id : "";
+      if (!intervalOrOpts && opener && typeof opener === "object" && !opener.nodeType) {
+        intervalOrOpts = opener;
+        opener = null;
+      }
+    }
+    var opts = intervalOrOpts && typeof intervalOrOpts === "object" ? intervalOrOpts : shortOpts;
     var iv = (!opts && intervalOrOpts === "year") ? "year" : "month";
     var item = (opts && opts.item) || (kind === "premium" && cfg.items[kind + ":" + id + ":" + iv]) || cfg.items[kind + ":" + id];
     if (!item) return false;
     if (state) close();
     if (!stripe) stripe = window.Stripe(cfg.pk);
+
+    var minNeeded = Number((shortOpts && shortOpts.minNeeded) || (opts && opts.minNeeded) || 0);
+    var onSuccess = (shortOpts && shortOpts.onSuccess) || (opts && opts.onSuccess) || null;
+    var picker = kind === "embers" && minNeeded > 0 ? packPickerHtml(id, minNeeded) : "";
 
     var terms =
       (kind === "premium" || kind === "author_membership")
@@ -291,14 +363,29 @@
       : t("buyEmbers");
     var root = shell(
       title,
-      '<div class="hw-co__tray">' + trayHtml(kind, item) + "</div>" +
+      picker +
+        '<div class="hw-co__tray" data-hw-co-tray>' + trayHtml(kind, item) + "</div>" +
         '<div class="hw-co__pe" data-hw-co-pe></div>' +
         '<label class="hw-co__ack"><input type="checkbox" data-hw-co-terms><span>' + esc(terms) + "</span></label>" +
         '<button type="button" class="hw-co__pay" data-hw-co-pay disabled></button>' +
         '<p class="hw-co__msg" data-hw-co-msg role="alert" hidden></p>'
     );
 
-    state = { root: root, kind: kind, id: id, interval: item.interval || iv, extra: opts && opts.extra ? opts.extra : null, item: item, busy: false, ready: false, complete: false, done: false, opener: opener || null };
+    state = {
+      root: root,
+      kind: kind,
+      id: id,
+      interval: item.interval || iv,
+      extra: opts && opts.extra ? opts.extra : null,
+      item: item,
+      minNeeded: minNeeded,
+      onSuccess: onSuccess,
+      busy: false,
+      ready: false,
+      complete: false,
+      done: false,
+      opener: opener || null,
+    };
     document.addEventListener("keydown", onKey);
 
     state.elements = stripe.elements({
@@ -324,6 +411,29 @@
       setMsg(t("loadError"));
     });
 
+    root.querySelectorAll("[data-hw-co-pack]").forEach(function (pBtn) {
+      pBtn.addEventListener("click", function () {
+        if (!state || state.busy || state.done) return;
+        var nextId = pBtn.getAttribute("data-hw-co-pack");
+        var nextItem = cfg.items["embers:" + nextId];
+        if (!nextItem || nextId === state.id) return;
+        state.id = nextId;
+        state.item = nextItem;
+        var tray = root.querySelector("[data-hw-co-tray]");
+        if (tray) tray.innerHTML = trayHtml("embers", nextItem);
+        root.querySelectorAll("[data-hw-co-pack]").forEach(function (b) {
+          var isSel = b.getAttribute("data-hw-co-pack") === nextId;
+          b.setAttribute("aria-pressed", isSel ? "true" : "false");
+          b.style.borderColor = isSel ? "var(--cbtn)" : "var(--cline)";
+          b.style.background = isSel ? "var(--control)" : "var(--well)";
+        });
+        try {
+          state.elements.update({ amount: Number(nextItem.total_cents) });
+        } catch (e) {}
+        refreshPay();
+      });
+    });
+
     root.querySelector("[data-hw-co-terms]").addEventListener("change", function () {
       setMsg("");
       refreshPay();
@@ -333,6 +443,29 @@
     var x = root.querySelector(".hw-co__x");
     if (x) x.focus();
     return true;
+  }
+
+  function openForShortfall(minNeeded, opener, opts) {
+    var needed = Math.max(1, Number(minNeeded || 0));
+    var options = opts && typeof opts === "object" ? opts : {};
+    if (!available()) {
+      if (options.fallbackUrl) {
+        window.location.href = options.fallbackUrl;
+      } else {
+        window.location.href = "/wallet/#buy";
+      }
+      return false;
+    }
+    return open(
+      "embers",
+      {
+        minNeeded: needed,
+        packId: options.packId || "",
+        onSuccess: options.onSuccess || null,
+        reason: options.reason || "",
+      },
+      opener || null
+    );
   }
 
   /* Return from a bank verification redirect (rare with cards; handled for safety). */
@@ -373,7 +506,13 @@
       });
   }
 
-  window.HWCheckout = { open: open, available: available, close: close };
+  window.HWCheckout = {
+    open: open,
+    openForShortfall: openForShortfall,
+    pickPackForShortfall: pickPackForShortfall,
+    available: available,
+    close: close,
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", handleReturn);

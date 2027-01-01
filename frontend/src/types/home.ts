@@ -7,6 +7,28 @@ export type HeroSlideDTO = {
   status: string;
   chapter_count: number;
   read_now_url: string;
+  sponsored?: boolean;
+  campaign_id?: number;
+  imp_token?: string;
+  click_token?: string;
+  hook?: string;
+};
+
+export type ForYouRailDTO = {
+  mode: string;
+  genre: string;
+  genre_slug: string;
+  reason?: string;
+  stories: CardDTO[];
+};
+
+export type BecauseYouReadDTO = {
+  source_story_id: number;
+  source_story_title: string;
+  source_story_url: string;
+  reason: string;
+  signal?: "coreads" | "genre_tags" | string;
+  stories: CardDTO[];
 };
 
 export type PromptDTO = {
@@ -152,6 +174,10 @@ export type HomePayload = {
   rising_writers?: RisingWriterDTO[];
   /** Opening line of the lead Featured story (empty-state Continue card). */
   featured_opening?: string;
-  /** External Sponsored tiles for New this week (PromoCard variant=external). */
+  /** Promoted / Sponsored tiles for New this week (PromoCard). */
   promos?: PromoCardDTO[];
+  /** Personalized "For You" rail (logged-in / returning readers). */
+  for_you?: ForYouRailDTO;
+  /** Personalized "Because you read [Story X]" co-read rail. */
+  because_you_read?: BecauseYouReadDTO | null;
 };

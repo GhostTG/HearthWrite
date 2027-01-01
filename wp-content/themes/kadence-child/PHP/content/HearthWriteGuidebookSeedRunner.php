@@ -144,6 +144,147 @@ if (!function_exists('hw_guidebook_migrate_reviewed_copy')) {
     }
 }
 
+if (!function_exists('hw_guidebook_default_tags_for_slug')) {
+    /**
+     * Curated hw_guide_tag keywords for seeded Guidebook articles so tag search & facets work out of the box.
+     *
+     * @param string $slug
+     * @param string $section
+     * @return list<string>
+     */
+    function hw_guidebook_default_tags_for_slug(string $slug, string $section = ''): array {
+        $map = [
+            'what-is-hearthwrite' => ['getting-started', 'overview', 'serials'],
+            'getting-started' => ['getting-started', 'onboarding', 'basics'],
+            'account-settings' => ['settings', 'account', 'password', 'email'],
+            'pausing-and-deleting' => ['account', 'privacy', 'delete', 'pause'],
+            'privacy-and-content-prefs' => ['privacy', 'mature', 'filters', 'content-warnings'],
+            'notification-preferences' => ['notifications', 'email', 'digest', 'alerts'],
+            'your-profile' => ['profile', 'avatar', 'banner', 'layout'],
+            'notifications-inbox' => ['notifications', 'inbox', 'alerts'],
+            'member-follows-and-friends' => ['follows', 'friends', 'social'],
+            'direct-messages' => ['messages', 'dm', 'chat'],
+            'dm-privacy' => ['messages', 'dm', 'privacy'],
+            'blocking-members' => ['blocking', 'safety', 'mute'],
+            'streaks-and-graces' => ['streaks', 'graces', 'freezes', 'wanderer', 'emberwright'],
+            'daily-and-weekly-goals' => ['quests', 'goals', 'xp', 'wisps'],
+            'wanderer-and-emberwright' => ['xp', 'wanderer', 'emberwright', 'progression', 'ranks'],
+            'tiered-badges' => ['seals', 'badges', 'tiers', 'wisps'],
+            'finding-stories' => ['discovery', 'explore', 'collections', 'reading'],
+            'using-explore' => ['explore', 'filters', 'tags', 'search'],
+            'using-collections' => ['collections', 'shelves', 'discovery'],
+            'using-rankings' => ['rankings', 'scores', 'collections'],
+            'reading-a-story' => ['reader', 'chapters', 'bookmarks'],
+            'continue-reading-and-library' => ['library', 'shelves', 'lists', 'continue-reading'],
+            'ratings-and-reviews' => ['ratings', 'reviews', 'stars'],
+            'creating-a-story' => ['studio', 'create-story', 'publishing', 'author'],
+            'importing-a-story' => ['import', 'royal-road', 'epub', 'docx', 'migration'],
+            'originality' => ['originality', 'import', 'verification', 'trust'],
+            'creating-and-scheduling-chapters' => ['chapters', 'scheduling', 'drafts', 'publishing'],
+            'managing-a-story' => ['studio', 'story-manager', 'editing'],
+            'solo-studio-and-craft-studies' => ['solo-studio', 'craft-studies', 'sprints', 'drills'],
+            'story-manager-and-atlas' => ['story-manager', 'atlas', 'maps', 'timeline', 'story-bible'],
+            'writing-insights' => ['writing-insights', 'readability', 'pov', 'pacing'],
+            'reader-anti-piracy' => ['anti-piracy', 'watermark', 'rss', 'security'],
+            'author-dashboard' => ['studio', 'dashboard', 'author'],
+            'understanding-analytics' => ['analytics', 'retention', 'audience', 'metrics'],
+            'supporting-authors' => ['monetization', 'tips', 'embers', 'support'],
+            'embers-and-hearthcoin' => ['embers', 'wallet', 'payouts', 'stripe'],
+            'wisps' => ['wisps', 'wallet', 'free-currency', 'cosmetics'],
+            'cosmetics-and-flair' => ['cosmetics', 'frames', 'borders', 'profile'],
+            'boosts-and-ad-campaigns' => ['boosts', 'ads', 'promotions', 'embers'],
+            'community-features' => ['communities', 'discussions', 'moderation'],
+            'social-activity' => ['social', 'feed', 'following'],
+            'friends-messages-and-blocking' => ['friends', 'dm', 'blocking', 'privacy'],
+            'weekly-prompt' => ['weekly-prompts', 'contests', 'voting', 'xp'],
+            'job-board' => ['job-board', 'callings', 'escrow', 'beta-read'],
+            'chapter-discussion' => ['comments', 'spoilers', 'inline-comments'],
+            'reporting-content' => ['reporting', 'moderation', 'safety'],
+            'how-discovery-decides' => ['discovery', 'rankings', 'scores', 'shelves'],
+            'how-ratings-work' => ['ratings', 'bayesian', 'reviews', 'trust'],
+            'what-is-momentum' => ['momentum', 'trending', 'scores'],
+            'critically-acclaimed' => ['ratings', 'acclaimed', 'scores'],
+            'commons-trust' => ['community-trust', 'reputation', 'reviews'],
+            'authors-almanac' => ['almanac', 'studio', 'glossary'],
+            'fan-score' => ['fan-score', 'analytics', 'loyalty'],
+            'retention' => ['retention', 'analytics', 'chapters'],
+            'drop-off' => ['drop-off', 'retention', 'analytics'],
+            'consistency' => ['consistency', 'updates', 'scores'],
+            'new-noteworthy' => ['new-noteworthy', 'discovery', 'scores'],
+            'strongest-fans' => ['strongest-fans', 'fandom', 'scores'],
+        ];
+        if (isset($map[$slug])) {
+            return $map[$slug];
+        }
+        $section_defaults = [
+            'the-hearth' => ['basics', 'account'],
+            'the-library' => ['reading', 'discovery'],
+            'the-workshop' => ['writing', 'studio'],
+            'the-commons' => ['community', 'social'],
+            'the-ledger' => ['studio', 'economy'],
+            'the-almanac' => ['almanac', 'analytics'],
+            'the-lexicon' => ['lexicon', 'scores'],
+        ];
+        $base = $section_defaults[$section] ?? ['guide'];
+        if ($slug !== '' && !in_array($slug, $base, true)) {
+            $base[] = $slug;
+        }
+        return $base;
+    }
+}
+
+if (!function_exists('hw_guidebook_backfill_missing_tags')) {
+    /**
+     * Non-destructively assign hw_guide_tag terms to published guides that currently have none.
+     *
+     * @return int Number of guides tagged.
+     */
+    function hw_guidebook_backfill_missing_tags(): int {
+        if (!taxonomy_exists(HW_GUIDE_TAG_TAX) || !post_type_exists(HW_GUIDE_CPT)) {
+            return 0;
+        }
+        $defs_by_slug = [];
+        if (function_exists('hw_guidebook_seed_defs')) {
+            foreach (hw_guidebook_seed_defs() as $def) {
+                $defs_by_slug[sanitize_title((string) ($def['slug'] ?? ''))] = $def;
+            }
+        }
+        $posts = get_posts([
+            'post_type' => HW_GUIDE_CPT,
+            'post_status' => 'publish',
+            'posts_per_page' => 250,
+            'no_found_rows' => true,
+        ]);
+        $tagged = 0;
+        foreach ($posts as $post) {
+            if (!$post instanceof WP_Post) {
+                continue;
+            }
+            $existing_tags = wp_get_object_terms($post->ID, HW_GUIDE_TAG_TAX, ['fields' => 'ids']);
+            if (is_wp_error($existing_tags) || !empty($existing_tags)) {
+                continue;
+            }
+            $slug = sanitize_title((string) $post->post_name);
+            $def = $defs_by_slug[$slug] ?? [];
+            $sec_slug = (string) ($def['section'] ?? '');
+            if ($sec_slug === '') {
+                $secs = wp_get_object_terms($post->ID, HW_GUIDE_SECTION_TAX, ['fields' => 'slugs']);
+                if (!is_wp_error($secs) && !empty($secs[0])) {
+                    $sec_slug = (string) $secs[0];
+                }
+            }
+            $tags = !empty($def['tags']) && is_array($def['tags'])
+                ? array_values(array_filter(array_map('sanitize_text_field', $def['tags'])))
+                : hw_guidebook_default_tags_for_slug($slug, $sec_slug);
+            if (!empty($tags)) {
+                wp_set_object_terms($post->ID, $tags, HW_GUIDE_TAG_TAX, false);
+                $tagged++;
+            }
+        }
+        return $tagged;
+    }
+}
+
 if (!function_exists('hw_guidebook_seed_core_articles')) {
     /**
      * @param bool $force_update Refresh body/meta for existing slugs.
@@ -181,7 +322,16 @@ if (!function_exists('hw_guidebook_seed_core_articles')) {
             if (is_wp_error($id) || !$id) {
                 continue;
             }
-            wp_set_object_terms((int) $id, [(string) $def['section']], HW_GUIDE_SECTION_TAX, false);
+            $sec_slug = (string) $def['section'];
+            wp_set_object_terms((int) $id, [$sec_slug], HW_GUIDE_SECTION_TAX, false);
+            if (taxonomy_exists(HW_GUIDE_TAG_TAX)) {
+                $tags = !empty($def['tags']) && is_array($def['tags'])
+                    ? array_values(array_filter(array_map('sanitize_text_field', $def['tags'])))
+                    : hw_guidebook_default_tags_for_slug($slug, $sec_slug);
+                if (!empty($tags)) {
+                    wp_set_object_terms((int) $id, $tags, HW_GUIDE_TAG_TAX, false);
+                }
+            }
             update_post_meta((int) $id, 'hw_guide_audience', sanitize_key((string) ($def['audience'] ?? 'everyone')));
             update_post_meta((int) $id, 'hw_guide_subtitle', sanitize_text_field((string) ($def['subtitle'] ?? '')));
             if (!empty($def['feature_url'])) {

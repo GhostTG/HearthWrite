@@ -817,3 +817,331 @@ body.hw-arena-page :is(h1.entry-title, .entry-title) {
 .wp2 .hw-arena-author-serial__cta {
   flex: 0 0 auto;
 }
+
+/* ---------- Writer formatting bar, preview, content warnings & linked story ---------- */
+.wp2 .hw-arena-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: calc(var(--radius) - 6px);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 500 15px/1.4 var(--ui);
+}
+
+.wp2 .hw-arena-field select:focus {
+  outline: 0;
+  box-shadow: var(--recess), 0 0 0 2px var(--clink);
+}
+
+.wp2 .wp2-fmt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.wp2 .wp2-fmt-head > span {
+  margin-bottom: 0;
+}
+
+.wp2 .wp2-fmt-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.wp2 .wp2-fmt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--muted);
+  font: 700 12.5px/1 var(--ui);
+  cursor: pointer;
+}
+
+.wp2 .wp2-fmt-btn:hover,
+.wp2 .wp2-fmt-btn.is-active {
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--text);
+}
+
+.wp2 .wp2-write-preview {
+  min-height: 18rem;
+  padding: 18px 22px;
+  border-radius: calc(var(--radius) - 6px);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.wp2 .wp2-write-preview__title {
+  margin-bottom: 14px;
+  color: var(--text);
+  font: 600 30px/1.15 var(--disp);
+}
+
+.wp2 .wp2-scene-break {
+  width: 72px;
+  height: 1px;
+  margin: 24px auto;
+  border: 0;
+  background: var(--cline);
+}
+
+.wp2 .wp2-cw-fieldset {
+  margin: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.wp2 .wp2-cw-fieldset legend {
+  padding: 0 4px;
+  color: var(--muted);
+  font: 700 12px/1 var(--ui);
+  letter-spacing: 0.04em;
+}
+
+.wp2 .wp2-cw-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 8px;
+}
+
+.wp2 .wp2-cw-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+  font: 500 13px/1.3 var(--ui);
+  cursor: pointer;
+}
+
+.wp2 .wp2-cw-opt input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--cbtn);
+}
+
+.wp2 .wp2-cw-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--hw-radius-pill, 999px);
+  background: color-mix(in srgb, var(--bad) 16%, var(--well));
+  color: var(--bad);
+  font: 700 11px/1.2 var(--ui);
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Grace window, owner bar, alerts toggle & born badge ---------- */
+.wp2 .wp2-grace-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  border-radius: calc(var(--radius) - 4px);
+  background: color-mix(in srgb, var(--gold) 14%, var(--well));
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 600 13px/1.4 var(--ui);
+}
+
+.wp2 .wp2-entry-owner-card {
+  margin-bottom: 14px;
+  padding: 14px 18px;
+}
+
+.wp2 .wp2-entry-owner-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.wp2 .wp2-btn-danger,
+.wp2 .wp2-link-btn--danger {
+  color: var(--bad);
+}
+
+.wp2 .wp2-alert-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wp2 .wp2-alert-btn.is-active {
+  background: color-mix(in srgb, var(--ok) 18%, var(--control));
+  color: var(--ok);
+}
+
+.wp2 .wp2-born-badge {
+  background: color-mix(in srgb, var(--ember) 18%, var(--well));
+  color: var(--ember);
+}
+
+.wp2 .hw-arena-write__status.is-error {
+  color: var(--bad);
+}
+
+/* ---------- Clay Toast ---------- */
+.wp2 .wp2-toast-host {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 9990;
+  display: grid;
+  gap: 10px;
+  max-width: min(380px, calc(100vw - 32px));
+}
+
+.wp2 .wp2-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  font: 600 13.5px/1.4 var(--ui);
+}
+
+.wp2 .wp2-toast--error {
+  border-left: 3px solid var(--bad);
+}
+
+.wp2 .wp2-toast--ok {
+  border-left: 3px solid var(--ok);
+}
+
+.wp2 .wp2-toast__x {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--control);
+  color: var(--muted);
+  font: 700 16px/1 var(--ui);
+  cursor: pointer;
+}
+
+/* ---------- Clay Modal Dialog ---------- */
+.wp2 .wp2-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9995;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--room) 74%, transparent);
+}
+
+.wp2 .wp2-modal {
+  width: min(460px, 100%);
+  padding: 22px 24px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  display: grid;
+  gap: 14px;
+}
+
+.wp2 .wp2-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wp2 .wp2-modal__title {
+  margin: 0;
+  color: var(--text);
+  font: 600 26px/1.15 var(--disp);
+}
+
+.wp2 .wp2-modal__close {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--muted);
+  font: 700 18px/1 var(--ui);
+  cursor: pointer;
+}
+
+.wp2 .wp2-modal__desc {
+  color: var(--muted);
+  font: 400 14.5px/1.5 var(--acc);
+}
+
+.wp2 .wp2-modal__reasons {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.wp2 .wp2-modal__opt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 500 13.5px/1.3 var(--ui);
+  cursor: pointer;
+}
+
+.wp2 .wp2-modal__opt input {
+  margin: 0;
+  accent-color: var(--cbtn);
+}
+
+.wp2 .wp2-modal__details {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--well);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 500 14px/1.45 var(--ui);
+  resize: vertical;
+}
+
+.wp2 .wp2-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}

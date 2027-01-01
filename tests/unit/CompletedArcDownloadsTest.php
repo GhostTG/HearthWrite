@@ -94,9 +94,10 @@ final class CompletedArcDownloadsTest extends TestCase {
         $this->assertSame(0, $r2['credited']);
         $this->assertCount(1, $writes);
         $this->assertSame(12, $writes[0]['account_id']);
-        $this->assertSame('ember_payable', $writes[0]['account_type']);
+        $this->assertSame('embers', $writes[0]['account_type']);
         $this->assertSame('arc_download_credit', $writes[0]['entry_type']);
         $this->assertSame(450, $writes[0]['amount']);
+        $this->assertTrue(!empty($writes[0]['meta']['hard']));
         $this->assertSame('arc:stripe_pi:pi_arc_777', $writes[0]['key']);
     }
 

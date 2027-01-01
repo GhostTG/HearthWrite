@@ -179,6 +179,7 @@ if (!function_exists('hw_discovery_ingest_writers')) {
             'hw_tracking_milestone' => 'chapter_milestone',
             'hw_tracking_retention' => 'retention',
             'hw_tracking_return' => 'return',
+            'hw_ajax_track_chapter_time' => 'chapter_time',
 
             // Discovery event log and derived score writers.
             'hw_tracking_recent' => 'recent_event',

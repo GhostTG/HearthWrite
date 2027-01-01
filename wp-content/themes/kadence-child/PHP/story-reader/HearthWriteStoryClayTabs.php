@@ -519,6 +519,21 @@ if (!function_exists('hw_story_clay_review_card')) {
             <?php else : ?>
                 <p class="hw-review-text hw-empty"><?php esc_html_e('This reader left a rating without a written review.', 'default'); ?></p>
             <?php endif; ?>
+            <?php
+            $author_reply_html = trim((string) ($card['author_reply_html'] ?? ''));
+            $author_reply_date = (string) ($card['author_reply_date_label'] ?? '');
+            if ($author_reply_html !== '') :
+                ?>
+                <div class="hw-review-author-reply md-well" data-hw-author-reply>
+                    <header class="hw-review-author-reply__head">
+                        <strong><?php esc_html_e('Author response', 'default'); ?></strong>
+                        <?php if ($author_reply_date !== '') : ?>
+                            <small><?php echo esc_html($author_reply_date); ?></small>
+                        <?php endif; ?>
+                    </header>
+                    <div class="hw-review-author-reply__body"><?php echo wpautop(wp_kses_post($author_reply_html)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sanitized via wp_kses_post ?></div>
+                </div>
+            <?php endif; ?>
             <footer class="hw-review-footer"><?php echo hw_story_clay_vote_html($review_id, (int) $card['net_score'], $reader_vote); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></footer>
         </article>
         <?php
@@ -696,7 +711,7 @@ if (!function_exists('hw_story_clay_reviews_panel')) {
                         $votes_tbl = function_exists('hw_table_name') ? hw_table_name('hw_review_votes') : ($wpdb->prefix . 'hw_review_votes');
                         $ph = implode(',', array_fill(0, count($review_ids), '%d'));
                         $params = array_merge([$votes_tbl, $reader_key], $review_ids);
-                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders bound via $params.
+                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN (...) placeholders bound via $params.
                         $vrows = $wpdb->get_results($wpdb->prepare("SELECT review_id, vote_value FROM %i WHERE reader_key = %s AND review_id IN ({$ph})", $params), ARRAY_A);
                         foreach ($vrows ?: [] as $vr) {
                             $votes_by_review[(int) $vr['review_id']] = (int) $vr['vote_value'];
@@ -708,7 +723,7 @@ if (!function_exists('hw_story_clay_reviews_panel')) {
                         $reader_keys = array_map(static function ($u) { return 'user_' . (int) $u; }, $reviewer_uids);
                         $ph = implode(',', array_fill(0, count($reader_keys), '%s'));
                         $params = array_merge([$state_tbl, (int) $story_id], $reader_keys);
-                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders bound via $params.
+                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN (...) placeholders bound via $params.
                         $rrows = $wpdb->get_results($wpdb->prepare("SELECT reader_key, COUNT(DISTINCT chapter_id) AS cnt FROM %i WHERE story_id = %d AND chapter_id > 0 AND (opened_at IS NOT NULL OR completed = 1) AND reader_key IN ({$ph}) GROUP BY reader_key", $params), ARRAY_A);
                         foreach ($rrows ?: [] as $rr) {
                             $rk = (string) ($rr['reader_key'] ?? '');
@@ -721,10 +736,11 @@ if (!function_exists('hw_story_clay_reviews_panel')) {
                 foreach ($cards as $card) {
                     $rid = (int) ($card['review_id'] ?? 0);
                     $ruid = (int) ($card['user_id'] ?? 0);
-                    echo hw_story_clay_review_card($story_id, $card, [
+                    $review_card_html = hw_story_clay_review_card($story_id, $card, [
                         'reader_vote' => $votes_by_review[$rid] ?? 0,
                         'chapters_read' => $ruid > 0 ? ($chapters_read_by_user[$ruid] ?? 0) : 0,
-                    ]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    ]);
+                    echo $review_card_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                 }
                 if (empty($cards)) :
                     ?>

@@ -75,10 +75,23 @@ export function ExportPanel({ boot, details, chapters, entities, links, onClose 
       action: "hw_story_export_download",
       story_id: String(boot.storyId),
       format: "epub",
-      nonce: boot.nonce,
+      scope,
+      nonce: boot.storyNonce || boot.nonce,
     });
     window.location.href = `${boot.ajaxUrl}?${params.toString()}`;
     setStatus("Started server EPUB 3 download.");
+  }
+
+  function downloadServerDocx() {
+    const params = new URLSearchParams({
+      action: "hw_story_export_download",
+      story_id: String(boot.storyId),
+      format: "docx",
+      scope,
+      nonce: boot.storyNonce || boot.nonce,
+    });
+    window.location.href = `${boot.ajaxUrl}?${params.toString()}`;
+    setStatus("Started server DOCX download.");
   }
 
   async function copyCrossPostHtml() {
@@ -221,8 +234,11 @@ export function ExportPanel({ boot, details, chapters, entities, links, onClose 
             <button type="button" className="hw-sm-btn hw-sm-btn--primary" disabled={busy || scopedChapters.length === 0} onClick={() => void download()}>
               {busy ? "Compiling…" : "Download manuscript"}
             </button>
+            <button type="button" className="hw-sm-btn" disabled={busy || scopedChapters.length === 0} onClick={downloadServerDocx}>
+              Download DOCX
+            </button>
             <button type="button" className="hw-sm-btn" disabled={busy || scopedChapters.length === 0} onClick={downloadServerEpub}>
-              Download EPUB 3 (Server)
+              Download EPUB 3
             </button>
             <button type="button" className="hw-sm-btn" disabled={busy || chapters.length === 0} onClick={() => void copyCrossPostHtml()}>
               Copy Cross-Post HTML (RR/SH)

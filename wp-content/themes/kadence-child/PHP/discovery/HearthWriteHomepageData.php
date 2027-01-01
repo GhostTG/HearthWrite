@@ -7,6 +7,11 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+$hw_home_personalization = __DIR__ . '/HearthWriteHomepagePersonalization.php';
+if (is_readable($hw_home_personalization)) {
+    require_once $hw_home_personalization;
+}
+
 if (!function_exists('hw_discovery_prime_story_caches')) {
     /**
      * Bulk-prime post, postmeta, term, thumbnail attachment, and author caches
@@ -200,10 +205,18 @@ function hw_home_hydrate_snapshot_ids($ids, $limit = 6, $cover_size = 'medium') 
     if (!empty($ids)) {
         hw_discovery_prime_story_caches($ids, 'story');
     }
+    $atlas_map = (!empty($ids) && function_exists('hw_stories_with_reader_atlas'))
+        ? (array) hw_stories_with_reader_atlas($ids)
+        : [];
     $rows = [];
     foreach ($ids as $id) {
         $row = hw_home_get_story_card_data($id, $cover_size);
-        if ($row) $rows[] = $row;
+        if ($row) {
+            if (!empty($atlas_map[$id])) {
+                $row['has_atlas'] = true;
+            }
+            $rows[] = $row;
+        }
     }
     return $rows;
 }
@@ -326,174 +339,7 @@ function hw_home_reader_affinity_story_ids($limit = 16) {
     return array_slice($memo[$reader_key], 0, $limit);
 }
 
-/**
- * Top genres from affinity stories. Empty when the reader has no genre signal.
- *
- * @return list<array{slug:string,name:string,count:int}>
- * @param mixed $limit
- */
-function hw_home_reader_affinity_genres($limit = 3) {
-    $limit = max(1, min(6, (int) $limit));
-    $ids = hw_home_reader_affinity_story_ids(16);
-    if (empty($ids) || !taxonomy_exists('genre')) {
-        return [];
-    }
-    if (function_exists('update_object_term_cache')) {
-        update_object_term_cache($ids, 'story');
-    }
-    $counts = [];
-    foreach ($ids as $sid) {
-        $terms = get_the_terms($sid, 'genre');
-        if (empty($terms) || is_wp_error($terms)) {
-            continue;
-        }
-        foreach ($terms as $term) {
-            if (!$term instanceof WP_Term || $term->slug === '') {
-                continue;
-            }
-            $slug = (string) $term->slug;
-            if (!isset($counts[$slug])) {
-                $counts[$slug] = [
-                    'slug' => $slug,
-                    'name' => (string) $term->name,
-                    'count' => 0,
-                ];
-            }
-            $counts[$slug]['count']++;
-        }
-    }
-    if (empty($counts)) {
-        return [];
-    }
-    usort($counts, static function ($a, $b) {
-        return (int) $b['count'] <=> (int) $a['count'];
-    });
-    return array_slice($counts, 0, $limit);
-}
-
-/**
- * One returning-reader score rail: personalized reorder when genres exist,
- * otherwise Consistency (public replacement for Rising). IDs stay global.
- *
- * @param list<int> $exclude_ids
- * @return array{mode:string,genre:string,genre_slug:string,stories:list<array<string,mixed>>}
- * @param mixed $limit
- */
-function hw_home_pick_score_rail(array $exclude_ids, $limit = 6) {
-    $limit = max(2, min(8, (int) $limit));
-    $exclude = [];
-    foreach ($exclude_ids as $id) {
-        $id = absint($id);
-        if ($id > 0) {
-            $exclude[$id] = true;
-        }
-    }
-    foreach (hw_home_reader_affinity_story_ids(20) as $id) {
-        $exclude[$id] = true;
-    }
-
-    $empty = [
-        'mode' => '',
-        'genre' => '',
-        'genre_slug' => '',
-        'stories' => [],
-    ];
-
-    $filter_pool = static function (array $ids) use ($exclude) {
-        $out = [];
-        foreach ($ids as $id) {
-            $id = absint($id);
-            if ($id > 0 && !isset($exclude[$id])) {
-                $out[] = $id;
-            }
-        }
-        return $out;
-    };
-
-    $genres = hw_home_reader_affinity_genres(3);
-    $top = $genres[0] ?? null;
-    if (is_array($top) && ($top['slug'] ?? '') !== '') {
-        $slugs = [];
-        foreach ($genres as $g) {
-            if (!empty($g['slug'])) {
-                $slugs[] = (string) $g['slug'];
-            }
-        }
-        $candidates = $filter_pool(hw_home_discovery_pool_ids([
-            'consistently_updated_ids',
-            'bingeable_ids',
-            'new_noteworthy_ids',
-            'hidden_gem_ids',
-        ], 8));
-        if (!empty($candidates) && function_exists('update_object_term_cache')) {
-            update_object_term_cache($candidates, 'story');
-        }
-        $matched = [];
-        $rest = [];
-        foreach ($candidates as $id) {
-            $terms = get_the_terms($id, 'genre');
-            $story_slugs = [];
-            if (!empty($terms) && !is_wp_error($terms)) {
-                foreach ($terms as $term) {
-                    if ($term instanceof WP_Term && $term->slug !== '') {
-                        $story_slugs[] = (string) $term->slug;
-                    }
-                }
-            }
-            $hits = count(array_intersect($slugs, $story_slugs));
-            if ($hits > 0) {
-                $matched[] = ['id' => $id, 'hits' => $hits];
-            } else {
-                $rest[] = $id;
-            }
-        }
-        usort($matched, static function ($a, $b) {
-            return (int) $b['hits'] <=> (int) $a['hits'];
-        });
-        $ordered = array_merge(array_column($matched, 'id'), $rest);
-        $stories = hw_home_hydrate_snapshot_ids($ordered, $limit);
-        if (count($matched) >= 2 && count($stories) >= 2) {
-            return [
-                'mode' => 'for_you',
-                'genre' => (string) $top['name'],
-                'genre_slug' => (string) $top['slug'],
-                'stories' => $stories,
-            ];
-        }
-    }
-
-    $cons = $filter_pool(hw_home_discovery_pool_ids([
-        'consistently_updated_ids',
-        'bingeable_ids',
-        'new_noteworthy_ids',
-    ], 8));
-    if (count($cons) < 2) {
-        $affinity_only = [];
-        foreach (hw_home_reader_affinity_story_ids(20) as $id) {
-            $affinity_only[$id] = true;
-        }
-        foreach (hw_home_discovery_pool_ids([
-            'consistently_updated_ids',
-            'bingeable_ids',
-            'new_noteworthy_ids',
-        ], 8) as $id) {
-            $id = absint($id);
-            if ($id > 0 && !isset($affinity_only[$id]) && !in_array($id, $cons, true)) {
-                $cons[] = $id;
-            }
-        }
-    }
-    $stories = hw_home_hydrate_snapshot_ids($cons, $limit);
-    if (empty($stories)) {
-        return $empty;
-    }
-    return [
-        'mode' => 'consistency',
-        'genre' => '',
-        'genre_slug' => '',
-        'stories' => $stories,
-    ];
-}
+/* Affinity genre & personalized score rail helpers live in HearthWriteHomepagePersonalization.php. */
 
 /**
  * @return mixed

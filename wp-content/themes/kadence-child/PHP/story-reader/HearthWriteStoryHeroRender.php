@@ -24,6 +24,104 @@ require_once __DIR__ . '/HearthWriteStoryClayCommunity.php';
    SHORTCODE START
 ============================================================ */
 
+if (!function_exists('hw_story_hero_resolve_cover')) {
+    /**
+     * Resolve a valid, readable cover image for a story page.
+     * Priority: featured image (_thumbnail_id) -> Pods/custom meta via hw_ad_resolve_story_cover().
+     * Rejects PG auto-covers, explicit placeholders, and missing local files on disk.
+     *
+     * @param int $story_id
+     * @return array{url:string,width:int,height:int,attachment_id:int}
+     */
+    function hw_story_hero_resolve_cover(int $story_id): array {
+        $empty = ['url' => '', 'width' => 520, 'height' => 780, 'attachment_id' => 0];
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return $empty;
+        }
+
+        $upload = function_exists('wp_get_upload_dir') ? wp_get_upload_dir() : [];
+        $baseurl = isset($upload['baseurl']) ? rtrim((string) $upload['baseurl'], '/') : '';
+        $basedir = isset($upload['basedir']) ? rtrim((string) $upload['basedir'], '/\\') : '';
+
+        $url_is_readable = static function (string $url) use ($baseurl, $basedir): bool {
+            if ($url === '') {
+                return false;
+            }
+            if ($baseurl !== '' && $basedir !== '' && strpos($url, $baseurl . '/') === 0) {
+                $rel = ltrim(substr($url, strlen($baseurl)), '/');
+                $rel = strtok($rel, '?#') ?: $rel;
+                $disk = $basedir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $rel);
+                return is_readable($disk);
+            }
+            return true;
+        };
+
+        $try_attachment = static function (int $att_id) use ($url_is_readable): ?array {
+            if ($att_id <= 0) {
+                return null;
+            }
+            if (function_exists('hw_attachment_is_pg_auto_cover') && hw_attachment_is_pg_auto_cover($att_id)) {
+                return null;
+            }
+            if (function_exists('hw_ad_attachment_is_explicit_placeholder') && hw_ad_attachment_is_explicit_placeholder($att_id)) {
+                return null;
+            }
+            foreach (['large', 'medium_large', 'full', 'medium'] as $size) {
+                $src = wp_get_attachment_image_src($att_id, $size);
+                if (is_array($src) && !empty($src[0]) && $url_is_readable((string) $src[0])) {
+                    return [
+                        'url' => (string) $src[0],
+                        'width' => !empty($src[1]) ? (int) $src[1] : 520,
+                        'height' => !empty($src[2]) ? (int) $src[2] : 780,
+                        'attachment_id' => $att_id,
+                    ];
+                }
+            }
+            $direct = (string) wp_get_attachment_url($att_id);
+            if ($direct !== '' && $url_is_readable($direct)) {
+                return [
+                    'url' => $direct,
+                    'width' => 520,
+                    'height' => 780,
+                    'attachment_id' => $att_id,
+                ];
+            }
+            return null;
+        };
+
+        $thumb_id = (int) get_post_thumbnail_id($story_id);
+        if ($thumb_id > 0) {
+            $hit = $try_attachment($thumb_id);
+            if ($hit !== null) {
+                return $hit;
+            }
+        }
+
+        if (function_exists('hw_ad_resolve_story_cover')) {
+            $resolved = hw_ad_resolve_story_cover($story_id);
+            $ad_id = (int) ($resolved['attachment_id'] ?? 0);
+            if ($ad_id > 0 && $ad_id !== $thumb_id) {
+                $hit = $try_attachment($ad_id);
+                if ($hit !== null) {
+                    return $hit;
+                }
+            }
+            $ad_url = (string) ($resolved['url'] ?? '');
+            if ($ad_url !== '' && $url_is_readable($ad_url)) {
+                return [
+                    'url' => $ad_url,
+                    'width' => 520,
+                    'height' => 780,
+                    'attachment_id' => $ad_id,
+                ];
+            }
+        }
+
+        return $empty;
+    }
+}
+
 if (!function_exists('hw_story_hero_shortcode_html')) {
 function hw_story_hero_shortcode_html($atts = []) {
     $story_id = hw_hero_get_story_id($atts);
@@ -47,12 +145,12 @@ function hw_story_hero_shortcode_html($atts = []) {
     $summary_full = trim(wp_strip_all_tags($excerpt));
     $summary_is_long = mb_strlen($summary_full) > 160;
 
-    $thumb_id = (int) get_post_thumbnail_id($story_id);
-    $cover_src = $thumb_id > 0 ? wp_get_attachment_image_src($thumb_id, 'large') : false;
-    $cover_url = is_array($cover_src) && !empty($cover_src[0]) ? (string) $cover_src[0] : '';
+    $resolved_cover = hw_story_hero_resolve_cover((int) $story_id);
+    $thumb_id = (int) $resolved_cover['attachment_id'];
+    $cover_url = (string) $resolved_cover['url'];
     $has_cover = ($cover_url !== '');
-    $cover_w = (is_array($cover_src) && !empty($cover_src[1])) ? (int) $cover_src[1] : 520;
-    $cover_h = (is_array($cover_src) && !empty($cover_src[2])) ? (int) $cover_src[2] : 780;
+    $cover_w = (int) $resolved_cover['width'];
+    $cover_h = (int) $resolved_cover['height'];
     $latest_chapter = hw_hero_get_latest_chapter($story_id);
     $first_chapter = hw_hero_get_first_chapter($story_id);
 
@@ -277,10 +375,10 @@ function hw_story_hero_shortcode_html($atts = []) {
     data-story-id="<?php echo esc_attr($story_id); ?>"
     data-hw-story-root
 >
-    <header class="hw-story-hero lib-slab<?php echo $has_cover ? '' : ' hw-story-hero--coverless'; ?>">
+    <header class="hw-story-hero lib-slab">
         <div class="hw-story-hero__side">
-            <?php if ($has_cover) : ?>
             <div class="hw-story-hero__cover md-well">
+                <?php if ($has_cover) : ?>
                 <button
                     type="button"
                     class="hw-cover-wrap hw-cover-zoom-trigger"
@@ -298,15 +396,64 @@ function hw_story_hero_shortcode_html($atts = []) {
                         decoding="async"
                     >
                 </button>
+                <?php else :
+                    $story_slug = (string) get_post_field('post_name', $story_id);
+                    $cloth_pair = function_exists('hw_home_h3_cloth')
+                        ? hw_home_h3_cloth($story_slug !== '' ? $story_slug : (string) $story_id)
+                        : null;
+                    $cloth_style = (is_array($cloth_pair) && !empty($cloth_pair[0]) && !empty($cloth_pair[1]))
+                        ? sprintf('--hw-cloth-bg:%s;--hw-cloth-fg:%s;--hw-cover-glow:%s;', $cloth_pair[0], $cloth_pair[1], $cloth_pair[0])
+                        : '';
+                    ?>
+                <div
+                    class="hw-cover-wrap hw-cover-wrap--cloth"
+                    <?php echo $cloth_style !== '' ? 'style="' . esc_attr($cloth_style) . '"' : ''; ?>
+                    role="img"
+                    aria-label="<?php echo esc_attr(sprintf(__('%s cover', 'default'), $title)); ?>"
+                >
+                    <span class="hw-cover-cloth">
+                        <span class="hw-cover-cloth__spine" aria-hidden="true"></span>
+                        <span class="hw-cover-cloth__frame" aria-hidden="true"></span>
+                        <strong class="hw-cover-cloth__title"><?php echo esc_html($title); ?></strong>
+                        <?php if ($author_name !== '') : ?>
+                            <em class="hw-cover-cloth__author"><?php echo esc_html($author_name); ?></em>
+                        <?php endif; ?>
+                    </span>
+                </div>
+                <?php endif; ?>
             </div>
-            <?php endif; ?>
             <?php echo hw_story_clay_capstats_html($rating_weighted, (int) $clay_m['total_views'], $chapter_count, 'hw-story-capstats hw-story-hero__stats', 'hero'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         </div>
 
         <div class="hw-story-hero__main">
             <div class="hw-story-hero__id">
                 <h1 class="hw-story-title"><?php echo esc_html($title); ?></h1>
-                <p class="hw-story-author"><a href="<?php echo esc_url($author_url); ?>"><?php echo esc_html($author_name); ?></a></p>
+                <p class="hw-story-author">
+                    <a href="<?php echo esc_url($author_url); ?>"><?php echo esc_html($author_name); ?></a>
+                    <?php
+                    if (function_exists('hw_story_accepted_coauthors')) {
+                        $coauthors = hw_story_accepted_coauthors((int) $story_id);
+                        foreach ($coauthors as $ca) {
+                            $ca_name = trim((string) ($ca['display_name'] ?? ''));
+                            $ca_url = (string) ($ca['profile_url'] ?? '');
+                            if ($ca_name === '') {
+                                continue;
+                            }
+                            echo ' <span class="hw-story-author__sep" aria-hidden="true">&amp;</span> ';
+                            if ($ca_url !== '') {
+                                echo '<a href="' . esc_url($ca_url) . '">' . esc_html($ca_name) . '</a>';
+                            } else {
+                                echo '<span>' . esc_html($ca_name) . '</span>';
+                            }
+                        }
+                    }
+                    ?>
+                </p>
+                <?php
+                if (function_exists('hw_series_story_hero_strip_html')) {
+                    echo hw_series_story_hero_strip_html((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
+                }
+                ?>
             </div>
 
             <div class="hw-story-hero__meta">
@@ -317,6 +464,14 @@ function hw_story_hero_shortcode_html($atts = []) {
                 <?php if ($updated_7d_label !== '') : ?>
                     <span class="hw-story-updated"><?php echo $updated_7d_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html($updated_7d_label); ?></span>
                 <?php endif; ?>
+                <?php
+                if (function_exists('hw_reader_atlas_badge_html')) {
+                    echo hw_reader_atlas_badge_html((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
+                }
+                if (function_exists('hw_story_hero_trust_badges_html')) {
+                    echo hw_story_hero_trust_badges_html((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
+                }
+                ?>
             </div>
 
             <?php if ($summary_full !== '') : ?>
@@ -348,7 +503,6 @@ function hw_story_hero_shortcode_html($atts = []) {
                         <?php echo hw_story_clay_icon('bookmark'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         <span class="hw-action-label"><?php echo $is_following ? 'Following' : 'Follow'; ?></span>
                     </button>
-                    <?php if (function_exists('hw_creator_ui_follow_digest_popover')) { echo hw_creator_ui_follow_digest_popover((int) $story_id, (bool) $is_following); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
                 <?php else : ?>
                     <a class="cbtn pri" href="<?php echo esc_url($read_url); ?>">
                         <?php echo hw_story_clay_icon('book'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -517,49 +671,6 @@ function hw_story_hero_shortcode_html($atts = []) {
                     >
                         <span class="hw-action-label"><?php echo $is_following ? 'Following' : 'Follow'; ?></span>
                     </button>
-                    <?php if (function_exists('hw_creator_ui_follow_digest_popover')) { echo hw_creator_ui_follow_digest_popover((int) $story_id, (bool) $is_following); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ } ?>
-                <?php endif; ?>
-                <?php
-                if (is_user_logged_in()) :
-                    $hw_notify_mode = function_exists('hw_story_notify_cadence_for_user')
-                        ? hw_story_notify_cadence_for_user(get_current_user_id(), (int) $story_id)
-                        : 'instant';
-                    $hw_notify_label = function_exists('hw_story_notify_cadence_label')
-                        ? hw_story_notify_cadence_label($hw_notify_mode)
-                        : __('Alerts · Instant', 'default');
-                    ?>
-                    <details
-                        class="hw-story-notify"
-                        data-hw-story-notify-wrap
-                        data-story-id="<?php echo esc_attr((string) $story_id); ?>"
-                        data-rest-url="<?php echo esc_url(rest_url('hearthwrite/v1/story-notify-pref')); ?>"
-                        data-nonce="<?php echo esc_attr(wp_create_nonce('hw_story_nonce')); ?>"
-                        data-rest-nonce="<?php echo esc_attr(wp_create_nonce('wp_rest')); ?>"
-                        <?php echo $is_following ? '' : 'hidden'; ?>
-                    >
-                        <summary class="hw-story-link" data-hw-story-notify-summary><?php echo esc_html($hw_notify_label); ?></summary>
-                        <div class="hw-story-notify__menu" role="menu" aria-label="<?php echo esc_attr__('Chapter alert cadence', 'default'); ?>">
-                            <?php
-                            $hw_notify_choices = [
-                                'instant' => __('Instant alerts', 'default'),
-                                'digest' => __('Weekly digest', 'default'),
-                                'mute' => __('Library only (muted)', 'default'),
-                            ];
-                            foreach ($hw_notify_choices as $hw_mode_key => $hw_mode_title) :
-                                $hw_mode_on = ($hw_notify_mode === $hw_mode_key);
-                                ?>
-                                <button
-                                    type="button"
-                                    role="menuitemradio"
-                                    aria-checked="<?php echo $hw_mode_on ? 'true' : 'false'; ?>"
-                                    class="hw-story-notify__item<?php echo $hw_mode_on ? ' is-active' : ''; ?>"
-                                    data-hw-story-notify-mode="<?php echo esc_attr($hw_mode_key); ?>"
-                                >
-                                    <span><?php echo esc_html($hw_mode_title); ?></span>
-                                </button>
-                            <?php endforeach; ?>
-                        </div>
-                    </details>
                 <?php endif; ?>
                 <?php
                 $hw_support_html = function_exists('hw_story_support_link_html')
@@ -581,6 +692,9 @@ function hw_story_hero_shortcode_html($atts = []) {
         }
         if (function_exists('hw_render_story_arc_card')) {
             echo hw_render_story_arc_card((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
+        }
+        if (function_exists('hw_author_cosmetic_story_shelf_html')) {
+            echo hw_author_cosmetic_story_shelf_html((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
         }
         ?>
         <?php
@@ -891,6 +1005,9 @@ function hw_story_hero_shortcode_html($atts = []) {
         <?php
         if (function_exists('hw_story_hero_render_secondary_tabs_and_script')) {
             hw_story_hero_render_secondary_tabs_and_script((int) $story_id, $clay_m, (bool) $hw_has_lore_map, (int) $chapter_count);
+        }
+        if (function_exists('hw_creator_ui_follow_digest_popup')) {
+            echo hw_creator_ui_follow_digest_popup((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         }
         ?>
 

@@ -15,6 +15,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/HearthWriteReaderBookmarks.php';
+
 /* -------------------------------------------------------------------------
  * Chapter layout v1 (clay reader shell: progress strip, stream, bottom pill).
  * ------------------------------------------------------------------------- */
@@ -290,10 +292,20 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
 
         $icon_chat = function_exists('hw_icon') ? hw_icon('comment', 'hw-chapter-main__meta-icon') : '💬';
         $icon_heart = function_exists('hw_icon') ? hw_icon('heart', 'hw-chapter-main__meta-icon') : '♡';
+        $rk = function_exists('hw_cosmetics_reader_kit_context')
+            ? (array) hw_cosmetics_reader_kit_context(get_current_user_id())
+            : [];
+        $rk_class = !empty($rk['active']) && !empty($rk['wrapper_class']) ? (' ' . trim((string) $rk['wrapper_class'])) : '';
+        $rk_attrs = !empty($rk['active']) && !empty($rk['wrapper_attrs']) ? (' ' . trim((string) $rk['wrapper_attrs'])) : '';
+        $rk_divider = !empty($rk['active']) && !empty($rk['divider_html']) ? (string) $rk['divider_html'] : '';
+
+        $server_bm = hw_reader_bookmark_get_for_story($story_id);
+        $is_bm_here = is_array($server_bm) && (int) ($server_bm['chapter_id'] ?? 0) === $chapter_id;
+        $server_bm_json = wp_json_encode($server_bm ?: null);
 
         ob_start();
         ?>
-<div class="hw-chapter-reader hw-rd hw-reader-theme-ember" id="hw-chapter-layout-top" data-autoadvance="off" data-hw-chapter-layout-v1 data-hw-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" data-hw-story-id="<?php echo esc_attr((string) $story_id); ?>" data-hw-story-title="<?php echo esc_attr((string) $story_title); ?>" data-hw-total-chapters="<?php echo esc_attr((string) max(1, $total_chapters)); ?>" data-hw-next-chapter-id="<?php echo esc_attr((string) $next_id); ?>" data-hw-next-chapter-url="<?php echo esc_url($next_url); ?>">
+<div class="hw-chapter-reader hw-rd hw-reader-theme-ember<?php echo esc_attr($rk_class); ?>"<?php echo $rk_attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sanitized attrs from hw_cosmetics_reader_kit_context ?> id="hw-chapter-layout-top" data-autoadvance="off" data-hw-chapter-layout-v1 data-hw-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" data-hw-story-id="<?php echo esc_attr((string) $story_id); ?>" data-hw-story-title="<?php echo esc_attr((string) $story_title); ?>" data-hw-total-chapters="<?php echo esc_attr((string) max(1, $total_chapters)); ?>" data-hw-next-chapter-id="<?php echo esc_attr((string) $next_id); ?>" data-hw-next-chapter-url="<?php echo esc_url($next_url); ?>" data-hw-bookmark-rest="<?php echo esc_url(rest_url('hearthwrite/v1/reader/bookmark')); ?>" data-hw-server-bookmark="<?php echo esc_attr(is_string($server_bm_json) ? $server_bm_json : 'null'); ?>">
         <?php if ($css !== ''): ?>
 <style id="hw-chapter-reader-css"><?php echo wp_strip_all_tags($css); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted local stylesheet ?></style>
         <?php endif; ?>
@@ -308,7 +320,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
 
         <main class="hw-chapter-main hw-rd-main">
             <div class="hw-reader-stream" data-hw-reader-stream>
-            <section class="hw-reader-chapter" data-hw-stream-chapter data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" data-chapter-index="<?php echo esc_attr((string) $chapter_ord); ?>" data-prev-chapter-id="<?php echo esc_attr((string) $prev_id); ?>" data-next-chapter-id="<?php echo esc_attr((string) $next_id); ?>" data-prev-permalink="<?php echo esc_url($prev_url); ?>" data-next-permalink="<?php echo esc_url($next_url); ?>" data-permalink="<?php echo esc_url(get_permalink($chapter_id)); ?>" data-chapter-url="<?php echo esc_url(get_permalink($chapter_id)); ?>" data-chapter-title="<?php echo esc_attr((string) get_the_title($chapter_id)); ?>" data-comment-count="<?php echo esc_attr((string) $comment_count); ?>" data-paragraph-counts="<?php echo esc_attr(is_string($para_counts_json) ? $para_counts_json : '{}'); ?>" data-like-count="<?php echo esc_attr((string) $chapter_likes); ?>" data-liked="<?php echo $chapter_liked ? '1' : '0'; ?>" data-read-time="<?php echo esc_attr((string) $read_min); ?>" data-publish-date="<?php echo esc_attr((string) $date); ?>" data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-total-chapters="<?php echo esc_attr((string) max(1, $total_chapters)); ?>" data-progress-percent="0" data-bookmark-state="0">
+            <section class="hw-reader-chapter" data-hw-stream-chapter data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" data-chapter-index="<?php echo esc_attr((string) $chapter_ord); ?>" data-prev-chapter-id="<?php echo esc_attr((string) $prev_id); ?>" data-next-chapter-id="<?php echo esc_attr((string) $next_id); ?>" data-prev-permalink="<?php echo esc_url($prev_url); ?>" data-next-permalink="<?php echo esc_url($next_url); ?>" data-permalink="<?php echo esc_url(get_permalink($chapter_id)); ?>" data-chapter-url="<?php echo esc_url(get_permalink($chapter_id)); ?>" data-chapter-title="<?php echo esc_attr((string) get_the_title($chapter_id)); ?>" data-comment-count="<?php echo esc_attr((string) $comment_count); ?>" data-paragraph-counts="<?php echo esc_attr(is_string($para_counts_json) ? $para_counts_json : '{}'); ?>" data-like-count="<?php echo esc_attr((string) $chapter_likes); ?>" data-liked="<?php echo $chapter_liked ? '1' : '0'; ?>" data-read-time="<?php echo esc_attr((string) $read_min); ?>" data-publish-date="<?php echo esc_attr((string) $date); ?>" data-story-id="<?php echo esc_attr((string) $story_id); ?>" data-total-chapters="<?php echo esc_attr((string) max(1, $total_chapters)); ?>" data-progress-percent="0" data-bookmark-state="<?php echo $is_bm_here ? '1' : '0'; ?>">
                 <header class="hw-rd-head">
                     <p class="hw-chapter-main__kicker hw-rd-kicker"><?php echo esc_html($kicker); ?></p>
                     <h1 class="hw-chapter-main__title hw-rd-title"><?php echo esc_html(get_the_title($chapter_id)); ?></h1>
@@ -318,6 +330,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                         <span><?php echo esc_html($date); ?></span>
                     </p>
                 </header>
+                <?php if ($rk_divider !== '') { echo $rk_divider; } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted cosmetic divider HTML ?>
                 <?php
                 if ($is_chapter_page && function_exists('hw_chapter_render_ad_slot')) {
                     echo hw_chapter_render_ad_slot('chapter_top', (int) $word_count, (int) $chapter_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in hw_chapter_render_ad_slot
@@ -326,14 +339,18 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 <?php echo hw_chapter_author_note_html($chapter_id, 'pre'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <div class="hw-chapter-body hw-reader-content" data-hw-reader-article>
                     <?php
+                    $body_with_atlas = function_exists('hw_reader_atlas_linkify_pin_mentions')
+                        ? hw_reader_atlas_linkify_pin_mentions((string) $chapter_content, $story_id, $chapter_id)
+                        : (string) $chapter_content;
                     $protected_chapter_content = function_exists('hw_anti_piracy_protect_chapter_html')
-                        ? hw_anti_piracy_protect_chapter_html($chapter_content, $chapter_id, $story_id)
-                        : $chapter_content;
+                        ? hw_anti_piracy_protect_chapter_html($body_with_atlas, $chapter_id, $story_id)
+                        : $body_with_atlas;
                     echo $protected_chapter_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- filtered chapter post content
                     ?>
                 </div>
                 <?php echo hw_chapter_author_note_html($chapter_id, 'post'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php if (function_exists('hw_chapter_poll_html')) { echo hw_chapter_poll_html($chapter_id); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php if ($rk_divider !== '') { echo $rk_divider; } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted cosmetic divider HTML ?>
                 <div class="hw-chapter-end-actions hw-rd-foot">
                     <span class="hw-chapter-main__meta-like-wrap">
                         <button type="button" class="hw-chapter-main__meta-like hw-chapter-like-button<?php echo $chapter_liked ? ' is-active' : ''; ?>" data-chapter-like-button data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" aria-pressed="<?php echo $chapter_liked ? 'true' : 'false'; ?>" title="<?php echo esc_attr__('Like chapter', 'default'); ?>" aria-label="<?php echo esc_attr__('Like chapter', 'default'); ?>">
@@ -355,6 +372,9 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                         ? hw_reader_next_card_html($next_id, $next_url, $next_title)
                         : (function_exists('hw_reader_caught_up_card_html') ? hw_reader_caught_up_card_html($story_id, $chapter_id, $comment_count) : '');
                     echo $hw_reader_tail_card; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- card builders escape their own fields.
+                    if ($next_id <= 0 && function_exists('hw_series_continue_card_html')) {
+                        echo hw_series_continue_card_html((int) $story_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in helper
+                    }
                 }
                 ?>
                 <span class="hw-reader-chapter-sentinel" data-hw-chapter-sentinel aria-hidden="true"></span>
@@ -433,6 +453,9 @@ if (!function_exists('hw_chapter_reader_payload_for_id')) {
             $raw_content = hw_chapter_mentions_plain($raw_content, $story_id);
         }
         $chapter_html = wp_kses_post((string) apply_filters('the_content', $raw_content));
+        if (function_exists('hw_reader_atlas_linkify_pin_mentions')) {
+            $chapter_html = hw_reader_atlas_linkify_pin_mentions($chapter_html, $story_id, $chapter_id);
+        }
         if (function_exists('hw_anti_piracy_protect_chapter_html')) {
             $chapter_html = hw_anti_piracy_protect_chapter_html($chapter_html, $chapter_id, $story_id);
         }
@@ -453,6 +476,12 @@ if (!function_exists('hw_chapter_reader_payload_for_id')) {
         $para_counts_payload = function_exists('hw_chapter_discussion_paragraph_counts')
             ? hw_chapter_discussion_paragraph_counts($chapter_id)
             : [];
+        $server_bm = hw_reader_bookmark_get_for_story($story_id);
+        $is_bm_here = is_array($server_bm) && (int) ($server_bm['chapter_id'] ?? 0) === $chapter_id;
+        $rk_ctx = function_exists('hw_cosmetics_reader_kit_context')
+            ? (array) hw_cosmetics_reader_kit_context(get_current_user_id())
+            : ['active' => false];
+
         $payload = [
             'chapter_id' => $chapter_id,
             'story_id' => $story_id,
@@ -479,10 +508,15 @@ if (!function_exists('hw_chapter_reader_payload_for_id')) {
             'pre_note_html' => hw_chapter_author_note_html($chapter_id, 'pre'),
             'post_note_html' => hw_chapter_author_note_html($chapter_id, 'post'),
             'poll_html' => function_exists('hw_chapter_poll_html') ? hw_chapter_poll_html($chapter_id) : '',
-            'caught_up_html' => ($next_id <= 0 && function_exists('hw_reader_caught_up_card_html'))
-                ? hw_reader_caught_up_card_html($story_id, $chapter_id, $comment_count)
+            'caught_up_html' => ($next_id <= 0)
+                ? (
+                    (function_exists('hw_reader_caught_up_card_html') ? hw_reader_caught_up_card_html($story_id, $chapter_id, $comment_count) : '')
+                    . (function_exists('hw_series_continue_card_html') ? hw_series_continue_card_html((int) $story_id) : '')
+                )
                 : '',
-            'bookmark_state' => false,
+            'bookmark_state' => $is_bm_here,
+            'bookmark' => $server_bm,
+            'reader_kit' => $rk_ctx,
             'chapter_html' => $chapter_html,
             'toc_items' => array_map(static function ($r) use ($chapter_id) {
                 $id = (int) ($r['id'] ?? 0);

@@ -187,3 +187,120 @@
   margin: 0;
 }
 
+
+
+/* Reader & Beta footer trigger and tabbed Clay modal */
+.hw-sm-rb-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hw-sm-rb-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--cbtn) 22%, var(--well));
+  color: var(--clink);
+  font: 700 11px/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.hw-sm-rb-modal {
+  width: min(640px, 100%);
+}
+
+.hw-sm-rb-status {
+  color: var(--clink);
+  font: 600 12px/1 var(--ui);
+}
+
+.hw-sm-rb-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 14px 20px 0;
+  padding: 4px;
+  border-radius: var(--r-well);
+  background: var(--well);
+  box-shadow: var(--clay-recess);
+}
+
+.hw-sm-rb-tabs button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  font: 600 12.5px/1.2 var(--ui);
+  cursor: pointer;
+}
+
+.hw-sm-rb-tabs button.is-on {
+  background: var(--control);
+  box-shadow: var(--raised);
+  color: var(--text);
+}
+
+.hw-sm-rb-panel {
+  padding: 16px 18px;
+}
+
+.hw-sm-rb-fields {
+  display: grid;
+  gap: 12px;
+}
+
+.hw-sm-rb-fields .field {
+  display: grid;
+  gap: 6px;
+}
+
+.hw-sm-rb-fields .field > span {
+  color: var(--muted);
+  font: 600 12px/1.2 var(--ui);
+}
+
+.hw-sm-rb-fields input,
+.hw-sm-rb-fields textarea,
+.hw-sm-rb-url {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--clay-recess);
+  color: var(--text);
+  font: 400 13px/1.5 var(--ui);
+  box-sizing: border-box;
+}
+
+.hw-sm-rb-fields textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.hw-sm-rb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.hw-sm-rb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: 400 12.5px/1.4 var(--ui);
+}

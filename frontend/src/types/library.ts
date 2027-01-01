@@ -32,6 +32,7 @@ export type LibraryWeeklyDayDTO = {
 
 export type LibraryReaderPathDTO = {
   tier_label: string;
+  tier?: number;
   rank_name: string;
   xp: number;
   next_rank_name: string;

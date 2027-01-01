@@ -20,7 +20,10 @@
     return {
       getComments: d.getComments || 'hw_get_chapter_comments',
       submitComment: d.submitComment || 'hw_submit_chapter_comment',
-      voteComment: d.voteComment || 'hw_vote_chapter_comment'
+      voteComment: d.voteComment || 'hw_vote_chapter_comment',
+      moderateComment: d.moderateComment || 'hw_author_moderate_chapter_comment',
+      pinComment: d.pinComment || 'hw_author_pin_chapter_comment',
+      muteCommenter: d.muteCommenter || 'hw_author_mute_story_commenter'
     };
   }
 
@@ -82,17 +85,48 @@
     );
   }
 
-  function renderDiscussionComments(host, comments, chapterId) {
+  function renderDiscussionComments(host, comments, chapterId, canModerate, storyId) {
     if (!host) return;
     host.innerHTML = '';
+    var sid = String(storyId || '');
     (comments || []).forEach(function (c) {
       var net = c.score != null ? c.score : (Number(c.up_count || 0) - Number(c.down_count || 0));
       var upOn = Number(c.my_vote) === 1;
       var downOn = Number(c.my_vote) === -1;
+      var pinned = Boolean(c.is_pinned);
+      var authorUid = Number(c.author_user_id || 0);
       var art = document.createElement('article');
-      art.className = 'hw-chapter-comment';
+      art.className = 'hw-chapter-comment' + (pinned ? ' is-pinned' : '');
       art.setAttribute('data-comment-id', String(c.id));
+      var modHtml = '';
+      if (canModerate) {
+        modHtml =
+          '<div class="hw-chapter-comment__mod" role="group" aria-label="Author moderation">' +
+          '<button type="button" class="cbtn sm" data-comment-pin data-comment-id="' +
+          String(c.id) +
+          '" data-chapter-id="' +
+          String(chapterId) +
+          '">' +
+          (pinned ? 'Unpin' : 'Pin') +
+          '</button>' +
+          '<button type="button" class="cbtn sm" data-comment-moderate data-comment-id="' +
+          String(c.id) +
+          '" data-chapter-id="' +
+          String(chapterId) +
+          '">Hide</button>' +
+          (authorUid > 0 && !c.is_mine && sid
+            ? '<button type="button" class="cbtn sm" data-comment-mute data-user-id="' +
+              String(authorUid) +
+              '" data-story-id="' +
+              sid +
+              '" data-chapter-id="' +
+              String(chapterId) +
+              '">Mute</button>'
+            : '') +
+          '</div>';
+      }
       art.innerHTML =
+        (pinned ? '<span class="md-chip hw-chapter-comment__pinned">Pinned</span>' : '') +
         '<div class="hw-chapter-comment__body">' +
         escHtml(String(c.content || '')) +
         '</div>' +
@@ -118,7 +152,8 @@
         '" aria-label="Downvote">' +
         VOTE_GLYPH_DOWN +
         '</button>' +
-        '</div>';
+        '</div>' +
+        modHtml;
       host.appendChild(art);
     });
   }
@@ -131,8 +166,10 @@
     postDiscussionAjax(cfg, act.getComments, { chapter_id: chapterId }).then(function (res) {
       if (!res || !res.success) return;
       var list = res.data && res.data.comments ? res.data.comments : [];
+      var canModerate = Boolean(res.data && res.data.can_moderate);
+      var storyId = (res.data && res.data.story_id) || section.getAttribute('data-story-id') || '';
       var host = disc.querySelector('[data-chapter-comments]');
-      renderDiscussionComments(host, list, chapterId);
+      renderDiscussionComments(host, list, chapterId, canModerate, storyId);
     });
   }
 
@@ -182,6 +219,76 @@
         if (!res || !res.success) return;
         var sec3 = root3.querySelector('[data-hw-stream-chapter][data-chapter-id="' + chapterId3 + '"]');
         if (sec3) refreshDiscussionFromServer(sec3, cfg3);
+      });
+      return;
+    }
+
+    var modBtn = event.target.closest('[data-comment-moderate]');
+    if (modBtn) {
+      var rootMod = findReaderRoot(modBtn);
+      if (!rootMod) return;
+      event.preventDefault();
+      var cfgMod = readerCfg();
+      var actMod = cfgActions(cfgMod);
+      var modCid = modBtn.getAttribute('data-comment-id');
+      var modChId = modBtn.getAttribute('data-chapter-id');
+      postDiscussionAjax(cfgMod, actMod.moderateComment, {
+        comment_id: modCid
+      }).then(function (res) {
+        if (!res || !res.success) {
+          notifyDiscussion((res && res.data && res.data.message) || 'Could not update comment.', 'err');
+          return;
+        }
+        var secMod = rootMod.querySelector('[data-hw-stream-chapter][data-chapter-id="' + modChId + '"]');
+        if (secMod) refreshDiscussionFromServer(secMod, cfgMod);
+      });
+      return;
+    }
+
+    var pinBtn = event.target.closest('[data-comment-pin]');
+    if (pinBtn) {
+      var rootPin = findReaderRoot(pinBtn);
+      if (!rootPin) return;
+      event.preventDefault();
+      var cfgPin = readerCfg();
+      var actPin = cfgActions(cfgPin);
+      var pinCid = pinBtn.getAttribute('data-comment-id');
+      var pinChId = pinBtn.getAttribute('data-chapter-id');
+      postDiscussionAjax(cfgPin, actPin.pinComment, {
+        comment_id: pinCid
+      }).then(function (res) {
+        if (!res || !res.success) {
+          notifyDiscussion((res && res.data && res.data.message) || 'Could not pin comment.', 'err');
+          return;
+        }
+        var secPin = rootPin.querySelector('[data-hw-stream-chapter][data-chapter-id="' + pinChId + '"]');
+        if (secPin) refreshDiscussionFromServer(secPin, cfgPin);
+      });
+      return;
+    }
+
+    var muteBtn = event.target.closest('[data-comment-mute]');
+    if (muteBtn) {
+      var rootMute = findReaderRoot(muteBtn);
+      if (!rootMute) return;
+      event.preventDefault();
+      var cfgMute = readerCfg();
+      var actMute = cfgActions(cfgMute);
+      var muteUid = muteBtn.getAttribute('data-user-id');
+      var muteSid = muteBtn.getAttribute('data-story-id');
+      var muteChId = muteBtn.getAttribute('data-chapter-id');
+      postDiscussionAjax(cfgMute, actMute.muteCommenter, {
+        story_id: muteSid,
+        user_id: muteUid,
+        mute: '1'
+      }).then(function (res) {
+        if (!res || !res.success) {
+          notifyDiscussion((res && res.data && res.data.message) || 'Could not mute commenter.', 'err');
+          return;
+        }
+        notifyDiscussion('Commenter muted for this story.', 'ok');
+        var secMute = rootMute.querySelector('[data-hw-stream-chapter][data-chapter-id="' + muteChId + '"]');
+        if (secMute) refreshDiscussionFromServer(secMute, cfgMute);
       });
     }
   });

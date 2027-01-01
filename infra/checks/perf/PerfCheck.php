@@ -179,7 +179,7 @@ function hw_infra_run_perf(HwInfra_Report $report, array $opts = []): HwInfra_Re
         }
         $prev_user_id = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
         $had_guest_cookie = array_key_exists('hw_guest_key', $_COOKIE);
-        $prev_guest_cookie = $had_guest_cookie ? $_COOKIE['hw_guest_key'] : null;
+        $prev_guest_cookie = $had_guest_cookie ? sanitize_text_field(wp_unslash((string) $_COOKIE['hw_guest_key'])) : null;
         if ($prev_user_id !== 0 && function_exists('wp_set_current_user')) {
             wp_set_current_user(0);
         }

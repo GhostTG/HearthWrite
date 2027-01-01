@@ -2,14 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WpExploreBootstrap } from "../../islands/explore/bootstrap";
 import {
   defaultExploreSortDir,
+  deleteExploreRecipe,
   fetchExploreCount,
   fetchExploreFilters,
+  fetchExploreRecipes,
   fetchExploreStories,
   isExploreCatalogSort,
   peekExploreStoriesCache,
   placeTagSlugsInCategories,
   readExploreQueryFromUrl,
   readExploreUrlTagSlugs,
+  saveExploreRecipe,
   syncExploreQueryToUrl,
 } from "../../islands/explore/fetchExplore";
 import {
@@ -17,8 +20,11 @@ import {
   type ExploreCountPreview,
   type ExploreFiltersSchema,
   type ExploreQueryState,
+  type ExploreSavedRecipe,
   type ExploreStoriesPayload,
+  type ExploreSuggestTag,
 } from "../../types/explore";
+import { AI_DISCLOSURE_TAG_KEY, getAiDisclosureFilter, termName } from "./exploreLabels";
 import { ExploreShelf } from "./shelf/ExploreShelf";
 import { exploreFitRow, explorePerPageForCols } from "./shelf/exploreGrid";
 import "./explore-app.css";
@@ -66,8 +72,8 @@ function countActiveFilters(query: ExploreQueryState): number {
   if (query.ratingMin > 0) n += 1;
   if (query.updatesMin > 0) n += 1;
   if (query.shortStory) n += 1;
-  const tagCount = Object.values(query.tags).reduce(
-    (sum, list) => sum + countNonDefault(list),
+  const tagCount = Object.entries(query.tags).reduce(
+    (sum, [cat, list]) => (cat === AI_DISCLOSURE_TAG_KEY ? sum : sum + countNonDefault(list)),
     0,
   );
   n += tagCount;
@@ -80,8 +86,33 @@ function countActiveFilters(query: ExploreQueryState): number {
   n += countNonDefault(query.contentRatings);
   n += countNonDefault(query.languages);
   if (query.updatedWithin) n += 1;
+  if (getAiDisclosureFilter(query) !== "all") n += 1;
+  n += query.hideLibrary?.length ?? 0;
   if (!query.lengths.length && ((query.lengthMin ?? 0) > 0 || (query.lengthMax ?? 0) > 0)) n += 1;
   return n;
+}
+
+function buildExploreDocumentTitle(query: ExploreQueryState, schema: ExploreFiltersSchema | null): string {
+  const parts: string[] = [];
+  if (query.search.trim()) {
+    parts.push(`Search: “${query.search.trim()}”`);
+  }
+  if (query.genres.length) {
+    const names = query.genres.slice(0, 2).map((slug) => termName(schema?.genre_terms, slug));
+    parts.push(names.join(" & "));
+  }
+  const tagSlugs = Object.entries(query.tags).flatMap(([cat, list]) =>
+    list.map((slug) => termName(schema?.tag_categories?.[cat], slug)),
+  );
+  if (tagSlugs.length && parts.length < 2) {
+    parts.push(tagSlugs.slice(0, 2).join(", "));
+  }
+  const sortLabel = schema?.sort_labels?.[query.sortBy];
+  if (sortLabel && query.sortBy !== "momentum") {
+    parts.push(sortLabel);
+  }
+  if (!parts.length) return "Explore Web Serials | Hearthwrite";
+  return `${parts.join(" · ")} — Explore | Hearthwrite`;
 }
 
 function previewFromPayload(payload: ExploreStoriesPayload | null): ExploreCountPreview[] {
@@ -133,6 +164,11 @@ export function ExploreApp({
   const [matchPending, setMatchPending] = useState(false);
   const [matchFailed, setMatchFailed] = useState(false);
   const [matchPreview, setMatchPreview] = useState<ExploreCountPreview[]>([]);
+  const [recipes, setRecipes] = useState<ExploreSavedRecipe[]>([]);
+  const [recipeLimit, setRecipeLimit] = useState(boot.isPremium ? 50 : 3);
+  const [recipeIsPremium, setRecipeIsPremium] = useState(Boolean(boot.isPremium));
+  const [recipeUpgradeUrl, setRecipeUpgradeUrl] = useState(boot.premiumUrl || "/premium/");
+  const [recipeNotice, setRecipeNotice] = useState("");
   const seedKeyRef = useRef("");
   /** Apply / chip filter changes push; lane/sort/page replace. */
   const urlHistoryRef = useRef<"push" | "replace">("replace");
@@ -174,6 +210,32 @@ export function ExploreApp({
       controller.abort();
     };
   }, [boot.restFilters, boot.restNonce, fixture]);
+
+  /* Sync document.title dynamically on client filter changes. */
+  useEffect(() => {
+    if (fixture || typeof document === "undefined") return;
+    document.title = buildExploreDocumentTitle(query, schema);
+  }, [fixture, query, schema]);
+
+  /* Load Saved Filter Recipes for logged-in readers. */
+  useEffect(() => {
+    if (fixture || !boot.loggedIn || !boot.restRecipes) return undefined;
+    const controller = new AbortController();
+    let cancelled = false;
+    void fetchExploreRecipes(boot.restRecipes, boot.restNonce, controller.signal)
+      .then((res) => {
+        if (cancelled) return;
+        setRecipes(res.recipes);
+        setRecipeLimit(res.limit);
+        setRecipeIsPremium(res.is_premium);
+        if (res.upgrade_url) setRecipeUpgradeUrl(res.upgrade_url);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [boot.loggedIn, boot.restNonce, boot.restRecipes, fixture]);
 
   /* Back/forward: restore applied query from the URL (brief §4.5 / §10.7). */
   useEffect(() => {
@@ -383,6 +445,73 @@ export function ExploreApp({
     applyQuery({ ...query, sortBy: sort, sortDir: defaultExploreSortDir(sort), page: 1 }, "replace");
   };
 
+  const onSaveRecipe = useCallback(
+    async (name: string) => {
+      if (!boot.restRecipes) return;
+      setRecipeNotice("");
+      const res = await saveExploreRecipe(boot.restRecipes, name, draft, boot.restNonce);
+      if (res.ok && res.recipes) {
+        setRecipes(res.recipes);
+        if (res.limit) setRecipeLimit(res.limit);
+      } else if (res.message) {
+        setRecipeNotice(res.message);
+      }
+    },
+    [boot.restNonce, boot.restRecipes, draft],
+  );
+
+  const onApplyRecipe = useCallback(
+    (recipe: ExploreSavedRecipe) => {
+      const defaultSort = boot.defaultSort || DEFAULT_EXPLORE_QUERY.sortBy;
+      const merged: ExploreQueryState = {
+        ...DEFAULT_EXPLORE_QUERY,
+        sortBy: defaultSort,
+        lane: defaultSort,
+        perPage: query.perPage,
+        ...recipe.query,
+        page: 1,
+      };
+      applyQuery(merged, "push");
+      setFiltersOpen(false);
+    },
+    [applyQuery, boot.defaultSort, query.perPage],
+  );
+
+  const onDeleteRecipe = useCallback(
+    (id: string) => {
+      if (!boot.restRecipes) return;
+      void deleteExploreRecipe(boot.restRecipes, id, boot.restNonce).then((res) => {
+        if (res.ok && res.recipes) setRecipes(res.recipes);
+      });
+    },
+    [boot.restNonce, boot.restRecipes],
+  );
+
+  const onPickSuggestionTag = useCallback(
+    (tag: ExploreSuggestTag) => {
+      if (tag.kind === "genre") {
+        const genres = query.genres.includes(tag.slug) ? query.genres : [...query.genres, tag.slug];
+        applyQuery({ ...query, search: "", genres, page: 1 }, "push");
+        return;
+      }
+      const cat = tag.category || "trope";
+      const existing = query.tags[cat] ?? [];
+      const nextCat = existing.includes(tag.slug) ? existing : [...existing, tag.slug];
+      applyQuery(
+        { ...query, search: "", tags: { ...query.tags, [cat]: nextCat }, page: 1 },
+        "push",
+      );
+    },
+    [applyQuery, query],
+  );
+
+  const onPickSuggestionAuthor = useCallback(
+    (authorName: string) => {
+      applyQuery({ ...query, search: authorName, page: 1 }, "push");
+    },
+    [applyQuery, query],
+  );
+
   const tokenQuery = filtersOpen ? draft : query;
   const badgeCount = countActiveFilters(tokenQuery);
 
@@ -402,6 +531,8 @@ export function ExploreApp({
         forcePhone={forcePhone}
         onSearchChange={setSearchValue}
         onSearchSubmit={() => applyQuery({ ...query, search: searchValue, page: 1 }, "push")}
+        onPickSuggestionTag={onPickSuggestionTag}
+        onPickSuggestionAuthor={onPickSuggestionAuthor}
         onLaneChange={onLaneChange}
         onCatalogSortChange={onCatalogSortChange}
         onSortDirChange={(sortDir) => applyQuery({ ...query, sortDir, page: 1 }, "replace")}
@@ -434,6 +565,15 @@ export function ExploreApp({
             setFiltersOpen(false);
           },
           onReset: resetDraftFilters,
+          loggedIn: Boolean(boot.loggedIn),
+          recipes,
+          recipeLimit,
+          recipeIsPremium,
+          recipeUpgradeUrl,
+          recipeNotice,
+          onSaveRecipe,
+          onApplyRecipe,
+          onDeleteRecipe,
         }}
       />
     </div>

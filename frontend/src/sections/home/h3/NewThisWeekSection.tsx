@@ -1,6 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdSenseUnit, DEFAULT_ADSENSE_CLIENT } from "../../../components/AdSenseUnit";
-import type { PromoCardDTO } from "../../../components/PromoCard";
+import { PromoCard, type PromoCardDTO } from "../../../components/PromoCard";
+import { insertPromoSlots, type PromoInsertRules } from "../../../lib/insertPromoSlots";
 import type { CardDTO } from "../../../types/card";
 import { decode } from "./h3data";
 import { CIN_SHELF_VARS, COVER_W, exploreUrl } from "./homeH3Urls";
@@ -87,13 +88,64 @@ function HomeNativeAdSlot({ promo }: { promo: HomePromoItem }) {
   );
 }
 
-export function NewThisWeek({ items, promos, first }: { items: CardDTO[]; promos: PromoCardDTO[]; first: boolean }) {
+export function NewThisWeek({
+  items,
+  promos,
+  promoRules,
+  restUrl,
+  first,
+}: {
+  items: CardDTO[];
+  promos: PromoCardDTO[];
+  promoRules?: PromoInsertRules;
+  restUrl?: string;
+  first: boolean;
+}) {
+  const secRef = useRef<HTMLElement | null>(null);
+  const sentFreshInk = useRef(false);
+
+  const mixed = useMemo(
+    () =>
+      insertPromoSlots(items, promos, {
+        every: promoRules?.every ?? 5,
+        offset: promoRules?.offset ?? 4,
+        max: promoRules?.max ?? 2,
+        section: promoRules?.section ?? "home_new",
+      }),
+    [items, promos, promoRules],
+  );
+
+  // Record viewport impressions for Fresh Ink stories in New this week (instead of cron-tick burn).
+  useEffect(() => {
+    const el = secRef.current;
+    if (!el || sentFreshInk.current || items.length < 4) return;
+    if (typeof IntersectionObserver !== "function") return;
+    const ids = items.slice(0, 6).map((s) => s.id).filter((id) => id > 0);
+    if (!ids.length) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting || sentFreshInk.current) return;
+        sentFreshInk.current = true;
+        obs.disconnect();
+        const base = (restUrl || "/wp-json/").replace(/\/+$/, "");
+        void fetch(`${base}/hw/v1/discovery/fresh-ink-impression`, {
+          method: "POST",
+          credentials: "same-origin",
+          keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ story_ids: ids }),
+        }).catch(() => {});
+      },
+      { threshold: [0.25] },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [items, restUrl]);
+
   if (items.length < 4) return null;
-  type Slot = { kind: "story"; item: CardDTO } | { kind: "promo"; item: PromoCardDTO };
-  const mixed: Slot[] = items.map((item) => ({ kind: "story", item }));
-  if (promos[0] && mixed.length >= 5) mixed.splice(5, 0, { kind: "promo", item: promos[0] });
+
   return (
-    <section className={"sec" + (first ? " first" : "")} aria-label="New this week">
+    <section ref={secRef} className={"sec" + (first ? " first" : "")} aria-label="New this week">
       <div className="sh">
         <h2 className="st">New this week</h2>
         <Lnk href={exploreUrl()} label="See all" />
@@ -104,12 +156,28 @@ export function NewThisWeek({ items, promos, first }: { items: CardDTO[]; promos
             <div className="books books--cin">
               {mixed.map((slot, i) => {
                 if (slot.kind === "promo") {
-                  return <HomeNativeAdSlot key={"promo-" + slot.item.id + "-" + i} promo={slot.item as HomePromoItem} />;
+                  const p = slot.item as HomePromoItem;
+                  const isAdSenseOnly = p.variant === "external" && Boolean(p.adSlot || p.ad_slot) && !p.adHtml;
+                  if (isAdSenseOnly) {
+                    return <HomeNativeAdSlot key={"promo-" + p.id + "-" + i} promo={p} />;
+                  }
+                  return (
+                    <PromoCard
+                      key={"promo-" + p.id + "-" + i}
+                      promo={p}
+                      layout="shelf"
+                      className="bk-col bk-col--promo"
+                      surface="home"
+                      restUrl={restUrl}
+                    />
+                  );
                 }
                 return (
                   <div className="bk-col" key={slot.item.id}>
                     <Book card={slot.item} w={COVER_W} />
-                    <Cap card={slot.item} />
+                    <Cap card={slot.item}>
+                      {slot.item.has_atlas ? <span className="hw-atlas-pill">Interactive Atlas</span> : null}
+                    </Cap>
                   </div>
                 );
               })}

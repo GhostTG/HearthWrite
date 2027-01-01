@@ -54,6 +54,20 @@ final class PayoutIsolationTest extends TestCase {
         $this->assertSame(0, hw_stripe_compute_withdrawable_from_rows($rows));
     }
 
+    public function test_withdrawable_subtracts_historical_spend_payouts_and_supports_cosmetic_split(): void {
+        $rows = [
+            ['entry_type' => 'tip_credit', 'amount_cents' => 3000, 'meta_json' => '{"hard":true}'],
+            ['entry_type' => 'cosmetic_split', 'amount_cents' => 700, 'meta_json' => '{"hard":true}'],
+            // Historical payout recorded as entry_type='spend' with meta.reason='payout'
+            ['entry_type' => 'spend', 'amount_cents' => 2000, 'meta_json' => '{"reason":"payout","hard":true}'],
+            // Regular cosmetic spend must NOT be confused with a payout debit here
+            ['entry_type' => 'spend', 'amount_cents' => 300, 'meta_json' => '{"reason":"cosmetic_purchase","hard":true}'],
+            // Canonical payout debit
+            ['entry_type' => 'payout', 'amount_cents' => 500, 'meta_json' => '{"reason":"payout","hard":true}'],
+        ];
+        $this->assertSame(1200, hw_stripe_compute_withdrawable_from_rows($rows));
+    }
+
     public function test_monthly_auto_payout_cron_defaults_off(): void {
         Functions\when('get_option')->justReturn(false);
         $res = hw_stripe_run_monthly_creator_payouts('2026-12');

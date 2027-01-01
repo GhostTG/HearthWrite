@@ -38,7 +38,7 @@ if (!function_exists('hw_rankings_category_defs')) {
                 'meta' => 'hw_consistency_score',
                 'meta_all_time' => 'hw_consistency_score',
                 'snapshot_keys' => ['consistently_updated_ids'],
-                'blurb' => __('How recently the story was updated, plus recent opens and finishes relative to audience size — not publish cadence.', 'default'),
+                'blurb' => __('60-day published chapter cadence: last chapter recency, 60-day chapter output, and inter-chapter schedule regularity.', 'default'),
             ],
             [
                 'id' => 'hidden_gem',

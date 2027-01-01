@@ -147,6 +147,12 @@ if (!function_exists('hw_cs_validate_story_payload')) {
             $planned = 'ongoing';
         }
 
+        $ai_disclosure = sanitize_key((string) ($payload['ai_disclosure'] ?? 'human_written'));
+        $valid_ai_disclosures = ['human_written', 'ai_assisted_editing', 'ai_generated'];
+        if (!in_array($ai_disclosure, $valid_ai_disclosures, true)) {
+            $ai_disclosure = 'human_written';
+        }
+
         if ($mode === 'import' && empty($payload['ownership_confirmed'])) {
             $errors['ownership'] = __('You must confirm ownership rights before importing.', 'default');
         }
@@ -184,6 +190,7 @@ if (!function_exists('hw_cs_validate_story_payload')) {
                 'warning_ids' => $warning_ids,
                 'mature_content' => !empty($payload['mature_content']),
                 'planned_status' => $planned,
+                'ai_disclosure' => $ai_disclosure,
                 'import_method' => $import_method,
                 'import_source_url' => $import_source_url,
                 'import_platform' => $import_platform,

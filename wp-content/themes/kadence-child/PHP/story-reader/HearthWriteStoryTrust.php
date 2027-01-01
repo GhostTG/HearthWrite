@@ -985,3 +985,361 @@ add_action('wp_enqueue_scripts', function () {
         ]);
     }
 }, 40);
+
+/* ─── AI-Authorship Disclosure & "Human Verified" Provenance ──────── */
+
+if (!defined('HW_HUMAN_VERIFIED_MIN_SESSIONS')) {
+    define('HW_HUMAN_VERIFIED_MIN_SESSIONS', 2);
+}
+if (!defined('HW_HUMAN_VERIFIED_MIN_RATIO')) {
+    define('HW_HUMAN_VERIFIED_MIN_RATIO', 0.75);
+}
+
+if (!function_exists('hw_story_ai_disclosure_options')) {
+    /**
+     * Allowed AI-authorship disclosure values and display labels.
+     *
+     * @return array<string,string>
+     */
+    function hw_story_ai_disclosure_options(): array {
+        $tr = static function (string $text): string {
+            return function_exists('__') ? (string) __($text, 'default') : $text;
+        };
+        return [
+            'human_written' => $tr('Human Written'),
+            'ai_assisted_editing' => $tr('AI-Assisted Editing'),
+            'ai_generated' => $tr('AI-Generated'),
+        ];
+    }
+}
+
+if (!function_exists('hw_story_ai_disclosure_normalize')) {
+    /**
+     * Normalize an AI-disclosure value to one of the allowed enum keys.
+     *
+     * @param mixed $value
+     */
+    function hw_story_ai_disclosure_normalize($value): string {
+        $key = function_exists('sanitize_key')
+            ? sanitize_key((string) $value)
+            : (string) preg_replace('/[^a-z0-9_\-]/', '', strtolower((string) $value));
+        $allowed = array_keys(hw_story_ai_disclosure_options());
+        return in_array($key, $allowed, true) ? $key : 'human_written';
+    }
+}
+
+if (!function_exists('hw_story_ai_disclosure_label')) {
+    function hw_story_ai_disclosure_label(string $value): string {
+        $norm = hw_story_ai_disclosure_normalize($value);
+        $opts = hw_story_ai_disclosure_options();
+        return $opts[$norm] ?? 'Human Written';
+    }
+}
+
+if (!function_exists('hw_story_get_ai_disclosure')) {
+    function hw_story_get_ai_disclosure(int $story_id): string {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return 'human_written';
+        }
+        $raw = get_post_meta($story_id, 'hw_story_ai_disclosure', true);
+        return hw_story_ai_disclosure_normalize($raw);
+    }
+}
+
+if (!function_exists('hw_story_trust_chapter_story_id')) {
+    function hw_story_trust_chapter_story_id(int $chapter_id, $post = null): int {
+        $chapter_id = absint($chapter_id);
+        if ($chapter_id <= 0) {
+            return 0;
+        }
+        $sid = absint(get_post_meta($chapter_id, 'story', true));
+        if ($sid <= 0) {
+            $sid = absint(get_post_meta($chapter_id, 'story_id', true));
+        }
+        if ($sid <= 0 && $post instanceof WP_Post && !empty($post->post_parent)) {
+            $sid = absint($post->post_parent);
+        }
+        return $sid;
+    }
+}
+
+if (!function_exists('hw_story_trust_story_is_imported')) {
+    /**
+     * Check whether a story is imported (via import mode/type or hw_import_source_url).
+     */
+    function hw_story_trust_story_is_imported(int $story_id): bool {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return false;
+        }
+        if (hw_story_is_import($story_id)) {
+            return true;
+        }
+        $src_url = trim((string) get_post_meta($story_id, 'hw_import_source_url', true));
+        if ($src_url !== '') {
+            return true;
+        }
+        $cs_src_url = trim((string) get_post_meta($story_id, 'hw_create_story_import_source_url', true));
+        return $cs_src_url !== '';
+    }
+}
+
+if (!function_exists('hw_story_trust_evaluate_chapter_provenance')) {
+    /**
+     * Pure evaluator for single-chapter native drafting provenance.
+     * Requires non-imported status, multiple distinct save/edit sessions, and
+     * at least 2 non-zero incremental word deltas (rules out single-shot bulk paste).
+     *
+     * @param int        $sessions
+     * @param array<int> $deltas
+     * @param bool       $is_imported
+     */
+    function hw_story_trust_evaluate_chapter_provenance(int $sessions, array $deltas, bool $is_imported): bool {
+        if ($is_imported) {
+            return false;
+        }
+        if ($sessions < (int) HW_HUMAN_VERIFIED_MIN_SESSIONS) {
+            return false;
+        }
+        $non_zero = 0;
+        foreach ($deltas as $delta) {
+            if ((int) $delta !== 0) {
+                $non_zero++;
+            }
+        }
+        return $non_zero >= (int) HW_HUMAN_VERIFIED_MIN_SESSIONS;
+    }
+}
+
+if (!function_exists('hw_chapter_has_native_provenance')) {
+    /**
+     * Determine if a saved chapter has verified incremental native drafting provenance.
+     */
+    function hw_chapter_has_native_provenance(int $chapter_id): bool {
+        $chapter_id = absint($chapter_id);
+        if ($chapter_id <= 0) {
+            return false;
+        }
+        $import_url = trim((string) get_post_meta($chapter_id, 'hw_import_source_url', true));
+        if ($import_url !== '') {
+            return false;
+        }
+        $sessions = (int) get_post_meta($chapter_id, '_hw_chapter_native_sessions', true);
+        $deltas = get_post_meta($chapter_id, '_hw_chapter_native_word_deltas', true);
+        if (!is_array($deltas)) {
+            $deltas = [];
+        }
+        return hw_story_trust_evaluate_chapter_provenance($sessions, $deltas, false);
+    }
+}
+
+if (!function_exists('hw_story_evaluate_human_verified')) {
+    /**
+     * Pure evaluator for the story-level "Human Verified (Written in HearthWrite)" badge.
+     *
+     * @param array{is_imported?:bool,ai_disclosure?:string,published_chapters?:int,verified_chapters?:int} $metrics
+     * @return array{verified:bool,ratio:float,published_chapters:int,verified_chapters:int,ai_disclosure:string,is_imported:bool,reasons:list<string>}
+     */
+    function hw_story_evaluate_human_verified(array $metrics): array {
+        $is_imported = !empty($metrics['is_imported']);
+        $ai_disclosure = hw_story_ai_disclosure_normalize($metrics['ai_disclosure'] ?? 'human_written');
+        $published = max(0, (int) ($metrics['published_chapters'] ?? 0));
+        $verified_chapters = max(0, min($published, (int) ($metrics['verified_chapters'] ?? 0)));
+        $ratio = $published > 0 ? ($verified_chapters / $published) : 0.0;
+
+        $reasons = [];
+        if ($is_imported) {
+            $reasons[] = 'story_is_imported';
+        }
+        if ($ai_disclosure !== 'human_written') {
+            $reasons[] = 'ai_disclosure_not_human_written';
+        }
+        if ($published < 1) {
+            $reasons[] = 'no_published_chapters';
+        } elseif ($ratio < (float) HW_HUMAN_VERIFIED_MIN_RATIO) {
+            $reasons[] = 'insufficient_native_chapter_ratio';
+        }
+
+        return [
+            'verified' => empty($reasons),
+            'ratio' => round($ratio, 4),
+            'published_chapters' => $published,
+            'verified_chapters' => $verified_chapters,
+            'ai_disclosure' => $ai_disclosure,
+            'is_imported' => $is_imported,
+            'reasons' => $reasons,
+        ];
+    }
+}
+
+if (!function_exists('hw_story_human_verified_status')) {
+    /**
+     * Compute (and cache in story meta `hw_story_human_verified`) the "Human Verified"
+     * badge status for a story.
+     *
+     * @return array{verified:bool,ratio:float,published_chapters:int,verified_chapters:int,ai_disclosure:string,is_imported:bool,reasons:list<string>}
+     */
+    function hw_story_human_verified_status(int $story_id, bool $update_cache = true): array {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return hw_story_evaluate_human_verified([
+                'is_imported' => false,
+                'ai_disclosure' => 'human_written',
+                'published_chapters' => 0,
+                'verified_chapters' => 0,
+            ]);
+        }
+
+        $is_imported = hw_story_trust_story_is_imported($story_id);
+        $ai_disclosure = hw_story_get_ai_disclosure($story_id);
+
+        if ($is_imported || $ai_disclosure !== 'human_written') {
+            $status = hw_story_evaluate_human_verified([
+                'is_imported' => $is_imported,
+                'ai_disclosure' => $ai_disclosure,
+                'published_chapters' => 0,
+                'verified_chapters' => 0,
+            ]);
+            if ($update_cache) {
+                update_post_meta($story_id, 'hw_story_human_verified', '0');
+            }
+            return $status;
+        }
+
+        $chapter_ids = get_posts([
+            'post_type' => 'chapter',
+            'post_status' => 'publish',
+            'posts_per_page' => 200,
+            'fields' => 'ids',
+            'no_found_rows' => true,
+            'update_post_term_cache' => false,
+            'meta_query' => [
+                'relation' => 'OR',
+                ['key' => 'story', 'value' => $story_id],
+                ['key' => 'story_id', 'value' => $story_id],
+            ],
+        ]);
+        $chapter_ids = array_values(array_unique(array_filter(array_map('absint', (array) $chapter_ids))));
+
+        if (!empty($chapter_ids) && function_exists('update_meta_cache')) {
+            update_meta_cache('post', $chapter_ids);
+        }
+
+        $verified_count = 0;
+        foreach ($chapter_ids as $cid) {
+            if (hw_chapter_has_native_provenance($cid)) {
+                $verified_count++;
+            }
+        }
+
+        $status = hw_story_evaluate_human_verified([
+            'is_imported' => false,
+            'ai_disclosure' => $ai_disclosure,
+            'published_chapters' => count($chapter_ids),
+            'verified_chapters' => $verified_count,
+        ]);
+
+        if ($update_cache) {
+            update_post_meta($story_id, 'hw_story_human_verified', $status['verified'] ? '1' : '0');
+        }
+        return $status;
+    }
+}
+
+if (!function_exists('hw_story_is_human_verified')) {
+    /**
+     * Fast cached check for whether a story currently holds the "Human Verified" badge.
+     */
+    function hw_story_is_human_verified(int $story_id): bool {
+        $story_id = absint($story_id);
+        if ($story_id <= 0) {
+            return false;
+        }
+        if (hw_story_trust_story_is_imported($story_id)) {
+            return false;
+        }
+        if (hw_story_get_ai_disclosure($story_id) !== 'human_written') {
+            return false;
+        }
+        return (string) get_post_meta($story_id, 'hw_story_human_verified', true) === '1';
+    }
+}
+
+if (!function_exists('hw_story_trust_track_chapter_provenance')) {
+    /**
+     * Lightweight native-drafting provenance tracker on `save_post_chapter`.
+     * Records incremental authoring sessions and word-count deltas without heavy DB queries,
+     * and refreshes the story's cached `hw_story_human_verified` meta on chapter publish.
+     *
+     * @param int          $post_id
+     * @param WP_Post|null $post
+     * @param bool         $update
+     */
+    function hw_story_trust_track_chapter_provenance($post_id, $post = null, $update = false): void {
+        unset($update);
+        $post_id = absint($post_id);
+        if ($post_id <= 0) {
+            return;
+        }
+        if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+            return;
+        }
+        if (function_exists('wp_is_post_revision') && wp_is_post_revision($post_id)) {
+            return;
+        }
+        if (!($post instanceof WP_Post)) {
+            $post = get_post($post_id);
+        }
+        if (!($post instanceof WP_Post) || $post->post_type !== 'chapter') {
+            return;
+        }
+        if (in_array((string) $post->post_status, ['auto-draft', 'trash'], true)) {
+            return;
+        }
+
+        $story_id = hw_story_trust_chapter_story_id($post_id, $post);
+        $chapter_import_url = trim((string) get_post_meta($post_id, 'hw_import_source_url', true));
+        $is_imported = $chapter_import_url !== '' || ($story_id > 0 && hw_story_trust_story_is_imported($story_id));
+
+        if (!$is_imported) {
+            $plain = trim(wp_strip_all_tags((string) $post->post_content));
+            $words = $plain === '' ? 0 : count((array) preg_split('/\s+/u', $plain, -1, PREG_SPLIT_NO_EMPTY));
+
+            $sessions = (int) get_post_meta($post_id, '_hw_chapter_native_sessions', true);
+            $deltas = get_post_meta($post_id, '_hw_chapter_native_word_deltas', true);
+            if (!is_array($deltas)) {
+                $deltas = [];
+            }
+            $prev_words = (int) get_post_meta($post_id, '_hw_chapter_native_last_words', true);
+            $delta = $words - $prev_words;
+
+            if ($sessions === 0) {
+                if ($words > 0) {
+                    $sessions = 1;
+                    $deltas[] = $delta;
+                    update_post_meta($post_id, '_hw_chapter_native_sessions', $sessions);
+                    update_post_meta($post_id, '_hw_chapter_native_word_deltas', $deltas);
+                    update_post_meta($post_id, '_hw_chapter_native_last_words', $words);
+                }
+            } elseif ($delta !== 0) {
+                $sessions++;
+                $deltas[] = $delta;
+                if (count($deltas) > 25) {
+                    $deltas = array_slice($deltas, -25);
+                }
+                update_post_meta($post_id, '_hw_chapter_native_sessions', $sessions);
+                update_post_meta($post_id, '_hw_chapter_native_word_deltas', $deltas);
+                update_post_meta($post_id, '_hw_chapter_native_last_words', $words);
+            }
+        }
+
+        if ($story_id > 0 && (string) $post->post_status === 'publish') {
+            hw_story_human_verified_status($story_id, true);
+        }
+    }
+}
+
+if (function_exists('add_action')) {
+    add_action('save_post_chapter', 'hw_story_trust_track_chapter_provenance', 20, 3);
+}

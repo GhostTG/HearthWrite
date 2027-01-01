@@ -256,12 +256,12 @@ if (!function_exists('hw_frontend_enqueue_lazy_reader_atlas')) {
             $cfg = wp_json_encode([
                 'entry' => $entry_url,
                 'css' => $css_urls,
-            ], JSON_UNESCAPED_SLASHES);
+            ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
             if (!is_string($cfg)) {
                 return;
             }
             echo '<script id="hw-reader-atlas-lazy">(function(){'
-                . 'var cfg=' . $cfg . ',p=null;'
+                . 'var cfg=' . $cfg . ',p=null;' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON-encoded asset manifest config.
                 . 'function load(){'
                 . 'if(p)return p;'
                 . '(cfg.css||[]).forEach(function(u){'

@@ -38,6 +38,10 @@ final class AuthorTiedCosmeticsTest extends TestCase {
         $this->assertSame(81, $discounted['platform']);
     }
 
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
     public function test_author_cosmetic_credit_is_atomic_and_idempotent(): void {
         $seen = [];
         $writes = [];
@@ -66,15 +70,82 @@ final class AuthorTiedCosmeticsTest extends TestCase {
         $this->assertSame(0, $replay['credited']);
         $this->assertCount(1, $writes);
         $this->assertSame(14, $writes[0]['account_id']);
-        $this->assertSame('ember_payable', $writes[0]['account_type']);
+        $this->assertSame('embers', $writes[0]['account_type']);
         $this->assertSame('author_cosmetic_credit', $writes[0]['entry_type']);
         $this->assertSame(350, $writes[0]['amount']);
         $this->assertSame('cosmetic_split:cosmetic_50_77', $writes[0]['key']);
+        $this->assertTrue((bool) ($writes[0]['meta']['hard'] ?? false));
+        $this->assertSame('cosmetics', (string) ($writes[0]['meta']['stream'] ?? ''));
 
         // Self-purchase does not credit
         $self = hw_author_cosmetic_credit_split(14, $item, 500, 'cosmetic_14_77');
         $this->assertSame('self_purchase', $self['skipped']);
         $this->assertCount(1, $writes);
+    }
+
+    public function test_author_cosmetic_category_normalizes_legacy_to_v3(): void {
+        $this->assertSame('avatar_frame', hw_author_cosmetic_normalize_category('frame'));
+        $this->assertSame('avatar_frame', hw_author_cosmetic_normalize_category('avatar_frame'));
+        $this->assertSame('nameplate_kit', hw_author_cosmetic_normalize_category('title'));
+        $this->assertSame('nameplate_kit', hw_author_cosmetic_normalize_category('nameplate_kit'));
+        $this->assertSame('profile_backdrop', hw_author_cosmetic_normalize_category('backdrop'));
+        $this->assertSame('profile_backdrop', hw_author_cosmetic_normalize_category('profile_backdrop'));
+        $this->assertSame('badge', hw_author_cosmetic_normalize_category('badge'));
+        $this->assertSame('avatar_frame', hw_author_cosmetic_normalize_category('invalid-cat'));
+    }
+
+    public function test_author_cosmetic_asset_url_validator_blocks_external_and_non_png_webp(): void {
+        Functions\when('__')->returnArg(1);
+        Functions\when('esc_url_raw')->alias(static fn($u): string => trim((string) $u));
+        Functions\when('wp_upload_dir')->justReturn(['baseurl' => 'https://hearthwrite.test/wp-content/uploads']);
+
+        $this->assertTrue(hw_author_cosmetic_validate_asset_url('')['ok']);
+        $this->assertTrue(hw_author_cosmetic_validate_asset_url('https://hearthwrite.test/wp-content/uploads/2026/12/frame.png')['ok']);
+        $this->assertTrue(hw_author_cosmetic_validate_asset_url('https://hearthwrite.test/wp-content/uploads/2026/12/frame.webp')['ok']);
+
+        $this->assertFalse(hw_author_cosmetic_validate_asset_url('https://evil.example/pixel.png')['ok']);
+        $this->assertFalse(hw_author_cosmetic_validate_asset_url('https://hearthwrite.test/wp-content/uploads/2026/12/xss.svg')['ok']);
+        $this->assertFalse(hw_author_cosmetic_validate_asset_url('https://hearthwrite.test/wp-content/uploads/../secret.png')['ok']);
+    }
+
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    public function test_author_cosmetic_slot_lookup_prevents_numeric_prefix_collision(): void {
+        if (!defined('ARRAY_A')) {
+            define('ARRAY_A', 'ARRAY_A');
+        }
+        Functions\when('hw_cosmetics_table')->alias(static fn($n): string => 'wp_' . $n);
+        $capturedSql = '';
+        $GLOBALS['wpdb'] = new class($capturedSql) {
+            public string $sqlRef;
+            public function __construct(string &$ref) {
+                $this->sqlRef = &$ref;
+            }
+            public function prepare($query, ...$args) {
+                $this->sqlRef = vsprintf(str_replace(['%i', '%s', '%d'], ['%s', "'%s'", '%d'], $query), $args);
+                return $this->sqlRef;
+            }
+            public function get_var($sql) {
+                return 'wp_hw_cosmetic_items';
+            }
+            public function get_results($sql, $output = ARRAY_A) {
+                return [
+                    ['id' => 10, 'is_active' => 1, 'meta_json' => '{"tied_author_id":10,"approval_status":"approved"}'],
+                    ['id' => 12, 'is_active' => 1, 'meta_json' => '{"tied_author_id":1,"approval_status":"approved"}'],
+                ];
+            }
+        };
+        try {
+            $slot = hw_author_cosmetic_get_slot(1);
+            $this->assertIsArray($slot);
+            $this->assertSame(12, $slot['id']);
+            $this->assertStringContainsString('"tied_author_id":1,', $capturedSql);
+            $this->assertStringContainsString('"tied_author_id":1}', $capturedSql);
+        } finally {
+            unset($GLOBALS['wpdb']);
+        }
     }
 
     public function test_author_cosmetic_credit_is_withdrawable_while_purchased_packs_are_not(): void {

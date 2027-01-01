@@ -13,11 +13,13 @@ if (!function_exists('hw_cosmetics_pack_item_payload')) {
     /**
      * Shop/inventory card for a profile cosmetic pack.
      *
-     * @param array<string,mixed> $pack
+     * @param mixed                          $user_id
+     * @param array<string,mixed>            $pack
+     * @param array<int,bool>|null           $owned_map
+     * @param list<array<string,mixed>>|null $catalog_items
      * @return array<string,mixed>
-     * @param mixed $user_id
      */
-    function hw_cosmetics_pack_item_payload($user_id, array $pack) {
+    function hw_cosmetics_pack_item_payload($user_id, array $pack, ?array $owned_map = null, ?array $catalog_items = null) {
         $user_id = absint($user_id);
         $pack_id = sanitize_key((string) ($pack['id'] ?? ''));
         $owned = $user_id > 0 && function_exists('hw_cosmetic_pack_user_owns')
@@ -37,8 +39,14 @@ if (!function_exists('hw_cosmetics_pack_item_payload')) {
         $acq = !empty($pack['exclusive_label'])
             ? (string) $pack['exclusive_label']
             : __('Starter pack', 'default');
-        $pack_price = max(0, (int) ($pack['price'] ?? ($pack['price_embers'] ?? 0)));
+        $catalog_price = max(0, (int) ($pack['price'] ?? ($pack['price_embers'] ?? 0)));
+        $currency_type = sanitize_key((string) ($pack['currency_type'] ?? ($catalog_price > 0 ? 'real_money' : 'none')));
+        $proration = ($catalog_price > 0 && !$owned && function_exists('hw_cosmetics_pack_proration'))
+            ? hw_cosmetics_pack_proration($user_id, $pack_id, $owned_map, $catalog_items)
+            : null;
+        $pack_price = is_array($proration) ? (int) $proration['prorated_price'] : $catalog_price;
         $is_purchasable = ($pack_price > 0 && !$owned && empty($pack['grant']));
+        $is_animated = in_array($pack_id, ['first-hearth', 'sakura-shrine', 'astral-orrery', 'neon-signal-1989', 'tiffany-conservatory', 'kintsugi-ink-ember'], true);
         return [
             'id' => 0,
             'pack_id' => $pack_id,
@@ -47,12 +55,17 @@ if (!function_exists('hw_cosmetics_pack_item_payload')) {
             'name' => (string) ($pack['title'] ?? $pack_id),
             'category' => 'theme_pack',
             'rarity' => $rarity,
-            'source_type' => !empty($pack['grant']) ? 'earned' : ($pack_price > 0 ? 'shop' : 'owned'),
-            'currency_type' => $pack_price > 0 ? 'real_money' : 'none',
+            'source_type' => !empty($pack['grant']) ? 'grant' : ($catalog_price > 0 ? 'purchase' : 'owned'),
+            'currency_type' => $catalog_price > 0 ? $currency_type : 'none',
             'price' => $pack_price,
+            'catalog_price' => $catalog_price,
+            'is_prorated' => is_array($proration) && !empty($proration['is_prorated']),
+            'owned_piece_count' => is_array($proration) ? (int) $proration['owned_piece_count'] : 0,
+            'total_piece_count' => is_array($proration) ? (int) $proration['total_piece_count'] : 0,
             'purchasable' => $is_purchasable,
             'owned' => $owned,
             'equipped' => $equipped,
+            'animated' => $is_animated,
             'acquisition_label' => $acq,
             'asset_key' => $pack_id,
             'blurb' => (string) ($pack['blurb'] ?? ''),
@@ -75,23 +88,30 @@ if (!function_exists('hw_cosmetics_pack_shop_items')) {
         if (!function_exists('hw_cosmetic_packs_catalog')) {
             return [];
         }
+        $user_id = absint($user_id);
         $rarity = sanitize_key((string) ($args['rarity'] ?? ''));
         $currency = sanitize_key((string) ($args['currency'] ?? ''));
-        if ($currency === 'wisps' || $currency === 'site_currency') {
-            return [];
-        }
+        $owned_map = ($user_id > 0 && function_exists('hw_cosmetics_user_owned_map'))
+            ? hw_cosmetics_user_owned_map($user_id)
+            : [];
+        $all_items = isset($args['_catalog_items']) && is_array($args['_catalog_items'])
+            ? $args['_catalog_items']
+            : (function_exists('hw_cosmetics_shop_list') ? hw_cosmetics_shop_list([]) : []);
         $out = [];
         foreach (hw_cosmetic_packs_catalog() as $pack) {
-            $item = hw_cosmetics_pack_item_payload($user_id, $pack);
+            $item = hw_cosmetics_pack_item_payload($user_id, $pack, $owned_map, $all_items);
             if ($rarity !== '' && $item['rarity'] !== $rarity) {
                 continue;
             }
             if (($currency === 'embers' || $currency === 'real_money') && ($item['currency_type'] ?? '') !== 'real_money') {
                 continue;
             }
+            if (($currency === 'wisps' || $currency === 'site_currency') && ($item['currency_type'] ?? '') !== 'site_currency') {
+                continue;
+            }
             $out[] = $item;
         }
-        if ($currency === 'embers' || $currency === 'real_money') {
+        if ($currency === 'embers' || $currency === 'real_money' || $currency === 'wisps' || $currency === 'site_currency') {
             return $out;
         }
         /* Include site-wide Theme Packs in the Shop alongside Settings → Appearance. */
@@ -167,14 +187,20 @@ if (!function_exists('hw_cosmetics_shop_list_for_hub')) {
     function hw_cosmetics_shop_list_for_hub($user_id, array $args = []) {
         $user_id = absint($user_id);
         $category = sanitize_key((string) ($args['category'] ?? ''));
-        $packs = hw_cosmetics_pack_shop_items($user_id, $args);
-        if ($category === 'pack' || $category === 'theme_pack') {
-            return $packs;
-        }
         if ($category === 'theme' || $category === 'border') {
             return [];
         }
         $items = hw_cosmetics_filter_retired_look_items(hw_cosmetics_shop_list($args));
+        $pack_args = $args;
+        if ($category === '') {
+            $pack_args['_catalog_items'] = $items;
+        }
+        $packs = ($category === '' || $category === 'pack' || $category === 'theme_pack')
+            ? hw_cosmetics_pack_shop_items($user_id, $pack_args)
+            : [];
+        if ($category === 'pack' || $category === 'theme_pack') {
+            return $packs;
+        }
         if ($category === '') {
             return array_merge($packs, $items);
         }
@@ -202,10 +228,11 @@ if (!function_exists('hw_cosmetics_inventory_list_for_hub')) {
 
 if (!function_exists('hw_cosmetics_purchase_pack')) {
     /**
-     * Purchase a Grand Bundle pack with Embers (10% off for Premium), record ownership,
-     * and grant all bundled modular items for that pack.
+     * Purchase a Grand Bundle pack with Wisps or Embers (automatic proration for owned
+     * pieces floored at 20%, plus 10% off Embers for Premium), record ownership, and
+     * grant all bundled modular items for that pack.
      *
-     * @return array{ok:bool,message?:string,pack_id?:string,balance?:int}
+     * @return array{ok:bool,message?:string,pack_id?:string,balance?:int,shortfall?:int,prorated_price?:int}
      * @param mixed $pack_id
      * @param mixed $user_id
      */
@@ -223,34 +250,62 @@ if (!function_exists('hw_cosmetics_purchase_pack')) {
             return ['ok' => false, 'message' => __('Already owned.', 'default')];
         }
         $pack = $catalog[$pack_id];
-        $price = max(0, (int) ($pack['price'] ?? ($pack['price_embers'] ?? 0)));
-        if ($price <= 0 || !empty($pack['grant'])) {
+        $catalog_price = max(0, (int) ($pack['price'] ?? ($pack['price_embers'] ?? 0)));
+        if ($catalog_price <= 0 || !empty($pack['grant'])) {
             return ['ok' => false, 'message' => __('Not available for purchase.', 'default')];
         }
-        if (!function_exists('hw_embers_spend')) {
-            return ['ok' => false, 'message' => __('Embers unavailable.', 'default')];
-        }
-        $charge = $price;
-        $premium_discount = false;
-        if (function_exists('hw_user_has_premium') && hw_user_has_premium($user_id)) {
-            $charge = max(1, (int) round($charge * 0.90));
-            $premium_discount = true;
-        }
+        $proration = function_exists('hw_cosmetics_pack_proration')
+            ? hw_cosmetics_pack_proration($user_id, $pack_id)
+            : [
+                'catalog_price' => $catalog_price,
+                'prorated_price' => $catalog_price,
+                'final_price' => $catalog_price,
+                'currency_type' => sanitize_key((string) ($pack['currency_type'] ?? 'real_money')),
+                'is_prorated' => false,
+                'premium_discount' => false,
+            ];
+        $currency = (string) $proration['currency_type'];
+        $charge = (int) $proration['final_price'];
         $ref = function_exists('hw_ledger_key')
             ? hw_ledger_key(['cosmetic_pack', $user_id, $pack_id])
             : 'cosmetic_pack_' . $user_id . '_' . $pack_id;
-        $debit = hw_embers_spend($user_id, $charge, 'cosmetic_purchase', $ref, [
-            'sku' => 'pack-' . $pack_id,
-            'pack_id' => $pack_id,
-            'catalog_price' => $price,
-            'premium_discount_10pct' => $premium_discount,
-        ]);
+
+        if ($currency === 'site_currency') {
+            if (!function_exists('hw_wisps_spend')) {
+                return ['ok' => false, 'message' => __('Wisps unavailable.', 'default')];
+            }
+            $debit = hw_wisps_spend($user_id, $charge, 'cosmetic_purchase', $ref, [
+                'sku' => 'pack-' . $pack_id,
+                'pack_id' => $pack_id,
+                'catalog_price' => $catalog_price,
+                'prorated_price' => (int) $proration['prorated_price'],
+                'is_prorated' => !empty($proration['is_prorated']),
+            ]);
+        } else {
+            if (!function_exists('hw_embers_spend')) {
+                return ['ok' => false, 'message' => __('Embers unavailable.', 'default')];
+            }
+            $debit = hw_embers_spend($user_id, $charge, 'cosmetic_purchase', $ref, [
+                'sku' => 'pack-' . $pack_id,
+                'pack_id' => $pack_id,
+                'catalog_price' => $catalog_price,
+                'prorated_price' => (int) $proration['prorated_price'],
+                'is_prorated' => !empty($proration['is_prorated']),
+                'premium_discount_10pct' => !empty($proration['premium_discount']),
+            ]);
+        }
         if (empty($debit['ok'])) {
-            return [
+            $have = isset($debit['balance']) ? (int) $debit['balance'] : 0;
+            $err = [
                 'ok' => false,
-                'message' => (string) ($debit['message'] ?? __('Insufficient Embers.', 'default')),
-                'balance' => isset($debit['balance']) ? (int) $debit['balance'] : null,
+                'message' => (string) ($debit['message'] ?? ($currency === 'site_currency' ? __('Insufficient Wisps.', 'default') : __('Insufficient Embers.', 'default'))),
+                'balance' => isset($debit['balance']) ? $have : null,
             ];
+            if ($currency === 'real_money' && $charge > $have) {
+                $err['shortfall'] = max(1, $charge - $have);
+                $err['required_embers'] = $charge;
+            }
+            return $err;
         }
         $owned = get_user_meta($user_id, 'hw_cosmetic_packs_owned', true);
         if (!is_array($owned)) {
@@ -260,19 +315,23 @@ if (!function_exists('hw_cosmetics_purchase_pack')) {
             $owned[] = $pack_id;
             update_user_meta($user_id, 'hw_cosmetic_packs_owned', array_values(array_unique(array_map('sanitize_key', $owned))));
         }
-        // Grant all individual modular items whose asset_key matches this bundle.
+        // Grant all individual modular items belonging to this bundle.
         hw_cosmetics_ensure_tables();
-        foreach (hw_cosmetics_shop_list([]) as $it) {
-            $ak = sanitize_key((string) ($it['asset_key'] ?? ''));
-            if ($ak === $pack_id || ($pack_id === 'sakura-shrine' && $ak === 'moonlit-sakura-shrine')) {
-                if (!hw_cosmetics_user_owns($user_id, (int) $it['id'])) {
-                    hw_cosmetics_grant($user_id, (int) $it['id'], 'bundle');
-                }
+        $pieces = function_exists('hw_cosmetics_pack_piece_items')
+            ? hw_cosmetics_pack_piece_items($pack_id)
+            : [];
+        foreach ($pieces as $it) {
+            if (!hw_cosmetics_user_owns($user_id, (int) $it['id'])) {
+                hw_cosmetics_grant($user_id, (int) $it['id'], 'bundle');
             }
+        }
+        if (function_exists('hw_cosmetics_user_owned_map')) {
+            hw_cosmetics_user_owned_map($user_id, true);
         }
         return [
             'ok' => true,
             'pack_id' => $pack_id,
+            'prorated_price' => (int) $proration['prorated_price'],
             'balance' => isset($debit['balance']) ? (int) $debit['balance'] : null,
         ];
     }
@@ -304,6 +363,7 @@ if (!function_exists('hw_cosmetics_equip_pack')) {
             'avatar_frame',
             'border',
             'profile_backdrop',
+            'profile_effect',
             'container_style',
             'nameplate_kit',
             'shelf_style',
@@ -363,6 +423,45 @@ if (!function_exists('hw_cosmetics_username_effect')) {
                 : '';
         }
         return '';
+    }
+}
+
+if (!function_exists('hw_cosmetics_render_profile_effect')) {
+    /**
+     * Render the full-card Profile Effect overlay mount for `.steam-panel`.
+     *
+     * @param int    $user_id
+     * @param string $override_key Optional read-only override key (e.g. from ?hw_preview_pack=).
+     */
+    function hw_cosmetics_render_profile_effect($user_id, string $override_key = ''): string {
+        $effect_key = sanitize_key($override_key);
+        $base_url = '';
+        if ($effect_key === '') {
+            $item = hw_cosmetics_equipped_item($user_id, 'profile_effect');
+            if ($item && !empty($item['asset_key'])) {
+                $effect_key = sanitize_key((string) $item['asset_key']);
+                if (!empty($item['meta']['effect_base'])) {
+                    $base_url = trailingslashit(get_stylesheet_directory_uri()) . ltrim((string) $item['meta']['effect_base'], '/');
+                }
+            } elseif (function_exists('hw_cosmetic_pack_resolve')) {
+                $pack = hw_cosmetic_pack_resolve($user_id);
+                if (is_array($pack) && !empty($pack['profile_effect']['key'])) {
+                    $effect_key = sanitize_key((string) $pack['profile_effect']['key']);
+                    $base_url = (string) ($pack['profile_effect']['base_url'] ?? '');
+                }
+            }
+        }
+        if ($effect_key === '') {
+            return '';
+        }
+        if ($base_url === '') {
+            $base_url = trailingslashit(get_stylesheet_directory_uri()) . 'assets/cosmetics/' . $effect_key . '/effect/';
+        }
+        return sprintf(
+            '<div class="hw-profile-effect" data-hw-profile-effect="%1$s" data-hw-effect-base="%2$s" aria-hidden="true"></div>',
+            esc_attr($effect_key),
+            esc_url(trailingslashit($base_url))
+        );
     }
 }
 
@@ -452,33 +551,193 @@ if (!function_exists('hw_cosmetics_render_badge')) {
     }
 }
 
+if (!function_exists('hw_cosmetics_resolve_media_sources')) {
+    /**
+     * Resolve sibling GPU-decoded video sources next to a theme cosmetic poster asset.
+     *
+     * Backdrops ($alpha = false) probe `.webm` (VP9/AV1) and `.mp4` (H.264).
+     * Transparent frames ($alpha = true) probe `.mov` (HEVC-alpha for Safari) and `.webm` (VP9-alpha).
+     *
+     * @return array{poster:string,webm:string,mp4:string,mov:string,has_video:bool,alpha:bool}
+     */
+    function hw_cosmetics_resolve_media_sources(string $url, bool $alpha = false): array {
+        $result = [
+            'poster' => $url,
+            'webm' => '',
+            'mp4' => '',
+            'mov' => '',
+            'has_video' => false,
+            'alpha' => $alpha,
+        ];
+        if ($url === '') {
+            return $result;
+        }
+        $theme_uri = trailingslashit((string) get_stylesheet_directory_uri());
+        $theme_dir = trailingslashit((string) get_stylesheet_directory());
+        $clean_url = (string) preg_replace('/\?.*$/', '', $url);
+        if (strpos($clean_url, $theme_uri) !== 0) {
+            return $result;
+        }
+        if (!preg_match('/\.(webp|png)$/i', $clean_url)) {
+            return $result;
+        }
+        $rel_base = ltrim(substr($clean_url, strlen($theme_uri)), '/');
+        $exts = $alpha ? ['mov', 'webm'] : ['webm', 'mp4'];
+        foreach ($exts as $ext) {
+            $rel_vid = preg_replace('/\.(webp|png)$/i', '.' . $ext, $rel_base);
+            if (!is_string($rel_vid) || $rel_vid === '') {
+                continue;
+            }
+            $disk_vid = $theme_dir . str_replace('/', DIRECTORY_SEPARATOR, $rel_vid);
+            if (is_readable($disk_vid)) {
+                $result[$ext] = add_query_arg('v', (string) filemtime($disk_vid), $theme_uri . $rel_vid);
+                $result['has_video'] = true;
+            }
+        }
+        return $result;
+    }
+}
+
+if (!function_exists('hw_cosmetics_render_media_tag')) {
+    /**
+     * Render a cosmetic visual as a multi-source GPU-decoded <video> when sibling
+     * video assets exist, or fall back seamlessly to a standard <img>.
+     *
+     * @param string              $url
+     * @param array<string,mixed> $opts
+     */
+    function hw_cosmetics_render_media_tag(string $url, array $opts = []): string {
+        if ($url === '') {
+            return '';
+        }
+        $alpha = !empty($opts['alpha']);
+        $class = trim((string) ($opts['class'] ?? ''));
+        $video_extra_class = trim((string) ($opts['video_class'] ?? ''));
+        $width = isset($opts['width']) ? absint($opts['width']) : 0;
+        $height = isset($opts['height']) ? absint($opts['height']) : 0;
+        $autoplay = array_key_exists('autoplay', $opts) ? (bool) $opts['autoplay'] : true;
+        $hover_play = !empty($opts['hover_play']);
+        $preload = in_array((string) ($opts['preload'] ?? ''), ['auto', 'metadata', 'none'], true)
+            ? (string) $opts['preload']
+            : ($hover_play ? 'metadata' : 'auto');
+        $style = trim((string) ($opts['style'] ?? ''));
+        $loading = (string) ($opts['loading'] ?? 'lazy');
+
+        $sources = hw_cosmetics_resolve_media_sources($url, $alpha);
+        if (!$sources['has_video']) {
+            $attrs = [];
+            if ($class !== '') {
+                $attrs[] = 'class="' . esc_attr($class) . '"';
+            }
+            $attrs[] = 'src="' . esc_url($url) . '"';
+            $attrs[] = 'alt=""';
+            if ($width > 0) {
+                $attrs[] = 'width="' . $width . '"';
+            }
+            if ($height > 0) {
+                $attrs[] = 'height="' . $height . '"';
+            }
+            if ($style !== '') {
+                $attrs[] = 'style="' . esc_attr($style) . '"';
+            }
+            if ($loading !== '') {
+                $attrs[] = 'loading="' . esc_attr($loading) . '"';
+            }
+            $attrs[] = 'decoding="async"';
+            return '<img ' . implode(' ', $attrs) . ' />';
+        }
+
+        $v_classes = array_filter([
+            $class,
+            $video_extra_class,
+            'hw-cos-video',
+            $alpha ? 'hw-cos-video--alpha' : '',
+        ]);
+        $v_attrs = [
+            'class="' . esc_attr(implode(' ', array_unique(explode(' ', implode(' ', $v_classes))))) . '"',
+            'poster="' . esc_url($sources['poster']) . '"',
+            'data-hw-cos-video="1"',
+            $alpha ? 'data-hw-cos-alpha="1"' : '',
+            $hover_play ? 'data-hw-cos-hover-play="1"' : '',
+            $width > 0 ? 'width="' . $width . '"' : '',
+            $height > 0 ? 'height="' . $height . '"' : '',
+            $style !== '' ? 'style="' . esc_attr($style) . '"' : '',
+            ($autoplay && !$hover_play) ? 'autoplay' : '',
+            'loop',
+            'muted',
+            'playsinline',
+            'disableRemotePlayback',
+            'preload="' . esc_attr($preload) . '"',
+            'aria-hidden="true"',
+        ];
+        $v_attrs = array_values(array_filter($v_attrs, static function ($a) {
+            return $a !== '';
+        }));
+
+        $source_tags = [];
+        if ($alpha) {
+            if ($sources['mov'] !== '') {
+                $source_tags[] = '<source src="' . esc_url($sources['mov']) . '" type=\'video/mp4; codecs="hvc1"\' />';
+            }
+            if ($sources['webm'] !== '') {
+                $source_tags[] = '<source src="' . esc_url($sources['webm']) . '" type=\'video/webm; codecs="vp9"\' />';
+            }
+        } else {
+            if ($sources['webm'] !== '') {
+                $source_tags[] = '<source src="' . esc_url($sources['webm']) . '" type="video/webm" />';
+            }
+            if ($sources['mp4'] !== '') {
+                $source_tags[] = '<source src="' . esc_url($sources['mp4']) . '" type="video/mp4" />';
+            }
+        }
+
+        return '<video ' . implode(' ', $v_attrs) . '>' . implode('', $source_tags) . '</video>';
+    }
+}
+
 if (!function_exists('hw_cosmetics_render_frame')) {
     /**
-     * @return mixed
      * @param mixed $user_id
+     * @param bool  $compact When true (inline comment/feed avatars), keep lightweight <img> instead of <video>.
+     * @return mixed
      */
-    function hw_cosmetics_render_frame($user_id) {
+    function hw_cosmetics_render_frame($user_id, bool $compact = false) {
         $item = hw_cosmetics_equipped_item($user_id, 'avatar_frame');
         if (!$item) {
             if (function_exists('hw_cosmetic_pack_get') && hw_cosmetic_pack_get($user_id) !== ''
                 && function_exists('hw_cosmetic_pack_render_frame')) {
-                return hw_cosmetic_pack_render_frame($user_id);
+                return hw_cosmetic_pack_render_frame($user_id, $compact);
             }
             $item = hw_cosmetics_equipped_item($user_id, 'border');
         }
         if ($item) {
             $label = (string) ($item['name'] ?? __('Profile frame', 'default'));
             $key = sanitize_html_class((string) ($item['asset_key'] ?? 'border'));
-            $url = !empty($item['meta']['image_url']) ? esc_url((string) $item['meta']['image_url']) : '';
+            $url = !empty($item['meta']['image_url']) ? (string) $item['meta']['image_url'] : '';
             if ($url !== '') {
                 $scale = !empty($item['meta']['frame_scale']) ? (float) $item['meta']['frame_scale'] : 1.72;
                 $style = sprintf('--hw-frame-scale:%.2f;', max(1.0, min(2.4, $scale)));
+                $extra_attrs = '';
+                $media_html = $compact
+                    ? sprintf(
+                        '<img class="hw-cosmetic-frame__img" src="%s" alt="" width="160" height="160" loading="lazy" decoding="async" />',
+                        esc_url($url)
+                    )
+                    : hw_cosmetics_render_media_tag($url, [
+                        'alpha' => true,
+                        'class' => 'hw-cosmetic-frame__img',
+                        'video_class' => 'hw-cosmetic-frame__video',
+                        'width' => 160,
+                        'height' => 160,
+                        'preload' => 'auto',
+                    ]);
                 return sprintf(
-                    '<span class="hw-cosmetic-frame hw-cosmetic-frame--%1$s" style="%4$s" aria-hidden="true"><img class="hw-cosmetic-frame__img" src="%2$s" alt="" width="160" height="160" loading="lazy" decoding="async" /></span><span class="screen-reader-text">%3$s</span>',
+                    '<span class="hw-cosmetic-frame hw-cosmetic-frame--%1$s" style="%4$s"%5$s aria-hidden="true">%2$s</span><span class="screen-reader-text">%3$s</span>',
                     $key,
-                    $url,
+                    $media_html,
                     esc_html($label),
-                    esc_attr($style)
+                    esc_attr($style),
+                    $extra_attrs
                 );
             }
             return sprintf(
@@ -488,6 +747,45 @@ if (!function_exists('hw_cosmetics_render_frame')) {
             );
         }
         return '';
+    }
+}
+
+if (!function_exists('hw_cosmetics_render_profile_effect')) {
+    /**
+     * Render the full-card Profile Effect overlay mount for `.steam-panel`.
+     *
+     * @param int    $user_id
+     * @param string $override_key Optional read-only override key (e.g. from ?hw_preview_pack=).
+     */
+    function hw_cosmetics_render_profile_effect($user_id, string $override_key = ''): string {
+        $effect_key = sanitize_key($override_key);
+        $base_url = '';
+        if ($effect_key === '') {
+            $item = hw_cosmetics_equipped_item($user_id, 'profile_effect');
+            if ($item && !empty($item['asset_key'])) {
+                $effect_key = sanitize_key((string) $item['asset_key']);
+                if (!empty($item['meta']['effect_base'])) {
+                    $base_url = trailingslashit(get_stylesheet_directory_uri()) . ltrim((string) $item['meta']['effect_base'], '/');
+                }
+            } elseif (function_exists('hw_cosmetic_pack_resolve')) {
+                $pack = hw_cosmetic_pack_resolve($user_id);
+                if (is_array($pack) && !empty($pack['profile_effect']['key'])) {
+                    $effect_key = sanitize_key((string) $pack['profile_effect']['key']);
+                    $base_url = (string) ($pack['profile_effect']['base_url'] ?? '');
+                }
+            }
+        }
+        if ($effect_key === '') {
+            return '';
+        }
+        if ($base_url === '') {
+            $base_url = trailingslashit(get_stylesheet_directory_uri()) . 'assets/cosmetics/' . $effect_key . '/effect/';
+        }
+        return sprintf(
+            '<div class="hw-profile-effect" data-hw-profile-effect="%1$s" data-hw-effect-base="%2$s" aria-hidden="true"></div>',
+            esc_attr($effect_key),
+            esc_url(trailingslashit($base_url))
+        );
     }
 }
 
@@ -519,7 +817,7 @@ if (!function_exists('hw_cosmetics_flair_avatar_html')) {
             $class .= ' hw-cosmetic-pack hw-cosmetic-pack--' . sanitize_html_class($pack_id);
         }
         $frame = ($user_id > 0 && function_exists('hw_cosmetics_render_frame'))
-            ? hw_cosmetics_render_frame($user_id)
+            ? hw_cosmetics_render_frame($user_id, true)
             : '';
         return sprintf(
             '<span class="%1$s"><img class="hw-profile__avatar" src="%2$s" alt="%3$s" width="%4$d" height="%4$d" loading="lazy" decoding="async" />%5$s</span>',
@@ -584,7 +882,7 @@ if (!function_exists('hw_cosmetics_author_flair')) {
             'badge_key' => $badge_key,
             'badge_url' => $badge_url,
             'pack_id' => $pack_id,
-            'frame_html' => hw_cosmetics_render_frame($user_id),
+            'frame_html' => hw_cosmetics_render_frame($user_id, true),
             'frame_url' => $frame_url,
         ];
         return $cache[$user_id];

@@ -1,11 +1,123 @@
 <?php
 /**
- * Cheap explore count_only + cover preview for the filter panel.
- * Do not reuse Room `preview` mode.
+ * Cheap Explore count_only endpoint for the filter panel.
+ * Bounded, versioned, maturity-bucketed transient cache; skips unused cover hydration.
  */
 
 if (!defined('ABSPATH')) {
     exit;
+}
+
+if (!function_exists('hw_explore_count_cache_key')) {
+    /**
+     * Build a bounded, maturity-bucketed, versioned transient key for Explore `count_only`.
+     * Returns '' when the query has free-text search, user-specific hide_library,
+     * unknown params, or >6 active filters (guarding wp_options cardinality).
+     *
+     * @param WP_REST_Request $request
+     * @return string
+     */
+    function hw_explore_count_cache_key(WP_REST_Request $request): string {
+        $params = $request->get_query_params();
+        if (!is_array($params)) {
+            $params = [];
+        }
+        unset(
+            $params['_wpnonce'],
+            $params['rest_route'],
+            $params['count_only'],
+            $params['preview_n'],
+            $params['preview'],
+            $params['page'],
+            $params['per_page'],
+            $params['sort_by'],
+            $params['sort_dir']
+        );
+        if (!empty($params['nocache'])) {
+            return '';
+        }
+        if (isset($params['search']) && trim((string) $params['search']) !== '') {
+            return '';
+        }
+        if (isset($params['hide_library']) && trim((string) $params['hide_library']) !== '' && (string) $params['hide_library'] !== '0') {
+            return '';
+        }
+
+        $allowed_scalar = [
+            'lane' => true,
+            'genre_match_mode' => true,
+            'tag_match_mode' => true,
+            'short_story' => true,
+            'rating_min' => true,
+            'length_words_min' => true,
+            'length_words_max' => true,
+            'updates_per_week_min' => true,
+            'updates_per_week_max' => true,
+            'updated_within' => true,
+        ];
+        $allowed_csv = [
+            'genre' => true,
+            'exclude_genre' => true,
+            'status' => true,
+            'story_category' => true,
+            'length' => true,
+            'content_rating' => true,
+            'language' => true,
+            'tag' => true,
+            'tags' => true,
+        ];
+        $tag_cats = function_exists('hw_story_tag_category_defs')
+            ? array_keys(hw_story_tag_category_defs())
+            : ['trope', 'setting', 'protagonist', 'theme', 'tone', 'narrative_style', 'content_flag', 'mechanic'];
+        foreach ($tag_cats as $cat) {
+            $allowed_csv[$cat] = true;
+            $allowed_csv['exclude_' . $cat] = true;
+        }
+
+        $normalized = [];
+        $active_filters = 0;
+        foreach ($params as $key => $val) {
+            if ($val === '' || $val === null) {
+                continue;
+            }
+            if (isset($allowed_csv[$key])) {
+                $tokens = function_exists('hw_explore_parse_csv_or_array')
+                    ? hw_explore_parse_csv_or_array($val)
+                    : array_values(array_filter(array_map('sanitize_title', explode(',', (string) $val))));
+                if (!empty($tokens)) {
+                    sort($tokens);
+                    $normalized[$key] = implode(',', $tokens);
+                    $active_filters++;
+                }
+                continue;
+            }
+            if (isset($allowed_scalar[$key])) {
+                $normalized[$key] = sanitize_text_field((string) $val);
+                if (!in_array($key, ['genre_match_mode', 'tag_match_mode'], true)) {
+                    $active_filters++;
+                }
+                continue;
+            }
+            return '';
+        }
+
+        // Enforce 6-filter cardinality guard to prevent wp_options transient bloat.
+        if ($active_filters > 6) {
+            return '';
+        }
+
+        $maturity_bucket = function_exists('hw_explore_viewer_maturity_bucket')
+            ? hw_explore_viewer_maturity_bucket(get_current_user_id())
+            : 'blk_explicit';
+        $normalized['maturity_bucket'] = $maturity_bucket;
+        ksort($normalized);
+
+        $ver = function_exists('hw_discovery_guest_cache_version')
+            ? hw_discovery_guest_cache_version()
+            : max(1, (int) get_option('hw_discovery_guest_cache_ver', 1));
+        $hash = substr(md5((string) wp_json_encode($normalized)), 0, 16);
+        return 'hw_exp_cnt_v' . $ver . '_m' . $maturity_bucket . '_' . $hash;
+    }
 }
 
 /**
@@ -14,86 +126,39 @@ if (!defined('ABSPATH')) {
  */
 function hw_explore_rest_count_only_response(WP_REST_Request $request)
 {
-    $preview_n = absint($request->get_param('preview_n'));
-    if ($preview_n <= 0) {
-        $preview_n = 12;
-    }
-    $preview_n = min(12, $preview_n);
-
-    $count_params = $request->get_params();
-    if (!is_array($count_params)) {
-        $count_params = [];
-    }
-    unset($count_params['count_only'], $count_params['preview_n'], $count_params['preview'], $count_params['page'], $count_params['per_page']);
-    ksort($count_params);
-    $user_key = is_user_logged_in() ? ('u' . (int) get_current_user_id()) : 'g';
-    $cache_key = 'count:' . md5(wp_json_encode($count_params) . '|' . $user_key);
-    $cached = get_transient($cache_key);
-    if (is_array($cached) && isset($cached['total'], $cached['preview'])) {
-        $response = rest_ensure_response($cached);
-        $response->header('X-HW-Cache', 'HIT');
-        return $response;
+    $cache_key = hw_explore_count_cache_key($request);
+    if ($cache_key !== '') {
+        $cached = get_transient($cache_key);
+        if (is_array($cached) && isset($cached['total'])) {
+            $response = rest_ensure_response([
+                'total' => max(0, (int) $cached['total']),
+                'preview' => [],
+            ]);
+            $response->header('X-HW-Cache', 'HIT');
+            return $response;
+        }
     }
 
     $args = hw_explore_build_story_query_args($request);
     if (is_wp_error($args)) {
         return $args;
     }
-    $args['posts_per_page'] = $preview_n;
+    $args['posts_per_page'] = 1;
+    $args['paged'] = 1;
     $args['fields'] = 'ids';
     $args['no_found_rows'] = false;
+    $args['update_post_meta_cache'] = false;
+    $args['update_post_term_cache'] = false;
 
     $q = new WP_Query($args);
-    $preview = [];
-    foreach ((array) $q->posts as $sid_raw) {
-        $sid = absint($sid_raw);
-        if ($sid <= 0) {
-            continue;
-        }
-        if (function_exists('hw_explore_skip_story') && hw_explore_skip_story($sid)) {
-            continue;
-        }
-        $cover = '';
-        $has_cover = function_exists('hw_spine_cover_attachment')
-            ? hw_spine_cover_attachment($sid) > 0
-            : has_post_thumbnail($sid);
-        if ($has_cover) {
-            if (function_exists('hw_spine_cover_attachment')) {
-                $att = (int) hw_spine_cover_attachment($sid);
-                if ($att > 0) {
-                    $cover = (string) wp_get_attachment_image_url($att, 'medium');
-                }
-            }
-            if ($cover === '') {
-                $cover = (string) get_the_post_thumbnail_url($sid, 'medium');
-            }
-        }
-        $row = [
-            'id' => $sid,
-            'title' => (string) get_the_title($sid),
-            'cover' => $cover,
-        ];
-        if ($cover === '' && function_exists('hw_home_h3_cloth')) {
-            $slug = (string) get_post_field('post_name', $sid);
-            if ($slug !== '') {
-                $pair = hw_home_h3_cloth($slug);
-                if (is_array($pair) && count($pair) >= 2) {
-                    $row['cloth'] = [(string) $pair[0], (string) $pair[1]];
-                }
-            }
-        }
-        $preview[] = $row;
-        if (count($preview) >= $preview_n) {
-            break;
-        }
-    }
-
     $payload = [
-        'total' => (int) $q->found_posts,
-        'preview' => $preview,
+        'total' => max(0, (int) $q->found_posts),
+        'preview' => [],
     ];
-    set_transient($cache_key, $payload, 5 * MINUTE_IN_SECONDS);
+    if ($cache_key !== '') {
+        set_transient($cache_key, $payload, 3 * MINUTE_IN_SECONDS);
+    }
     $response = rest_ensure_response($payload);
-    $response->header('X-HW-Cache', 'MISS');
+    $response->header('X-HW-Cache', $cache_key !== '' ? 'MISS' : 'BYPASS');
     return $response;
 }

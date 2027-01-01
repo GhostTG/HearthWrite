@@ -1,5 +1,10 @@
 import { AP } from "../../../../tokens/palettes/atlasPixelColors";
-import { ensureGenreLoaded, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import {
+  CRISP_PIXEL_SCALE_THRESHOLD,
+  ensureGenreLoaded,
+  resolveSpriteSourceRect,
+  type PixelAtlasGenre,
+} from "./atlasPixelAtlasLoader";
 export { createPixelGroundPattern } from "./atlasTerrainPatterns";
 
 const TILE_CANVAS_CACHE_MAX = 256;
@@ -472,15 +477,46 @@ export function drawCrispPixelRoadTile(
   renderCrispPixelRoadTileToCtx(ctx, genre, x, y, size, mask, isPlaza);
 }
 
+function getCtxDeviceScale(ctx: CanvasRenderingContext2D): number {
+  if (typeof ctx.getTransform === "function") {
+    const m = ctx.getTransform();
+    return Math.max(0.25, Math.hypot(m.a, m.b));
+  }
+  return 1;
+}
+
+/**
+ * Determines the offscreen tile canvas dimensions and smoothing mode for a tile sprite.
+ * For full-res atlases, preserves exact native pixel dimensions (up to 128px) with
+ * `imageSmoothingEnabled = false` so 2x/4x backing canvases draw 1:1 native pixel art
+ * instead of crushing 64px tiles to 32px and upscaling blurry mush back up.
+ */
+export function computeTileBakeSize(
+  quality: "mobile" | "full",
+  tileSize: number,
+  srcWidth: number,
+  srcHeight: number,
+): { bakeW: number; bakeH: number; smooth: boolean } {
+  if (quality === "full") {
+    const maxNative = Math.max(1, srcWidth, srcHeight);
+    const capScale = maxNative > 128 ? 128 / maxNative : 1;
+    const bakeW = Math.max(1, Math.round(srcWidth * capScale));
+    const bakeH = Math.max(1, Math.round(srcHeight * capScale));
+    return { bakeW, bakeH, smooth: false };
+  }
+  const s = Math.max(1, Math.round(tileSize));
+  return { bakeW: s, bakeH: s, smooth: true };
+}
+
 /**
  * Extracts a single sprite from a loaded v2 pixel atlas into a crisp offscreen
- * tile canvas so callers can create `CanvasPattern` fills or grid tiles. Uses
- * high-quality downscaling when shrinking (e.g. 64->32) so tiles stay smooth and crisp.
+ * tile canvas so callers can create `CanvasPattern` fills or grid tiles. Full-res
+ * atlases preserve native pixel-art sharpness without bilinear downsampling blur.
  */
 export function getPixelAtlasTileCanvas(
   genre: PixelAtlasGenre,
   slug: string,
-  tileSize = 40,
+  tileSize = 64,
 ): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
   const atlas = ensureGenreLoaded(genre);
@@ -490,19 +526,20 @@ export function getPixelAtlasTileCanvas(
   const pageImg = atlas.pages[rect.page ?? 0] ?? atlas.img;
   if (!pageImg) return null;
 
-  const key = `${genre}:${slug}:${tileSize}`;
+  const src = resolveSpriteSourceRect(atlas, rect, pageImg);
+  const { bakeW, bakeH, smooth } = computeTileBakeSize(atlas.quality, tileSize, src.sw, src.sh);
+  const key = `${genre}:${atlas.quality}:${slug}:${bakeW}x${bakeH}`;
   const cached = getLruTileCanvas(key);
   if (cached) return cached;
 
   const c = document.createElement("canvas");
-  c.width = tileSize;
-  c.height = tileSize;
+  c.width = bakeW;
+  c.height = bakeH;
   const tctx = c.getContext("2d");
   if (!tctx) return null;
-  const shrinking = tileSize < rect.w || tileSize < rect.h;
-  tctx.imageSmoothingEnabled = shrinking;
-  if (shrinking) tctx.imageSmoothingQuality = "high";
-  tctx.drawImage(pageImg, rect.x, rect.y, rect.w, rect.h, 0, 0, tileSize, tileSize);
+  tctx.imageSmoothingEnabled = smooth;
+  if (smooth) tctx.imageSmoothingQuality = "high";
+  tctx.drawImage(pageImg, src.sx, src.sy, src.sw, src.sh, 0, 0, bakeW, bakeH);
   setLruTileCanvas(key, c);
   return c;
 }
@@ -566,7 +603,22 @@ export function createPixelAtlasPattern(
 ): CanvasPattern | null {
   const tile = getPixelAtlasTileCanvas(genre, slug, tileSize);
   if (!tile) return null;
-  return ctx.createPattern(tile, "repeat");
+  const pattern = ctx.createPattern(tile, "repeat");
+  if (
+    pattern &&
+    (tile.width !== tileSize || tile.height !== tileSize) &&
+    typeof pattern.setTransform === "function"
+  ) {
+    pattern.setTransform({
+      a: tileSize / tile.width,
+      b: 0,
+      c: 0,
+      d: tileSize / tile.height,
+      e: 0,
+      f: 0,
+    });
+  }
+  return pattern;
 }
 
 /**
@@ -599,18 +651,20 @@ export function drawPixelTiledSegment(
   const count = Math.max(1, Math.ceil(len / step));
   const segLen = len / count;
 
+  const src = resolveSpriteSourceRect(atlas, rect, pageImg);
+  const effectiveScale = (thickness / Math.max(1, src.sh)) * getCtxDeviceScale(ctx);
   ctx.save();
   ctx.translate(x1, y1);
   ctx.rotate(ang);
-  ctx.imageSmoothingEnabled = thickness < rect.h;
+  ctx.imageSmoothingEnabled = atlas.quality === "mobile" || effectiveScale < CRISP_PIXEL_SCALE_THRESHOLD;
   if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = "high";
   for (let i = 0; i < count; i++) {
     ctx.drawImage(
       pageImg,
-      rect.x,
-      rect.y,
-      rect.w,
-      rect.h,
+      src.sx,
+      src.sy,
+      src.sw,
+      src.sh,
       Math.floor(i * segLen) - 1,
       Math.round(-thickness * 0.5),
       Math.ceil(segLen) + 2,
@@ -642,16 +696,18 @@ export function drawPixelRoadPolyline(
   if (jRect && pts.length > 2) {
     const pageImg = atlas.pages[jRect.page ?? 0] ?? atlas.img;
     if (!pageImg) return true;
+    const jSrc = resolveSpriteSourceRect(atlas, jRect, pageImg);
+    const effectiveScale = (tileW / Math.max(1, jSrc.sw)) * getCtxDeviceScale(ctx);
     ctx.save();
-    ctx.imageSmoothingEnabled = tileW < jRect.w;
+    ctx.imageSmoothingEnabled = atlas.quality === "mobile" || effectiveScale < CRISP_PIXEL_SCALE_THRESHOLD;
     if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = "high";
     for (let i = 1; i < pts.length - 1; i++) {
       ctx.drawImage(
         pageImg,
-        jRect.x,
-        jRect.y,
-        jRect.w,
-        jRect.h,
+        jSrc.sx,
+        jSrc.sy,
+        jSrc.sw,
+        jSrc.sh,
         Math.round(pts[i][0] - tileW * 0.5),
         Math.round(pts[i][1] - tileW * 0.5),
         tileW,
@@ -690,16 +746,21 @@ export function drawPixelBridge(
   const endLen = Math.min(w, Math.round(totalLen * 0.32));
   const midLen = Math.max(8, totalLen - endLen * 2);
 
+  const topSrc = resolveSpriteSourceRect(atlas, topR, pageImg);
+  const midSrc = resolveSpriteSourceRect(atlas, midR, pageImg);
+  const botSrc = resolveSpriteSourceRect(atlas, botR, pageImg);
+
+  const effectiveScale = (w / Math.max(1, topSrc.sw)) * getCtxDeviceScale(ctx);
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(angle - Math.PI * 0.5);
-  ctx.imageSmoothingEnabled = w < topR.w;
+  ctx.imageSmoothingEnabled = atlas.quality === "mobile" || effectiveScale < CRISP_PIXEL_SCALE_THRESHOLD;
   if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = "high";
   const x0 = Math.round(-w * 0.5);
   const y0 = Math.round(-totalLen * 0.5);
-  ctx.drawImage(pageImg, topR.x, topR.y, topR.w, topR.h, x0, y0, w, endLen + 1);
-  ctx.drawImage(pageImg, midR.x, midR.y, midR.w, midR.h, x0, y0 + endLen, w, midLen + 1);
-  ctx.drawImage(pageImg, botR.x, botR.y, botR.w, botR.h, x0, y0 + endLen + midLen, w, endLen);
+  ctx.drawImage(pageImg, topSrc.sx, topSrc.sy, topSrc.sw, topSrc.sh, x0, y0, w, endLen + 1);
+  ctx.drawImage(pageImg, midSrc.sx, midSrc.sy, midSrc.sw, midSrc.sh, x0, y0 + endLen, w, midLen + 1);
+  ctx.drawImage(pageImg, botSrc.sx, botSrc.sy, botSrc.sw, botSrc.sh, x0, y0 + endLen + midLen, w, endLen);
   ctx.restore();
   return true;
 }

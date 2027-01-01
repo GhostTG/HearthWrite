@@ -278,15 +278,64 @@ function hw_explore_get_tags() {
             'id' => (int) $term->term_id,
             'slug' => (string) $term->slug,
             'name' => (string) $term->name,
+            'count' => max(0, (int) $term->count),
         ];
     }
     foreach ($groups as $cat => $rows) {
         usort($rows, static function ($a, $b) {
+            $cmp = ((int) ($b['count'] ?? 0)) <=> ((int) ($a['count'] ?? 0));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
             return strnatcasecmp((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
         });
         $groups[$cat] = $rows;
     }
     return $groups;
+}
+
+if (!function_exists('hw_explore_eligible_story_ids')) {
+    /**
+     * Cached set of published story IDs passing the Story Trust discovery gate
+     * (`hw_story_discovery_eligible_bool`), keyed by guest cache version.
+     *
+     * @return list<int>|null Null when Story Trust helper is unavailable.
+     */
+    function hw_explore_eligible_story_ids(): ?array {
+        if (!function_exists('hw_story_discovery_eligible_bool') && !function_exists('hw_story_trust_filter_ids')) {
+            return null;
+        }
+        $ver = function_exists('hw_discovery_guest_cache_version')
+            ? hw_discovery_guest_cache_version()
+            : max(1, (int) get_option('hw_discovery_guest_cache_ver', 1));
+        $cache_key = 'hw_explore_eligible_ids_v' . $ver;
+        $cached = get_transient($cache_key);
+        if (is_array($cached)) {
+            return array_values(array_filter(array_map('absint', $cached)));
+        }
+        $q = new WP_Query([
+            'post_type' => hw_explore_get_story_post_type(),
+            'post_status' => 'publish',
+            'posts_per_page' => -1,
+            'fields' => 'ids',
+            'no_found_rows' => true,
+            'update_post_meta_cache' => false,
+            'update_post_term_cache' => false,
+            'hw_explore_exclude_probes' => 1,
+        ]);
+        $all_ids = array_values(array_filter(array_map('absint', (array) ($q->posts ?: []))));
+        if (!empty($all_ids) && function_exists('hw_discovery_prime_story_caches')) {
+            hw_discovery_prime_story_caches($all_ids, hw_explore_get_story_post_type());
+        }
+        $eligible = function_exists('hw_story_trust_filter_ids')
+            ? hw_story_trust_filter_ids($all_ids)
+            : array_values(array_filter($all_ids, static function ($sid) {
+                return hw_story_discovery_eligible_bool((int) $sid);
+            }));
+        $eligible = array_values(array_unique(array_filter(array_map('absint', (array) $eligible))));
+        set_transient($cache_key, $eligible, 120);
+        return $eligible;
+    }
 }
 
 /**
@@ -323,10 +372,12 @@ function hw_explore_meta_sort_clauses($clauses, $query) {
                 $alias = 'hw_sort_pm_' . $join_idx;
                 $join_idx++;
                 $joined_aliases[$key] = $alias;
+                // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal monotonic alias hw_sort_pm_N
                 $clauses['join'] = (isset($clauses['join']) ? (string) $clauses['join'] : '') . $wpdb->prepare(
                     " LEFT JOIN {$wpdb->postmeta} {$alias} ON ({$alias}.post_id = {$wpdb->posts}.ID AND {$alias}.meta_key = %s)",
                     $key
                 );
+                // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                 $added_meta_join = true;
             }
             $alias = $joined_aliases[$key];
@@ -463,7 +514,7 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
     $story_category = hw_explore_parse_csv_or_array($request->get_param('story_category'));
     $primary_story_category = array_values(array_intersect($story_category, ['original', 'fanfiction']));
     if (!empty($primary_story_category) && taxonomy_exists('story_category')) {
-        /* OR across selected types â€” a story has at most one primary type */
+        /* OR across selected types — a story has at most one primary type */
         $tax_query[] = ['taxonomy' => 'story_category', 'field' => 'slug', 'terms' => $primary_story_category, 'operator' => 'IN'];
     }
     $short_story = $request->get_param('short_story');
@@ -477,7 +528,7 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
     if ($rating_min !== null && $rating_min !== '') {
         $meta_query[] = ['key' => 'rating_weighted', 'value' => (float) $rating_min, 'compare' => '>=', 'type' => 'NUMERIC'];
     }
-    /* Multi length presets: short|medium|long as CSV â†’ OR of word-count ranges */
+    /* Multi length presets: short|medium|long as CSV → OR of word-count ranges */
     $length_presets = hw_explore_parse_csv_or_array($request->get_param('length'));
     $length_presets = array_values(array_intersect($length_presets, ['short', 'medium', 'long']));
     if (!empty($length_presets)) {
@@ -565,6 +616,31 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
             'type' => 'NUMERIC',
         ];
     }
+    /* AI disclosure filter: all | human_only | human_verified. */
+    $ai_disclosure = sanitize_key((string) $request->get_param('ai_disclosure'));
+    if ($ai_disclosure === 'human_only') {
+        $meta_query[] = [
+            'relation' => 'OR',
+            ['key' => 'hw_story_ai_disclosure', 'value' => 'human_written', 'compare' => '='],
+            ['key' => 'hw_story_ai_disclosure', 'compare' => 'NOT EXISTS'],
+            ['key' => 'hw_story_ai_disclosure', 'value' => '', 'compare' => '='],
+        ];
+    } elseif ($ai_disclosure === 'human_verified') {
+        $meta_query[] = [
+            'relation' => 'AND',
+            [
+                'relation' => 'OR',
+                ['key' => 'hw_story_ai_disclosure', 'value' => 'human_written', 'compare' => '='],
+                ['key' => 'hw_story_ai_disclosure', 'compare' => 'NOT EXISTS'],
+                ['key' => 'hw_story_ai_disclosure', 'value' => '', 'compare' => '='],
+            ],
+            [
+                'key' => 'hw_story_human_verified',
+                'value' => '1',
+                'compare' => '=',
+            ],
+        ];
+    }
     if (function_exists('hw_account_content_meta_query_clauses')) {
         foreach (hw_account_content_meta_query_clauses(get_current_user_id()) as $clause) {
             $meta_query[] = $clause;
@@ -584,6 +660,24 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
         $exclude_term_ids = hw_explore_resolve_tag_term_ids($cat_slug, $request->get_param('exclude_' . $cat_slug));
         if (!empty($exclude_term_ids)) {
             $tag_exclude_ids = array_merge($tag_exclude_ids, $exclude_term_ids);
+        }
+    }
+    $flat_tags = array_values(array_unique(array_merge(
+        hw_explore_parse_csv_or_array($request->get_param('tags')),
+        hw_explore_parse_csv_or_array($request->get_param('tag'))
+    )));
+    if (!empty($flat_tags) && taxonomy_exists('story_tag')) {
+        $flat_terms = get_terms([
+            'taxonomy' => 'story_tag',
+            'hide_empty' => false,
+            'slug' => $flat_tags,
+        ]);
+        if (!is_wp_error($flat_terms)) {
+            foreach ((array) $flat_terms as $ft) {
+                if ($ft instanceof WP_Term) {
+                    $tag_include_ids[] = (int) $ft->term_id;
+                }
+            }
         }
     }
     $tag_include_ids = array_values(array_unique(array_map('intval', $tag_include_ids)));
@@ -630,8 +724,39 @@ function hw_explore_build_story_query_args(WP_REST_Request $request) {
         'tax_query' => $tax_query,
         'meta_query' => $meta_query,
     ]);
+
+    // Enforce Story Trust eligibility gate + multi-field search index + hide_library exclusion.
+    $post_in = null;
+    if (apply_filters('hw_explore_enforce_story_trust', true, $request)) {
+        $eligible_ids = hw_explore_eligible_story_ids();
+        if (is_array($eligible_ids)) {
+            $post_in = $eligible_ids;
+        }
+    }
     if ($search !== '') {
-        $args['s'] = $search;
+        if (function_exists('hw_explore_search_story_ids')) {
+            $search_ids = hw_explore_search_story_ids($search, 500);
+            $post_in = ($post_in === null) ? $search_ids : array_values(array_intersect($search_ids, $post_in));
+        } else {
+            $args['s'] = $search;
+        }
+    }
+    $hide_modes = function_exists('hw_explore_parse_hide_library_modes')
+        ? hw_explore_parse_hide_library_modes($request->get_param('hide_library'))
+        : [];
+    $hidden_ids = (!empty($hide_modes) && function_exists('hw_explore_hidden_story_ids_for_viewer'))
+        ? hw_explore_hidden_story_ids_for_viewer($hide_modes)
+        : [];
+    if (!empty($hidden_ids)) {
+        if ($post_in !== null) {
+            $post_in = array_values(array_diff($post_in, $hidden_ids));
+        } else {
+            $existing_not = isset($args['post__not_in']) && is_array($args['post__not_in']) ? $args['post__not_in'] : [];
+            $args['post__not_in'] = array_values(array_unique(array_merge($existing_not, $hidden_ids)));
+        }
+    }
+    if ($post_in !== null) {
+        $args['post__in'] = !empty($post_in) ? $post_in : [0];
     }
     return $args;
 }

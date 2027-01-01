@@ -1,6 +1,13 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import type { WpNotificationsBootstrap } from "../../islands/notifications/bootstrap";
-import { fetchNotifications } from "../../islands/notifications/fetchNotifications";
+import {
+  fetchNotifications,
+  fetchStoryNotifyPrefs,
+  saveStoryNotifyPref,
+  type DigestCadence,
+  type FollowedStoryAlertPref,
+  type StoryAlertCadence,
+} from "../../islands/notifications/fetchNotifications";
 import { postAjax } from "../../lib/socialAjax";
 import type {
   NotificationCategoryKey,
@@ -24,6 +31,38 @@ function clearNavUnreadBadge() {
   document
     .querySelectorAll(".hw-global-nav__notif-item.is-unread")
     .forEach((el) => el.classList.remove("is-unread"));
+}
+
+function decrementNavUnreadBadge(nextCount?: number) {
+  document
+    .querySelectorAll(".hw-global-nav__notif .hw-global-nav__badge,[data-hw-nav-notif-unread]")
+    .forEach((el) => {
+      const current = typeof nextCount === "number"
+        ? nextCount
+        : Math.max(0, (parseInt(el.textContent || "0", 10) || 0) - 1);
+      if (current <= 0) {
+        el.remove();
+      } else {
+        el.textContent = String(current);
+      }
+    });
+  if (typeof nextCount === "number" && nextCount <= 0) {
+    clearNavUnreadBadge();
+  }
+}
+
+function markSinglePayloadRead(
+  data: NotificationsPayload,
+  id: number,
+  readAt: string,
+): NotificationsPayload {
+  const m = (i: NotificationItem): NotificationItem =>
+    i.id === id && isUnread(i) ? { ...i, read_at: readAt } : i;
+  const categories = { ...(data.categories || {}) } as NotificationsPayload["categories"];
+  (Object.keys(categories) as NotificationCategoryKey[]).forEach((k) => {
+    categories[k] = (categories[k] || []).map(m);
+  });
+  return { categories, items: (data.items || []).map(m) };
 }
 
 const isUnread = (i: NotificationItem) => !i.read_at;
@@ -52,6 +91,19 @@ type NotificationsAppProps = {
 };
 
 const CATEGORIES: { key: NotificationCategoryKey; label: string }[] = (["activity","reading","conversations","system"] as const).map((k) => ({ key: k, label: k[0].toUpperCase() + k.slice(1) }));
+type HubTabKey = NotificationCategoryKey | "stories";
+
+const DIGEST_OPTIONS: { value: DigestCadence; label: string }[] = [
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+  { value: "off", label: "Off" },
+];
+
+const STORY_CADENCE_OPTIONS: { value: StoryAlertCadence; label: string }[] = [
+  { value: "instant", label: "Instant" },
+  { value: "digest", label: "Digest" },
+  { value: "mute", label: "Mute" },
+];
 
 const parseIso = (iso: string) => new Date(iso.includes("T") ? iso : iso.replace(" ", "T"));
 
@@ -75,10 +127,14 @@ const TITLES: Record<string, string> = {
   friend_accepted: "Friend request accepted",
   community_invite: "Community invite",
   chapter_publish: "New chapter",
+  author_announcement: "Author announcement",
   dm_message: "New message",
   arena_prompt_live: "Weekly Prompt is live",
   arena_placement: "Weekly Prompt placement",
   arena_badge: "Weekly Prompt badge",
+  arena_streak: "Weekly Prompt streak",
+  arena_vote_received: "Weekly Prompt vote",
+  arena_draft_deadline: "Weekly Prompt draft reminder",
   progression_badge: "New badge",
   calling_complete: "Calling complete",
   calling_payout: "Calling payout",
@@ -130,9 +186,14 @@ const ALERT_PREFS: { key: string; label: string }[] = [
   { key: "social", label: "Friend requests" },
 ];
 
+const EMAIL_PREFS: { key: string; label: string }[] = [
+  { key: "email_chapters", label: "Email new chapters" },
+  { key: "email_digest", label: "Community digest" },
+];
+
 export function NotificationsApp({ boot }: NotificationsAppProps) {
   const loggedIn = !!boot.loggedIn;
-  const [category, setCategory] = useState<NotificationCategoryKey>("activity");
+  const [category, setCategory] = useState<HubTabKey>("activity");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [payload, setPayload] = useState<NotificationsPayload | null>(null);
   const [loading, setLoading] = useState(loggedIn);
@@ -145,6 +206,13 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
   const [unreadOverride, setUnreadOverride] = useState<number | null>(
     loggedIn ? Math.max(0, Number(boot.unreadCount || 0)) : 0,
   );
+  const [digestCadence, setDigestCadence] = useState<DigestCadence>("off");
+  const [allowEmailExport, setAllowEmailExport] = useState(false);
+  const [followedStories, setFollowedStories] = useState<FollowedStoryAlertPref[]>([]);
+  const [storiesLoading, setStoriesLoading] = useState(loggedIn);
+  const [savingDigest, setSavingDigest] = useState(false);
+  const [savingStoryId, setSavingStoryId] = useState<number | null>(null);
+  const [storyError, setStoryError] = useState("");
 
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -186,8 +254,33 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
     };
   }, [boot, loggedIn]);
 
+  useEffect(() => {
+    if (!loggedIn) return;
+    let cancelled = false;
+    const controller = new AbortController();
+    void fetchStoryNotifyPrefs(boot.restUrl, boot.restNonce, boot.nonce, controller.signal)
+      .then((data) => {
+        if (cancelled) return;
+        setDigestCadence(data.digest_cadence || "off");
+        setAllowEmailExport(Boolean(data.allow_author_email_export));
+        setFollowedStories(Array.isArray(data.stories) ? data.stories : []);
+        setStoryError("");
+      })
+      .catch((err) => {
+        if (cancelled || (err && (err as { name?: string }).name === "AbortError")) return;
+        setStoryError("Could not load story notification settings.");
+      })
+      .finally(() => {
+        if (!cancelled) setStoriesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [boot.restUrl, boot.restNonce, boot.nonce, loggedIn]);
+
   const items = useMemo(() => {
-    if (!payload) return [];
+    if (!payload || category === "stories") return [];
     const categoryItems = payload.categories?.[category] || [];
     return unreadOnly ? categoryItems.filter(isUnread) : categoryItems;
   }, [category, payload, unreadOnly]);
@@ -209,6 +302,44 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
     });
     return [...grouped.entries()];
   }, [items]);
+
+  async function saveDigestSetting(patch: { cadence?: DigestCadence; allow_author_email_export?: boolean }) {
+    if (savingDigest) return;
+    const prevCadence = digestCadence;
+    const prevExport = allowEmailExport;
+    if (patch.cadence !== undefined) setDigestCadence(patch.cadence);
+    if (patch.allow_author_email_export !== undefined) setAllowEmailExport(patch.allow_author_email_export);
+    setSavingDigest(true);
+    setStoryError("");
+    const fields: Record<string, string> = {};
+    if (patch.cadence !== undefined) fields.cadence = patch.cadence;
+    if (patch.allow_author_email_export !== undefined) {
+      fields.allow_author_email_export = patch.allow_author_email_export ? "1" : "0";
+    }
+    const result = await postAjax("hw_save_chapter_digest_pref", fields, boot);
+    setSavingDigest(false);
+    if (!result.ok) {
+      setDigestCadence(prevCadence);
+      setAllowEmailExport(prevExport);
+      setStoryError(result.message || "Could not save Story Digest setting.");
+    }
+  }
+
+  async function savePerStoryCadence(storyId: number, mode: StoryAlertCadence) {
+    if (savingStoryId !== null) return;
+    const prev = followedStories;
+    setFollowedStories((list) => list.map((s) => (s.id === storyId ? { ...s, mode } : s)));
+    setSavingStoryId(storyId);
+    setStoryError("");
+    try {
+      await saveStoryNotifyPref(boot.restUrl, storyId, mode, boot.restNonce, boot.nonce);
+    } catch (err) {
+      setFollowedStories(prev);
+      setStoryError(err instanceof Error ? err.message : "Could not save story alert setting.");
+    } finally {
+      setSavingStoryId(null);
+    }
+  }
 
   async function savePreference(key: string, enabled: boolean) {
     if (savingPreferences) return;
@@ -242,6 +373,29 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
   const settingsUrl = boot.homeUrl
     ? new URL("settings/", boot.homeUrl).toString()
     : "/settings/";
+
+  function markItemRead(item: NotificationItem) {
+    if (!isUnread(item) || !item.id) return;
+    const nonce = boot.nonce || window.HearthwriteCore?.nonce || "";
+    const readAt = new Date().toISOString().slice(0, 19).replace("T", " ");
+    const nextUnread = Math.max(0, unreadCount - 1);
+    setPayload((prev) => (prev ? markSinglePayloadRead(prev, item.id, readAt) : prev));
+    setUnreadOverride(nextUnread);
+    decrementNavUnreadBadge(nextUnread);
+    if (!nonce || !boot.ajaxUrl) return;
+    const body = new URLSearchParams({
+      action: "hw_notifications_mark_read",
+      nonce,
+      id: String(item.id),
+    });
+    void fetch(boot.ajaxUrl, {
+      method: "POST",
+      credentials: "same-origin",
+      keepalive: true,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    }).catch(() => {});
+  }
 
   async function markAllRead() {
     if (markingAll || unreadCount <= 0) return;
@@ -327,12 +481,105 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
                   </button>
                 );
               })}
+              <button
+                type="button"
+                role="tab"
+                className={`lib-tab${category === "stories" ? " on" : ""}`}
+                aria-selected={category === "stories"}
+                onClick={() => setCategory("stories")}
+              >
+                <span className="lt">Story notifications</span>
+                <b className="ln">{followedStories.length}</b>
+              </button>
             </div>
-            <div className="lib-seg" role="group" aria-label="Show">
-              <button type="button" className={unreadOnly ? "" : "on"} aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</button>
-              <button type="button" className={unreadOnly ? "on" : ""} aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Unread</button>
-            </div>
+            {category !== "stories" ? (
+              <div className="lib-seg" role="group" aria-label="Show">
+                <button type="button" className={unreadOnly ? "" : "on"} aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</button>
+                <button type="button" className={unreadOnly ? "on" : ""} aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Unread</button>
+              </div>
+            ) : null}
           </div>
+          {category === "stories" ? (
+            <div className="nt-story-prefs" data-hw-section="notifications.story-prefs">
+              {storyError ? <p className="nt-empty" role="alert">{storyError}</p> : null}
+              <div className="md-well nt-prefs nt-story-global">
+                <div className="nt-pref">
+                  <span>Story Digest</span>
+                  <div className="lib-seg" role="group" aria-label="Story Digest">
+                    {DIGEST_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        className={digestCadence === opt.value ? "on" : ""}
+                        aria-pressed={digestCadence === opt.value}
+                        disabled={savingDigest}
+                        onClick={() => void saveDigestSetting({ cadence: opt.value })}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="nt-pref">
+                  <span>Author email export</span>
+                  <div className="lib-seg" role="group" aria-label="Author email export">
+                    {([true, false] as const).map((enabled) => (
+                      <button
+                        key={String(enabled)}
+                        type="button"
+                        className={allowEmailExport === enabled ? "on" : ""}
+                        aria-pressed={allowEmailExport === enabled}
+                        disabled={savingDigest}
+                        onClick={() => void saveDigestSetting({ allow_author_email_export: enabled })}
+                      >
+                        {enabled ? "On" : "Off"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="md-well nt-story-list">
+                <div className="nt-story-head">
+                  <h3>Followed stories</h3>
+                  <span className="clay-pill lib-count">{followedStories.length}</span>
+                </div>
+                {storiesLoading ? <p className="nt-empty" role="status">Loading…</p> : null}
+                {!storiesLoading && followedStories.length === 0 ? (
+                  <p className="nt-empty">Not following any stories yet.</p>
+                ) : null}
+                {!storiesLoading && followedStories.map((story) => (
+                  <div className="nt-story-row" key={story.id}>
+                    <a className="nt-story-cv" href={story.url}>
+                      {story.cover_url ? (
+                        <img src={story.cover_url} alt="" loading="lazy" />
+                      ) : (
+                        <span className="nt-story-cloth" aria-hidden="true">◆</span>
+                      )}
+                    </a>
+                    <div className="nt-story-meta">
+                      <a className="nt-story-title" href={story.url}>{story.title}</a>
+                      {story.author ? <span className="nt-story-author">{story.author}</span> : null}
+                    </div>
+                    <div className="lib-seg" role="group" aria-label={`Alert cadence for ${story.title}`}>
+                      {STORY_CADENCE_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          className={story.mode === opt.value ? "on" : ""}
+                          aria-pressed={story.mode === opt.value}
+                          disabled={savingStoryId === story.id}
+                          onClick={() => void savePerStoryCadence(story.id, opt.value)}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
           <div className="md-well nt-list">
             {error ? (
               <p className="nt-empty" role="alert">
@@ -374,6 +621,9 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
                       <article
                         key={item.id}
                         className={`nt-row hw-notifications-app__item${unread ? " unread is-unread" : ""}`}
+                        onClick={() => {
+                          if (unread) markItemRead(item);
+                        }}
                       >
                         <span className="nt-dot" aria-label={unread ? "Unread" : "Read"} />
                         <span className="nt-av">
@@ -392,7 +642,17 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
                           </div>
                         </div>
                         <div className="nt-acts">
-                          {href ? <a className="cbtn sm" href={href}>View</a> : null}
+                          {href ? (
+                            <a
+                              className="cbtn sm"
+                              href={href}
+                              onClick={() => {
+                                if (unread) markItemRead(item);
+                              }}
+                            >
+                              View
+                            </a>
+                          ) : null}
                         </div>
                       </article>
                     );
@@ -401,6 +661,7 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
               );
             })}
           </div>
+          )}
         </section>
 
         <aside className="nt-rail">
@@ -444,6 +705,32 @@ export function NotificationsApp({ boot }: NotificationsAppProps) {
             </header>
             <div className="md-well nt-prefs">
               {ALERT_PREFS.map((pref) => (
+                <div className="nt-pref" key={pref.key}>
+                  <span>{pref.label}</span>
+                  <div className="lib-seg" role="group" aria-label={pref.label}>
+                    {([true, false] as const).map((enabled) => (
+                      <button
+                        key={String(enabled)}
+                        type="button"
+                        className={(preferences[pref.key] !== false) === enabled ? "on" : ""}
+                        aria-pressed={(preferences[pref.key] !== false) === enabled}
+                        disabled={savingPreferences}
+                        onClick={() => void savePreference(pref.key, enabled)}
+                      >
+                        {enabled ? "On" : "Off"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section className="lib-slab" aria-label="Email delivery">
+            <header className="csh">
+              <h2 className="cst">Email alerts</h2>
+            </header>
+            <div className="md-well nt-prefs">
+              {EMAIL_PREFS.map((pref) => (
                 <div className="nt-pref" key={pref.key}>
                   <span>{pref.label}</span>
                   <div className="lib-seg" role="group" aria-label={pref.label}>

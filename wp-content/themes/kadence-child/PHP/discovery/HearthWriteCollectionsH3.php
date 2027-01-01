@@ -177,11 +177,17 @@ function hw_collections_h3_hydrate(array $ids, int $limit = 20) {
     if ($ids) {
         hw_collections_h3_prime_stories($ids);
     }
+    $atlas_map = ($ids && function_exists('hw_stories_with_reader_atlas'))
+        ? (array) hw_stories_with_reader_atlas($ids)
+        : [];
     $rows = [];
     foreach ($ids as $id) {
         $row = hw_collections_h3_enrich_card($id);
         if (!$row || hw_collections_h3_skip_card($row, $id)) {
             continue;
+        }
+        if (!empty($atlas_map[$id])) {
+            $row['has_atlas'] = true;
         }
         $rows[] = $row;
         if ($limit > 0 && count($rows) >= $limit) {

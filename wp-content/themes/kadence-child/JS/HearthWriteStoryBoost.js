@@ -41,8 +41,28 @@
     syncPresets();
   }
 
-  form.addEventListener("submit", function (ev) {
-    ev.preventDefault();
+  function showError(text) {
+    if (!msg) return;
+    msg.hidden = false;
+    msg.textContent = text || "Could not contribute.";
+    msg.classList.remove("is-ok");
+  }
+
+  function tryInlineTopup(shortfall, opener, retryFn) {
+    var checkout = window.HWCheckout;
+    if (!checkout || shortfall <= 0) return false;
+    if (typeof checkout.openForShortfall === "function") {
+      checkout.openForShortfall(shortfall, opener, { onSuccess: retryFn });
+      return true;
+    }
+    if (typeof checkout.open === "function" && (typeof checkout.available !== "function" || checkout.available())) {
+      checkout.open("embers", { minNeeded: shortfall, onSuccess: retryFn }, opener);
+      return true;
+    }
+    return false;
+  }
+
+  function submitBoost(allowTopup) {
     var amount = (amountInput && amountInput.value) || "0";
     var body = new FormData();
     body.append("action", "hw_ad_campaign_contribute");
@@ -92,21 +112,38 @@
           }
           return;
         }
-        if (msg) {
-          msg.hidden = false;
-          msg.textContent = data.message || "Could not contribute.";
-          msg.classList.remove("is-ok");
+
+        var amtNum = Number(amount || 0);
+        var balNum = typeof data.balance === "number" ? data.balance : null;
+        var shortfall =
+          typeof data.shortfall === "number"
+            ? data.shortfall
+            : balNum !== null && amtNum > balNum
+              ? amtNum - balNum
+              : 0;
+        var isShortfall = data.code === "insufficient_embers" || shortfall > 0;
+
+        if (allowTopup && isShortfall && shortfall > 0) {
+          var opened = tryInlineTopup(shortfall, submit, function () {
+            submitBoost(false);
+          });
+          if (opened) {
+            showError(data.message || "Top up Embers to finish boosting this story.");
+            return;
+          }
         }
+        showError(data.message || "Could not contribute.");
       })
       .catch(function () {
-        if (msg) {
-          msg.hidden = false;
-          msg.textContent = "Could not contribute.";
-          msg.classList.remove("is-ok");
-        }
+        showError("Could not contribute.");
       })
       .finally(function () {
         if (submit) submit.disabled = false;
       });
+  }
+
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    submitBoost(true);
   });
 })();

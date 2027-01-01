@@ -271,12 +271,16 @@ export function LibraryStudyNiche() {
             <stop offset="68%" stopColor={LIBRARY_NICHE_COLORS.c13} />
             <stop offset="100%" stopColor={LIBRARY_NICHE_COLORS.c14} />
           </linearGradient>
-          <filter id={id("blur6")} x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation="6" />
-          </filter>
-          <filter id={id("blur2")} x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="2" />
-          </filter>
+          <radialGradient id={id("softShadow")} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={LIBRARY_NICHE_COLORS.c19} stopOpacity="0.82" />
+            <stop offset="62%" stopColor={LIBRARY_NICHE_COLORS.c19} stopOpacity="0.32" />
+            <stop offset="100%" stopColor={LIBRARY_NICHE_COLORS.c19} stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={id("bulbGlow")} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={P.glowCore} stopOpacity="0.82" />
+            <stop offset="55%" stopColor={P.glowCore} stopOpacity="0.28" />
+            <stop offset="100%" stopColor={P.glowCore} stopOpacity="0" />
+          </radialGradient>
           <clipPath id={id("recessClip")}>
             <path d="M 30 260 L 30 104 C 30 52 88 26 160 26 C 232 26 290 52 290 104 L 290 260 Z" />
           </clipPath>
@@ -321,7 +325,7 @@ export function LibraryStudyNiche() {
           <path d="M 249 104 A 10.5 10.5 0 0 0 266 94" fill="none" stroke={P.brassMid} strokeWidth="1.2" />
 
           <rect x="30" y="118" width="260" height="7" fill={`url(#${id("board")})`} />
-          <rect x="30" y="125" width="260" height="6" fill={LIBRARY_NICHE_COLORS.c02} opacity="0.4" filter={`url(#${id("blur2")})`} />
+          <rect x="30" y="125" width="260" height="6" fill={LIBRARY_NICHE_COLORS.c02} opacity="0.28" />
 
           {SPINES_BOT.map(([x, w, h, c, g]) => (
             <Spine key={`b${x}`} x={x} w={w} h={h} base={190} colour={B[c]} gilt={g} gild={P.brassMid} shadeId={id("spineShade")} />
@@ -336,7 +340,7 @@ export function LibraryStudyNiche() {
           <line x1="112" y1="182" x2="112" y2="190" stroke={P.ribbon} strokeWidth="1.4" opacity="0.8" />
 
           <rect x="30" y="190" width="260" height="7" fill={`url(#${id("board")})`} />
-          <rect x="30" y="197" width="260" height="6" fill={LIBRARY_NICHE_COLORS.c02} opacity="0.4" filter={`url(#${id("blur2")})`} />
+          <rect x="30" y="197" width="260" height="6" fill={LIBRARY_NICHE_COLORS.c02} opacity="0.28" />
 
           {/* Depth: dim the back case, then let the lamp light it */}
           <rect x="30" y="20" width="260" height="240" fill={P.dim} opacity={on ? P.dimOn : P.dimOff} />
@@ -349,10 +353,10 @@ export function LibraryStudyNiche() {
 
         {/* Desk light pool + soft volumetric cone falling from the cased-glass shade */}
         <ellipse cx="196" cy="257" rx="116" ry="16" fill={`url(#${id("pool")})`} />
-        <path d="M 164 142 L 246 142 L 298 258 L 104 258 Z" fill={`url(#${id("cone")})`} filter={`url(#${id("blur6")})`} style={{ mixBlendMode: "screen" }} />
+        <path d="M 164 142 L 246 142 L 298 258 L 104 258 Z" fill={`url(#${id("cone")})`} opacity="0.82" />
 
         {/* 1. Sculpted leather book stack + open folio (tapered inset lines, zero drop-cap square) */}
-        <ellipse cx="96" cy="259" rx="68" ry="4" fill={LIBRARY_NICHE_COLORS.c19} opacity="0.72" filter={`url(#${id("blur2")})`} />
+        <ellipse cx="96" cy="259" rx="70" ry="4.8" fill={`url(#${id("softShadow")})`} opacity="0.78" />
         <ellipse cx="98" cy="259" rx="58" ry="2" fill={LIBRARY_NICHE_COLORS.c20} opacity="0.92" />
         {/* Bottom leather tome with raised brass spine bands & fanned gilt page block */}
         <rect x="34" y="244" width="126" height="15.5" rx="2.2" fill={B[1]} />
@@ -396,7 +400,7 @@ export function LibraryStudyNiche() {
         <path d="M 97.5 215 C 99 229 102 240 100.5 251" stroke={LIBRARY_NICHE_COLORS.c30} strokeOpacity="0.5" strokeWidth="0.8" fill="none" />
 
         {/* 2. Faceted cut-glass inkwell + sculpted notched feather quill */}
-        <ellipse cx="174" cy="259" rx="13" ry="2.6" fill={LIBRARY_NICHE_COLORS.c19} opacity="0.72" filter={`url(#${id("blur2")})`} />
+        <ellipse cx="174" cy="259" rx="14" ry="3.2" fill={`url(#${id("softShadow")})`} opacity="0.78" />
         <path d="M 163 258 L 165 245 L 174 242 L 183 245 L 185 258 Z" fill={`url(#${id("inkGlass")})`} stroke={LIBRARY_NICHE_COLORS.c31} strokeOpacity="0.45" strokeWidth="0.8" />
         <polygon points="165,245 174,242 174,258 163,258" fill={LIBRARY_NICHE_COLORS.c32} opacity="0.18" />
         <line x1="167.5" y1="246.5" x2="166.5" y2="256" stroke={LIBRARY_NICHE_COLORS.c33} strokeOpacity="0.55" strokeWidth="1" strokeLinecap="round" />
@@ -407,7 +411,7 @@ export function LibraryStudyNiche() {
         <path d="M 199 182 C 202 191 197 204 186 218 L 188 211 L 183 222 C 190 213 196 200 199 182 Z" fill={LIBRARY_NICHE_COLORS.c36} />
 
         {/* 3. Sculpted cased-glass & cast-brass banker's lamp */}
-        <ellipse cx="232" cy="259" rx="42" ry="3.8" fill={LIBRARY_NICHE_COLORS.c19} opacity="0.78" filter={`url(#${id("blur2")})`} />
+        <ellipse cx="232" cy="259" rx="44" ry="4.6" fill={`url(#${id("softShadow")})`} opacity="0.82" />
         <ellipse cx="232" cy="259" rx="34" ry="2" fill={LIBRARY_NICHE_COLORS.c20} opacity="0.94" />
         <path d="M 198 254 L 266 254 L 270 259.5 L 194 259.5 Z" fill={`url(#${id("brass")})`} />
         <path d="M 205 245 Q 232 238 259 245 L 263 254 L 201 254 Z" fill={`url(#${id("brass")})`} />
@@ -419,7 +423,7 @@ export function LibraryStudyNiche() {
         <circle cx="208" cy="118" r="5.5" fill={`url(#${id("brass")})`} />
         <line x1="219" y1="142" x2="219" y2="180" stroke={P.brassLight} strokeWidth="1.2" strokeDasharray="1.8 1.8" />
         <path d="M 216.2 180 Q 219 178 221.8 180 L 221.2 186 Q 219 189 216.8 186 Z" fill={`url(#${id("brass")})`} />
-        {on ? <ellipse cx="206" cy="141" rx="34" ry="12" fill={P.glowCore} opacity="0.88" filter={`url(#${id("blur6")})`} /> : null}
+        {on ? <ellipse cx="206" cy="141" rx="42" ry="16" fill={`url(#${id("bulbGlow")})`} /> : null}
         <ellipse cx="206" cy="140" rx="24" ry="6.5" fill={on ? P.glowCore : P.trimMid} />
         <path d="M 158 140 C 162 106 250 106 254 140 Z" fill={`url(#${id("shade")})`} stroke={P.shadeRim} strokeOpacity="0.78" strokeWidth="1.3" />
         <path d="M 171 127 C 185 113 224 111 241 121" fill="none" stroke={LIBRARY_NICHE_COLORS.c37} strokeOpacity="0.36" strokeWidth="2.6" strokeLinecap="round" />
@@ -428,11 +432,11 @@ export function LibraryStudyNiche() {
         {on ? <path d="M 164 141.2 Q 206 147 248 141.2" fill="none" stroke={P.glowCore} strokeOpacity="0.85" strokeWidth="1.1" /> : null}
 
         {/* 4. Gold-rimmed porcelain teacup + rising steam */}
-        <ellipse cx="288" cy="259" rx="18" ry="2.8" fill={LIBRARY_NICHE_COLORS.c19} opacity="0.72" filter={`url(#${id("blur2")})`} />
+        <ellipse cx="288" cy="259" rx="20" ry="3.4" fill={`url(#${id("softShadow")})`} opacity="0.78" />
         {on ? (
-          <g fill="none" stroke={LIBRARY_NICHE_COLORS.c38} strokeLinecap="round" filter={`url(#${id("blur2")})`}>
-            <path d="M 284 234 C 280 225 288 218 283 208" strokeOpacity="0.24" strokeWidth="1.6" />
-            <path d="M 291 232 C 295 223 288 215 293 205" strokeOpacity="0.2" strokeWidth="1.3" />
+          <g fill="none" stroke={LIBRARY_NICHE_COLORS.c38} strokeLinecap="round">
+            <path d="M 284 234 C 280 225 288 218 283 208" strokeOpacity="0.18" strokeWidth="1.6" />
+            <path d="M 291 232 C 295 223 288 215 293 205" strokeOpacity="0.14" strokeWidth="1.3" />
           </g>
         ) : null}
         <ellipse cx="288" cy="257" rx="17" ry="3.4" fill={`url(#${id("cup")})`} stroke={P.brassMid} strokeOpacity="0.55" strokeWidth="0.7" />

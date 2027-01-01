@@ -278,6 +278,9 @@ if (!function_exists('hw_checkout_create_ember_intent')) {
         if (!$terms_ack) {
             return ['ok' => false, 'error' => 'terms_required'];
         }
+        if (function_exists('hw_embers_user_is_frozen') && hw_embers_user_is_frozen($user_id)) {
+            return ['ok' => false, 'error' => 'account_frozen'];
+        }
         $res = hw_checkout_request_with_customer($user_id, 'payment_intents', [
             'amount' => $quote['total_cents'],
             'currency' => 'usd',
@@ -320,6 +323,9 @@ if (!function_exists('hw_checkout_create_subscription')) {
         }
         if (!$terms_ack) {
             return ['ok' => false, 'error' => 'terms_required'];
+        }
+        if (function_exists('hw_embers_user_is_frozen') && hw_embers_user_is_frozen($user_id)) {
+            return ['ok' => false, 'error' => 'account_frozen'];
         }
         if (hw_checkout_subscription_row_active($user_id, $quote['plan_slug'])) {
             return ['ok' => false, 'error' => 'already_active'];
@@ -444,7 +450,7 @@ if (!function_exists('hw_checkout_credit_reader_stipend')) {
         if ($plan_slug === '' || $plan_slug === 'premium') {
             $plan_slug = 'reader_premium';
         }
-        if ($user_id <= 0 || $invoice_id === '' || !function_exists('hw_embers_credit_purchase')) {
+        if ($user_id <= 0 || $invoice_id === '' || (!function_exists('hw_embers_ledger_write') && !function_exists('hw_embers_credit_purchase'))) {
             return false;
         }
         $plan = function_exists('hw_subscription_plan') ? hw_subscription_plan($plan_slug) : null;
@@ -454,12 +460,16 @@ if (!function_exists('hw_checkout_credit_reader_stipend')) {
         if ($stipend <= 0) {
             return false;
         }
-        $r = hw_embers_credit_purchase($user_id, $stipend, 'stripe:stipend:' . $invoice_id, [
+        $meta = [
             'source' => $plan_slug . '_stipend',
             'plan_slug' => $plan_slug,
             'invoice_id' => $invoice_id,
             'subscription_id' => sanitize_text_field((string) $subscription_id),
-        ]);
+            'hard' => true,
+        ];
+        $r = function_exists('hw_embers_ledger_write')
+            ? hw_embers_ledger_write($user_id, 'premium_stipend', $stipend, 'stripe:stipend:' . $invoice_id, $meta)
+            : hw_embers_credit_purchase($user_id, $stipend, 'stripe:stipend:' . $invoice_id, $meta);
         return !empty($r['ok']) || !empty($r['duplicate']);
     }
 }
@@ -559,6 +569,7 @@ if (!function_exists('hw_checkout_error_message')) {
             'unknown_plan' => __('That plan is no longer available.', 'default'),
             'not_succeeded' => __('Payment did not go through.', 'default'),
             'not_yours' => __('This payment does not belong to your account.', 'default'),
+            'account_frozen' => __('Ember purchases are temporarily frozen pending account review.', 'default'),
         ];
         return $map[$code] ?? __('Payment could not be completed. You were not charged.', 'default');
     }
@@ -707,6 +718,7 @@ add_action('wp_enqueue_scripts', static function () {
         || (function_exists('hw_premium_is_page') && hw_premium_is_page())
         || is_singular('story')
         || is_singular('chapter')
+        || is_page(['cosmetics', 'studio'])
         || (function_exists('hw_is_profile_page') && hw_is_profile_page())
         || (bool) apply_filters('hw_checkout_should_enqueue', false);
     if (!$on_page || !function_exists('hw_monetization_stripe_configured') || !hw_monetization_stripe_configured()) {
@@ -747,6 +759,8 @@ add_action('wp_enqueue_scripts', static function () {
             'termsRequired' => __('Please accept the terms to continue.', 'default'),
             'error' => __('Payment could not be completed. You were not charged.', 'default'),
             'loadError' => __('Checkout could not load. Refresh and try again.', 'default'),
+            'shortfallNote' => __('You need %s more Embers to continue. Pick a pack below — your action will resume automatically.', 'default'),
+            'choosePack' => __('Choose Ember pack', 'default'),
         ],
     ]);
 }, 50);

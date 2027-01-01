@@ -124,8 +124,8 @@ add_action('wp', static function () {
 function hw_arena_default_config() {
     return [
         'xp_submit' => 40,
-        'xp_vote_cast' => 5,
-        'xp_votes_received_batch' => 15,
+        'xp_vote_cast' => 3,
+        'xp_votes_received_batch' => 10,
         'votes_received_batch_size' => 5,
         'xp_top10' => 60,
         'xp_top3' => 120,
@@ -134,6 +134,7 @@ function hw_arena_default_config() {
         'min_words' => 50,
         'max_words' => 2500,
         'max_title' => 120,
+        'edit_grace_minutes' => 15,
         'vote_while_active_only' => true,
         /** Max applause votes a user may cast per prompt (0 = unlimited). */
         'votes_per_user_per_prompt' => 5,
@@ -146,6 +147,50 @@ function hw_arena_default_config() {
         'leaderboard_active_ttl' => 60,
         'leaderboard_alltime_ttl' => 300,
     ];
+}
+
+/**
+ * Invalidate cached homepage Weekly Prompt card transients.
+ */
+function hw_arena_bust_home_card_cache() {
+    delete_transient('hw_arena_home_card_v5');
+    delete_transient('hw_arena_home_card');
+}
+
+/**
+ * Lazily add linked_story_id and content_warnings columns to hw_prompt_submissions
+ * on existing databases without triggering schema drift.
+ */
+function hw_arena_ensure_submission_columns() {
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+    $checked = true;
+    if ((string) get_option('hw_arena_sub_cols_v2', '') === '1') {
+        return;
+    }
+    global $wpdb;
+    if (!isset($wpdb) || !is_object($wpdb) || !function_exists('hw_table_name')) {
+        return;
+    }
+    $subs = hw_table_name('hw_prompt_submissions');
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $subs)) !== $subs) {
+        return;
+    }
+    $cols = $wpdb->get_col($wpdb->prepare('SHOW COLUMNS FROM %i', $subs));
+    if (!is_array($cols)) {
+        return;
+    }
+    if (!in_array('linked_story_id', $cols, true)) {
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $wpdb->query("ALTER TABLE {$subs} ADD COLUMN linked_story_id BIGINT UNSIGNED NOT NULL DEFAULT 0 AFTER word_count");
+    }
+    if (!in_array('content_warnings', $cols, true)) {
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $wpdb->query("ALTER TABLE {$subs} ADD COLUMN content_warnings VARCHAR(255) NOT NULL DEFAULT '' AFTER linked_story_id");
+    }
+    update_option('hw_arena_sub_cols_v2', '1', false);
 }
 
 /**
@@ -188,6 +233,8 @@ function hw_arena_install_tables() {
         points_earned INT UNSIGNED NOT NULL DEFAULT 0,
         featured TINYINT(1) NOT NULL DEFAULT 0,
         word_count INT UNSIGNED NOT NULL DEFAULT 0,
+        linked_story_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        content_warnings VARCHAR(255) NOT NULL DEFAULT '',
         created_at DATETIME NOT NULL,
         updated_at DATETIME NULL,
         submitted_at DATETIME NULL,
@@ -335,7 +382,19 @@ function hw_arena_register_cpt() {
         'menu_position' => 26,
         'supports' => ['title', 'editor', 'excerpt', 'thumbnail'],
         'capability_type' => 'post',
-        'map_meta_cap' => true,
+        'capabilities' => [
+            'edit_post' => 'edit_others_posts',
+            'read_post' => 'edit_others_posts',
+            'delete_post' => 'edit_others_posts',
+            'edit_posts' => 'edit_others_posts',
+            'edit_others_posts' => 'edit_others_posts',
+            'publish_posts' => 'edit_others_posts',
+            'read_private_posts' => 'edit_others_posts',
+            'delete_posts' => 'edit_others_posts',
+            'delete_others_posts' => 'edit_others_posts',
+            'create_posts' => 'edit_others_posts',
+        ],
+        'map_meta_cap' => false,
     ]);
 }
 add_action('init', 'hw_arena_register_cpt', 5);
@@ -536,8 +595,13 @@ function hw_arena_cron_tick() {
         }
     }
 
-    // Queue empty and nothing live → start the next Tre-locked rotation week.
+    // Queue empty and nothing live → start the next rotation week.
     hw_arena_ensure_active_prompt();
+
+    // Remind authors with saved drafts when an active prompt closes within 24h.
+    if (function_exists('hw_arena_send_draft_deadline_nudges')) {
+        hw_arena_send_draft_deadline_nudges($now);
+    }
 }
 
 /**
@@ -564,8 +628,7 @@ function hw_arena_activate_prompt($prompt_id) {
     if (!(string) get_post_meta($prompt_id, 'hw_prompt_starts_at', true)) {
         update_post_meta($prompt_id, 'hw_prompt_starts_at', current_time('mysql'));
     }
-    delete_transient('hw_arena_home_card');
-    delete_transient('hw_arena_home_card_v5');
+    hw_arena_bust_home_card_cache();
     do_action('hw_arena_prompt_activated', $prompt_id);
     if (function_exists('hw_arena_notify_prompt_live')) {
         hw_arena_notify_prompt_live($prompt_id);
@@ -593,8 +656,7 @@ function hw_arena_close_prompt($prompt_id) {
         : [];
     update_post_meta($prompt_id, 'hw_prompt_leaderboard_json', wp_json_encode($lb));
     delete_transient('hw_arena_lb_' . $prompt_id);
-    delete_transient('hw_arena_home_card');
-    delete_transient('hw_arena_home_card_v5');
+    hw_arena_bust_home_card_cache();
 
     if (function_exists('hw_arena_progress_on_prompt_close')) {
         hw_arena_progress_on_prompt_close($prompt_id, $lb);
@@ -644,3 +706,32 @@ add_filter('hw_home_weekly_prompt_participants', static function ($n) {
     }
     return $n;
 });
+
+/**
+ * Badge pill for stories born from a Weekly Prompt entry (globally available).
+ *
+ * @param int $story_id
+ * @return string
+ */
+function hw_arena_born_from_prompt_badge_html($story_id): string {
+    $story_id = absint($story_id);
+    if ($story_id <= 0) {
+        return '';
+    }
+    $prompt_id = (int) get_post_meta($story_id, 'hw_born_from_prompt_id', true);
+    $sub_id = (int) get_post_meta($story_id, 'hw_born_from_submission_id', true);
+    if ($prompt_id <= 0 && $sub_id <= 0) {
+        return '';
+    }
+    $num = (int) get_post_meta($story_id, 'hw_born_from_prompt_number', true);
+    if ($num <= 0 && $prompt_id > 0 && function_exists('hw_arena_prompt_number')) {
+        $num = hw_arena_prompt_number($prompt_id);
+    }
+    $label = $num > 0
+        ? sprintf(__('Born from Weekly Prompt #%d', 'default'), $num)
+        : __('Born from Weekly Prompt', 'default');
+    $url = $sub_id > 0
+        ? hw_arena_entry_url($sub_id)
+        : ($prompt_id > 0 ? hw_arena_prompt_archive_url($prompt_id) : hw_arena_url());
+    return '<a class="wp2-pill wp2-born-badge" href="' . esc_url($url) . '">' . esc_html($label) . '</a>';
+}

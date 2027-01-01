@@ -41,7 +41,7 @@ if (!defined('HW_REVIEW_STORE_VERSION')) {
     /**
      * Bump to re-run dbDelta. Phase 3 replaces this with versioned migrations.
      */
-    define('HW_REVIEW_STORE_VERSION', '1.0.0');
+    define('HW_REVIEW_STORE_VERSION', '1.1.0');
 }
 
 if (!defined('HW_REVIEW_ID_BASE')) {
@@ -87,6 +87,9 @@ if (!function_exists('hw_review_store_install')) {
             rating_pacing DECIMAL(3,1) NOT NULL DEFAULT 0.0,
             recommend TINYINT NOT NULL DEFAULT -1,
             review_html LONGTEXT NULL,
+            author_reply_html TEXT NULL,
+            author_reply_at DATETIME NULL,
+            author_reply_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
             upvote_count INT UNSIGNED NOT NULL DEFAULT 0,
             downvote_count INT UNSIGNED NOT NULL DEFAULT 0,
             net_score INT NOT NULL DEFAULT 0,
@@ -128,6 +131,9 @@ if (!function_exists('hw_review_store_columns')) {
             'interaction_rating_pacing' => 'rating_pacing',
             'interaction_recommend' => 'recommend',
             'interaction_review' => 'review_html',
+            'hw_author_reply_html' => 'author_reply_html',
+            'hw_author_reply_at' => 'author_reply_at',
+            'hw_author_reply_by' => 'author_reply_by',
             'hw_review_upvote_count' => 'upvote_count',
             'hw_review_downvote_count' => 'downvote_count',
             'hw_review_net_score' => 'net_score',
@@ -223,6 +229,9 @@ if (!function_exists('hw_review_row_from_cpt')) {
             'rating_pacing' => (float) get_post_meta($post_id, 'interaction_rating_pacing', true),
             'recommend' => hw_review_normalize_recommend($recommend),
             'review_html' => (string) get_post_meta($post_id, 'interaction_review', true),
+            'author_reply_html' => (string) get_post_meta($post_id, 'hw_author_reply_html', true),
+            'author_reply_at' => (string) get_post_meta($post_id, 'hw_author_reply_at', true),
+            'author_reply_by' => (int) get_post_meta($post_id, 'hw_author_reply_by', true),
             'upvote_count' => (int) get_post_meta($post_id, 'hw_review_upvote_count', true),
             'downvote_count' => (int) get_post_meta($post_id, 'hw_review_downvote_count', true),
             'net_score' => (int) get_post_meta($post_id, 'hw_review_net_score', true),
@@ -669,6 +678,10 @@ if (!function_exists('hw_review_cards')) {
                 'writing' => $sub($row['rating_writing'] ?? 0),
                 'pacing' => $sub($row['rating_pacing'] ?? 0),
                 'text' => (string) ($row['review_html'] ?? ''),
+                'author_reply_html' => (string) ($row['author_reply_html'] ?? ''),
+                'author_reply_at' => (string) ($row['author_reply_at'] ?? ''),
+                'author_reply_by' => (int) ($row['author_reply_by'] ?? 0),
+                'author_reply_date_label' => hw_review_date_label((string) ($row['author_reply_at'] ?? '')),
                 'net_score' => (int) ($row['net_score'] ?? 0),
                 'user_id' => (int) ($row['user_id'] ?? 0),
                 'updated_at' => (string) ($row['updated_at'] ?? ''),
@@ -755,3 +768,322 @@ if (!function_exists('hw_review_store_count')) {
         return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $table));
     }
 }
+
+if (!function_exists('hw_review_user_can_manage_story_reviews')) {
+    /**
+     * Story owner (post_author === user_id) or editors/admins (edit_others_posts).
+     *
+     * @param int $story_id
+     * @param int $user_id
+     * @return bool
+     */
+    function hw_review_user_can_manage_story_reviews(int $story_id, int $user_id): bool {
+        $story_id = absint($story_id);
+        $user_id = absint($user_id);
+        if ($story_id <= 0 || $user_id <= 0) {
+            return false;
+        }
+        if (function_exists('user_can') && user_can($user_id, 'edit_others_posts')) {
+            return true;
+        }
+        $post = get_post($story_id);
+        if (!$post || !isset($post->post_type) || (string) $post->post_type !== 'story') {
+            return false;
+        }
+        return (int) ($post->post_author ?? 0) === $user_id;
+    }
+}
+
+if (!function_exists('hw_review_save_author_reply')) {
+    /**
+     * Save, edit, or delete the story author's single reply on a review.
+     *
+     * @param int    $review_id
+     * @param int    $actor_id
+     * @param string $reply_raw
+     * @param bool   $delete
+     * @return array<string,mixed>
+     */
+    function hw_review_save_author_reply(int $review_id, int $actor_id, string $reply_raw = '', bool $delete = false): array {
+        $review_id = absint($review_id);
+        $actor_id = absint($actor_id);
+        if ($review_id <= 0 || $actor_id <= 0) {
+            return ['ok' => false, 'status' => 400, 'code' => 'invalid_review', 'message' => 'Invalid review.'];
+        }
+
+        $row = hw_review_get($review_id, true);
+        if (empty($row)) {
+            return ['ok' => false, 'status' => 404, 'code' => 'not_found', 'message' => 'Review not found.'];
+        }
+        $story_id = (int) ($row['story_id'] ?? 0);
+        if (!hw_review_user_can_manage_story_reviews($story_id, $actor_id)) {
+            return ['ok' => false, 'status' => 403, 'code' => 'forbidden', 'message' => 'Only the story author can reply to reviews.'];
+        }
+        if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned($actor_id)) {
+            return ['ok' => false, 'status' => 403, 'code' => 'ugc_banned', 'message' => 'Your account is restricted from posting responses.'];
+        }
+
+        global $wpdb;
+        $table = hw_review_store_table();
+
+        if ($delete) {
+            $updated = $wpdb->update(
+                $table,
+                [
+                    'author_reply_html' => null,
+                    'author_reply_at' => null,
+                    'author_reply_by' => 0,
+                ],
+                ['review_id' => $review_id]
+            );
+            if ($updated === false) {
+                return ['ok' => false, 'status' => 500, 'code' => 'db_error', 'message' => 'Could not delete response.'];
+            }
+            if (!hw_review_is_store_handle($review_id) && get_post_type($review_id) === 'story_interaction') {
+                delete_post_meta($review_id, 'hw_author_reply_html');
+                delete_post_meta($review_id, 'hw_author_reply_at');
+                delete_post_meta($review_id, 'hw_author_reply_by');
+            }
+            hw_review_get($review_id, true);
+            return [
+                'ok' => true,
+                'review_id' => $review_id,
+                'story_id' => $story_id,
+                'deleted' => true,
+                'author_reply_html' => '',
+                'author_reply_at' => '',
+                'author_reply_by' => 0,
+                'date_label' => '',
+            ];
+        }
+
+        $clean = trim(wp_kses_post($reply_raw));
+        $plain = trim(wp_strip_all_tags($clean));
+        if ($plain === '') {
+            return ['ok' => false, 'status' => 400, 'code' => 'empty_reply', 'message' => 'Response cannot be empty.'];
+        }
+        if (mb_strlen($plain) > 1500) {
+            return ['ok' => false, 'status' => 400, 'code' => 'reply_too_long', 'message' => 'Response must be 1,500 characters or fewer.'];
+        }
+
+        $had_reply = trim((string) ($row['author_reply_html'] ?? '')) !== '';
+        $now = function_exists('hw_now_mysql') ? hw_now_mysql() : current_time('mysql');
+
+        $updated = $wpdb->update(
+            $table,
+            [
+                'author_reply_html' => $clean,
+                'author_reply_at' => $now,
+                'author_reply_by' => $actor_id,
+            ],
+            ['review_id' => $review_id],
+            ['%s', '%s', '%d'],
+            ['%d']
+        );
+        if ($updated === false) {
+            return ['ok' => false, 'status' => 500, 'code' => 'db_error', 'message' => 'Could not save response.'];
+        }
+        if (!hw_review_is_store_handle($review_id) && get_post_type($review_id) === 'story_interaction') {
+            update_post_meta($review_id, 'hw_author_reply_html', $clean);
+            update_post_meta($review_id, 'hw_author_reply_at', $now);
+            update_post_meta($review_id, 'hw_author_reply_by', $actor_id);
+        }
+        hw_review_get($review_id, true);
+
+        $reviewer_uid = (int) ($row['user_id'] ?? 0);
+        if (
+            !$had_reply
+            && $reviewer_uid > 0
+            && $reviewer_uid !== $actor_id
+            && function_exists('hw_notifications_insert')
+        ) {
+            hw_notifications_insert(
+                'user_' . $reviewer_uid,
+                'review_author_reply',
+                $story_id,
+                0,
+                [
+                    'review_id' => $review_id,
+                    'author_id' => $actor_id,
+                    'author_name' => (string) get_the_author_meta('display_name', $actor_id),
+                    'story_title' => (string) get_the_title($story_id),
+                    'excerpt' => wp_html_excerpt($plain, 120, '…'),
+                ]
+            );
+        }
+
+        return [
+            'ok' => true,
+            'review_id' => $review_id,
+            'story_id' => $story_id,
+            'deleted' => false,
+            'author_reply_html' => $clean,
+            'author_reply_at' => $now,
+            'author_reply_by' => $actor_id,
+            'date_label' => hw_review_date_label($now),
+        ];
+    }
+}
+
+if (!function_exists('hw_review_dispute_bomb')) {
+    /**
+     * Enqueue a review_bomb_dispute item into hw_moderation_queue with automatic diagnostic meta_json.
+     *
+     * @param int    $review_id
+     * @param int    $actor_id
+     * @param string $reason
+     * @return array<string,mixed>
+     */
+    function hw_review_dispute_bomb(int $review_id, int $actor_id, string $reason = ''): array {
+        $review_id = absint($review_id);
+        $actor_id = absint($actor_id);
+        if ($review_id <= 0 || $actor_id <= 0) {
+            return ['ok' => false, 'status' => 400, 'code' => 'invalid_review', 'message' => 'Invalid review.'];
+        }
+
+        $row = hw_review_get($review_id, true);
+        if (empty($row)) {
+            return ['ok' => false, 'status' => 404, 'code' => 'not_found', 'message' => 'Review not found.'];
+        }
+        $story_id = (int) ($row['story_id'] ?? 0);
+        if (!hw_review_user_can_manage_story_reviews($story_id, $actor_id)) {
+            return ['ok' => false, 'status' => 403, 'code' => 'forbidden', 'message' => 'Only the story author can dispute reviews.'];
+        }
+        if (function_exists('hw_moderation_user_is_ugc_banned') && hw_moderation_user_is_ugc_banned($actor_id)) {
+            return ['ok' => false, 'status' => 403, 'code' => 'ugc_banned', 'message' => 'Your account is restricted from submitting disputes.'];
+        }
+        if (!function_exists('hw_moderation_enqueue')) {
+            return ['ok' => false, 'status' => 503, 'code' => 'moderation_unavailable', 'message' => 'Moderation queue is unavailable.'];
+        }
+
+        $reviewer_uid = (int) ($row['user_id'] ?? 0);
+        $reader_key = (string) ($row['reader_key'] ?? '');
+        $progress_ratio = function_exists('hw_get_user_story_progress_ratio')
+            ? round((float) hw_get_user_story_progress_ratio($reviewer_uid, $story_id, $reader_key), 4)
+            : 0.0;
+        $trust_score = function_exists('hw_get_reviewer_trust_score')
+            ? round((float) hw_get_reviewer_trust_score($reviewer_uid), 4)
+            : 1.0;
+
+        $account_age_days = null;
+        if ($reviewer_uid > 0 && function_exists('get_userdata')) {
+            $user = get_userdata($reviewer_uid);
+            if ($user && !empty($user->user_registered)) {
+                $reg_ts = strtotime((string) $user->user_registered);
+                if ($reg_ts !== false) {
+                    $account_age_days = (int) max(0, floor((time() - $reg_ts) / DAY_IN_SECONDS));
+                }
+            }
+        }
+
+        $content_ref = 'review:' . $review_id;
+        global $wpdb;
+        if (function_exists('hw_moderation_table')) {
+            $queue_t = hw_moderation_table('hw_moderation_queue');
+            $existing = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT id FROM %i WHERE status = 'open' AND source = %s AND content_ref = %s LIMIT 1",
+                $queue_t,
+                'review_bomb_dispute',
+                $content_ref
+            ));
+            if ($existing > 0) {
+                return [
+                    'ok' => true,
+                    'queue_id' => $existing,
+                    'already_open' => true,
+                    'review_id' => $review_id,
+                ];
+            }
+        }
+
+        $meta = [
+            'story_id' => $story_id,
+            'review_id' => $review_id,
+            'rating_overall' => (float) ($row['rating_overall'] ?? 0),
+            'progress_ratio' => $progress_ratio,
+            'reviewer_trust_score' => $trust_score,
+            'account_age_days' => $account_age_days,
+        ];
+
+        $clean_reason = mb_substr(trim(sanitize_text_field($reason)), 0, 191);
+        if ($clean_reason === '') {
+            $clean_reason = 'Suspected review bombing';
+        }
+
+        $queue_id = (int) hw_moderation_enqueue([
+            'source' => 'review_bomb_dispute',
+            'content_type' => 'story_review',
+            'content_ref' => $content_ref,
+            'subject_user_id' => $reviewer_uid,
+            'reporter_user_id' => $actor_id,
+            'weight' => ($progress_ratio <= 0.05 || $trust_score < 0.85) ? 3 : 2,
+            'reason' => $clean_reason,
+            'preview' => [
+                'story_id' => $story_id,
+                'story_title' => (string) get_the_title($story_id),
+                'rating_overall' => (float) ($row['rating_overall'] ?? 0),
+                'excerpt' => wp_html_excerpt(wp_strip_all_tags((string) ($row['review_html'] ?? '')), 180, '…'),
+            ],
+            'meta' => $meta,
+        ]);
+
+        if ($queue_id <= 0) {
+            return ['ok' => false, 'status' => 500, 'code' => 'enqueue_failed', 'message' => 'Could not submit dispute.'];
+        }
+
+        return [
+            'ok' => true,
+            'queue_id' => $queue_id,
+            'already_open' => false,
+            'review_id' => $review_id,
+            'meta' => $meta,
+        ];
+    }
+}
+
+function hw_ajax_author_reply_review() {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!is_user_logged_in()) {
+        wp_send_json_error(['message' => 'Login required.'], 401);
+    }
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('author_reply_review', 15, 60);
+    }
+    $review_id = isset($_POST['review_id']) ? absint($_POST['review_id']) : 0;
+    $delete = isset($_POST['delete']) && sanitize_text_field((string) wp_unslash($_POST['delete'])) === '1';
+    $reply_raw = isset($_POST['reply'])
+        ? wp_kses_post(wp_unslash((string) $_POST['reply']))
+        : (isset($_POST['reply_html']) ? wp_kses_post(wp_unslash((string) $_POST['reply_html'])) : '');
+
+    $res = hw_review_save_author_reply($review_id, (int) get_current_user_id(), $reply_raw, $delete);
+    if (empty($res['ok'])) {
+        wp_send_json_error(
+            ['message' => (string) ($res['message'] ?? 'Could not save response.'), 'code' => (string) ($res['code'] ?? 'error')],
+            (int) ($res['status'] ?? 400)
+        );
+    }
+    wp_send_json_success($res);
+}
+add_action('wp_ajax_hw_author_reply_review', 'hw_ajax_author_reply_review');
+
+function hw_ajax_author_dispute_review() {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!is_user_logged_in()) {
+        wp_send_json_error(['message' => 'Login required.'], 401);
+    }
+    if (function_exists('hw_rate_limit_fail_json')) {
+        hw_rate_limit_fail_json('author_dispute_review', 10, 300);
+    }
+    $review_id = isset($_POST['review_id']) ? absint($_POST['review_id']) : 0;
+    $reason = isset($_POST['reason']) ? sanitize_text_field((string) wp_unslash($_POST['reason'])) : '';
+
+    $res = hw_review_dispute_bomb($review_id, (int) get_current_user_id(), $reason);
+    if (empty($res['ok'])) {
+        wp_send_json_error(
+            ['message' => (string) ($res['message'] ?? 'Could not submit dispute.'), 'code' => (string) ($res['code'] ?? 'error')],
+            (int) ($res['status'] ?? 400)
+        );
+    }
+    wp_send_json_success($res);
+}
+add_action('wp_ajax_hw_author_dispute_review', 'hw_ajax_author_dispute_review');

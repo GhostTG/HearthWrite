@@ -20,8 +20,8 @@ export type DiscoveryItem<TOrganic, TPromo> =
   | { kind: "promo"; item: TPromo; slotIndex: number };
 
 export function insertPromoSlots<TOrganic, TPromo>(
-  organics: TOrganic[],
-  promos: TPromo[],
+  organics: readonly TOrganic[],
+  promos: readonly TPromo[],
   rules: PromoInsertRules = {},
 ): DiscoveryItem<TOrganic, TPromo>[] {
   const every = Math.max(1, rules.every ?? 6);
@@ -61,4 +61,3 @@ export function insertPromoSlots<TOrganic, TPromo>(
 
   return out;
 }
-

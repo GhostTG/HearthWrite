@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('HW_COSMETICS_DB_VERSION')) {
-    define('HW_COSMETICS_DB_VERSION', '1.0.0');
+    define('HW_COSMETICS_DB_VERSION', '1.1.0');
 }
 
 if (!function_exists('hw_cosmetics_table')) {
@@ -41,6 +41,7 @@ if (!function_exists('hw_cosmetics_categories')) {
             'nameplate_kit',
             'badge',
             'profile_backdrop',
+            'profile_effect',
             'container_style',
             'shelf_style',
             'sticker_pack',
@@ -84,6 +85,7 @@ if (!function_exists('hw_cosmetics_toggleable_parts')) {
             'avatar_frame' => ['frame', 'aura'],
             'nameplate_kit' => ['name_fx', 'title_pill', 'profile_font'],
             'profile_backdrop' => ['backdrop', 'hover_card', 'motion'],
+            'profile_effect' => ['effect', 'motion'],
             'container_style' => ['stage', 'corners', 'dividers'],
             'shelf_style' => ['plank', 'spines'],
             'spotlight_fx' => ['cover_glow', 'stat_bars'],
@@ -290,6 +292,7 @@ if (!function_exists('hw_cosmetics_install')) {
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
             slug VARCHAR(64) NOT NULL DEFAULT '',
             name VARCHAR(191) NOT NULL DEFAULT '',
+            description TEXT NULL,
             category VARCHAR(32) NOT NULL DEFAULT 'badge',
             rarity VARCHAR(24) NOT NULL DEFAULT 'common',
             source_type VARCHAR(24) NOT NULL DEFAULT 'purchase',
@@ -301,10 +304,12 @@ if (!function_exists('hw_cosmetics_install')) {
             re_earnable TINYINT(1) NOT NULL DEFAULT 0,
             season_key VARCHAR(64) NOT NULL DEFAULT '',
             asset_key VARCHAR(64) NOT NULL DEFAULT '',
+            asset_url VARCHAR(512) NOT NULL DEFAULT '',
             meta_json LONGTEXT NULL,
             is_active TINYINT(1) NOT NULL DEFAULT 1,
             sort_order INT NOT NULL DEFAULT 0,
             created_at DATETIME NOT NULL,
+            updated_at DATETIME NULL,
             PRIMARY KEY (id),
             UNIQUE KEY uniq_slug (slug),
             KEY idx_cat_active (category, is_active),
@@ -377,7 +382,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
      * new modular v2 items are seeded idempotently as collections are approved.
      */
     function hw_cosmetics_seed_catalog(bool $force = false) {
-        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 15) {
+        if (!$force && (int) get_option('hw_cosmetics_seed_v', 0) >= 16) {
             return;
         }
         global $wpdb;
@@ -604,7 +609,7 @@ if (!function_exists('hw_cosmetics_seed_catalog')) {
             }
         }
 
-        update_option('hw_cosmetics_seed_v', 15, true);
+        update_option('hw_cosmetics_seed_v', 16, true);
     }
 }
 add_action('init', static function () {
@@ -617,7 +622,7 @@ add_action('init', static function () {
     if (!$is_cosmetics_context) {
         return;
     }
-    if ((int) get_option('hw_cosmetics_seed_v', 0) < 15 && function_exists('hw_cosmetics_seed_catalog')) {
+    if ((int) get_option('hw_cosmetics_seed_v', 0) < 16 && function_exists('hw_cosmetics_seed_catalog')) {
         hw_cosmetics_seed_catalog();
     }
 }, 20);
@@ -642,6 +647,9 @@ if (!function_exists('hw_cosmetics_normalize_item')) {
         $acq = sanitize_key((string) ($row['acquisition_badge'] ?? 'purchased'));
         $labels = hw_cosmetics_acquisition_labels();
         $category = (string) ($row['category'] ?? '');
+        if (empty($meta['image_url']) && !empty($row['asset_url'])) {
+            $meta['image_url'] = (string) $row['asset_url'];
+        }
         if (!empty($meta['asset_path']) && empty($meta['image_url'])) {
             $rel_asset = ltrim((string) $meta['asset_path'], '/');
             $abs_asset = trailingslashit(get_stylesheet_directory()) . $rel_asset;
@@ -657,6 +665,7 @@ if (!function_exists('hw_cosmetics_normalize_item')) {
             'id' => (int) ($row['id'] ?? 0),
             'slug' => (string) ($row['slug'] ?? ''),
             'name' => (string) ($row['name'] ?? ''),
+            'description' => (string) ($row['description'] ?? ($meta['description'] ?? '')),
             'category' => $category,
             'rarity' => (string) ($row['rarity'] ?? 'common'),
             'source_type' => (string) ($row['source_type'] ?? 'purchase'),
@@ -669,6 +678,7 @@ if (!function_exists('hw_cosmetics_normalize_item')) {
             're_earnable' => !empty($row['re_earnable']),
             'season_key' => (string) ($row['season_key'] ?? ''),
             'asset_key' => (string) ($row['asset_key'] ?? ''),
+            'asset_url' => (string) ($row['asset_url'] ?? $image_url),
             'frame_url' => $frame_url,
             'badge_url' => $badge_url,
             'image_url' => $image_url,
@@ -757,12 +767,16 @@ if (!function_exists('hw_cosmetics_item_purchasable')) {
 
 if (!function_exists('hw_cosmetics_user_owns')) {
     function hw_cosmetics_user_owns($user_id, $item_id) {
-        global $wpdb;
         $user_id = absint($user_id);
         $item_id = absint($item_id);
         if ($user_id <= 0 || $item_id <= 0) {
             return false;
         }
+        if (function_exists('hw_cosmetics_user_owned_map')) {
+            $owned_map = hw_cosmetics_user_owned_map($user_id);
+            return !empty($owned_map[$item_id]);
+        }
+        global $wpdb;
         $tbl = hw_cosmetics_table('hw_cosmetic_inventory');
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $owned = (bool) $wpdb->get_var($wpdb->prepare(
@@ -774,7 +788,6 @@ if (!function_exists('hw_cosmetics_user_owns')) {
         if ($owned) {
             return true;
         }
-        // Founding Authors / early supporters automatically own all First Hearth modular pieces.
         if (function_exists('hw_cosmetic_pack_user_is_early_supporter') && hw_cosmetic_pack_user_is_early_supporter($user_id)) {
             $item = hw_cosmetics_get_item($item_id);
             if ($item && ($item['asset_key'] ?? '') === 'first-hearth' && ($item['source_type'] ?? '') === 'grant') {
@@ -815,10 +828,16 @@ if (!function_exists('hw_cosmetics_grant')) {
             ['%d', '%d', '%s', '%s']
         );
         if (!$ok) {
+            if (function_exists('hw_cosmetics_user_owned_map')) {
+                hw_cosmetics_user_owned_map($user_id, true);
+            }
             if (hw_cosmetics_user_owns($user_id, $item_id)) {
                 return ['ok' => true, 'owned' => true];
             }
             return ['ok' => false, 'message' => __('Could not grant cosmetic.', 'default')];
+        }
+        if (function_exists('hw_cosmetics_user_owned_map')) {
+            hw_cosmetics_user_owned_map($user_id, true);
         }
         return ['ok' => true, 'owned' => false];
     }
@@ -896,11 +915,12 @@ if (!function_exists('hw_cosmetics_purchase')) {
             ? hw_ledger_key(['cosmetic', $user_id, (int) $item['id'], $item['slug']])
             : 'cosmetic_' . $user_id . '_' . (int) $item['id'];
 
+        $charge_price = $price;
         if ($currency === 'site_currency') {
             if (!function_exists('hw_wisps_spend')) {
                 return ['ok' => false, 'message' => __('Wisps unavailable.', 'default')];
             }
-            $debit = hw_wisps_spend($user_id, $price, 'cosmetic_purchase', $ref, [
+            $debit = hw_wisps_spend($user_id, $charge_price, 'cosmetic_purchase', $ref, [
                 'sku' => $item['slug'],
                 'item_id' => (int) $item['id'],
             ]);
@@ -908,7 +928,6 @@ if (!function_exists('hw_cosmetics_purchase')) {
             if (!function_exists('hw_embers_spend')) {
                 return ['ok' => false, 'message' => __('Embers unavailable.', 'default')];
             }
-            $charge_price = $price;
             $premium_discount = false;
             if ($charge_price > 0 && function_exists('hw_user_has_premium') && hw_user_has_premium($user_id)) {
                 $charge_price = max(1, (int) round($charge_price * 0.90));
@@ -923,16 +942,22 @@ if (!function_exists('hw_cosmetics_purchase')) {
         }
 
         if (empty($debit['ok'])) {
-            return [
+            $have = isset($debit['balance']) ? (int) $debit['balance'] : 0;
+            $err = [
                 'ok' => false,
                 'message' => (string) ($debit['message'] ?? __('Insufficient balance.', 'default')),
-                'balance' => isset($debit['balance']) ? (int) $debit['balance'] : null,
+                'balance' => isset($debit['balance']) ? $have : null,
             ];
+            if ($currency !== 'site_currency' && $charge_price > $have) {
+                $err['shortfall'] = max(1, $charge_price - $have);
+                $err['required_embers'] = $charge_price;
+            }
+            return $err;
         }
 
         $grant = hw_cosmetics_grant($user_id, (int) $item['id'], 'purchase');
         if (empty($grant['ok'])) {
-            $refund = hw_cosmetics_refund_spend($user_id, $currency, $price, $item, $ref);
+            $refund = hw_cosmetics_refund_spend($user_id, $currency, $charge_price, $item, $ref);
             return [
                 'ok' => false,
                 'message' => (string) ($grant['message'] ?? __('Purchase failed.', 'default')),
@@ -941,8 +966,7 @@ if (!function_exists('hw_cosmetics_purchase')) {
         }
 
         if ($currency !== 'site_currency' && function_exists('hw_author_cosmetic_credit_split')) {
-            $paid_embers = isset($charge_price) ? (int) $charge_price : $price;
-            hw_author_cosmetic_credit_split($user_id, $item, $paid_embers, $ref);
+            hw_author_cosmetic_credit_split($user_id, $item, $charge_price, $ref);
         }
 
         return [
@@ -966,8 +990,8 @@ if (!function_exists('hw_cosmetics_equip')) {
         }
         if (!hw_cosmetics_user_owns($user_id, (int) $item['id'])) {
             $is_free_item = (($item['source_type'] ?? '') === 'free' && (int) ($item['price'] ?? 0) === 0);
-            if ($is_free_item && function_exists('hw_cosmetics_grant_item')) {
-                hw_cosmetics_grant_item($user_id, (int) $item['id'], 'free_claim');
+            if ($is_free_item && function_exists('hw_cosmetics_grant')) {
+                hw_cosmetics_grant($user_id, (int) $item['id'], 'free_claim');
             }
         }
         if (!hw_cosmetics_user_owns($user_id, (int) $item['id'])) {
@@ -1287,4 +1311,67 @@ if (!function_exists('hw_cosmetics_inventory_list')) {
     }
 }
 
+if (!function_exists('hw_cosmetics_sync_admin_all')) {
+    /**
+     * Ensure the primary admin account owns every active cosmetic in the catalog
+     * (idempotent; gated by catalog count so normal requests do zero extra DB writes).
+     */
+    function hw_cosmetics_sync_admin_all($force = false) {
+        global $wpdb;
+        hw_cosmetics_ensure_tables();
+        $items_tbl = hw_cosmetics_table('hw_cosmetic_items');
+        $inv_tbl = hw_cosmetics_table('hw_cosmetic_inventory');
+        $admin = get_user_by('login', 'admin');
+        $admin_id = ($admin && !empty($admin->ID)) ? (int) $admin->ID : 1;
+        if ($admin_id <= 0 || !get_userdata($admin_id)) {
+            return 0;
+        }
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $total_items = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i', $items_tbl));
+        $opt_key = 'hw_cosmetics_admin_all_synced_count';
+        if (!$force && $total_items > 0 && (int) get_option($opt_key, 0) === $total_items) {
+            return 0;
+        }
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $missing = $wpdb->get_col($wpdb->prepare(
+            "SELECT i.id FROM %i i
+             LEFT JOIN %i inv ON inv.item_id = i.id AND inv.user_id = %d
+             WHERE inv.item_id IS NULL",
+            $items_tbl,
+            $inv_tbl,
+            $admin_id
+        ));
+        $granted = 0;
+        foreach ((array) $missing as $item_id) {
+            $res = hw_cosmetics_grant($admin_id, (int) $item_id, 'admin_grant');
+            if (!empty($res['ok']) && empty($res['owned'])) {
+                $granted++;
+            }
+        }
+        // Also grant every cosmetic pack in user meta (hw_cosmetic_packs_owned) + early supporter flag.
+        if (function_exists('hw_cosmetic_packs_catalog')) {
+            $pack_ids = array_values(array_unique(array_filter(array_map('sanitize_key', array_keys((array) hw_cosmetic_packs_catalog())))));
+            if (!empty($pack_ids)) {
+                $owned_packs = get_user_meta($admin_id, 'hw_cosmetic_packs_owned', true);
+                $owned_packs = is_array($owned_packs) ? array_map('sanitize_key', $owned_packs) : [];
+                $merged_packs = array_values(array_unique(array_merge($owned_packs, $pack_ids)));
+                if (count($merged_packs) !== count($owned_packs)) {
+                    update_user_meta($admin_id, 'hw_cosmetic_packs_owned', $merged_packs);
+                }
+                update_user_meta($admin_id, 'hw_early_supporter', '1');
+            }
+        }
+        if ($total_items > 0) {
+            update_option($opt_key, $total_items, true);
+        }
+        return $granted;
+    }
+    add_action('init', static function () {
+        if (is_admin() || (defined('WP_CLI') && WP_CLI) || is_user_logged_in()) {
+            hw_cosmetics_sync_admin_all(false);
+        }
+    }, 30);
+}
+
+require_once __DIR__ . '/HearthWriteCosmeticsExtras.php';
 require_once __DIR__ . '/HearthWriteCosmeticsCatalog.php';

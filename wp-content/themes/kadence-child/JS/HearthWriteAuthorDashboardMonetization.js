@@ -74,6 +74,8 @@
     if (!place || !daysEl) return;
     var opt = place.options[place.selectedIndex];
     var base = Number((opt && opt.getAttribute("data-min")) || 250);
+    var effCpm = Number((opt && opt.getAttribute("data-effective-cpm")) || (opt && opt.getAttribute("data-cpm")) || 220);
+    var helpText = (opt && opt.getAttribute("data-help")) || "";
     var days = Number(daysEl.value || 14);
     var min = Math.ceil(base * (durationMult[days] || 1));
     if (budget) {
@@ -82,13 +84,78 @@
     }
     var gross = Number((budget && budget.value) || 0);
     var fee = Math.floor((gross * adsBps) / 10000);
+    var working = Math.max(0, gross - fee);
+    var estImpr = effCpm > 0 ? Math.floor((working * 1000) / effCpm) : 0;
     var pctEl = form.querySelector("[data-hw-mono-fee-pct]");
     var feeEl = form.querySelector("[data-hw-mono-fee-amt]");
     var deliveryEl = form.querySelector("[data-hw-mono-delivery]");
+    var estEl = form.querySelector("[data-hw-mono-est-impr]");
+    var helpEl = form.querySelector("[data-hw-mono-placement-help]");
     var pct = (adsBps / 100).toFixed(adsBps % 100 === 0 ? 0 : 1);
     if (pctEl) pctEl.textContent = pct + "%";
     if (feeEl) feeEl.textContent = formatNum(fee);
-    if (deliveryEl) deliveryEl.textContent = formatNum(Math.max(0, gross - fee));
+    if (deliveryEl) deliveryEl.textContent = formatNum(working);
+    if (estEl) estEl.textContent = "~" + formatNum(estImpr);
+    if (helpEl) helpEl.textContent = helpText;
+    updatePromoLivePreview();
+  }
+
+  function updatePromoLivePreview() {
+    var form = root.querySelector("[data-hw-mono-campaign]");
+    var stage = root.querySelector("[data-hw-mono-pv-stage]");
+    if (!form || !stage) return;
+    var storySel = form.querySelector("[data-hw-mono-story]");
+    var placeSel = form.querySelector("[data-hw-mono-placement]");
+    var opt = storySel && storySel.options[storySel.selectedIndex];
+    var placeOpt = placeSel && placeSel.options[placeSel.selectedIndex];
+    var title = (opt && opt.getAttribute("data-title")) || (opt && opt.textContent) || "Your Story";
+    var cover = (opt && opt.getAttribute("data-cover")) || "";
+    var excerpt = (opt && opt.getAttribute("data-excerpt")) || "";
+    var author = (opt && opt.getAttribute("data-author")) || "";
+    var genre = (opt && opt.getAttribute("data-genre")) || "";
+    var badge = (placeOpt && placeOpt.getAttribute("data-badge")) || "Promoted story";
+    var hookVal = ((form.querySelector("[data-hw-mono-hook]") || {}).value || "").trim();
+
+    var badgeEl = stage.querySelector("[data-hw-mono-pv-badge]");
+    var titleEl = stage.querySelector("[data-hw-mono-pv-title]");
+    var bylineEl = stage.querySelector("[data-hw-mono-pv-byline]");
+    var genreEl = stage.querySelector("[data-hw-mono-pv-genre]");
+    var hookEl = stage.querySelector("[data-hw-mono-pv-hook]");
+    var coverEl = stage.querySelector("[data-hw-mono-pv-cover]");
+    var imgEl = stage.querySelector("[data-hw-mono-pv-img]");
+    var clothEl = stage.querySelector("[data-hw-mono-pv-cloth]");
+    var clothTitleEl = stage.querySelector("[data-hw-mono-pv-cloth-title]");
+    var clothAuthorEl = stage.querySelector("[data-hw-mono-pv-cloth-author]");
+
+    if (badgeEl) badgeEl.textContent = badge;
+    if (titleEl) titleEl.textContent = title;
+    if (bylineEl) {
+      bylineEl.textContent = author;
+      bylineEl.hidden = !author;
+    }
+    if (genreEl) {
+      genreEl.textContent = genre;
+      genreEl.hidden = !genre;
+    }
+    if (hookEl) {
+      hookEl.textContent = hookVal || excerpt;
+      hookEl.classList.toggle("is-hook", hookVal.length > 0);
+    }
+    if (imgEl) {
+      if (cover) {
+        imgEl.setAttribute("src", cover);
+        imgEl.hidden = false;
+      } else {
+        imgEl.removeAttribute("src");
+        imgEl.hidden = true;
+      }
+    }
+    if (coverEl) {
+      coverEl.classList.toggle("is-cloth", !cover);
+    }
+    if (clothEl) clothEl.hidden = !!cover;
+    if (clothTitleEl) clothTitleEl.textContent = title;
+    if (clothAuthorEl) clothAuthorEl.textContent = author;
   }
 
   var connectBtn = root.querySelector("[data-hw-mono-connect]");
@@ -155,37 +222,109 @@
     });
     var place = campaignForm.querySelector("[data-hw-mono-placement]");
     var budget = campaignForm.querySelector("[data-hw-mono-budget]");
+    var storySel = campaignForm.querySelector("[data-hw-mono-story]");
+    var hookInp = campaignForm.querySelector("[data-hw-mono-hook]");
+    campaignForm.querySelectorAll("[data-hw-mono-tier]").forEach(function (card) {
+      card.addEventListener("click", function () {
+        var val = card.getAttribute("data-hw-mono-tier") || "";
+        if (place && val) {
+          place.value = val;
+        }
+        campaignForm.querySelectorAll("[data-hw-mono-tier]").forEach(function (other) {
+          var on = other === card;
+          other.classList.toggle("is-selected", on);
+          other.setAttribute("aria-checked", on ? "true" : "false");
+        });
+        updateCampaignMin();
+      });
+    });
     if (place) place.addEventListener("change", updateCampaignMin);
     if (budget) budget.addEventListener("input", updateCampaignMin);
+    if (storySel) storySel.addEventListener("change", updatePromoLivePreview);
+    if (hookInp) hookInp.addEventListener("input", updatePromoLivePreview);
+    root.querySelectorAll("[data-hw-mono-pv-mode]").forEach(function (modeBtn) {
+      modeBtn.addEventListener("click", function () {
+        var mode = modeBtn.getAttribute("data-hw-mono-pv-mode") || "dark";
+        var stage = root.querySelector("[data-hw-mono-pv-stage]");
+        if (stage) stage.setAttribute("data-mode", mode);
+        root.querySelectorAll("[data-hw-mono-pv-mode]").forEach(function (other) {
+          var on = other === modeBtn;
+          other.classList.toggle("on", on);
+          other.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+      });
+    });
     updateCampaignMin();
     campaignForm.addEventListener("submit", function (ev) {
       ev.preventDefault();
       showMsg("[data-hw-mono-campaign-msg]", "");
       var submit = campaignForm.querySelector('button[type="submit"]');
-      if (submit) submit.disabled = true;
-      post("hw_ad_campaign_create", {
-        story_id: (campaignForm.querySelector('[name="story_id"]') || {}).value || "0",
-        placement: (campaignForm.querySelector('[name="placement"]') || {}).value || "",
-        days: (campaignForm.querySelector('[name="days"]') || {}).value || "14",
-        budget: (campaignForm.querySelector('[name="budget"]') || {}).value || "0",
-      })
-        .then(function (json) {
-          if (json && json.success) {
-            window.location.reload();
-            return;
-          }
-          showMsg("[data-hw-mono-campaign-msg]", (json && json.data && json.data.message) || "Could not start campaign.", false);
+      var launchCampaign = function () {
+        if (submit) submit.disabled = true;
+        var startRaw = ((campaignForm.querySelector('[name="start_at"]') || {}).value || "").replace("T", " ");
+        post("hw_ad_campaign_create", {
+          story_id: (campaignForm.querySelector('[name="story_id"]') || {}).value || "0",
+          placement: (campaignForm.querySelector('[name="placement"]') || {}).value || "",
+          days: (campaignForm.querySelector('[name="days"]') || {}).value || "14",
+          budget: (campaignForm.querySelector('[name="budget"]') || {}).value || "0",
+          hook: ((campaignForm.querySelector('[name="hook"]') || {}).value || "").trim(),
+          start_at: startRaw,
         })
-        .catch(function () {
-          showMsg("[data-hw-mono-campaign-msg]", "Could not start campaign.", false);
-        })
-        .finally(function () {
-          if (submit) submit.disabled = false;
-        });
+          .then(function (json) {
+            if (json && json.success) {
+              window.location.reload();
+              return;
+            }
+            var shortfall = json && json.data && Number(json.data.shortfall || 0);
+            if (shortfall > 0 && window.HWCheckout && typeof window.HWCheckout.openForShortfall === "function") {
+              window.HWCheckout.openForShortfall(shortfall, submit, { onSuccess: launchCampaign });
+              return;
+            }
+            showMsg("[data-hw-mono-campaign-msg]", (json && json.data && json.data.message) || "Could not start campaign.", false);
+          })
+          .catch(function () {
+            showMsg("[data-hw-mono-campaign-msg]", "Could not start campaign.", false);
+          })
+          .finally(function () {
+            if (submit) submit.disabled = false;
+          });
+      };
+      launchCampaign();
     });
   }
 
   root.addEventListener("click", function (ev) {
+    var topupBtn = ev.target.closest("[data-hw-mono-campaign-topup]");
+    if (topupBtn && root.contains(topupBtn)) {
+      var cid = topupBtn.getAttribute("data-hw-mono-campaign-topup") || "";
+      var rawAdd = window.prompt("Add Embers to this campaign budget (min 50):", "250");
+      var addAmt = Math.floor(Number(rawAdd || 0));
+      if (!cid || !isFinite(addAmt) || addAmt < 50) return;
+      var runTopup = function () {
+        topupBtn.disabled = true;
+        post("hw_ad_campaign_topup", { campaign_id: cid, amount: String(addAmt) })
+          .then(function (json) {
+            if (json && json.success) {
+              window.location.reload();
+              return;
+            }
+            var shortfall = json && json.data && Number(json.data.shortfall || 0);
+            if (shortfall > 0 && window.HWCheckout && typeof window.HWCheckout.openForShortfall === "function") {
+              topupBtn.disabled = false;
+              window.HWCheckout.openForShortfall(shortfall, topupBtn, { onSuccess: runTopup });
+              return;
+            }
+            showMsg("[data-hw-mono-campaign-msg]", (json && json.data && json.data.message) || "Top-up failed.", false);
+            topupBtn.disabled = false;
+          })
+          .catch(function () {
+            showMsg("[data-hw-mono-campaign-msg]", "Top-up failed.", false);
+            topupBtn.disabled = false;
+          });
+      };
+      runTopup();
+      return;
+    }
     var btn = ev.target.closest("[data-hw-mono-campaign-action]");
     if (!btn || !root.contains(btn)) return;
     var action = btn.getAttribute("data-hw-mono-campaign-action");
@@ -396,9 +535,93 @@
     });
   }
 
-  /* Wave 2D: Author-tied Story Cosmetic slot submission */
+  /* Author-tied Story Cosmetics: artwork upload, live preview, submit, edit & retire */
+  function bindCosmeticFileInput(fileInput, scopeForm, onUploaded) {
+    if (!fileInput) return;
+    fileInput.addEventListener("change", function () {
+      var file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      var catEl = scopeForm && scopeForm.querySelector('[name="category"]');
+      var cat = (catEl && catEl.value) || fileInput.getAttribute("data-category") || "avatar_frame";
+      var body = new FormData();
+      body.append("action", "hw_author_cosmetic_upload");
+      body.append("nonce", nonce);
+      body.append("category", cat);
+      body.append("artwork", file);
+      showMsg("[data-hw-author-cosmetic-msg]", "Uploading artwork…", true);
+      fetch(ajax, { method: "POST", credentials: "same-origin", body: body })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res || !res.success || !res.data || !res.data.url) {
+            showMsg("[data-hw-author-cosmetic-msg]", (res && res.data && res.data.message) || "Upload failed.", false);
+            return;
+          }
+          var urlInput = scopeForm && scopeForm.querySelector("[data-hw-cos-asset-url]");
+          if (urlInput) urlInput.value = res.data.url;
+          showMsg("[data-hw-author-cosmetic-msg]", "Artwork uploaded (" + res.data.width + "×" + res.data.height + ").", true);
+          if (typeof onUploaded === "function") onUploaded(res.data.url);
+        })
+        .catch(function () {
+          showMsg("[data-hw-author-cosmetic-msg]", "Upload failed.", false);
+        });
+    });
+  }
+
   var cosForm = root.querySelector("[data-hw-author-cosmetic-form]");
   if (cosForm) {
+    var cosPreview = root.querySelector("[data-hw-cos-live-preview]");
+    var cosStage = cosPreview && cosPreview.querySelector("[data-hw-cos-preview-stage]");
+    var cosTitleEl = cosPreview && cosPreview.querySelector("[data-hw-cos-preview-title]");
+    var cosPriceEl = cosPreview && cosPreview.querySelector("[data-hw-cos-preview-price]");
+    var catSel = cosForm.querySelector("[data-hw-cos-category]");
+    var titleInp = cosForm.querySelector("[data-hw-cos-title]");
+    var priceInp = cosForm.querySelector("[data-hw-cos-price]");
+    var epithetInp = cosForm.querySelector("[data-hw-cos-epithet]");
+    var epithetWrap = cosForm.querySelector("[data-hw-cos-epithet-wrap]");
+    var uploadWrap = cosForm.querySelector("[data-hw-cos-upload-wrap]");
+    var assetInp = cosForm.querySelector("[data-hw-cos-asset-url]");
+
+    function renderCosLivePreview() {
+      var cat = (catSel && catSel.value) || "avatar_frame";
+      var isNameplate = cat === "nameplate_kit";
+      if (epithetWrap) epithetWrap.hidden = !isNameplate;
+      if (uploadWrap) uploadWrap.hidden = isNameplate;
+      var title = ((titleInp && titleInp.value) || "").trim() || "Your Story Cosmetic";
+      var price = Math.max(100, Number((priceInp && priceInp.value) || 300));
+      var share = Math.round(price * 0.7);
+      if (cosTitleEl) cosTitleEl.textContent = title;
+      if (cosPriceEl) cosPriceEl.textContent = formatNum(price) + " Embers · You keep " + formatNum(share) + " EMB";
+      if (!cosStage || !cosPreview) return;
+      var av = cosPreview.getAttribute("data-avatar") || "";
+      var uname = cosPreview.getAttribute("data-name") || "Author";
+      var url = (assetInp && assetInp.value) || "";
+      if (cat === "avatar_frame") {
+        cosStage.innerHTML = '<span class="hw-mono-cos-preview__av">' +
+          (av ? '<img src="' + esc(av) + '" alt="" width="68" height="68" />' : "") +
+          (url ? '<img class="hw-mono-cos-preview__frame" src="' + esc(url) + '" alt="" />' : "") +
+          "</span>";
+      } else if (cat === "profile_backdrop") {
+        cosStage.innerHTML = url
+          ? '<img class="hw-mono-cos-preview__bg" src="' + esc(url) + '" alt="" />'
+          : '<span class="hw-mono-cos-preview__name">Upload a widescreen backdrop</span>';
+      } else if (cat === "badge") {
+        cosStage.innerHTML = url
+          ? '<img class="hw-mono-cos-preview__badge" src="' + esc(url) + '" alt="" width="56" height="56" />'
+          : '<span class="hw-mono-cos-preview__name">Upload a square badge</span>';
+      } else {
+        var ep = ((epithetInp && epithetInp.value) || "").trim();
+        cosStage.innerHTML = '<div class="hw-mono-cos-preview__np"><span class="hw-mono-cos-preview__name">' + esc(uname) + "</span>" +
+          (ep ? '<span class="md-chip">' + esc(ep) + "</span>" : "") + "</div>";
+      }
+    }
+
+    bindCosmeticFileInput(cosForm.querySelector("[data-hw-author-cosmetic-file]"), cosForm, renderCosLivePreview);
+    if (catSel) catSel.addEventListener("change", renderCosLivePreview);
+    if (titleInp) titleInp.addEventListener("input", renderCosLivePreview);
+    if (priceInp) priceInp.addEventListener("input", renderCosLivePreview);
+    if (epithetInp) epithetInp.addEventListener("input", renderCosLivePreview);
+    renderCosLivePreview();
+
     cosForm.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var btn = cosForm.querySelector('button[type="submit"]');
@@ -407,9 +630,11 @@
       post("hw_author_cosmetic_submit", {
         story_id: (cosForm.querySelector('[name="story_id"]') || {}).value || "",
         title: (cosForm.querySelector('[name="title"]') || {}).value || "",
-        category: (cosForm.querySelector('[name="category"]') || {}).value || "badge",
+        category: (cosForm.querySelector('[name="category"]') || {}).value || "avatar_frame",
         price: (cosForm.querySelector('[name="price"]') || {}).value || "300",
         description: (cosForm.querySelector('[name="description"]') || {}).value || "",
+        epithet: (cosForm.querySelector('[name="epithet"]') || {}).value || "",
+        asset_url: (cosForm.querySelector('[name="asset_url"]') || {}).value || "",
       })
         .then(function (res) {
           if (res && res.success) {
@@ -425,5 +650,59 @@
           if (btn) btn.disabled = false;
         });
     });
+  }
+
+  var cosEditForm = root.querySelector("[data-hw-author-cosmetic-edit-form]");
+  if (cosEditForm) {
+    bindCosmeticFileInput(cosEditForm.querySelector("[data-hw-author-cosmetic-file]"), cosEditForm, null);
+    cosEditForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var btn = cosEditForm.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      post("hw_author_cosmetic_manage", {
+        op: "edit",
+        item_id: (cosEditForm.querySelector('[name="item_id"]') || {}).value || "0",
+        title: (cosEditForm.querySelector('[name="title"]') || {}).value || "",
+        price: (cosEditForm.querySelector('[name="price"]') || {}).value || "300",
+        description: (cosEditForm.querySelector('[name="description"]') || {}).value || "",
+        asset_url: (cosEditForm.querySelector('[name="asset_url"]') || {}).value || "",
+      })
+        .then(function (res) {
+          if (res && res.success) {
+            showMsg("[data-hw-author-cosmetic-msg]", (res.data && res.data.message) || "Updated.", true);
+            window.location.reload();
+            return;
+          }
+          showMsg("[data-hw-author-cosmetic-msg]", (res && res.data && res.data.message) || "Update failed.", false);
+          if (btn) btn.disabled = false;
+        })
+        .catch(function () {
+          showMsg("[data-hw-author-cosmetic-msg]", "Update failed.", false);
+          if (btn) btn.disabled = false;
+        });
+    });
+    var retireBtn = cosEditForm.querySelector("[data-hw-author-cosmetic-retire]");
+    if (retireBtn) {
+      retireBtn.addEventListener("click", function () {
+        if (!window.confirm("Retire this Story Cosmetic? Existing buyers keep their item, and your slot will open for a new submission.")) return;
+        retireBtn.disabled = true;
+        post("hw_author_cosmetic_manage", {
+          op: "retire",
+          item_id: retireBtn.getAttribute("data-hw-author-cosmetic-retire") || "0",
+        })
+          .then(function (res) {
+            if (res && res.success) {
+              window.location.reload();
+              return;
+            }
+            showMsg("[data-hw-author-cosmetic-msg]", (res && res.data && res.data.message) || "Could not retire slot.", false);
+            retireBtn.disabled = false;
+          })
+          .catch(function () {
+            showMsg("[data-hw-author-cosmetic-msg]", "Could not retire slot.", false);
+            retireBtn.disabled = false;
+          });
+      });
+    }
   }
 })();

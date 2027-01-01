@@ -5,7 +5,7 @@
  * Covers concrete inner workings across Studio (Solo Studio, Craft Studies, Story Manager,
  * Atlas, Anti-Piracy), Jobs Board (escrow, standing, disputes, quarantine), Social
  * (Communities, Feed, Follows/Friends/DMs/Blocking, Weekly Prompts, Chapter Discussion),
- * Progression (Hearthside/Hearthwright XP, Seals, Streaks & Graces), and Monetization
+ * Progression (Wanderer/Emberwright XP, Seals, Streaks & Graces), and Monetization
  * (Embers, Wisps, Tips, Boosts, Cosmetics, Payouts).
  *
  * @package Kadence_Child
@@ -57,7 +57,7 @@ return static function (callable $topic, callable $section): array {
 <li><strong>Daily claim limit:</strong> Starts at <strong>5 claims/day</strong>, rising to <strong>8</strong> at 100 Trust and <strong>10</strong> at 300 Trust (capped at 3 if your reject rate reaches 40%+).</li>
 <li><strong>Showing your craft:</strong> While <a href="' . $topic('solo-studio-and-craft-studies') . '">Craft Studies</a> and Solo Studio do not directly change automated Job Board numbers, toggling your verified <strong>Hexagon Craft Proof seals</strong> public on your profile lets posters verify your editing, continuity, and dialogue skill at a glance.</li>
 </ul>
-<p>Completing your first settled Peer Job as a poster and your first as a claimer each grant a one-time <strong>+25 Hearthwright (Author) XP</strong> bonus.</p>',
+<p>Completing your first settled Peer Job as a poster and your first as a claimer each grant a one-time <strong>+25 Emberwright (Author) XP</strong> bonus.</p>',
 
         'commons-trust' => '
 <p><strong>Community Trust</strong> (also called Commons Trust) measures how constructively you participate across HearthWrite. Unlike XP or cosmetics, Trust controls real platform guardrails—such as Job Board slot limits and review weight.</p>
@@ -116,7 +116,7 @@ return static function (callable $topic, callable $section): array {
 </ul>
 
 <h2>Posting &amp; interacting</h2>
-<p>Use the inline composer at the top of the feed to publish a quick status, thought, or community update. Voting on posts and leaving thoughtful replies earns activity XP (<strong>+6 Hearthside XP</strong> per community post, capped at 12/day) and feeds <a href="' . $topic('commons-trust') . '">Community Trust</a>. The side rail surfaces active <a href="' . $topic('weekly-prompt') . '">Weekly Prompts</a> so you can jump straight into writing or voting.</p>',
+<p>Use the inline composer at the top of the feed to publish a quick status, thought, or community update. Voting on posts and leaving thoughtful replies earns activity XP (<strong>+6 Wanderer XP</strong> per community post, capped at 12/day) and feeds <a href="' . $topic('commons-trust') . '">Community Trust</a>. The side rail surfaces active <a href="' . $topic('weekly-prompt') . '">Weekly Prompts</a> so you can jump straight into writing or voting.</p>',
 
         'friends-messages-and-blocking' => '
 <p>HearthWrite separates content follows from personal friendships and private messages so you control exactly who can reach you.</p>
@@ -162,8 +162,8 @@ return static function (callable $topic, callable $section): array {
 
 <h2>XP, Wisps &amp; streaks</h2>
 <ul>
-<li><strong>Submitting:</strong> Earns <strong>+40 Hearthwright XP</strong> and extends your <strong>Prompt Streak</strong> (weeks without a scheduled prompt never break your streak).</li>
-<li><strong>Voting:</strong> Earns <strong>+3 Hearthside XP</strong> per vote (capped at 15 XP/day, credited at close).</li>
+<li><strong>Submitting:</strong> Earns <strong>+40 Emberwright XP</strong> and extends your <strong>Prompt Streak</strong> (weeks without a scheduled prompt never break your streak).</li>
+<li><strong>Voting:</strong> Earns <strong>+3 Wanderer XP</strong> per vote (capped at 15 XP/day, credited at close).</li>
 <li><strong>Placements &amp; applause:</strong> When a prompt closes with at least 5 entries and 5 eligible voters, top placements earn lifetime Author XP (<strong>+200 / +120 / +60 XP</strong>) and <strong>Wisps</strong> (<strong>+30 / +20 / +10</strong>), plus <strong>+10 XP</strong> per 5 eligible votes received and streak milestones at 3, 10, and 25 prompts.</li>
 </ul>',
 
@@ -174,7 +174,7 @@ return static function (callable $topic, callable $section): array {
 <ul>
 <li><strong>Chapter comments &amp; threaded replies:</strong> Post a general reaction at the bottom of the chapter or reply directly inside a thread.</li>
 <li><strong>Inline paragraph comments:</strong> Highlight or select a specific paragraph to attach a comment anchored to that paragraph (preserving up to 180 characters of context quote).</li>
-<li><strong>Comment votes:</strong> Upvote or downvote comments. Net upvotes on your chapter comments feed your <a href="' . $topic('commons-trust') . '">Community Trust</a> (weighted 2×) and earn <strong>+4 Hearthside XP</strong> per comment (up to 12 XP/day).</li>
+<li><strong>Comment votes:</strong> Upvote or downvote comments. Net upvotes on your chapter comments feed your <a href="' . $topic('commons-trust') . '">Community Trust</a> (weighted 2×) and earn <strong>+4 Wanderer XP</strong> per comment (up to 12 XP/day).</li>
 <li><strong>Emoji reactions &amp; polls:</strong> Leave one quick emoji reaction per chapter, and vote in author-created chapter polls when attached.</li>
 </ul>',
 
@@ -195,7 +195,7 @@ return static function (callable $topic, callable $section): array {
 <li><strong>Back &amp; Forth:</strong> Write a 2–3 message epistolary exchange focused on contrasting two characters’ voices.</li>
 <li><strong>Writing Sprint:</strong> A timed drafting canvas with optional <strong>Forward-Only mode</strong> (locks Backspace and Delete so you keep moving), live WPM sampling every 10 seconds, typing streak tracking, and an end-of-sprint telemetry summary (total words, average WPM, peak WPM, and longest streak).</li>
 </ul>
-<p><strong>Solo Studio XP &amp; rules:</strong> Outputs must be meaningful to earn XP (at least <strong>30 words</strong> for prose exercises, or <strong>4+ rounds</strong> for Word Match). Completing each exercise the first time awards <strong>+10 Hearthwright lifetime XP</strong> (once per exercise), plus <strong>+8 Hearthwright activity XP</strong> once per week.</p>
+<p><strong>Solo Studio XP &amp; rules:</strong> Outputs must be meaningful to earn XP (at least <strong>30 words</strong> for prose exercises, or <strong>4+ rounds</strong> for Word Match). Completing each exercise the first time awards <strong>+10 Emberwright lifetime XP</strong> (once per exercise), plus <strong>+8 Emberwright activity XP</strong> once per week.</p>
 
 <h2>Craft Studies (verifiable drills &amp; manuscript proofs)</h2>
 <p>Craft Studies are structured checks that award verifiable <strong>Hexagon Craft Proof seals</strong> (4 tiers: Bronze, Silver, Gold, Ember):</p>
@@ -208,7 +208,7 @@ return static function (callable $topic, callable $section): array {
   </ul>
 </li>
 </ul>
-<p>Each unique drill or proof passed awards <strong>+25 Hearthwright lifetime XP</strong> (ignoring the daily cap; retakes are logged for practice with no duplicate XP). You can toggle each piece of Craft Proof <strong>public or private</strong> on your profile.</p>
+<p>Each unique drill or proof passed awards <strong>+25 Emberwright lifetime XP</strong> (ignoring the daily cap; retakes are logged for practice with no duplicate XP). You can toggle each piece of Craft Proof <strong>public or private</strong> on your profile.</p>
 
 <h2>How Solo Studio &amp; Craft Studies relate to the Job Board</h2>
 <p>Solo Studio is strictly private practice and never writes to Craft Proofs or Trust. Craft Studies give you public, server-verified <strong>Craft Proof seals</strong> on your profile—which helps Job Board posters evaluate your editing and continuity skill—while automated <a href="' . $topic('job-board') . '">Job Board</a> slot limits and claim caps are governed separately by your <a href="' . $topic('commons-trust') . '">Community Trust</a> and Job Board accept/reject history.</p>',
@@ -334,12 +334,12 @@ return static function (callable $topic, callable $section): array {
 </ul>',
 
         'wanderer-and-emberwright' => '
-<p>HearthWrite tracks your progress along two completely separate XP paths—<strong>Hearthside</strong> (for readers) and <strong>Hearthwright</strong> (for authors). Points never mix between tracks, and neither track affects story rankings or Trust.</p>
+<p>HearthWrite tracks your progress along two completely separate XP paths—<strong>Wanderer</strong> (for readers) and <strong>Emberwright</strong> (for authors). Points never mix between tracks, and neither track affects story rankings or Trust.</p>
 
 <h2>Tier ladders (both tracks)</h2>
 <ul>
-<li><strong>Hearthside (Reader · 200 activity XP/day cap):</strong> <em>First Light</em> (0–999) → <em>Page Turner</em> (1,000–2,999) → <em>Fireside Reader</em> (3,000–6,999) → <em>Archivist</em> (7,000–14,999) → <em>Keeper of Volumes</em> (15,000+).</li>
-<li><strong>Hearthwright (Author · 250 activity XP/day cap):</strong> <em>Draftsman</em> (0–999) → <em>Storyteller</em> (1,000–2,999) → <em>Chronicler</em> (3,000–6,999) → <em>Pressmaster</em> (7,000–14,999) → <em>Master of the Hearth</em> (15,000+).</li>
+<li><strong>Wanderer (Reader · 200 activity XP/day cap):</strong> <em>First Light</em> (0–999) → <em>Page Turner</em> (1,000–2,999) → <em>Fireside Reader</em> (3,000–6,999) → <em>Archivist</em> (7,000–14,999) → <em>Keeper of Volumes</em> (15,000+).</li>
+<li><strong>Emberwright (Author · 250 activity XP/day cap):</strong> <em>Draftsman</em> (0–999) → <em>Storyteller</em> (1,000–2,999) → <em>Chronicler</em> (3,000–6,999) → <em>Pressmaster</em> (7,000–14,999) → <em>Master of the Hearth</em> (15,000+).</li>
 </ul>
 <p>The Paths UI unlocks automatically after you finish <strong>3 chapters</strong>, publish your first story, or opt in from Settings. Once you have held a tier for more than <strong>7 days</strong>, reversals will never demote your displayed tier.</p>
 
@@ -358,13 +358,13 @@ return static function (callable $topic, callable $section): array {
 <li><strong>Tier 3 — Gold:</strong> Unlocks lifetime XP + <strong>40 Wisps</strong>.</li>
 <li><strong>Tier 4 — Ember:</strong> Unlocks lifetime XP + <strong>80 Wisps</strong>.</li>
 </ul>
-<p>There are <strong>17 Seal families</strong> in total—6 on the Hearthside (Reader) track (such as Chapter Path at 10/50/200/1,000 chapters, Story Closer, Ember Streak, Thoughtful Critic, and Commons Voice) and 11 on the Hearthwright (Author) track (such as Serial Cadence, Gathered Flames, Publish Rhythm, Worldsmith, Daily Hearth, and Weekly Prompt honors). Earned Seals are never auto-revoked, and you can showcase your favorites on your profile.</p>',
+<p>There are <strong>17 Seal families</strong> in total—6 on the Wanderer (Reader) track (such as Chapter Path at 10/50/200/1,000 chapters, Story Closer, Ember Streak, Thoughtful Critic, and Commons Voice) and 11 on the Emberwright (Author) track (such as Serial Cadence, Gathered Flames, Publish Rhythm, Worldsmith, Daily Hearth, and Weekly Prompt honors). Earned Seals are never auto-revoked, and you can showcase your favorites on your profile.</p>',
 
         'streaks-and-graces' => '
 <p>Streaks reward steady habits without punishing real life. HearthWrite tracks three independent streaks in your local timezone (your timezone can be changed once every <strong>7 days</strong>):</p>
 <ul>
-<li><strong>Read Streak (Hearthside):</strong> Complete at least one qualified chapter read on a calendar day.</li>
-<li><strong>Write Streak (Hearthwright):</strong> Meet your daily writing word goal in Studio (default <strong>500 words/day</strong>, adjustable from 100 to 5,000; single paste capped at 2,000 words) or publish a qualified chapter.</li>
+<li><strong>Read Streak (Wanderer):</strong> Complete at least one qualified chapter read on a calendar day.</li>
+<li><strong>Write Streak (Emberwright):</strong> Meet your daily writing word goal in Studio (default <strong>500 words/day</strong>, adjustable from 100 to 5,000; single paste capped at 2,000 words) or publish a qualified chapter.</li>
 <li><strong>Prompt Streak:</strong> Submit an entry to consecutive scheduled Weekly Prompts. Weeks without a prompt never break it. Prompt streaks do not use freezes.</li>
 </ul>
 

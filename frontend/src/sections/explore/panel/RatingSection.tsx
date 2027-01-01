@@ -1,8 +1,34 @@
-import { PACE_OPTIONS, UPDATED_OPTIONS } from "../exploreLabels";
+import {
+  AI_DISCLOSURE_OPTIONS,
+  HIDE_LIBRARY_OPTIONS,
+  PACE_OPTIONS,
+  UPDATED_OPTIONS,
+  getAiDisclosureFilter,
+  setAiDisclosureFilter,
+} from "../exploreLabels";
 import { Chip, ClaySlider, Group } from "../exploreFilterPanelBits";
+import type { ExploreHideLibraryMode } from "../../../types/explore";
 import type { SectionProps } from "./panelTypes";
 
 export function RatingSection({ draft, onChange }: Omit<SectionProps, "schema">) {
+  const hideModes = draft.hideLibrary ?? [];
+  const toggleHideMode = (mode: ExploreHideLibraryMode) => {
+    const next = hideModes.includes(mode)
+      ? hideModes.filter((m) => m !== mode)
+      : [...hideModes, mode];
+    onChange({ ...draft, hideLibrary: next });
+  };
+  const hideSummary = hideModes.length
+    ? hideModes
+        .map((m) => HIDE_LIBRARY_OPTIONS.find((o) => o.key === m)?.chip ?? m)
+        .join(", ")
+    : "Off";
+  const aiDisclosure = getAiDisclosureFilter(draft);
+  const aiSummary =
+    aiDisclosure === "all"
+      ? "All"
+      : AI_DISCLOSURE_OPTIONS.find((o) => o.key === aiDisclosure)?.chip ?? aiDisclosure;
+
   return (
     <>
       <Group
@@ -48,6 +74,35 @@ export function RatingSection({ draft, onChange }: Omit<SectionProps, "schema">)
               label={opt.label}
               on={(draft.updatedWithin || "") === opt.key}
               onClick={() => onChange({ ...draft, updatedWithin: opt.key })}
+            />
+          ))}
+        </div>
+      </Group>
+
+      <Group title="Authorship" summary={aiSummary}>
+        <div className="hw-e7-panel__chips">
+          {AI_DISCLOSURE_OPTIONS.map((opt) => {
+            const on = aiDisclosure === opt.key;
+            return (
+              <Chip
+                key={opt.key}
+                label={opt.label}
+                on={on}
+                onClick={() => onChange(setAiDisclosureFilter(draft, on ? "all" : opt.key))}
+              />
+            );
+          })}
+        </div>
+      </Group>
+
+      <Group title="Hide from my shelves" summary={hideSummary}>
+        <div className="hw-e7-panel__chips">
+          {HIDE_LIBRARY_OPTIONS.map((opt) => (
+            <Chip
+              key={opt.key}
+              label={opt.label}
+              on={hideModes.includes(opt.key)}
+              onClick={() => toggleHideMode(opt.key)}
             />
           ))}
         </div>

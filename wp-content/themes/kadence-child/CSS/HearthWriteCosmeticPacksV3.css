@@ -1,0 +1,244 @@
+/**
+ * Cosmetics v3 paid Legendary bundles (profile pack styles, frames, username gradients)
+ * and prefers-reduced-motion guardrails.
+ * Token-only (zero raw hex/rgba literals, zero retired legacy frontend tokens):
+ * reads --hw-cos-* from assets/cosmetics/archetypes.css and sets canonical Clay tokens.
+ */
+
+/* ----- Shared Legendary Bundle Avatar Frame Layout (Profile Hero & Compact Flair) ----- */
+:is(
+  .hw-profile-shell,
+  .hw-profile-p2d,
+  .hw-profile-hybrid
+):is(
+  .hw-cosmetic-pack--sakura-shrine,
+  .hw-cosmetic-pack--astral-orrery,
+  .hw-cosmetic-pack--neon-signal-1989,
+  .hw-cosmetic-pack--tiffany-conservatory,
+  .hw-cosmetic-pack--kintsugi-ink-ember
+) {
+  --hw-frame-scale: 1.76;
+  --hw-frame-oy: 0%;
+  --hw-frame-ox: 0%;
+  --hw-avatar-fill: 0.95;
+  --hw-frame-clearance: 1.75rem 2rem 1.75rem 1.75rem;
+}
+
+.hw-profile-shell.hw-cosmetic-pack--sakura-shrine,
+.hw-profile-p2d.hw-cosmetic-pack--sakura-shrine,
+.hw-profile-hybrid.hw-cosmetic-pack--sakura-shrine {
+  --hw-frame-scale: 1.72;
+}
+
+.hw-profile-shell.hw-cosmetic-pack--astral-orrery,
+.hw-profile-p2d.hw-cosmetic-pack--astral-orrery,
+.hw-profile-hybrid.hw-cosmetic-pack--astral-orrery {
+  --hw-frame-scale: 1.74;
+}
+
+:is(.hw-profile-p2d, .hw-profile-hybrid):is(
+  .hw-cosmetic-pack--sakura-shrine,
+  .hw-cosmetic-pack--astral-orrery,
+  .hw-cosmetic-pack--neon-signal-1989,
+  .hw-cosmetic-pack--tiffany-conservatory,
+  .hw-cosmetic-pack--kintsugi-ink-ember
+) .steam-av.has-cosmetic-frame {
+  position: relative;
+  overflow: visible !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  margin: 26px 34px 24px 26px !important;
+}
+
+:is(.hw-profile-p2d, .hw-profile-hybrid):is(
+  .hw-cosmetic-pack--sakura-shrine,
+  .hw-cosmetic-pack--astral-orrery,
+  .hw-cosmetic-pack--neon-signal-1989,
+  .hw-cosmetic-pack--tiffany-conservatory,
+  .hw-cosmetic-pack--kintsugi-ink-ember
+) .steam-av.has-cosmetic-frame > .hw-cosmetic-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%) scale(var(--hw-frame-scale, 1.76));
+  pointer-events: none;
+  z-index: 3;
+}
+
+:is(.hw-profile-p2d, .hw-profile-hybrid).hw-cosmetic-pack--sakura-shrine .steam-av.has-cosmetic-frame > .hw-cosmetic-frame .hw-cosmetic-frame__img,
+.hw-flair-avatar.hw-cosmetic-pack--sakura-shrine > .hw-cosmetic-frame .hw-cosmetic-frame__img {
+  image-rendering: pixelated;
+}
+
+.hw-flair-avatar:is(
+  .hw-cosmetic-pack--sakura-shrine,
+  .hw-cosmetic-pack--astral-orrery,
+  .hw-cosmetic-pack--neon-signal-1989,
+  .hw-cosmetic-pack--tiffany-conservatory,
+  .hw-cosmetic-pack--kintsugi-ink-ember
+) {
+  --hw-frame-scale: 1.64;
+  --hw-frame-oy: 0%;
+  --hw-avatar-fill: 0.90;
+}
+
+.hw-flair-avatar:is(
+  .hw-cosmetic-pack--sakura-shrine,
+  .hw-cosmetic-pack--astral-orrery,
+  .hw-cosmetic-pack--neon-signal-1989,
+  .hw-cosmetic-pack--tiffany-conservatory,
+  .hw-cosmetic-pack--kintsugi-ink-ember
+) > .hw-cosmetic-frame {
+  z-index: 3;
+}
+
+/* ----- 1. Moonlit Sakura Shrine ----- */
+body.hw-profile-page.hw-cosmetic-pack--sakura-shrine {
+  --hw-cosmetic-theme-fallback: var(--hw-cos-sakura-ground);
+  --hw-cosmetic-theme-wash: var(--hw-cos-sakura-bg);
+}
+body.hw-profile-page.hw-cosmetic-pack--sakura-shrine,
+.hw-profile-shell.hw-cosmetic-pack--sakura-shrine,
+.steam-panel.hw-cosmetic-pack--sakura-shrine {
+  --ground: var(--hw-cos-sakura-ground);
+  --surface: var(--hw-cos-sakura-tile);
+  --well: var(--hw-cos-sakura-panel);
+  --text: var(--hw-cos-sakura-ink);
+  --muted: var(--hw-cos-sakura-muted);
+  --cbtn: var(--hw-cos-sakura-acc);
+  --clink: var(--hw-cos-sakura-acc2);
+  --cline: var(--hw-cos-sakura-border);
+  border-color: var(--hw-cos-sakura-border);
+  box-shadow: var(--hw-cos-sakura-shadow);
+}
+.hw-uname--sakura-shrine {
+  background: linear-gradient(98deg, var(--hw-cos-sakura-ink) 0%, var(--hw-cos-sakura-acc) 45%, var(--hw-cos-sakura-acc2) 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+/* ----- 2. Astral Orrery ----- */
+body.hw-profile-page.hw-cosmetic-pack--astral-orrery {
+  --hw-cosmetic-theme-fallback: var(--hw-cos-orrery-ground);
+  --hw-cosmetic-theme-wash: var(--hw-cos-orrery-bg);
+}
+body.hw-profile-page.hw-cosmetic-pack--astral-orrery,
+.hw-profile-shell.hw-cosmetic-pack--astral-orrery,
+.steam-panel.hw-cosmetic-pack--astral-orrery {
+  --ground: var(--hw-cos-orrery-ground);
+  --surface: var(--hw-cos-orrery-tile);
+  --well: var(--hw-cos-orrery-panel);
+  --text: var(--hw-cos-orrery-ink);
+  --muted: var(--hw-cos-orrery-muted);
+  --cbtn: var(--hw-cos-orrery-acc);
+  --clink: var(--hw-cos-orrery-acc2);
+  --cline: var(--hw-cos-orrery-border);
+  border-color: var(--hw-cos-orrery-border);
+  box-shadow: var(--hw-cos-orrery-shadow);
+}
+.hw-uname--astral-orrery {
+  background: linear-gradient(98deg, var(--hw-cos-orrery-acc) 0%, var(--hw-cos-orrery-ink) 48%, var(--hw-cos-orrery-acc2) 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+/* ----- 3. Neon Signal 1989 ----- */
+body.hw-profile-page.hw-cosmetic-pack--neon-signal-1989 {
+  --hw-cosmetic-theme-fallback: var(--hw-cos-signal-ground);
+  --hw-cosmetic-theme-wash: var(--hw-cos-signal-bg);
+}
+body.hw-profile-page.hw-cosmetic-pack--neon-signal-1989,
+.hw-profile-shell.hw-cosmetic-pack--neon-signal-1989,
+.steam-panel.hw-cosmetic-pack--neon-signal-1989 {
+  --ground: var(--hw-cos-signal-ground);
+  --surface: var(--hw-cos-signal-tile);
+  --well: var(--hw-cos-signal-panel);
+  --text: var(--hw-cos-signal-ink);
+  --muted: var(--hw-cos-signal-muted);
+  --cbtn: var(--hw-cos-signal-acc);
+  --clink: var(--hw-cos-signal-acc2);
+  --cline: var(--hw-cos-signal-border);
+  border-color: var(--hw-cos-signal-border);
+  box-shadow: var(--hw-cos-signal-shadow);
+}
+.hw-uname--neon-signal-1989 {
+  background: linear-gradient(98deg, var(--hw-cos-signal-acc) 0%, var(--hw-cos-signal-ink) 46%, var(--hw-cos-signal-acc2) 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+/* ----- 4. Tiffany Conservatory ----- */
+body.hw-profile-page.hw-cosmetic-pack--tiffany-conservatory {
+  --hw-cosmetic-theme-fallback: var(--hw-cos-tiffany-ground);
+  --hw-cosmetic-theme-wash: var(--hw-cos-tiffany-bg);
+}
+body.hw-profile-page.hw-cosmetic-pack--tiffany-conservatory,
+.hw-profile-shell.hw-cosmetic-pack--tiffany-conservatory,
+.steam-panel.hw-cosmetic-pack--tiffany-conservatory {
+  --ground: var(--hw-cos-tiffany-ground);
+  --surface: var(--hw-cos-tiffany-tile);
+  --well: var(--hw-cos-tiffany-panel);
+  --text: var(--hw-cos-tiffany-ink);
+  --muted: var(--hw-cos-tiffany-muted);
+  --cbtn: var(--hw-cos-tiffany-acc);
+  --clink: var(--hw-cos-tiffany-acc2);
+  --cline: var(--hw-cos-tiffany-border);
+  border-color: var(--hw-cos-tiffany-border);
+  box-shadow: var(--hw-cos-tiffany-shadow);
+}
+.hw-uname--tiffany-conservatory {
+  background: linear-gradient(98deg, var(--hw-cos-tiffany-acc) 0%, var(--hw-cos-tiffany-ink) 48%, var(--hw-cos-tiffany-acc2) 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+/* ----- 5. Kintsugi Ink & Ember ----- */
+body.hw-profile-page.hw-cosmetic-pack--kintsugi-ink-ember {
+  --hw-cosmetic-theme-fallback: var(--hw-cos-kintsugi-ground);
+  --hw-cosmetic-theme-wash: var(--hw-cos-kintsugi-bg);
+}
+body.hw-profile-page.hw-cosmetic-pack--kintsugi-ink-ember,
+.hw-profile-shell.hw-cosmetic-pack--kintsugi-ink-ember,
+.steam-panel.hw-cosmetic-pack--kintsugi-ink-ember {
+  --ground: var(--hw-cos-kintsugi-ground);
+  --surface: var(--hw-cos-kintsugi-tile);
+  --well: var(--hw-cos-kintsugi-panel);
+  --text: var(--hw-cos-kintsugi-ink);
+  --muted: var(--hw-cos-kintsugi-muted);
+  --cbtn: var(--hw-cos-kintsugi-acc);
+  --clink: var(--hw-cos-kintsugi-acc2);
+  --cline: var(--hw-cos-kintsugi-border);
+  border-color: var(--hw-cos-kintsugi-border);
+  box-shadow: var(--hw-cos-kintsugi-shadow);
+}
+.hw-uname--kintsugi-ink-ember {
+  background: linear-gradient(98deg, var(--hw-cos-kintsugi-acc) 0%, var(--hw-cos-kintsugi-ink) 48%, var(--hw-cos-kintsugi-acc2) 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+/* ----- Light-surface legibility for Legendary username gradients ----- */
+:is(.hw-social-post, .hw-social-comment, .hw-community__author, .hw-reader-theme-light)
+  :is(.hw-uname--sakura-shrine, .hw-uname--astral-orrery, .hw-uname--neon-signal-1989, .hw-uname--tiffany-conservatory, .hw-uname--kintsugi-ink-ember) {
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--text) 18%, transparent));
+}
+
+/* ----- Reduced Motion Accessibility ----- */
+@media (prefers-reduced-motion: reduce) {
+  .hw-profile-hybrid .steam-name,
+  .hw-cosmetic-pack,
+  .hw-cosmetic-frame,
+  .hw-cosmetic-frame__img {
+    animation: none !important;
+    transition: none !important;
+  }
+}

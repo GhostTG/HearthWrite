@@ -110,20 +110,6 @@ if (!function_exists('hw_cosmetics_enqueue_assets')) {
             $wisps = ($uid && function_exists('hw_wisps_balance')) ? (int) hw_wisps_balance($uid) : 0;
             $user_obj = $uid ? get_userdata($uid) : null;
             $sample_chapter_url = '';
-            $sample_chapters = get_posts([
-                'post_type' => 'chapter',
-                'post_status' => 'publish',
-                'posts_per_page' => 12,
-                'no_found_rows' => true,
-                'orderby' => 'date',
-                'order' => 'DESC',
-            ]);
-            foreach ($sample_chapters as $ch_post) {
-                if ($ch_post instanceof WP_Post && strlen(trim(wp_strip_all_tags((string) $ch_post->post_content))) >= 80) {
-                    $sample_chapter_url = (string) get_permalink((int) $ch_post->ID);
-                    break;
-                }
-            }
             $packs_meta = [];
             if (function_exists('hw_cosmetic_packs_catalog')) {
                 foreach (hw_cosmetic_packs_catalog() as $pid => $pdef) {
@@ -220,13 +206,28 @@ if (!function_exists('hw_cosmetics_shortcode')) {
         $shop = function_exists('hw_cosmetics_shop_list_for_hub')
             ? hw_cosmetics_shop_list_for_hub($uid, ['sort' => 'rarity'])
             : hw_cosmetics_shop_list(['sort' => 'rarity']);
+        $owned_map = ($uid > 0 && function_exists('hw_cosmetics_user_owned_map'))
+            ? hw_cosmetics_user_owned_map($uid)
+            : [];
+        $non_empty_cats = [];
         foreach ($shop as &$row) {
-            if (($row['kind'] ?? '') === 'pack') {
+            $rcat = sanitize_key((string) ($row['category'] ?? ''));
+            if ($rcat !== '') {
+                $non_empty_cats[$rcat] = true;
+            }
+            if (($row['kind'] ?? '') === 'pack' || ($row['kind'] ?? '') === 'room_theme') {
+                $non_empty_cats['theme_pack'] = true;
                 continue;
             }
-            $row['owned'] = hw_cosmetics_user_owns($uid, (int) $row['id']);
+            $row['owned'] = $uid > 0 && !empty($owned_map[(int) ($row['id'] ?? 0)]);
         }
         unset($row);
+        $visible_categories = array_values(array_filter($categories, static function (string $cat) use ($non_empty_cats): bool {
+            if (in_array($cat, ['badge', 'sticker_pack', 'room_theme'], true)) {
+                return !empty($non_empty_cats[$cat]);
+            }
+            return !empty($non_empty_cats[$cat]);
+        }));
         $inventory = function_exists('hw_cosmetics_inventory_list_for_hub')
             ? hw_cosmetics_inventory_list_for_hub($uid)
             : hw_cosmetics_inventory_list($uid);
@@ -322,7 +323,7 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                             <button type="button" class="m2c-cat-nav m2c-cat-nav--prev" data-hw-cat-prev aria-label="<?php esc_attr_e('Scroll categories left', 'default'); ?>">&#8249;</button>
                             <div class="m2c-cat-pills" data-hw-cat-track role="tablist" aria-label="<?php esc_attr_e('Shop categories', 'default'); ?>">
                                 <button type="button" class="m2c-cat-pill is-active" data-hw-cat-pill="" aria-selected="true"><?php esc_html_e('All', 'default'); ?></button>
-                                <?php foreach ($categories as $cat) : ?>
+                                <?php foreach ($visible_categories as $cat) : ?>
                                     <button type="button" class="m2c-cat-pill" data-hw-cat-pill="<?php echo esc_attr($cat); ?>" aria-selected="false"><?php echo esc_html($cat_labels[$cat] ?? $cat); ?></button>
                                 <?php endforeach; ?>
                             </div>
@@ -331,7 +332,7 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                         <div class="m2c-toolbar-r">
                             <select class="screen-reader-text" data-hw-filter="category" aria-hidden="true" tabindex="-1">
                                 <option value=""><?php esc_html_e('All categories', 'default'); ?></option>
-                                <?php foreach ($categories as $cat) : ?>
+                                <?php foreach ($visible_categories as $cat) : ?>
                                     <option value="<?php echo esc_attr($cat); ?>"><?php echo esc_html($cat_labels[$cat] ?? $cat); ?></option>
                                 <?php endforeach; ?>
                             </select>
@@ -474,6 +475,54 @@ if (!function_exists('hw_cosmetics_shortcode')) {
                     </div>
                 </div>
             </div>
+            <div class="m2c-gift-modal" data-hw-buy-modal hidden role="dialog" aria-modal="true" aria-labelledby="hw-cosmetics-buy-title">
+                <div class="m2c-gift-modal__backdrop" data-hw-buy-close></div>
+                <div class="m2c-gift-modal__panel lib-slab">
+                    <header class="csh">
+                        <h2 id="hw-cosmetics-buy-title" class="cst"><?php esc_html_e('Confirm Purchase', 'default'); ?></h2>
+                        <button type="button" class="cbtn sm" data-hw-buy-close aria-label="<?php esc_attr_e('Close', 'default'); ?>">&times;</button>
+                    </header>
+                    <p class="m2c-gift-modal__item" data-hw-buy-item-label></p>
+                    <p class="m2c-buy-modal__note" data-hw-buy-note><?php esc_html_e('Confirm to add this cosmetic to your inventory, or send it as a gift to a friend.', 'default'); ?></p>
+                    <div class="m2c-gift-actions">
+                        <button type="button" class="cbtn pri" data-hw-buy-confirm><?php esc_html_e('Confirm Purchase', 'default'); ?></button>
+                        <button type="button" class="cbtn" data-hw-buy-gift hidden><?php esc_html_e('Gift to a Friend', 'default'); ?></button>
+                        <button type="button" class="cbtn" data-hw-buy-close><?php esc_html_e('Cancel', 'default'); ?></button>
+                    </div>
+                </div>
+            </div>
+            <div class="m2c-gift-modal" data-hw-gift-modal hidden role="dialog" aria-modal="true" aria-labelledby="hw-cosmetics-gift-title">
+                <div class="m2c-gift-modal__backdrop" data-hw-gift-close></div>
+                <div class="m2c-gift-modal__panel lib-slab">
+                    <header class="csh">
+                        <h2 id="hw-cosmetics-gift-title" class="cst"><?php esc_html_e('Gift to a Friend', 'default'); ?></h2>
+                        <button type="button" class="cbtn sm" data-hw-gift-close aria-label="<?php esc_attr_e('Close', 'default'); ?>">&times;</button>
+                    </header>
+                    <p class="m2c-gift-modal__item" data-hw-gift-item-label></p>
+                    <form class="m2c-gift-form" data-hw-gift-form>
+                        <input type="hidden" name="item_id" value="0" data-hw-gift-item-id />
+                        <input type="hidden" name="pack_id" value="" data-hw-gift-pack-id />
+                        <input type="hidden" name="recipient_id" value="0" data-hw-gift-recipient-id />
+                        <label class="m2c-gift-field">
+                            <span><?php esc_html_e('Recipient username', 'default'); ?></span>
+                            <div class="m2c-gift-lookup">
+                                <input type="text" name="username" placeholder="<?php esc_attr_e('@username', 'default'); ?>" autocomplete="off" data-hw-gift-username required />
+                                <button type="button" class="cbtn sm" data-hw-gift-find><?php esc_html_e('Find', 'default'); ?></button>
+                            </div>
+                        </label>
+                        <div class="m2c-gift-recipient md-well" data-hw-gift-recipient hidden></div>
+                        <label class="m2c-gift-field">
+                            <span><?php esc_html_e('Gift note (optional)', 'default'); ?></span>
+                            <input type="text" name="note" maxlength="180" placeholder="<?php esc_attr_e('Enjoy this cosmetic!', 'default'); ?>" data-hw-gift-note />
+                        </label>
+                        <p class="hw-cosmetics__msg" data-hw-gift-msg hidden></p>
+                        <div class="m2c-gift-actions">
+                            <button type="submit" class="cbtn pri" data-hw-gift-submit disabled><?php esc_html_e('Send Gift', 'default'); ?></button>
+                            <button type="button" class="cbtn" data-hw-gift-close><?php esc_html_e('Cancel', 'default'); ?></button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </main>
         <?php
         return ob_get_clean();
@@ -561,7 +610,20 @@ if (!function_exists('hw_cosmetics_render_pack_preview')) {
             ?>
             <div class="m2c-pk-scene hw-cosmetic-pack--<?php echo esc_attr(sanitize_html_class($pack_id)); ?>" aria-hidden="true">
                 <?php if ($theme_url !== '') : ?>
-                    <img class="m2c-pk-scene__bg" src="<?php echo esc_url($theme_url); ?>" alt="" loading="lazy" decoding="async" />
+                    <?php
+                    if (function_exists('hw_cosmetics_render_media_tag')) {
+                        $hw_bg_tag = hw_cosmetics_render_media_tag($theme_url, [
+                            'alpha' => false,
+                            'class' => 'm2c-pk-scene__bg',
+                            'autoplay' => false,
+                            'hover_play' => true,
+                            'preload' => 'metadata',
+                        ]);
+                        echo $hw_bg_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    } else {
+                        echo '<img class="m2c-pk-scene__bg" src="' . esc_url($theme_url) . '" alt="" loading="lazy" decoding="async" />';
+                    }
+                    ?>
                     <span class="m2c-pk-scene__veil"></span>
                 <?php endif; ?>
                 <?php if ($frame_url !== '') : ?>
@@ -569,7 +631,22 @@ if (!function_exists('hw_cosmetics_render_pack_preview')) {
                         <?php if ($avatar_url !== '') : ?>
                             <img class="m2c-pk-av__img" src="<?php echo esc_url($avatar_url); ?>" alt="" width="74" height="74" loading="lazy" decoding="async" />
                         <?php endif; ?>
-                        <img class="m2c-pk-av__frame" src="<?php echo esc_url($frame_url); ?>" alt="" width="128" height="128" loading="lazy" decoding="async" />
+                        <?php
+                        if (function_exists('hw_cosmetics_render_media_tag')) {
+                            $hw_frame_tag = hw_cosmetics_render_media_tag($frame_url, [
+                                'alpha' => true,
+                                'class' => 'm2c-pk-av__frame',
+                                'width' => 128,
+                                'height' => 128,
+                                'autoplay' => false,
+                                'hover_play' => true,
+                                'preload' => 'metadata',
+                            ]);
+                            echo $hw_frame_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                        } else {
+                            echo '<img class="m2c-pk-av__frame" src="' . esc_url($frame_url) . '" alt="" width="128" height="128" loading="lazy" decoding="async" />';
+                        }
+                        ?>
                     </span>
                 <?php endif; ?>
             </div>

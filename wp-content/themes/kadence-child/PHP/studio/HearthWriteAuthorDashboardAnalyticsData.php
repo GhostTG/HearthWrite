@@ -292,6 +292,9 @@ if (!function_exists('hw_ad_get_analytics_overview_data')) {
             'insights' => $insights,
             'recommendations' => $recommendations,
             'activity' => $activity,
+            'chapter_scroll_funnels' => ($selected_id > 0 && function_exists('hw_ad_analytics_chapter_scroll_funnels'))
+                ? hw_ad_analytics_chapter_scroll_funnels($selected_id, $range)
+                : [],
             'low_data' => !$has_any_metric,
             'low_data_message' => __('Limited analytics data available. Metrics will populate as readers engage with your story.', 'default'),
         ];

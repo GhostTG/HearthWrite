@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   featuresForPreset, PRESETS, WORLD_CLIMATES, WORLD_SEA_LEVELS, WORLD_THEMES,
   type AtlasBase, type GeneratedFeature, type GeneratedFeatures,
@@ -8,8 +8,9 @@ import {
 import { LIGHTING_MOODS, WORLD_SETTINGS, type LightingMood, type WorldSetting } from "./mapModel";
 import { isPresetUnlocked, isPrintExportUnlocked, isSettingUnlocked, type AtlasEntitlements } from "./atlasPacks";
 import { calculateTerrainTravel, TRAVEL_MODES, type TravelMode } from "./atlasTravel";
-import { simulateWorld } from "./worldSim";
 import { applySculptOps, type SculptOp } from "./worldSculpt";
+import type { WorldSimulation } from "./worldSimTypes";
+import { getCachedWorldSim, requestWorldSim } from "./worldWorkerClient";
 
 const STORY_OVERLAYS: readonly (readonly [Layer, string])[] = [
   ["realms", "Realms / Districts"],
@@ -18,7 +19,7 @@ const STORY_OVERLAYS: readonly (readonly [Layer, string])[] = [
   ["labels", "Labels"],
 ];
 
-export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = "fantasy", floor = 0, lighting = "day", theme = "parchment", climate, seaLevel, layers, features, busy, readerVisible, temporal, listView, mapWidthKm, pins, sculptOps, entitlements, onLayer, onFeature, onPreset, onStyle, onSetting, onFloor, onLighting, onTheme, onClimate, onSeaLevel, onSeed, onToggleTemporal, onToggleMarkers, onNewSubmap, onUpload, onReaderVisible, onExportPrint }: {
+export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = "fantasy", floor = 0, lighting = "day", theme = "parchment", climate, seaLevel, layers, features, busy, readerVisible, temporal, listView, mapWidthKm, pins, sculptOps, entitlements, onLayer, onFeature, onPreset, onStyle, onSetting, onFloor, onLighting, onTheme, onClimate, onSeaLevel, onSeed, onToggleTemporal, onToggleMarkers, onNewSubmap, onUpload, onReaderVisible, onExportPrint, onExportWebShare }: {
   preset: AtlasBase; seed: string; style: string; styleOptions?: ReadonlyArray<readonly [string, string]>; setting?: WorldSetting; floor?: number; lighting?: LightingMood; theme?: WorldTheme; climate: WorldClimate; seaLevel: WorldSeaLevel; layers: Layers; features: GeneratedFeatures; busy: boolean;
   readerVisible?: boolean;
   temporal?: boolean;
@@ -43,6 +44,7 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
   onUpload: () => void;
   onReaderVisible?: (visible: boolean) => void;
   onExportPrint?: (opts: { grayscale: boolean; cartouche: boolean; bookGutter: boolean }) => void;
+  onExportWebShare?: (opts: { cartouche: boolean }) => void;
 }) {
   const optionalFeatures = featuresForPreset(preset);
   const [fromPin, setFromPin] = useState<number>(pins?.[0]?.id ?? 0);
@@ -61,14 +63,41 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
   const bx = pB?.x ?? 0;
   const by = pB?.y ?? 0;
 
-  const worldSim = useMemo(() => {
+  const worldStyle = (style || "continents") as WorldStyle;
+  const simKey = `${seed}|${worldStyle}|${climate}|${seaLevel}`;
+  const [workerSimEntry, setWorkerSimEntry] = useState<{ key: string; sim: WorldSimulation } | null>(() => {
     if (!validPair) return null;
-    const baseSim = simulateWorld(seed, (style || "continents") as WorldStyle, 280, 175, 960, 600, climate, seaLevel);
+    const cached = getCachedWorldSim(seed, worldStyle, climate, seaLevel);
+    return cached ? { key: simKey, sim: cached } : null;
+  });
+
+  // Offload terrain simulation for Travel Calculator onto worldWorker.ts (zero main-thread stall).
+  useEffect(() => {
+    if (!validPair) return;
+    const cached = getCachedWorldSim(seed, worldStyle, climate, seaLevel);
+    if (cached) {
+      queueMicrotask(() => setWorkerSimEntry((prev) => (prev?.key === simKey && prev.sim === cached ? prev : { key: simKey, sim: cached })));
+      return;
+    }
+    let cancelled = false;
+    void requestWorldSim(seed, worldStyle, climate, seaLevel).then((sim) => {
+      if (!cancelled && sim) {
+        setWorkerSimEntry({ key: simKey, sim });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [validPair, seed, worldStyle, climate, seaLevel, simKey]);
+
+  const baseSim = workerSimEntry?.key === simKey ? workerSimEntry.sim : null;
+  const worldSim = useMemo(() => {
+    if (!validPair || !baseSim) return null;
     return sculptOps?.length ? applySculptOps(baseSim, sculptOps) : baseSim;
-  }, [validPair, seed, style, climate, seaLevel, sculptOps]);
+  }, [validPair, baseSim, sculptOps]);
 
   const travelResult = useMemo(() => {
-    if (!validPair || !worldSim) return null;
+    if (!validPair) return null;
     return calculateTerrainTravel([ax, ay], [bx, by], mapWidthKm || 1000, travelMode, worldSim);
   }, [validPair, worldSim, ax, ay, bx, by, mapWidthKm, travelMode]);
 
@@ -173,7 +202,11 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
           {travelResult ? (
             <div className="atlas-layer" style={{ display: "grid", gap: "4px", fontSize: "0.78rem" }}>
               <div><strong>{travelResult.distanceKm} km</strong> · {travelResult.days}d {travelResult.hours}h</div>
-              <div>Mtn {travelResult.mountainPct}% · Forest {travelResult.forestPct}% · Water {travelResult.waterPct}%</div>
+              {worldSim ? (
+                <div>Mtn {travelResult.mountainPct}% · Forest {travelResult.forestPct}% · Water {travelResult.waterPct}%</div>
+              ) : (
+                <div>Sampling terrain relief…</div>
+              )}
               {travelResult.warning ? <div style={{ color: "var(--bad)" }}>{travelResult.warning}</div> : null}
             </div>
           ) : null}
@@ -189,20 +222,33 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
           </div>
         </>
       ) : null}
-      {onExportPrint ? (
-        <>
-          <strong>300 DPI Print Export</strong>
+      {onExportWebShare || onExportPrint ? (
+        <div className="atlas-settings">
+          <strong>Export Map PNG</strong>
           <div className="atlas-layer"><label><input type="checkbox" checked={printCartouche} onChange={(e) => setPrintCartouche(e.target.checked)} /> Title cartouche</label></div>
-          <div className="atlas-layer"><label><input type="checkbox" checked={printGrayscale} onChange={(e) => setPrintGrayscale(e.target.checked)} /> Grayscale ink (KDP)</label></div>
-          <div className="atlas-layer"><label><input type="checkbox" checked={printGutter} onChange={(e) => setPrintGutter(e.target.checked)} /> Two-page book gutter</label></div>
-          <button
-            type="button"
-            className="btn sm pri"
-            onClick={() => onExportPrint({ grayscale: printGrayscale, cartouche: printCartouche, bookGutter: printGutter })}
-          >
-            {entitlements && !isPrintExportUnlocked(entitlements) ? "Unlock 300 DPI Export (400 EMB)" : "Export 300 DPI PNG"}
-          </button>
-        </>
+          {onExportWebShare ? (
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => onExportWebShare({ cartouche: printCartouche })}
+            >
+              Export Web PNG (1200px · Free)
+            </button>
+          ) : null}
+          {onExportPrint ? (
+            <>
+              <div className="atlas-layer"><label><input type="checkbox" checked={printGrayscale} onChange={(e) => setPrintGrayscale(e.target.checked)} /> Grayscale ink (KDP)</label></div>
+              <div className="atlas-layer"><label><input type="checkbox" checked={printGutter} onChange={(e) => setPrintGutter(e.target.checked)} /> Two-page book gutter</label></div>
+              <button
+                type="button"
+                className="btn sm pri"
+                onClick={() => onExportPrint({ grayscale: printGrayscale, cartouche: printCartouche, bookGutter: printGutter })}
+              >
+                {entitlements && !isPrintExportUnlocked(entitlements) ? "Unlock 4K Print Export (400 EMB)" : "Export 4K Print PNG"}
+              </button>
+            </>
+          ) : null}
+        </div>
       ) : null}
     </fieldset>
   );
