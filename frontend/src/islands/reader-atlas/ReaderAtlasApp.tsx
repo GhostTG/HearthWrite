@@ -131,9 +131,10 @@ export function ReaderAtlasApp({ boot }: { boot: ReaderAtlasBootstrap }) {
   });
   const { reclamp, zoomBy, fit, setScale, setOrigin, getScale } = frame;
 
-  // Prefer lightweight <500 KB half-res mobile/reader spritesheets by default in Reader Atlas.
+  // Adaptive "auto" quality: desktop Reader Atlas loads crisp full-res sheets immediately,
+  // while mobile viewports (<=900px), coarse pointers, and Save-Data load <500 KB mobile sheets.
   useEffect(() => {
-    setPixelAtlasQualityMode("mobile");
+    setPixelAtlasQualityMode("auto");
   }, []);
 
   const focusMarkerOnStage = useCallback(

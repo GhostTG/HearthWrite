@@ -1,17 +1,25 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  computeAtlasBackingSize,
+  CRISP_PIXEL_SCALE_THRESHOLD,
   drawPixelAtlasAsset,
+  getPixelAtlasQualityMode,
+  HALF_MIP_SCALE_THRESHOLD,
   quantizeCompassDir,
   resolveDirectionalSprite,
   resolvePixelAtlasMapping,
+  resolveSpriteSamplingMode,
+  setPixelAtlasQualityMode,
+  shouldPreferMobilePixelAtlas,
   TIER3_TO_PIXEL_ATLAS,
   type PixelAtlasGenre,
   type PixelAtlasManifest,
   type PixelAtlasShadowKind,
   type PixelAtlasSpriteRect,
 } from "./atlasPixelAtlasLoader";
+import { computeTileBakeSize } from "./atlasPixelAtlasTiles";
 import { TIER3_ALL_ASSETS } from "./tier3Assets";
 import {
   getAllTier3VariantsForBrush,
@@ -442,5 +450,151 @@ describe("atlasPixelAtlasLoader", () => {
     const fakeCtx = {} as CanvasRenderingContext2D;
     expect(drawPixelAtlasAsset(fakeCtx, "con_glass_tower", 100, 100, 64)).toBe(false);
     expect(drawPixelAtlasAsset(fakeCtx, "non_existent_asset", 100, 100, 64)).toBe(false);
+  });
+
+  describe("desktop crispness, backing floor, tile baking, and auto quality mode", () => {
+    it("enforces a 2x backing resolution floor on desktop pixel maps at 1x zoom and scales up to 3840x2400 when zoomed", () => {
+      for (const preset of ["city", "dungeon", "floorplan"] as const) {
+        const at1x = computeAtlasBackingSize({
+          preset,
+          clientWidth: 860,
+          clientHeight: 538,
+          devicePixelRatio: 1,
+          zoomScale: 1,
+        });
+        expect(at1x.minBackingScale).toBe(2);
+        expect(at1x.width).toBe(1920);
+        expect(at1x.height).toBeGreaterThanOrEqual(1200);
+        expect(at1x.usePixelatedCss).toBe(false);
+
+        const at2x = computeAtlasBackingSize({
+          preset,
+          clientWidth: 960,
+          clientHeight: 600,
+          devicePixelRatio: 1,
+          zoomScale: 2,
+        });
+        expect(at2x.width).toBe(3840);
+        expect(at2x.height).toBe(2400);
+        expect(at2x.usePixelatedCss).toBe(true);
+      }
+
+      const previewSize = computeAtlasBackingSize({
+        preset: "city",
+        clientWidth: 240,
+        clientHeight: 150,
+        devicePixelRatio: 2,
+        zoomScale: 1,
+        preview: true,
+      });
+      expect(previewSize.minBackingScale).toBe(1);
+      expect(previewSize.width).toBe(240);
+      expect(previewSize.usePixelatedCss).toBe(false);
+
+      const interactiveWide = computeAtlasBackingSize({
+        preset: "city",
+        clientWidth: 1200,
+        clientHeight: 750,
+        devicePixelRatio: 1,
+        zoomScale: 1,
+        interactive: true,
+      });
+      expect(interactiveWide.minBackingScale).toBe(1);
+      expect(interactiveWide.width).toBe(960);
+      expect(interactiveWide.usePixelatedCss).toBe(true);
+
+      const worldAt1x = computeAtlasBackingSize({
+        preset: "world",
+        clientWidth: 960,
+        clientHeight: 600,
+        devicePixelRatio: 1,
+        zoomScale: 1,
+      });
+      expect(worldAt1x.minBackingScale).toBe(1);
+      expect(worldAt1x.width).toBe(960);
+      expect(worldAt1x.usePixelatedCss).toBe(false);
+
+      const mobileCity = computeAtlasBackingSize({
+        preset: "city",
+        clientWidth: 375,
+        clientHeight: 234,
+        devicePixelRatio: 2,
+        zoomScale: 1,
+        isMobileViewport: true,
+      });
+      expect(mobileCity.minBackingScale).toBe(1);
+      expect(mobileCity.width).toBe(750);
+    });
+
+    it("keeps full-res v4.5 buildings crisp at 1x desktop (2x backing) and reserves half-mip for heavy thumbnail shrinks", () => {
+      // Tall wizard tower (206px), watchtower (168px), tavern (159px), cottage (129px) at 2x backing -> effectiveScale 0.54..0.86
+      expect(resolveSpriteSamplingMode("full", CRISP_PIXEL_SCALE_THRESHOLD)).toBe("crisp");
+      expect(resolveSpriteSamplingMode("full", 0.54)).toBe("crisp");
+      expect(resolveSpriteSamplingMode("full", 0.66)).toBe("crisp");
+      expect(resolveSpriteSamplingMode("full", 0.86)).toBe("crisp");
+      expect(resolveSpriteSamplingMode("full", 1.5)).toBe("crisp");
+
+      // Mid-shrink (e.g. interactive 1x drag) avoids blurry 0.5x half-mip
+      expect(resolveSpriteSamplingMode("full", 0.42)).toBe("smooth");
+      expect(resolveSpriteSamplingMode("full", HALF_MIP_SCALE_THRESHOLD)).toBe("smooth");
+
+      // Preview thumbnail heavy shrink (<0.35) uses half-mip cleanly
+      expect(resolveSpriteSamplingMode("full", 0.12)).toBe("half-mip");
+      expect(resolveSpriteSamplingMode("full", 0.34)).toBe("half-mip");
+
+      // Mobile lossy sheets stay smooth at normal scale and half-mip only on heavy shrinks
+      expect(resolveSpriteSamplingMode("mobile", 0.8)).toBe("smooth");
+      expect(resolveSpriteSamplingMode("mobile", 0.25)).toBe("half-mip");
+    });
+
+    it("preserves full native tile pixels without bilinear blur for full-res atlases", () => {
+      expect(computeTileBakeSize("full", 32, 64, 64)).toEqual({ bakeW: 64, bakeH: 64, smooth: false });
+      expect(computeTileBakeSize("full", 32, 71, 61)).toEqual({ bakeW: 71, bakeH: 61, smooth: false });
+      expect(computeTileBakeSize("full", 32, 33, 98)).toEqual({ bakeW: 33, bakeH: 98, smooth: false });
+      expect(computeTileBakeSize("full", 64, 64, 64)).toEqual({ bakeW: 64, bakeH: 64, smooth: false });
+      expect(computeTileBakeSize("full", 32, 256, 128)).toEqual({ bakeW: 128, bakeH: 64, smooth: false });
+      expect(computeTileBakeSize("mobile", 32, 22, 22)).toEqual({ bakeW: 32, bakeH: 32, smooth: true });
+    });
+
+    it("selects full-res on desktop and mobile sheets on phones, coarse pointers, and Save-Data in auto mode", () => {
+      const prevMode = getPixelAtlasQualityMode();
+      try {
+        setPixelAtlasQualityMode("auto");
+        const stubEnv = (opts: { narrow?: boolean; coarse?: boolean; saveData?: boolean; effectiveType?: string }) => {
+          vi.stubGlobal("window", {
+            matchMedia: (q: string) => ({
+              matches:
+                (q.includes("max-width: 900px") && Boolean(opts.narrow)) ||
+                (q.includes("pointer: coarse") && Boolean(opts.coarse)),
+            }),
+          });
+          vi.stubGlobal("navigator", {
+            connection: { saveData: Boolean(opts.saveData), effectiveType: opts.effectiveType ?? "4g" },
+          });
+        };
+
+        stubEnv({});
+        expect(shouldPreferMobilePixelAtlas()).toBe(false);
+
+        stubEnv({ narrow: true });
+        expect(shouldPreferMobilePixelAtlas()).toBe(true);
+
+        stubEnv({ coarse: true });
+        expect(shouldPreferMobilePixelAtlas()).toBe(true);
+
+        stubEnv({ saveData: true });
+        expect(shouldPreferMobilePixelAtlas()).toBe(true);
+
+        setPixelAtlasQualityMode("full");
+        expect(shouldPreferMobilePixelAtlas()).toBe(false);
+
+        setPixelAtlasQualityMode("mobile");
+        stubEnv({});
+        expect(shouldPreferMobilePixelAtlas()).toBe(true);
+      } finally {
+        vi.unstubAllGlobals();
+        setPixelAtlasQualityMode(prevMode);
+      }
+    });
   });
 });

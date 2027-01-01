@@ -70,7 +70,7 @@ const ATLAS_CACHE = new Map<PixelAtlasGenre, LoadedAtlas>();
 const LISTENERS = new Set<(genre: PixelAtlasGenre) => void>();
 let ATLAS_REVISION = 0;
 let QUALITY_MODE: PixelAtlasQualityMode = "auto";
-const ATLAS_ASSET_VERSION = "20261229a";
+const ATLAS_ASSET_VERSION = "20270101a";
 
 /**
  * Configure whether pixel spritesheets prefer half-res mobile/reader sheets
@@ -590,11 +590,47 @@ function getHalfResSpriteCanvas(
   return c;
 }
 
+export const CRISP_PIXEL_SCALE_THRESHOLD = 0.5;
+export const HALF_MIP_SCALE_THRESHOLD = 0.35;
+export type SpriteSamplingMode = "crisp" | "smooth" | "half-mip";
+
+/** Picks crisp nearest-neighbor for desktop 1x/zoomed full sprites, direct smooth for mid-shrinks/mobile, and half-mip only for heavy thumbnail shrinks (<0.35). */
+export function resolveSpriteSamplingMode(quality: "mobile" | "full", effectiveScale: number): SpriteSamplingMode {
+  if (quality === "full" && effectiveScale >= CRISP_PIXEL_SCALE_THRESHOLD) return "crisp";
+  return effectiveScale < HALF_MIP_SCALE_THRESHOLD ? "half-mip" : "smooth";
+}
+
+export interface AtlasBackingSizeInput {
+  preset: string; clientWidth: number; clientHeight: number; devicePixelRatio: number;
+  zoomScale: number; preview?: boolean; interactive?: boolean; isMobileViewport?: boolean; logicalWidth?: number;
+}
+export interface AtlasBackingSize { width: number; height: number; minBackingScale: number; usePixelatedCss: boolean; }
+
+/** Computes backing canvas size and CSS pixelated state; desktop pixel presets enforce a 2x floor (~1920x1200 at 1x, up to 3840x2400 zoomed). */
+export function computeAtlasBackingSize(input: AtlasBackingSizeInput): AtlasBackingSize {
+  const { preset, clientWidth, clientHeight, devicePixelRatio, zoomScale, preview = false, interactive = false, isMobileViewport = false, logicalWidth = 960 } = input;
+  const isPixelPreset = preset === "city" || preset === "dungeon" || preset === "floorplan";
+  const fastInteractive = Boolean(interactive) && !preview;
+  const minBackingScale = isPixelPreset && !preview && !fastInteractive && !isMobileViewport ? 2 : 1;
+  const baseDpr = preview || fastInteractive ? 1 : Math.max(minBackingScale, Math.min(2, devicePixelRatio || 1));
+  const zScale = zoomScale || 1;
+  const zoomBoost = preview || fastInteractive ? 1 : zScale >= 3.0 ? 3.25 : zScale >= 2.0 ? 2.25 : zScale >= 1.25 ? 1.5 : 1;
+  const maxW = preview ? 480 : fastInteractive ? 960 : 3840;
+  const safeClientW = Math.max(1, clientWidth);
+  const aspect = Math.max(1, clientHeight) / safeClientW;
+  const rawW = Math.round(Math.max(safeClientW * baseDpr * zoomBoost, minBackingScale > 1 ? logicalWidth * minBackingScale * zoomBoost : 0));
+  const scaleClamp = rawW > maxW ? maxW / rawW : 1;
+  const width = Math.max(1, Math.round(rawW * scaleClamp));
+  const height = Math.max(1, Math.round(width * aspect));
+  const usePixelatedCss = isPixelPreset && !preview && (zScale > 1.05 || safeClientW * zScale > width);
+  return { width, height, minBackingScale, usePixelatedCss };
+}
+
 /**
  * Draws a specific sprite directly by `(genre, slug)` from the v2/v4.5 pixel atlas.
  * Automatically picks true 8-way 3D directional sprites when rotated, supports multi-page
- * atlases and 0.5x mobile sheets, and uses bleed-free mipmap + high-quality smoothing whenever
- * downscaling so detailed v4.5 sprites never look grainy, muddy, or scratchy.
+ * atlases and 0.5x mobile sheets, keeps desktop 1x and zoomed sprites crisp via nearest-neighbor
+ * sampling, and reserves bleed-free 0.5x mipmaps strictly for heavy thumbnail shrinks.
  */
 export function drawPixelAtlasSprite(
   ctx: CanvasRenderingContext2D,
@@ -628,7 +664,7 @@ export function drawPixelAtlasSprite(
     deviceScale = Math.max(0.25, Math.hypot(m.a, m.b));
   }
   const effectiveScale = (dw / Math.max(1, src.sw)) * deviceScale;
-  const useCrispPixelSampling = atlas.quality === "full" && effectiveScale >= 0.78;
+  const samplingMode = resolveSpriteSamplingMode(atlas.quality, effectiveScale);
 
   ctx.save();
   ctx.translate(x, y);
@@ -637,13 +673,14 @@ export function drawPixelAtlasSprite(
   drawDirectionalShadow(ctx, dx, dy, dw, dh, rect.shadowKind);
   if (flipX) ctx.scale(-1, 1);
 
-  if (useCrispPixelSampling) {
+  if (samplingMode === "crisp") {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(pageImg, src.sx, src.sy, src.sw, src.sh, dx, dy, dw, dh);
   } else {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    const halfMip = effectiveScale < 0.48 ? getHalfResSpriteCanvas(genre, atlas, pageImg, rect) : null;
+    const halfMip =
+      samplingMode === "half-mip" ? getHalfResSpriteCanvas(genre, atlas, pageImg, rect) : null;
     if (halfMip) {
       ctx.drawImage(halfMip, 0, 0, halfMip.width, halfMip.height, dx, dy, dw, dh);
     } else {

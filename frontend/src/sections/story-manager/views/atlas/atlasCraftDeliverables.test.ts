@@ -214,4 +214,14 @@ describe("System 11 Atlas deliverables", () => {
       expect(mobileBytes).toBeGreaterThan(20_000);
     }
   });
+
+  it("uses adaptive auto pixel atlas quality in ReaderAtlasApp so desktop renders crisp full-res sheets", () => {
+    const readerAppPath = path.resolve(
+      __dirname,
+      "../../../../islands/reader-atlas/ReaderAtlasApp.tsx",
+    );
+    const src = fs.readFileSync(readerAppPath, "utf8");
+    expect(src).toContain('setPixelAtlasQualityMode("auto")');
+    expect(src).not.toContain('setPixelAtlasQualityMode("mobile")');
+  });
 });
