@@ -376,7 +376,7 @@ function hw_story_get_chapter_meta_rows(int $story_id, bool $refresh = false): a
         $by_id = [];
         foreach (array_chunk($cached_ids, 250) as $chunk) {
             $ph = implode(',', array_fill(0, count($chunk), '%d'));
-            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- IN placeholders bound via $chunk.
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- IN placeholders bound via $chunk.
             $fetched = $wpdb->get_results($wpdb->prepare("SELECT ID, post_title, post_name, post_date_gmt, post_date, post_modified_gmt, menu_order, post_parent FROM {$wpdb->posts} WHERE post_type = 'chapter' AND post_status = 'publish' AND ID IN ({$ph})", $chunk), ARRAY_A);
             foreach ($fetched ?: [] as $r) $by_id[(int) $r['ID']] = $r;
         }
@@ -663,7 +663,7 @@ function hw_hero_reader_completed_chapters_for_story($story_id) {
 if (!function_exists('hw_story_is_passive_get_request')) {
 function hw_story_is_passive_get_request() {
     return isset($_SERVER['REQUEST_METHOD'])
-        && strtoupper((string) $_SERVER['REQUEST_METHOD']) === 'GET'
+        && strtoupper(sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_METHOD']))) === 'GET'
         && (!defined('WP_CLI') || !WP_CLI)
         && (!function_exists('wp_doing_cron') || !wp_doing_cron());
 }

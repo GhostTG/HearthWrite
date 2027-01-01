@@ -373,7 +373,7 @@ if (!function_exists('hw_founding_authors_shortcode')) {
                 </header>
 
                 <div class="hw-fh-preview" data-cos-backdrop="first-hearth">
-                    <img class="hw-fh-preview__bg" src="<?php echo esc_url($cosm . 'backdrops/first-hearth.webp'); ?>" alt="<?php esc_attr_e('Hall of the First Hearth animated sanctuary backdrop', 'default'); ?>" width="1920" height="1080" loading="eager" decoding="async" />
+                    <video class="hw-fh-preview__bg" src="<?php echo esc_url($cosm . 'backdrops/first-hearth.mp4'); ?>" poster="<?php echo esc_url($cosm . 'backdrops/first-hearth.webp'); ?>" width="1920" height="1080" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>
                     <div class="hw-fh-preview__card">
                         <div class="hw-fh-preview__av">
                             <span class="hw-fh-preview__av-core" aria-hidden="true">FH</span>

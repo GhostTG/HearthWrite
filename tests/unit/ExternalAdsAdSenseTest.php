@@ -57,6 +57,9 @@ final class ExternalAdsAdSenseTest extends HearthwriteUnitTestCase {
         Functions\when('wp_doing_ajax')->justReturn(false);
         Functions\when('wp_doing_cron')->justReturn(false);
         Functions\when('wp_is_json_request')->justReturn(false);
+        Functions\when('wp_parse_url')->alias(static function (string $url, int $component = -1) {
+            return parse_url($url, $component);
+        });
 
         $this->assertTrue(hw_adsense_should_load_script());
 

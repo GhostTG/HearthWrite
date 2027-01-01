@@ -365,7 +365,7 @@ function kchw_hw_route_needs_badges(): bool {
             return true;
         }
     }
-    $uri = isset($_SERVER['REQUEST_URI']) ? strtolower((string) wp_unslash($_SERVER['REQUEST_URI'])) : '';
+    $uri = isset($_SERVER['REQUEST_URI']) ? strtolower(sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI']))) : '';
     if ($uri !== '' && preg_match('#/(studio|leaderboard|rankings|profile|cosmetics)#', $uri)) {
         return true;
     }
@@ -388,7 +388,7 @@ function kchw_hw_route_has_cursor_surface(): bool {
             return true;
         }
     }
-    $uri = isset($_SERVER['REQUEST_URI']) ? strtolower((string) wp_unslash($_SERVER['REQUEST_URI'])) : '';
+    $uri = isset($_SERVER['REQUEST_URI']) ? strtolower(sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI']))) : '';
     return $uri !== '' && strpos($uri, '/studio') !== false;
 }
 

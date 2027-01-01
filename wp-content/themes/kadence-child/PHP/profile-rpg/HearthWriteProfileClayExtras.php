@@ -638,6 +638,8 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
                                     $pstyle = $pack_style_map[$pid] ?? 'cozy';
                                     $pbg = (string) ($pk['theme_url'] ?? '');
                                     $pframe = (string) ($pk['frame_url'] ?? '');
+                                    $pbg_src = function_exists('hw_cosmetics_resolve_media_sources') ? hw_cosmetics_resolve_media_sources($pbg, false) : ['mp4' => '', 'webm' => ''];
+                                    $pfr_src = function_exists('hw_cosmetics_resolve_media_sources') ? hw_cosmetics_resolve_media_sources($pframe, true) : ['mov' => '', 'webm' => ''];
                                     $pcat_def = function_exists('hw_cosmetic_packs_catalog') ? (hw_cosmetic_packs_catalog()[$pid] ?? []) : [];
                                     $pcursor = (string) ($pcat_def['cursor']['url'] ?? '');
                                     $ptitle = (string) ($pk['name'] ?? $pid);
@@ -646,7 +648,11 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
                                             data-hw-pf-equip-pack="<?php echo esc_attr($pid); ?>"
                                             data-pack-style="<?php echo esc_attr($pstyle); ?>"
                                             data-pack-bg="<?php echo esc_url($pbg); ?>"
+                                            data-pack-bg-mp4="<?php echo esc_url((string) ($pbg_src['mp4'] ?? '')); ?>"
+                                            data-pack-bg-webm="<?php echo esc_url((string) ($pbg_src['webm'] ?? '')); ?>"
                                             data-pack-frame="<?php echo esc_url($pframe); ?>"
+                                            data-pack-frame-mov="<?php echo esc_url((string) ($pfr_src['mov'] ?? '')); ?>"
+                                            data-pack-frame-webm="<?php echo esc_url((string) ($pfr_src['webm'] ?? '')); ?>"
                                             data-pack-cursor="<?php echo esc_url($pcursor); ?>"
                                             data-pack-title="<?php echo esc_attr($ptitle); ?>">
                                         <span class="pf-cos-chip__thumb">
@@ -686,14 +692,21 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
                                         $rid = (int) ($row['id'] ?? 0);
                                         $rstyle = sanitize_key((string) ($row['meta']['style'] ?? ''));
                                         $rimg = (string) ($row['image_url'] ?? $row['meta']['image_url'] ?? '');
+                                        $rkey = sanitize_key((string) ($row['asset_key'] ?? ''));
+                                        $rsrc = ($cat_key === 'profile_backdrop' && function_exists('hw_cosmetics_resolve_media_sources'))
+                                            ? hw_cosmetics_resolve_media_sources($rimg, false)
+                                            : ['mp4' => '', 'webm' => ''];
                                         $rep = (string) ($row['meta']['epithet'] ?? '');
                                         $is_contain = in_array($cat_key, ['interaction_fx', 'reader_kit'], true);
                                     ?>
                                         <button type="button" class="pf-cos-chip<?php echo $eq_id === $rid ? ' is-active' : ''; ?>"
                                                 data-hw-pf-cos-equip="<?php echo esc_attr((string) $rid); ?>"
                                                 data-cos-cat="<?php echo esc_attr($cat_key); ?>"
+                                                data-cos-key="<?php echo esc_attr($rkey); ?>"
                                                 data-cos-style="<?php echo esc_attr($rstyle); ?>"
                                                 data-cos-img="<?php echo esc_url($rimg); ?>"
+                                                data-cos-mp4="<?php echo esc_url((string) ($rsrc['mp4'] ?? '')); ?>"
+                                                data-cos-webm="<?php echo esc_url((string) ($rsrc['webm'] ?? '')); ?>"
                                                 data-cos-epithet="<?php echo esc_attr($rep); ?>">
                                             <span class="pf-cos-chip__thumb<?php echo $is_contain ? ' is-contain' : ''; ?>">
                                                 <?php if ($rimg !== '') : ?>
@@ -737,9 +750,11 @@ if (!function_exists('hw_profile_clay_banner_editor')) {
                             $of_id = (int) ($of['id'] ?? 0);
                             $of_rarity = sanitize_html_class((string) ($of['rarity'] ?? 'common'));
                             $of_scale = !empty($of['meta']['frame_scale']) ? (float) $of['meta']['frame_scale'] : 1.72;
+                            $of_url = (string) ($of['frame_url'] ?? '');
+                            $of_src = function_exists('hw_cosmetics_resolve_media_sources') ? hw_cosmetics_resolve_media_sources($of_url, true) : ['mov' => '', 'webm' => ''];
                         ?>
                             <label class="pf-border-opt<?php echo $equipped_frame_id === $of_id ? ' is-selected' : ''; ?>">
-                                <input type="radio" name="avatar_frame_id" value="<?php echo esc_attr((string) $of_id); ?>"<?php checked($equipped_frame_id, $of_id); ?> data-hw-border-opt data-frame-url="<?php echo esc_url((string) $of['frame_url']); ?>" data-frame-scale="<?php echo esc_attr(sprintf('%.2f', $of_scale)); ?>">
+                                <input type="radio" name="avatar_frame_id" value="<?php echo esc_attr((string) $of_id); ?>"<?php checked($equipped_frame_id, $of_id); ?> data-hw-border-opt data-frame-url="<?php echo esc_url($of_url); ?>" data-frame-mov="<?php echo esc_url((string) ($of_src['mov'] ?? '')); ?>" data-frame-webm="<?php echo esc_url((string) ($of_src['webm'] ?? '')); ?>" data-frame-scale="<?php echo esc_attr(sprintf('%.2f', $of_scale)); ?>">
                                 <span class="pf-border-opt__stage">
                                     <span class="pf-border-opt__av">
                                         <?php if ($avatar_url !== '') : ?>

@@ -39,36 +39,50 @@
   color: var(--clink, var(--h3-accent));
 }
 
-/* PromoCard mounted inside H3 horizontal rails (Home New this week, Collections rails) */
+/* Shelf-native PromoCard mounted inside H3 horizontal rails (Home New this week, Collections rails) */
 .hw-h3 .bk-col--promo {
   display: flex;
   flex-direction: column;
   width: var(--cw, 180px);
   flex: 0 0 var(--cw, 180px);
   min-width: 0;
-  align-self: stretch;
 }
 
-.hw-h3 .bk-col--promo > .hw-promo-card {
-  flex: 1 1 auto;
-  height: 100%;
-  border-radius: var(--jacket, var(--hw-radius-md, 10px));
-  background: var(--control, var(--h3-card));
-  border: 1px solid color-mix(in srgb, var(--cbtn, var(--h3-accent)) 28%, var(--cline, var(--h3-line)));
-  box-shadow: var(--clay-cover, var(--h44-btn-shadow));
+.hw-h3 .bk-col--promo > .hw-promo-shelf__bk {
+  width: 100%;
+  flex: none;
 }
 
 .hw-mob-rail > .hw-mob-promo-slot {
-  flex: 0 0 142px;
-  width: 142px;
+  flex: 0 0 106px;
+  width: 106px;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-.hw-mob-rail > .hw-mob-promo-slot > .hw-promo-card {
-  flex: 1 1 auto;
-  height: 100%;
+.hw-mob-rail > .hw-mob-promo-slot .hw-promo-shelf__badge {
+  top: 4px;
+  left: 4px;
+  max-width: calc(100% - 8px);
+  padding: 3px 6px;
+  font-size: 8.5px;
+}
+
+.hw-mob-rail > .hw-mob-promo-slot .hw-promo-shelf__cap {
+  padding: 6px 0 0;
+}
+
+.hw-mob-rail > .hw-mob-promo-slot .hw-promo-shelf__cap .t,
+.hw-mob-rail > .hw-mob-promo-slot .hw-promo-shelf__cap .t a {
+  font: 600 13px / 1.2 var(--disp, var(--h3-disp));
+  color: var(--text, var(--h3-text));
+  text-decoration: none;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* Personalized "Because you read [Story X]" & "Picked for you" rails */

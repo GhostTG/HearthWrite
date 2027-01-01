@@ -427,19 +427,34 @@ if (!function_exists('hw_cosmetic_pack_render_frame_for_pack')) {
      * Render avatar frame wrapper for a resolved cosmetic pack array.
      *
      * @param array<string,mixed> $pack
+     * @param bool                $compact When true (inline comments/feeds), emit lightweight <img>.
      */
-    function hw_cosmetic_pack_render_frame_for_pack(array $pack): string {
+    function hw_cosmetic_pack_render_frame_for_pack(array $pack, bool $compact = false): string {
         if (empty($pack['frame']['url'])) {
             return '';
         }
         $pack_id = sanitize_html_class((string) ($pack['id'] ?? ''));
         $label = (string) ($pack['frame']['label'] ?? __('Profile frame', 'default'));
         $scale = $pack_id === 'first-hearth' ? 1.92 : 1.76;
+        $frame_url = (string) $pack['frame']['url'];
         $extra_attrs = '';
+        $media_html = (!$compact && function_exists('hw_cosmetics_render_media_tag'))
+            ? hw_cosmetics_render_media_tag($frame_url, [
+                'alpha' => true,
+                'class' => 'hw-cosmetic-frame__img',
+                'video_class' => 'hw-cosmetic-frame__video',
+                'width' => 160,
+                'height' => 160,
+                'preload' => 'auto',
+            ])
+            : sprintf(
+                '<img class="hw-cosmetic-frame__img" src="%s" alt="" width="160" height="160" loading="lazy" decoding="async" />',
+                esc_url($frame_url)
+            );
         return sprintf(
-            '<span class="hw-cosmetic-frame%1$s" style="--hw-frame-scale:%4$.2f;"%5$s aria-hidden="true"><img class="hw-cosmetic-frame__img" src="%2$s" alt="" width="160" height="160" loading="lazy" decoding="async" /><span class="screen-reader-text">%3$s</span></span>',
+            '<span class="hw-cosmetic-frame%1$s" style="--hw-frame-scale:%4$.2f;"%5$s aria-hidden="true">%2$s<span class="screen-reader-text">%3$s</span></span>',
             $pack_id !== '' ? ' hw-cosmetic-frame--' . $pack_id : '',
-            esc_url((string) $pack['frame']['url']),
+            $media_html,
             esc_html($label),
             $scale,
             $extra_attrs
@@ -448,12 +463,12 @@ if (!function_exists('hw_cosmetic_pack_render_frame_for_pack')) {
 }
 
 if (!function_exists('hw_cosmetic_pack_render_frame')) {
-    function hw_cosmetic_pack_render_frame($user_id) {
+    function hw_cosmetic_pack_render_frame($user_id, bool $compact = false) {
         $pack = hw_cosmetic_pack_resolve($user_id);
         if (!$pack || empty($pack['frame']['url'])) {
             return '';
         }
-        return hw_cosmetic_pack_render_frame_for_pack($pack);
+        return hw_cosmetic_pack_render_frame_for_pack($pack, $compact);
     }
 }
 

@@ -551,13 +551,18 @@ export const AtlasInspectorPanel = memo(function AtlasInspectorPanel({
 }) {
   const [draftScale, setDraftScale] = useState<number | null>(null);
   const [draftRot, setDraftRot] = useState<number | null>(null);
+  const [prevSelectedOpId, setPrevSelectedOpId] = useState(selectedOp?.id);
   const scaleCommitTimerRef = useRef<number>(0);
   const rotCommitTimerRef = useRef<number>(0);
 
   // Reset local slider drafts when selection changes
-  useEffect(() => {
+  if (prevSelectedOpId !== selectedOp?.id) {
+    setPrevSelectedOpId(selectedOp?.id);
     setDraftScale(null);
     setDraftRot(null);
+  }
+
+  useEffect(() => {
     if (scaleCommitTimerRef.current) {
       window.clearTimeout(scaleCommitTimerRef.current);
       scaleCommitTimerRef.current = 0;

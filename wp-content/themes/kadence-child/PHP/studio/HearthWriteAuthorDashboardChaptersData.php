@@ -1142,7 +1142,7 @@ function hw_ad_ajax_chapter_publish_working_draft() {
     if (!hw_ad_chapter_user_can_edit_story($story_id)) {
         wp_send_json_error(['message' => 'Invalid story.'], 403);
     }
-    $title_override = array_key_exists('title', $_POST) ? (string) wp_unslash($_POST['title']) : null;
+    $title_override = array_key_exists('title', $_POST) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : null;
     // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized inside hw_ad_chapter_publish_working_draft().
     $content_override = array_key_exists('content', $_POST) ? (string) wp_unslash($_POST['content']) : null;
     $result = hw_ad_chapter_publish_working_draft($chapter_id, $story_id, $title_override, $content_override);

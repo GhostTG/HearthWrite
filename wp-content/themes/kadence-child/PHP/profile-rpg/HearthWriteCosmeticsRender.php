@@ -610,7 +610,20 @@ if (!function_exists('hw_cosmetics_render_pack_preview')) {
             ?>
             <div class="m2c-pk-scene hw-cosmetic-pack--<?php echo esc_attr(sanitize_html_class($pack_id)); ?>" aria-hidden="true">
                 <?php if ($theme_url !== '') : ?>
-                    <img class="m2c-pk-scene__bg" src="<?php echo esc_url($theme_url); ?>" alt="" loading="lazy" decoding="async" />
+                    <?php
+                    if (function_exists('hw_cosmetics_render_media_tag')) {
+                        $hw_bg_tag = hw_cosmetics_render_media_tag($theme_url, [
+                            'alpha' => false,
+                            'class' => 'm2c-pk-scene__bg',
+                            'autoplay' => false,
+                            'hover_play' => true,
+                            'preload' => 'metadata',
+                        ]);
+                        echo $hw_bg_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    } else {
+                        echo '<img class="m2c-pk-scene__bg" src="' . esc_url($theme_url) . '" alt="" loading="lazy" decoding="async" />';
+                    }
+                    ?>
                     <span class="m2c-pk-scene__veil"></span>
                 <?php endif; ?>
                 <?php if ($frame_url !== '') : ?>
@@ -618,7 +631,22 @@ if (!function_exists('hw_cosmetics_render_pack_preview')) {
                         <?php if ($avatar_url !== '') : ?>
                             <img class="m2c-pk-av__img" src="<?php echo esc_url($avatar_url); ?>" alt="" width="74" height="74" loading="lazy" decoding="async" />
                         <?php endif; ?>
-                        <img class="m2c-pk-av__frame" src="<?php echo esc_url($frame_url); ?>" alt="" width="128" height="128" loading="lazy" decoding="async" />
+                        <?php
+                        if (function_exists('hw_cosmetics_render_media_tag')) {
+                            $hw_frame_tag = hw_cosmetics_render_media_tag($frame_url, [
+                                'alpha' => true,
+                                'class' => 'm2c-pk-av__frame',
+                                'width' => 128,
+                                'height' => 128,
+                                'autoplay' => false,
+                                'hover_play' => true,
+                                'preload' => 'metadata',
+                            ]);
+                            echo $hw_frame_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                        } else {
+                            echo '<img class="m2c-pk-av__frame" src="' . esc_url($frame_url) . '" alt="" width="128" height="128" loading="lazy" decoding="async" />';
+                        }
+                        ?>
                     </span>
                 <?php endif; ?>
             </div>

@@ -226,6 +226,7 @@ export function createPixelGroundPattern(
   genre: PixelAtlasGenre,
   _tileSize = 64,
 ): CanvasPattern | null {
+  void _tileSize;
   if (typeof document === "undefined") return null;
   const size = 512;
   const key = `ground-v3:${genre}:${size}`;

@@ -860,10 +860,10 @@ function hw_ajax_series_save(): void {
     }
     $res = hw_series_save_record((int) get_current_user_id(), [
         'series_id' => isset($_POST['series_id']) ? absint($_POST['series_id']) : 0,
-        'title' => isset($_POST['title']) ? (string) wp_unslash($_POST['title']) : '',
-        'slug' => isset($_POST['slug']) ? (string) wp_unslash($_POST['slug']) : '',
-        'synopsis' => isset($_POST['synopsis']) ? (string) wp_unslash($_POST['synopsis']) : '',
-        'status' => isset($_POST['status']) ? (string) wp_unslash($_POST['status']) : 'ongoing',
+        'title' => isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '',
+        'slug' => isset($_POST['slug']) ? sanitize_title(wp_unslash((string) $_POST['slug'])) : '',
+        'synopsis' => isset($_POST['synopsis']) ? sanitize_textarea_field(wp_unslash((string) $_POST['synopsis'])) : '',
+        'status' => isset($_POST['status']) ? sanitize_key(wp_unslash((string) $_POST['status'])) : 'ongoing',
         'cover_id' => isset($_POST['cover_id']) ? absint($_POST['cover_id']) : 0,
     ]);
     if (empty($res['ok'])) {
@@ -901,7 +901,7 @@ function hw_ajax_series_assign_story(): void {
     $series_id = isset($_POST['series_id']) ? absint($_POST['series_id']) : 0;
     $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
     $book_order = isset($_POST['book_order']) ? absint($_POST['book_order']) : 1;
-    $entry_label = isset($_POST['entry_label']) ? (string) wp_unslash($_POST['entry_label']) : '';
+    $entry_label = isset($_POST['entry_label']) ? sanitize_text_field(wp_unslash((string) $_POST['entry_label'])) : '';
     $remove = isset($_POST['remove']) && sanitize_text_field((string) wp_unslash($_POST['remove'])) === '1';
     $res = hw_series_assign_story_record($series_id, $story_id, (int) get_current_user_id(), $book_order, $entry_label, $remove);
     if (empty($res['ok'])) {
@@ -920,12 +920,12 @@ function hw_ajax_series_reorder(): void {
         hw_rate_limit_fail_json('series_reorder', 30, 60);
     }
     $series_id = isset($_POST['series_id']) ? absint($_POST['series_id']) : 0;
-    $raw_order = $_POST['story_ids'] ?? '';
-    if (is_string($raw_order)) {
-        $decoded = json_decode(wp_unslash($raw_order), true);
-        $story_ids = is_array($decoded) ? $decoded : explode(',', $raw_order);
-    } elseif (is_array($raw_order)) {
-        $story_ids = $raw_order;
+    if (isset($_POST['story_ids']) && is_array($_POST['story_ids'])) {
+        $story_ids = array_map('absint', wp_unslash($_POST['story_ids']));
+    } elseif (isset($_POST['story_ids'])) {
+        $raw_order = sanitize_text_field(wp_unslash((string) $_POST['story_ids']));
+        $decoded = json_decode($raw_order, true);
+        $story_ids = is_array($decoded) ? array_map('absint', $decoded) : array_map('absint', explode(',', $raw_order));
     } else {
         $story_ids = [];
     }

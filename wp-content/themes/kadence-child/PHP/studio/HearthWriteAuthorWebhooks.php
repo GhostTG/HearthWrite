@@ -388,14 +388,14 @@ if (!function_exists('hw_author_ajax_webhook_save')) {
         if ($label === '') {
             $label = $provider === 'discord' ? __('Discord Server', 'default') : __('Custom Webhook', 'default');
         }
-        $endpoint = isset($_POST['endpoint_url']) ? trim((string) wp_unslash($_POST['endpoint_url'])) : '';
+        $endpoint = isset($_POST['endpoint_url']) ? trim(esc_url_raw(wp_unslash((string) $_POST['endpoint_url']))) : '';
         $valid = hw_author_webhook_validate_url($endpoint, $provider);
         if (is_wp_error($valid)) {
             wp_send_json_error(['message' => $valid->get_error_message()], 400);
         }
-        $role_mention = preg_replace('/[^0-9]/', '', isset($_POST['role_mention']) ? (string) wp_unslash($_POST['role_mention']) : '');
+        $role_mention = preg_replace('/[^0-9]/', '', isset($_POST['role_mention']) ? sanitize_text_field(wp_unslash((string) $_POST['role_mention'])) : '');
         $role_mention = substr((string) $role_mention, 0, 48);
-        $secret_raw = isset($_POST['secret']) ? trim((string) wp_unslash($_POST['secret'])) : '';
+        $secret_raw = isset($_POST['secret']) ? trim(sanitize_text_field(wp_unslash((string) $_POST['secret']))) : '';
         $secret_hash = $secret_raw !== '' ? hash('sha256', $secret_raw) : '';
         $include_excerpt = !isset($_POST['include_excerpt']) || sanitize_text_field(wp_unslash((string) $_POST['include_excerpt'])) !== '0' ? 1 : 0;
         $is_active = !isset($_POST['is_active']) || sanitize_text_field(wp_unslash((string) $_POST['is_active'])) !== '0' ? 1 : 0;

@@ -43,9 +43,11 @@ export type AtlasGestureParams = {
 export function useAtlasGestures(p: AtlasGestureParams) {
   const desk = useDesk();
   const paramsRef = useRef(p);
-  paramsRef.current = p;
   const deskRef = useRef(desk);
-  deskRef.current = desk;
+  useEffect(() => {
+    paramsRef.current = p;
+    deskRef.current = desk;
+  });
 
   const gesture = useRef<Gesture | null>(null);
   const stageRectRef = useRef<DOMRect | null>(null);

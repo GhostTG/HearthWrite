@@ -216,8 +216,6 @@ function hw_infra_drift_interaction_cpt(HwInfra_Report $report, string $php_dir)
         'hw_find_interaction' => 'legacy handle resolution',
         // Gated per type by hw_interactions_cpt_writes_enabled().
         'hw_create_interaction' => 'write, flag-gated per type',
-        // chapter_progress has no table home yet, by policy.
-        'hw_hero_user_chapters_read_for_story' => 'chapter_progress is still CPT-only',
     ];
 
     $offenders = [];

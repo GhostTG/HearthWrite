@@ -107,7 +107,7 @@ if (!function_exists('hw_library_route_needs_badges')) {
         if (function_exists('kchw_hw_queried_post_has_shortcode') && kchw_hw_queried_post_has_shortcode('hearthwrite_library')) {
             return true;
         }
-        $uri = isset($_SERVER['REQUEST_URI']) ? strtolower((string) wp_unslash($_SERVER['REQUEST_URI'])) : '';
+        $uri = isset($_SERVER['REQUEST_URI']) ? strtolower(sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI']))) : '';
         return $uri !== '' && (bool) preg_match('#/library(/|$|\?)#', $uri);
     }
     add_filter('hw_route_needs_badges', 'hw_library_route_needs_badges');

@@ -115,30 +115,6 @@
         });
       return;
     }
-
-    var tipCardBtn = ev.target.closest("[data-hw-tip-card]");
-    if (tipCardBtn) {
-      ev.preventDefault();
-      var storyId = tipCardBtn.getAttribute("data-story-id");
-      var cents = Number(tipCardBtn.getAttribute("data-amount-cents") || 500);
-      if (!storyId || !cents) return;
-      if (!window.HWCheckout || !window.HWCheckout.available()) {
-        showStatus(tipCardBtn, "Card tip checkout is not available right now.", false);
-        return;
-      }
-      var fee = Math.round(cents * 0.029) + 30;
-      window.HWCheckout.open("author_tip", "story_" + storyId, tipCardBtn, {
-        item: {
-          kind: "author_tip",
-          mode: "payment",
-          title: "Tip the author",
-          listed_cents: cents,
-          fee_cents: fee,
-          total_cents: cents + fee,
-        },
-        extra: { story_id: storyId, amount_cents: String(cents) },
-      });
-    }
   });
   document.addEventListener("click", function (ev) {
     var arcBtn = ev.target.closest("[data-hw-buy-arc]");

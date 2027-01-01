@@ -128,9 +128,14 @@ export function HomeMobile({
           {slots.map((slot, i) => {
             if (slot.kind === "promo") {
               return (
-                <div className="hw-mob-promo-slot" key={`mpromo-${slot.item.id}-${i}`}>
-                  <PromoCard promo={slot.item} surface="home" restUrl={restUrl} />
-                </div>
+                <PromoCard
+                  key={`mpromo-${slot.item.id}-${i}`}
+                  promo={slot.item}
+                  layout="shelf"
+                  className="hw-mob-card hw-mob-promo-slot"
+                  surface="home"
+                  restUrl={restUrl}
+                />
               );
             }
             const s = slot.item;

@@ -1052,8 +1052,8 @@ function hw_ajax_author_reply_review() {
     $review_id = isset($_POST['review_id']) ? absint($_POST['review_id']) : 0;
     $delete = isset($_POST['delete']) && sanitize_text_field((string) wp_unslash($_POST['delete'])) === '1';
     $reply_raw = isset($_POST['reply'])
-        ? (string) wp_unslash($_POST['reply'])
-        : (isset($_POST['reply_html']) ? (string) wp_unslash($_POST['reply_html']) : '');
+        ? wp_kses_post(wp_unslash((string) $_POST['reply']))
+        : (isset($_POST['reply_html']) ? wp_kses_post(wp_unslash((string) $_POST['reply_html'])) : '');
 
     $res = hw_review_save_author_reply($review_id, (int) get_current_user_id(), $reply_raw, $delete);
     if (empty($res['ok'])) {

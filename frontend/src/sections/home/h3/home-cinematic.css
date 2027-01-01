@@ -776,7 +776,7 @@ html[data-hw-motion="reduced"] .hw-h3 .hero.cin :is(
 
 /* Pronounced 24px 2.5D Sculpted Walnut & Brass Shelf inside the Right Alcove */
 .hw-h3 .hero.cin .alcove-shelf {
-  --hw-wood-grain: repeating-linear-gradient(90deg, transparent 0 18px, rgba(0, 0, 0, 0.08) 18px 20px, transparent 20px 46px, rgba(255, 235, 210, 0.04) 46px 48px);
+  --hw-wood-grain: repeating-linear-gradient(90deg, transparent 0 18px, color-mix(in srgb, var(--shade-clay, var(--text)) 8%, transparent) 18px 20px, transparent 20px 46px, color-mix(in srgb, var(--ledge-edge, var(--text)) 4%, transparent) 46px 48px);
   flex: none;
   height: 24px;
   display: flex;

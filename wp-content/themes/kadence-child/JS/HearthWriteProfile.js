@@ -2016,6 +2016,32 @@
       }));
     }
 
+    function isReducedMotion() {
+      return document.documentElement.getAttribute('data-hw-motion') === 'reduced' ||
+        (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function syncCosmeticVideos() {
+      var reduced = isReducedMotion();
+      var hidden = document.hidden === true;
+      root.querySelectorAll('video[data-hw-cos-video="1"], video.steam-bg-media').forEach(function (vid) {
+        if (reduced || hidden) {
+          vid.pause();
+          if (reduced) vid.removeAttribute('autoplay');
+        } else if (!vid.hidden && typeof vid.play === 'function') {
+          vid.play().catch(function () {});
+        }
+      });
+    }
+
+    syncCosmeticVideos();
+    document.addEventListener('visibilitychange', syncCosmeticVideos);
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (typeof mq.addEventListener === 'function') mq.addEventListener('change', syncCosmeticVideos);
+      else if (typeof mq.addListener === 'function') mq.addListener(syncCosmeticVideos);
+    }
+
     var cosPanel = document.querySelector('[data-hw-customize-panel="cosmetics"]');
     if (!cosPanel) return;
     var ajaxUrl = root.getAttribute('data-ajax') || '/wp-admin/admin-ajax.php';
@@ -2029,21 +2055,103 @@
       return fetch(ajaxUrl, { method: 'POST', credentials: 'same-origin', body: fd }).then(function (r) { return r.json(); });
     }
 
-    function applyBackdrop(url) {
+    function createCosmeticVideo(sources, opts) {
+      var o = opts || {};
+      var vid = document.createElement('video');
+      vid.className = o.className || 'hw-cos-video';
+      vid.muted = true;
+      vid.loop = true;
+      vid.autoplay = !isReducedMotion();
+      vid.playsInline = true;
+      vid.setAttribute('muted', '');
+      vid.setAttribute('loop', '');
+      if (!isReducedMotion()) vid.setAttribute('autoplay', '');
+      vid.setAttribute('playsinline', '');
+      vid.setAttribute('disableRemotePlayback', '');
+      vid.setAttribute('data-hw-cos-video', '1');
+      if (o.alpha) vid.setAttribute('data-hw-cos-alpha', '1');
+      vid.setAttribute('aria-hidden', 'true');
+      if (o.width) vid.width = o.width;
+      if (o.height) vid.height = o.height;
+      if (sources.poster) vid.poster = sources.poster;
+      if (o.alpha) {
+        if (sources.mov) {
+          var sMov = document.createElement('source');
+          sMov.src = sources.mov;
+          sMov.type = 'video/mp4; codecs="hvc1"';
+          vid.appendChild(sMov);
+        }
+        if (sources.webm) {
+          var sWebmA = document.createElement('source');
+          sWebmA.src = sources.webm;
+          sWebmA.type = 'video/webm; codecs="vp9"';
+          vid.appendChild(sWebmA);
+        }
+      } else {
+        if (sources.webm) {
+          var sWebm = document.createElement('source');
+          sWebm.src = sources.webm;
+          sWebm.type = 'video/webm';
+          vid.appendChild(sWebm);
+        }
+        if (sources.mp4) {
+          var sMp4 = document.createElement('source');
+          sMp4.src = sources.mp4;
+          sMp4.type = 'video/mp4';
+          vid.appendChild(sMp4);
+        }
+      }
+      return vid;
+    }
+
+    function applyBackdrop(url, mediaOpts) {
+      var opts = mediaOpts || {};
       var hero = root.querySelector('[data-hw-profile-hero]');
-      var bgImg = hero ? hero.querySelector('.steam-bg-media') : null;
+      var bgMedia = hero ? hero.querySelector('.steam-bg-media') : null;
       if (url) {
         root.setAttribute('data-cos-backdrop', '1');
+        var bgKey = opts.key || '';
+        if (!bgKey && /backdrops\/first-hearth\.(webp|mp4|webm)/i.test(url)) {
+          bgKey = 'first-hearth';
+        }
+        if (bgKey) {
+          root.setAttribute('data-cos-backdrop-key', bgKey);
+        } else {
+          root.removeAttribute('data-cos-backdrop-key');
+        }
         if (hero) hero.classList.add('has-media');
-        if (bgImg) {
-          bgImg.hidden = false;
-          bgImg.src = url;
+        var mp4 = opts.mp4 || (/\.mp4(\?.*)?$/i.test(url) ? url : '');
+        var webm = opts.webm || (/\.webm(\?.*)?$/i.test(url) ? url : '');
+        if ((mp4 || webm) && !isReducedMotion() && hero) {
+          var vid = createCosmeticVideo(
+            { poster: url, mp4: mp4, webm: webm },
+            { className: 'steam-bg-media steam-bg-media--video hw-cos-video', width: 1920, height: 1080, alpha: false }
+          );
+          if (bgMedia) bgMedia.replaceWith(vid);
+          else hero.insertBefore(vid, hero.firstChild);
+          if (!document.hidden && typeof vid.play === 'function') vid.play().catch(function () {});
+        } else if (hero) {
+          var img = bgMedia && bgMedia.tagName === 'IMG' ? bgMedia : document.createElement('img');
+          img.className = 'steam-bg-media';
+          img.alt = '';
+          img.hidden = false;
+          img.src = url;
+          if (bgMedia && bgMedia !== img) bgMedia.replaceWith(img);
+          else if (!bgMedia) hero.insertBefore(img, hero.firstChild);
         }
       } else {
         root.removeAttribute('data-cos-backdrop');
-        if (bgImg) {
-          bgImg.src = '';
-          bgImg.hidden = true;
+        root.removeAttribute('data-cos-backdrop-key');
+        if (bgMedia) {
+          if (bgMedia.tagName === 'VIDEO') {
+            bgMedia.pause();
+            bgMedia.innerHTML = '';
+            bgMedia.removeAttribute('src');
+            bgMedia.removeAttribute('poster');
+          } else {
+            bgMedia.src = '';
+          }
+          bgMedia.hidden = true;
         }
       }
     }
@@ -2066,7 +2174,8 @@
       }
     }
 
-    function applyFrame(url) {
+    function applyFrame(url, mediaOpts) {
+      var opts = mediaOpts || {};
       var av = root.querySelector('.steam-av');
       if (!av) return;
       av.querySelectorAll('.hw-cosmetic-frame').forEach(function (el) { el.remove(); });
@@ -2075,13 +2184,25 @@
         var span = document.createElement('span');
         span.className = 'hw-cosmetic-frame';
         span.setAttribute('aria-hidden', 'true');
-        span.style.setProperty('--hw-frame-scale', '1.72');
-        var im = document.createElement('img');
-        im.className = 'hw-cosmetic-frame__img';
-        im.src = url;
-        im.alt = '';
-        span.appendChild(im);
-        av.appendChild(span);
+        span.style.setProperty('--hw-frame-scale', opts.scale || '1.72');
+        var mov = opts.mov || '';
+        var webm = opts.webm || '';
+        if ((mov || webm) && !isReducedMotion()) {
+          var fvid = createCosmeticVideo(
+            { poster: url, mov: mov, webm: webm },
+            { className: 'hw-cosmetic-frame__img hw-cosmetic-frame__video hw-cos-video hw-cos-video--alpha', width: 160, height: 160, alpha: true }
+          );
+          span.appendChild(fvid);
+          av.appendChild(span);
+          if (!document.hidden && typeof fvid.play === 'function') fvid.play().catch(function () {});
+        } else {
+          var im = document.createElement('img');
+          im.className = 'hw-cosmetic-frame__img';
+          im.src = url;
+          im.alt = '';
+          span.appendChild(im);
+          av.appendChild(span);
+        }
       } else {
         av.classList.remove('has-cosmetic-frame');
       }
@@ -2092,7 +2213,11 @@
         var packId = btn.getAttribute('data-hw-pf-equip-pack') || '';
         var style = btn.getAttribute('data-pack-style') || '';
         var bg = btn.getAttribute('data-pack-bg') || '';
+        var bgMp4 = btn.getAttribute('data-pack-bg-mp4') || '';
+        var bgWebm = btn.getAttribute('data-pack-bg-webm') || '';
         var frame = btn.getAttribute('data-pack-frame') || '';
+        var frameMov = btn.getAttribute('data-pack-frame-mov') || '';
+        var frameWebm = btn.getAttribute('data-pack-frame-webm') || '';
         var cursorUrl = btn.getAttribute('data-pack-cursor') || '';
         var title = btn.getAttribute('data-pack-title') || '';
         var req = packId
@@ -2111,14 +2236,14 @@
           cosPanel.querySelectorAll('[data-hw-pf-cos-equip]').forEach(function (cBtn) {
             cBtn.classList.toggle('is-active', cBtn.getAttribute('data-hw-pf-cos-equip') === '0');
           });
-          applyBackdrop(bg);
+          applyBackdrop(bg, { key: packId, mp4: bgMp4, webm: bgWebm });
           applyAttr('data-cos-container', style);
           applyAttr('data-cos-nameplate', style);
           applyEpithet('');
           applyAttr('data-cos-shelf', style);
           applyAttr('data-cos-spotlight', style);
           applyLiveCursor(cursorUrl, style);
-          applyFrame(frame);
+          applyFrame(frame, { mov: frameMov, webm: frameWebm, scale: packId === 'first-hearth' ? '1.92' : '1.76' });
           if (typeof toast === 'function') toast(packId ? 'Bundle equipped' : 'Bundle removed');
         });
       });
@@ -2128,8 +2253,11 @@
       btn.addEventListener('click', function () {
         var id = Number(btn.getAttribute('data-hw-pf-cos-equip') || '0');
         var cat = btn.getAttribute('data-cos-cat') || '';
+        var key = btn.getAttribute('data-cos-key') || '';
         var style = btn.getAttribute('data-cos-style') || '';
         var img = btn.getAttribute('data-cos-img') || '';
+        var mp4 = btn.getAttribute('data-cos-mp4') || '';
+        var webm = btn.getAttribute('data-cos-webm') || '';
         var ep = btn.getAttribute('data-cos-epithet') || '';
         var req = id > 0
           ? postCos('hw_cosmetics_equip', { item_id: String(id) })
@@ -2139,7 +2267,7 @@
           cosPanel.querySelectorAll('[data-hw-pf-cos-equip][data-cos-cat="' + cat + '"]').forEach(function (b) {
             b.classList.toggle('is-active', b === btn);
           });
-          if (cat === 'profile_backdrop') applyBackdrop(img);
+          if (cat === 'profile_backdrop') applyBackdrop(img, { key: key, mp4: mp4, webm: webm });
           else if (cat === 'container_style') applyAttr('data-cos-container', style);
           else if (cat === 'nameplate_kit') { applyAttr('data-cos-nameplate', style); applyEpithet(ep); }
           else if (cat === 'shelf_style') applyAttr('data-cos-shelf', style);

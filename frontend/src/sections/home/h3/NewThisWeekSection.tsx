@@ -162,9 +162,14 @@ export function NewThisWeek({
                     return <HomeNativeAdSlot key={"promo-" + p.id + "-" + i} promo={p} />;
                   }
                   return (
-                    <div className="bk-col bk-col--promo" key={"promo-" + p.id + "-" + i}>
-                      <PromoCard promo={p} surface="home" restUrl={restUrl} />
-                    </div>
+                    <PromoCard
+                      key={"promo-" + p.id + "-" + i}
+                      promo={p}
+                      layout="shelf"
+                      className="bk-col bk-col--promo"
+                      surface="home"
+                      restUrl={restUrl}
+                    />
                   );
                 }
                 return (

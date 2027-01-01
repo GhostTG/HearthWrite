@@ -224,7 +224,7 @@ if (!function_exists('hw_support_handle_submit')) {
         check_ajax_referer('hw_support_nonce', 'nonce');
 
         // Honeypot check for automated bots.
-        $honeypot = isset($_POST['hw_support_website']) ? trim((string) wp_unslash($_POST['hw_support_website'])) : '';
+        $honeypot = isset($_POST['hw_support_website']) ? trim(sanitize_text_field(wp_unslash((string) $_POST['hw_support_website']))) : '';
         if ($honeypot !== '') {
             wp_send_json_success([
                 'ok' => true,
@@ -234,7 +234,7 @@ if (!function_exists('hw_support_handle_submit')) {
         }
 
         $uid = get_current_user_id();
-        $ip_raw = isset($_SERVER['REMOTE_ADDR']) ? (string) wp_unslash($_SERVER['REMOTE_ADDR']) : 'unknown';
+        $ip_raw = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REMOTE_ADDR'])) : 'unknown';
         $ip_hash = substr(hash('sha256', $ip_raw . wp_salt('auth')), 0, 16);
         $rate_key = $uid > 0 ? 'hw_support_submit_u_' . $uid : 'hw_support_submit_ip_' . $ip_hash;
 
@@ -270,7 +270,7 @@ if (!function_exists('hw_support_handle_submit')) {
         }
         $target_url = preg_match('/^https?:\/\//i', $target_raw) ? esc_url_raw($target_raw) : '';
 
-        $evidence_raw = isset($_POST['evidence_url']) ? esc_url_raw(trim((string) wp_unslash($_POST['evidence_url']))) : '';
+        $evidence_raw = isset($_POST['evidence_url']) ? trim(esc_url_raw(wp_unslash((string) $_POST['evidence_url']))) : '';
         $evidence_url = mb_substr($evidence_raw, 0, 500);
         if ($category === 'stolen_work' && $evidence_url === '') {
             wp_send_json_error(['message' => __('For copyright or stolen work reports, please include a link to the original work.', 'default')], 400);

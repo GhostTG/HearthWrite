@@ -161,7 +161,22 @@ if (!function_exists('hw_cosmetics_render_item_preview')) {
                         <img class="m2c-pk-av__img" src="<?php echo esc_url($av_cur); ?>" alt="" width="76" height="76" loading="lazy" decoding="async" />
                     <?php endif; ?>
                     <?php if ($frame_url !== '') : ?>
-                        <img class="m2c-pk-av__frame" src="<?php echo esc_url($frame_url); ?>" alt="" width="132" height="132" loading="lazy" decoding="async" />
+                        <?php
+                        if (function_exists('hw_cosmetics_render_media_tag')) {
+                            $hw_card_frame_tag = hw_cosmetics_render_media_tag($frame_url, [
+                                'alpha' => true,
+                                'class' => 'm2c-pk-av__frame',
+                                'width' => 132,
+                                'height' => 132,
+                                'autoplay' => false,
+                                'hover_play' => true,
+                                'preload' => 'metadata',
+                            ]);
+                            echo $hw_card_frame_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                        } else {
+                            echo '<img class="m2c-pk-av__frame" src="' . esc_url($frame_url) . '" alt="" width="132" height="132" loading="lazy" decoding="async" />';
+                        }
+                        ?>
                     <?php else : ?>
                         <span class="hw-cosmetic-frame hw-cosmetic-frame--<?php echo esc_attr($asset_key); ?> hw-cosmetic-frame--css"></span>
                     <?php endif; ?>
@@ -173,7 +188,15 @@ if (!function_exists('hw_cosmetics_render_item_preview')) {
 
         if ($cat === 'profile_backdrop' || $cat === 'profile_banner' || $cat === 'banner') {
             if ($img !== '') {
-                return '<div class="m2c-shop-backdrop" aria-hidden="true"><img src="' . esc_url($img) . '" alt="" loading="lazy" decoding="async" /></div>';
+                $media = function_exists('hw_cosmetics_render_media_tag')
+                    ? hw_cosmetics_render_media_tag($img, [
+                        'alpha' => false,
+                        'autoplay' => false,
+                        'hover_play' => true,
+                        'preload' => 'metadata',
+                    ])
+                    : '<img src="' . esc_url($img) . '" alt="" loading="lazy" decoding="async" />';
+                return '<div class="m2c-shop-backdrop" aria-hidden="true">' . $media . '</div>';
             }
             return '<div class="m2c-pv-banner-fallback" aria-hidden="true"><span class="m2c-pv-banner-fallback__arch"></span><span class="m2c-pv-banner-fallback__label">' . esc_html($name) . '</span></div>';
         }

@@ -731,9 +731,10 @@ html.hw-e7-explore .hw-h3 .hw-e7-cap .t {
 .hw-e7-suggest__main b { font: 600 13px/1.25 var(--h3-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hw-e7-suggest__main em { font: 500 11.5px/1.25 var(--h3-ui); font-style: normal; color: var(--h3-muted); }
 
-/* In-grid PromoCard cell + Interactive Atlas story badge */
-.hw-e7-promo { display: flex; flex-direction: column; align-self: stretch; }
-.hw-e7-promo-card { height: 100%; }
+/* Shelf-native PromoCard cell + Interactive Atlas story badge */
+.hw-e7-card--promo .hw-promo-shelf__cov {
+  width: 100%;
+}
 .hw-atlas-card-pill {
   display: inline-flex;
   align-items: center;

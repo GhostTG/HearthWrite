@@ -543,7 +543,7 @@ if (!function_exists('hw_ad_community_recent_chapter_comments')) {
         }
         $in = implode(',', array_fill(0, count($story_ids), '%d'));
         $args = array_merge([$table], $story_ids, [$limit]);
-        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN placeholders bound via $args.
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via $args.
         $rows = $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT id, chapter_id, story_id, user_id, content, status, is_pinned, created_at
@@ -555,6 +555,7 @@ if (!function_exists('hw_ad_community_recent_chapter_comments')) {
             ),
             ARRAY_A
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         $out = [];
         foreach ((array) $rows as $row) {
             $cid = (int) ($row['id'] ?? 0);
@@ -606,7 +607,7 @@ if (!function_exists('hw_ad_community_muted_commenters')) {
         }
         $in = implode(',', array_fill(0, count($story_ids), '%d'));
         $args = array_merge([$table], $story_ids, [$limit]);
-        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN placeholders bound via $args.
+        // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN placeholders bound via $args.
         $rows = $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT id, story_id, muted_user_id, muted_by, reason, created_at
@@ -618,6 +619,7 @@ if (!function_exists('hw_ad_community_muted_commenters')) {
             ),
             ARRAY_A
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
         $out = [];
         foreach ((array) $rows as $row) {
             $sid = (int) ($row['story_id'] ?? 0);

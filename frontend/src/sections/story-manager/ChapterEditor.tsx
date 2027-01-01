@@ -182,15 +182,18 @@ export function ChapterEditor({
   const [betaLabel, setBetaLabel] = useState("");
   const [mintedUrl, setMintedUrl] = useState("");
   const [betaBusy, setBetaBusy] = useState(false);
+  const chapterMetaSyncKey = `${chapter.id}|${chapter.pre_note || ""}|${chapter.post_note || ""}|${chapter.poll_question || ""}|${chapter.poll_options || ""}`;
+  const [prevChapterMetaSyncKey, setPrevChapterMetaSyncKey] = useState(chapterMetaSyncKey);
 
-  useEffect(() => {
+  if (prevChapterMetaSyncKey !== chapterMetaSyncKey) {
+    setPrevChapterMetaSyncKey(chapterMetaSyncKey);
     setPreNote(chapter.pre_note || "");
     setPostNote(chapter.post_note || "");
     setPollQuestion(chapter.poll_question || "");
     setPollOptions(chapter.poll_options || "");
     setMintedUrl("");
     setMetaSavedMsg("");
-  }, [chapter.id, chapter.pre_note, chapter.post_note, chapter.poll_question, chapter.poll_options]);
+  }
 
   useEffect(() => {
     if (!chapter.id) return;

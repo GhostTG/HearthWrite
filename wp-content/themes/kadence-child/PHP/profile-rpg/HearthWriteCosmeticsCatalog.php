@@ -551,32 +551,190 @@ if (!function_exists('hw_cosmetics_render_badge')) {
     }
 }
 
+if (!function_exists('hw_cosmetics_resolve_media_sources')) {
+    /**
+     * Resolve sibling GPU-decoded video sources next to a theme cosmetic poster asset.
+     *
+     * Backdrops ($alpha = false) probe `.webm` (VP9/AV1) and `.mp4` (H.264).
+     * Transparent frames ($alpha = true) probe `.mov` (HEVC-alpha for Safari) and `.webm` (VP9-alpha).
+     *
+     * @return array{poster:string,webm:string,mp4:string,mov:string,has_video:bool,alpha:bool}
+     */
+    function hw_cosmetics_resolve_media_sources(string $url, bool $alpha = false): array {
+        $result = [
+            'poster' => $url,
+            'webm' => '',
+            'mp4' => '',
+            'mov' => '',
+            'has_video' => false,
+            'alpha' => $alpha,
+        ];
+        if ($url === '') {
+            return $result;
+        }
+        $theme_uri = trailingslashit((string) get_stylesheet_directory_uri());
+        $theme_dir = trailingslashit((string) get_stylesheet_directory());
+        $clean_url = (string) preg_replace('/\?.*$/', '', $url);
+        if (strpos($clean_url, $theme_uri) !== 0) {
+            return $result;
+        }
+        if (!preg_match('/\.(webp|png)$/i', $clean_url)) {
+            return $result;
+        }
+        $rel_base = ltrim(substr($clean_url, strlen($theme_uri)), '/');
+        $exts = $alpha ? ['mov', 'webm'] : ['webm', 'mp4'];
+        foreach ($exts as $ext) {
+            $rel_vid = preg_replace('/\.(webp|png)$/i', '.' . $ext, $rel_base);
+            if (!is_string($rel_vid) || $rel_vid === '') {
+                continue;
+            }
+            $disk_vid = $theme_dir . str_replace('/', DIRECTORY_SEPARATOR, $rel_vid);
+            if (is_readable($disk_vid)) {
+                $result[$ext] = add_query_arg('v', (string) filemtime($disk_vid), $theme_uri . $rel_vid);
+                $result['has_video'] = true;
+            }
+        }
+        return $result;
+    }
+}
+
+if (!function_exists('hw_cosmetics_render_media_tag')) {
+    /**
+     * Render a cosmetic visual as a multi-source GPU-decoded <video> when sibling
+     * video assets exist, or fall back seamlessly to a standard <img>.
+     *
+     * @param string              $url
+     * @param array<string,mixed> $opts
+     */
+    function hw_cosmetics_render_media_tag(string $url, array $opts = []): string {
+        if ($url === '') {
+            return '';
+        }
+        $alpha = !empty($opts['alpha']);
+        $class = trim((string) ($opts['class'] ?? ''));
+        $video_extra_class = trim((string) ($opts['video_class'] ?? ''));
+        $width = isset($opts['width']) ? absint($opts['width']) : 0;
+        $height = isset($opts['height']) ? absint($opts['height']) : 0;
+        $autoplay = array_key_exists('autoplay', $opts) ? (bool) $opts['autoplay'] : true;
+        $hover_play = !empty($opts['hover_play']);
+        $preload = in_array((string) ($opts['preload'] ?? ''), ['auto', 'metadata', 'none'], true)
+            ? (string) $opts['preload']
+            : ($hover_play ? 'metadata' : 'auto');
+        $style = trim((string) ($opts['style'] ?? ''));
+        $loading = (string) ($opts['loading'] ?? 'lazy');
+
+        $sources = hw_cosmetics_resolve_media_sources($url, $alpha);
+        if (!$sources['has_video']) {
+            $attrs = [];
+            if ($class !== '') {
+                $attrs[] = 'class="' . esc_attr($class) . '"';
+            }
+            $attrs[] = 'src="' . esc_url($url) . '"';
+            $attrs[] = 'alt=""';
+            if ($width > 0) {
+                $attrs[] = 'width="' . $width . '"';
+            }
+            if ($height > 0) {
+                $attrs[] = 'height="' . $height . '"';
+            }
+            if ($style !== '') {
+                $attrs[] = 'style="' . esc_attr($style) . '"';
+            }
+            if ($loading !== '') {
+                $attrs[] = 'loading="' . esc_attr($loading) . '"';
+            }
+            $attrs[] = 'decoding="async"';
+            return '<img ' . implode(' ', $attrs) . ' />';
+        }
+
+        $v_classes = array_filter([
+            $class,
+            $video_extra_class,
+            'hw-cos-video',
+            $alpha ? 'hw-cos-video--alpha' : '',
+        ]);
+        $v_attrs = [
+            'class="' . esc_attr(implode(' ', array_unique(explode(' ', implode(' ', $v_classes))))) . '"',
+            'poster="' . esc_url($sources['poster']) . '"',
+            'data-hw-cos-video="1"',
+            $alpha ? 'data-hw-cos-alpha="1"' : '',
+            $hover_play ? 'data-hw-cos-hover-play="1"' : '',
+            $width > 0 ? 'width="' . $width . '"' : '',
+            $height > 0 ? 'height="' . $height . '"' : '',
+            $style !== '' ? 'style="' . esc_attr($style) . '"' : '',
+            ($autoplay && !$hover_play) ? 'autoplay' : '',
+            'loop',
+            'muted',
+            'playsinline',
+            'disableRemotePlayback',
+            'preload="' . esc_attr($preload) . '"',
+            'aria-hidden="true"',
+        ];
+        $v_attrs = array_values(array_filter($v_attrs, static function ($a) {
+            return $a !== '';
+        }));
+
+        $source_tags = [];
+        if ($alpha) {
+            if ($sources['mov'] !== '') {
+                $source_tags[] = '<source src="' . esc_url($sources['mov']) . '" type=\'video/mp4; codecs="hvc1"\' />';
+            }
+            if ($sources['webm'] !== '') {
+                $source_tags[] = '<source src="' . esc_url($sources['webm']) . '" type=\'video/webm; codecs="vp9"\' />';
+            }
+        } else {
+            if ($sources['webm'] !== '') {
+                $source_tags[] = '<source src="' . esc_url($sources['webm']) . '" type="video/webm" />';
+            }
+            if ($sources['mp4'] !== '') {
+                $source_tags[] = '<source src="' . esc_url($sources['mp4']) . '" type="video/mp4" />';
+            }
+        }
+
+        return '<video ' . implode(' ', $v_attrs) . '>' . implode('', $source_tags) . '</video>';
+    }
+}
+
 if (!function_exists('hw_cosmetics_render_frame')) {
     /**
-     * @return mixed
      * @param mixed $user_id
+     * @param bool  $compact When true (inline comment/feed avatars), keep lightweight <img> instead of <video>.
+     * @return mixed
      */
-    function hw_cosmetics_render_frame($user_id) {
+    function hw_cosmetics_render_frame($user_id, bool $compact = false) {
         $item = hw_cosmetics_equipped_item($user_id, 'avatar_frame');
         if (!$item) {
             if (function_exists('hw_cosmetic_pack_get') && hw_cosmetic_pack_get($user_id) !== ''
                 && function_exists('hw_cosmetic_pack_render_frame')) {
-                return hw_cosmetic_pack_render_frame($user_id);
+                return hw_cosmetic_pack_render_frame($user_id, $compact);
             }
             $item = hw_cosmetics_equipped_item($user_id, 'border');
         }
         if ($item) {
             $label = (string) ($item['name'] ?? __('Profile frame', 'default'));
             $key = sanitize_html_class((string) ($item['asset_key'] ?? 'border'));
-            $url = !empty($item['meta']['image_url']) ? esc_url((string) $item['meta']['image_url']) : '';
+            $url = !empty($item['meta']['image_url']) ? (string) $item['meta']['image_url'] : '';
             if ($url !== '') {
                 $scale = !empty($item['meta']['frame_scale']) ? (float) $item['meta']['frame_scale'] : 1.72;
                 $style = sprintf('--hw-frame-scale:%.2f;', max(1.0, min(2.4, $scale)));
                 $extra_attrs = '';
+                $media_html = $compact
+                    ? sprintf(
+                        '<img class="hw-cosmetic-frame__img" src="%s" alt="" width="160" height="160" loading="lazy" decoding="async" />',
+                        esc_url($url)
+                    )
+                    : hw_cosmetics_render_media_tag($url, [
+                        'alpha' => true,
+                        'class' => 'hw-cosmetic-frame__img',
+                        'video_class' => 'hw-cosmetic-frame__video',
+                        'width' => 160,
+                        'height' => 160,
+                        'preload' => 'auto',
+                    ]);
                 return sprintf(
-                    '<span class="hw-cosmetic-frame hw-cosmetic-frame--%1$s" style="%4$s"%5$s aria-hidden="true"><img class="hw-cosmetic-frame__img" src="%2$s" alt="" width="160" height="160" loading="lazy" decoding="async" /></span><span class="screen-reader-text">%3$s</span>',
+                    '<span class="hw-cosmetic-frame hw-cosmetic-frame--%1$s" style="%4$s"%5$s aria-hidden="true">%2$s</span><span class="screen-reader-text">%3$s</span>',
                     $key,
-                    $url,
+                    $media_html,
                     esc_html($label),
                     esc_attr($style),
                     $extra_attrs
@@ -659,7 +817,7 @@ if (!function_exists('hw_cosmetics_flair_avatar_html')) {
             $class .= ' hw-cosmetic-pack hw-cosmetic-pack--' . sanitize_html_class($pack_id);
         }
         $frame = ($user_id > 0 && function_exists('hw_cosmetics_render_frame'))
-            ? hw_cosmetics_render_frame($user_id)
+            ? hw_cosmetics_render_frame($user_id, true)
             : '';
         return sprintf(
             '<span class="%1$s"><img class="hw-profile__avatar" src="%2$s" alt="%3$s" width="%4$d" height="%4$d" loading="lazy" decoding="async" />%5$s</span>',
@@ -724,7 +882,7 @@ if (!function_exists('hw_cosmetics_author_flair')) {
             'badge_key' => $badge_key,
             'badge_url' => $badge_url,
             'pack_id' => $pack_id,
-            'frame_html' => hw_cosmetics_render_frame($user_id),
+            'frame_html' => hw_cosmetics_render_frame($user_id, true),
             'frame_url' => $frame_url,
         ];
         return $cache[$user_id];

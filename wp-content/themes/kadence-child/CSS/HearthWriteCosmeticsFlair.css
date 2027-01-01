@@ -148,6 +148,8 @@
   max-width: none;
   object-fit: contain;
   display: block;
+  background: transparent;
+  pointer-events: none;
 }
 
 @media (max-width: 767px) {

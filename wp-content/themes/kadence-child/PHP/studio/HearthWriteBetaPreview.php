@@ -688,7 +688,7 @@ if (!function_exists('hw_beta_ajax_link_create')) {
         $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
         $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
         $opts = [
-            'label' => isset($_POST['label']) ? (string) wp_unslash($_POST['label']) : '',
+            'label' => isset($_POST['label']) ? sanitize_text_field(wp_unslash((string) $_POST['label'])) : '',
             'allow_notes' => !isset($_POST['allow_notes']) || sanitize_text_field(wp_unslash((string) $_POST['allow_notes'])) !== '0',
             'max_uses' => isset($_POST['max_uses']) ? absint($_POST['max_uses']) : 0,
             'expires_days' => isset($_POST['expires_days']) ? absint($_POST['expires_days']) : 7,
@@ -783,9 +783,9 @@ if (!function_exists('hw_beta_ajax_note_submit')) {
         }
         $chapter_id = isset($_POST['chapter_id']) ? absint($_POST['chapter_id']) : 0;
         $para_idx = isset($_POST['paragraph_index']) ? (int) $_POST['paragraph_index'] : -1;
-        $quote = isset($_POST['paragraph_quote']) ? (string) wp_unslash($_POST['paragraph_quote']) : '';
-        $name = isset($_POST['reviewer_name']) ? (string) wp_unslash($_POST['reviewer_name']) : '';
-        $text = isset($_POST['note_text']) ? (string) wp_unslash($_POST['note_text']) : '';
+        $quote = isset($_POST['paragraph_quote']) ? sanitize_textarea_field(wp_unslash((string) $_POST['paragraph_quote'])) : '';
+        $name = isset($_POST['reviewer_name']) ? sanitize_text_field(wp_unslash((string) $_POST['reviewer_name'])) : '';
+        $text = isset($_POST['note_text']) ? sanitize_textarea_field(wp_unslash((string) $_POST['note_text'])) : '';
 
         $res = hw_beta_note_create($link, $chapter_id, $para_idx, $quote, $name, $text, get_current_user_id());
         if (is_wp_error($res)) {

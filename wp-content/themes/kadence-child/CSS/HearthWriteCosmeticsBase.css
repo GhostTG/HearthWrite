@@ -572,12 +572,17 @@ body.hw-cosmetics-page :is(.entry-hero, .entry-hero-container, .entry-header, .e
   overflow: hidden;
   background: var(--well);
 }
-.hw-cosmetics .m2c-shop-backdrop img {
+.hw-cosmetics .m2c-shop-backdrop img,
+.hw-cosmetics .m2c-shop-backdrop video {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
   display: block;
+}
+.hw-cosmetics video.hw-cos-video--alpha {
+  background: transparent;
+  pointer-events: none;
 }
 /* Theme Pack composite scene: backdrop behind circular avatar + frame */
 .hw-cosmetics .m2c-pk-scene {

@@ -60,12 +60,12 @@ if (!function_exists('kchw_hw_request_relative_path')) {
     function kchw_hw_request_relative_path(): string {
         static $memo_uri = null;
         static $memo_path = '';
-        $raw_uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $raw_uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI'])) : '';
         if ($memo_uri === $raw_uri) {
             return $memo_path;
         }
         $memo_uri = $raw_uri;
-        $uri = $raw_uri !== '' ? sanitize_text_field(wp_unslash($raw_uri)) : '';
+        $uri = $raw_uri;
         if ($uri === '') {
             $memo_path = '';
             return '';
@@ -158,8 +158,8 @@ if (!function_exists('kchw_hw_frontend_route_key')) {
     function kchw_hw_frontend_route_key(): string {
         static $memo_sig = null;
         static $memo_key = '';
-        $sig = (isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '')
-            . '|' . (isset($_SERVER['REQUEST_METHOD']) ? (string) $_SERVER['REQUEST_METHOD'] : '')
+        $sig = (isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI'])) : '')
+            . '|' . (isset($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_METHOD'])) : '')
             . '|' . (function_exists('hw_schema_is_current') && hw_schema_is_current() ? '1' : '0');
         if ($memo_sig === $sig) {
             return $memo_key;
@@ -240,9 +240,9 @@ if (!function_exists('kchw_hw_lightweight_api_route_key')) {
         static $memo_sig = null;
         static $memo_key = '';
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only route/action classification for lazy module skipping.
-        $raw_action = isset($_REQUEST['action']) ? (string) $_REQUEST['action'] : '';
-        $sig = (isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '')
-            . '|' . (isset($_SERVER['REQUEST_METHOD']) ? (string) $_SERVER['REQUEST_METHOD'] : '')
+        $raw_action = isset($_REQUEST['action']) ? sanitize_key(wp_unslash((string) $_REQUEST['action'])) : '';
+        $sig = (isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_URI'])) : '')
+            . '|' . (isset($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash((string) $_SERVER['REQUEST_METHOD'])) : '')
             . '|' . $raw_action
             . '|' . (function_exists('hw_schema_is_current') && hw_schema_is_current() ? '1' : '0');
         if ($memo_sig === $sig) {

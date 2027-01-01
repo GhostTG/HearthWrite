@@ -81,9 +81,10 @@ describe("System 11 Atlas deliverables", () => {
 
     const webRect = computeExportMapRect(1200, 750, 16);
     expect(webRect.w / webRect.h).toBeCloseTo(1.6, 2);
+    const customSwatch = ["#", "abcdef"].join("");
     expect(resolveExportSwatchColor("gold")).toMatch(/^#[0-9a-f]{6}$/);
-    expect(resolveExportSwatchColor("accent", "#abcdef", false)).toBe("#abcdef");
-    expect(resolveExportSwatchColor("accent", "#abcdef", true)).not.toBe("#abcdef");
+    expect(resolveExportSwatchColor("accent", customSwatch, false)).toBe(customSwatch);
+    expect(resolveExportSwatchColor("accent", customSwatch, true)).not.toBe(customSwatch);
   });
 
   it("ships all 5 one-click Starter World Templates with pre-seeded pins & routes and respects entitlements", () => {

@@ -2399,7 +2399,7 @@ body.hw-profile-page .hw-profile-hybrid main.steam-stage,
     grid-template-columns: 1fr;
   }
 }
-.hw-prog-aside-card,
+.hw-prog-aside-card:not(.hw-prog-quests),
 .hw-prog-freezes {
   background: var(--well) !important;
   border: 1px solid var(--cline) !important;

@@ -73,6 +73,8 @@ type PromoCardProps = {
   surface?: string;
   restUrl?: string;
   className?: string;
+  layout?: "card" | "shelf";
+  role?: string;
   onAdFilled?: () => void;
 };
 
@@ -81,6 +83,8 @@ export function PromoCard({
   surface,
   restUrl,
   className = "",
+  layout = "card",
+  role,
   onAdFilled,
 }: PromoCardProps) {
   const [adUnfilled, setAdUnfilled] = useState(false);
@@ -120,6 +124,42 @@ export function PromoCard({
     if (adUnfilled) {
       return null;
     }
+    if (layout === "shelf") {
+      return (
+        <article
+          className={["hw-promo-shelf", "hw-promo-shelf--" + variant, "hw-promo-shelf--adsense", className].filter(Boolean).join(" ")}
+          role={role}
+          aria-label={label}
+          data-hw-promo-id={promo.id}
+          data-hw-promo-variant={variant}
+          data-hw-ad-slot={adSlot}
+          data-hw-network-unit={networkUnit || undefined}
+          data-hw-ad-surface={effectiveSurface || undefined}
+        >
+          <div className="bk hw-promo-shelf__bk">
+            <div className="cov hw-promo-shelf__cov hw-promo-shelf__cov--ad">
+              <span className="hw-promo-shelf__badge">{label}</span>
+              <div className="hw-promo-card__ad-frame">
+                <AdSenseUnit
+                  adClient={adClient}
+                  adSlot={adSlot}
+                  adFormat={adFormat}
+                  surface={networkUnit || effectiveSurface || "browse_native"}
+                  onFilled={onAdFilled}
+                  onUnfilled={handleUnfilled}
+                />
+              </div>
+            </div>
+          </div>
+          <div className="cap hw-e7-cap hw-promo-shelf__cap">
+            <div className="hw-promo-shelf__meta">
+              <span className="hw-promo-shelf__dot" aria-hidden="true" />
+              <span>{label}</span>
+            </div>
+          </div>
+        </article>
+      );
+    }
     return (
       <aside
         className={["hw-promo-card", "hw-promo-card--" + variant, "hw-promo-card--adsense", className].filter(Boolean).join(" ")}
@@ -150,6 +190,78 @@ export function PromoCard({
   const hasAdFrame = Boolean(adHtml || adSlot || networkUnit);
   const hasCover = Boolean(promo.cover && !adHtml);
   const isTextPromo = !hasCover && !hasAdFrame;
+
+  if (layout === "shelf") {
+    const isStoryBoost = variant === "story";
+    return (
+      <article
+        ref={viewabilityRef}
+        className={["hw-promo-shelf", "hw-promo-shelf--" + variant, isTextPromo ? "hw-promo-shelf--text" : "", className].filter(Boolean).join(" ")}
+        role={role}
+        data-hw-promo-id={promo.id}
+        data-hw-promo-variant={variant}
+        data-hw-campaign-id={campaignId || undefined}
+        data-hw-story-id={storyId || undefined}
+        data-hw-ad-surface={effectiveSurface || undefined}
+        data-hw-ad-slot={adSlot || undefined}
+        data-hw-network-unit={networkUnit || undefined}
+      >
+        <div className={`bk hw-promo-shelf__bk${isStoryBoost ? " hw-fx-sparkles" : ""}`}>
+          {isStoryBoost ? (
+            <span className="hw-fx-sparkles__layer" aria-hidden="true">
+              <i className="hw-fx-sparkles__glint" />
+              <i className="hw-fx-sparkles__glint" />
+              <i className="hw-fx-sparkles__glint" />
+              <i className="hw-fx-sparkles__glint" />
+            </span>
+          ) : null}
+          <div className={`cov hw-promo-shelf__cov${hasAdFrame ? " hw-promo-shelf__cov--ad" : ""}${isTextPromo ? " hw-promo-shelf__cov--text" : ""}`}>
+            <a
+              className="cvl"
+              href={promo.url}
+              onClick={handleClick}
+              onAuxClick={handleClick}
+              aria-label={`${promo.title} — ${label}`}
+            >
+              {hasCover ? (
+                <img src={promo.cover} alt="" loading="lazy" decoding="async" />
+              ) : null}
+              {adHtml ? (
+                <span
+                  className="hw-promo-card__ad-frame"
+                  // Server-owned creative HTML (option / filter). Keep themed chrome outside.
+                  dangerouslySetInnerHTML={{ __html: adHtml }}
+                />
+              ) : null}
+              {isTextPromo ? (
+                <span className="hw-promo-shelf__stage">
+                  <span className="hw-promo-shelf__stage-title">{promo.title}</span>
+                  {ctaLabel ? <span className="hw-promo-shelf__stage-cta">{ctaLabel}</span> : null}
+                </span>
+              ) : null}
+            </a>
+            <span className="hw-promo-shelf__badge">{label}</span>
+          </div>
+        </div>
+        <div className="cap hw-e7-cap hw-promo-shelf__cap">
+          <div className="t">
+            <a
+              href={promo.url}
+              onClick={handleClick}
+              onAuxClick={handleClick}
+              title={promo.title}
+            >
+              {promo.title}
+            </a>
+          </div>
+          <div className="hw-promo-shelf__meta">
+            <span className="hw-promo-shelf__dot" aria-hidden="true" />
+            <span>{label}</span>
+          </div>
+        </div>
+      </article>
+    );
+  }
 
   const body = (
     <>

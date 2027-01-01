@@ -676,6 +676,20 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
         $effective_banner_url = $cos_backdrop_url !== '' ? $cos_backdrop_url : (!empty($banner['has_media']) ? (string) ($banner['url'] ?? '') : '');
         $banner_has_media = $effective_banner_url !== '';
         $banner_veil = sanitize_html_class((string) ($banner['veil'] ?? 'medium'));
+        $cos_backdrop_media_html = '';
+        if ($cos_backdrop_url !== '' && function_exists('hw_cosmetics_render_media_tag')) {
+            $bg_sources = hw_cosmetics_resolve_media_sources($cos_backdrop_url, false);
+            if (!empty($bg_sources['has_video'])) {
+                $cos_backdrop_media_html = hw_cosmetics_render_media_tag($cos_backdrop_url, [
+                    'alpha' => false,
+                    'class' => 'steam-bg-media',
+                    'video_class' => 'steam-bg-media--video',
+                    'width' => 1920,
+                    'height' => 1080,
+                    'preload' => 'auto',
+                ]);
+            }
+        }
 
         ob_start();
         ?>
@@ -695,7 +709,9 @@ if (!function_exists('hw_profile_rpg_shortcode')) {
             if ($cos_cursor_style !== '') { echo ' data-cos-cursor-style="' . esc_attr($cos_cursor_style) . '"'; }
         ?>>
         <div class="steam-backdrop steam-backdrop--<?php echo esc_attr($preset); ?><?php echo $banner_has_media ? ' has-media' : ''; ?>" data-hw-profile-hero data-banner-preset="<?php echo esc_attr($preset); ?>" data-banner-veil="<?php echo esc_attr($banner_veil); ?>">
-            <?php if ($banner_has_media) : ?>
+            <?php if ($cos_backdrop_media_html !== '') : ?>
+                <?php echo $cos_backdrop_media_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+            <?php elseif ($banner_has_media) : ?>
                 <img class="steam-bg-media" src="<?php echo esc_url($effective_banner_url); ?>" alt=""<?php if ($cos_backdrop_url === '') : ?> style="object-position:center <?php echo esc_attr((string) (int) ($banner['focal_y'] ?? 40)); ?>%"<?php endif; ?>>
             <?php else : ?>
                 <img class="steam-bg-media" src="" alt="" hidden>

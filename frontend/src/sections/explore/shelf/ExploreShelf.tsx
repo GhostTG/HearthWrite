@@ -301,19 +301,23 @@ export function ExploreShelf(props: ExploreShelfProps) {
                       ...cell.item,
                       surface: "explore",
                     } as PromoCardDTO;
+                    const isGrid = phone && mobView === "grid";
                     return (
-                      <div
+                      <PromoCard
                         key={`promo-${cell.item.id}-${cell.slotIndex}`}
-                        className={phone ? "hw-e7-promo hw-e7-promo--mob" : "hw-e7-card hw-e7-promo"}
+                        promo={promoWithSurface}
+                        layout="shelf"
                         role="listitem"
-                      >
-                        <PromoCard
-                          promo={promoWithSurface}
-                          className="hw-e7-promo-card"
-                          surface="explore"
-                          restUrl={boot.restUrl}
-                        />
-                      </div>
+                        className={
+                          phone
+                            ? isGrid
+                              ? "hw-e7-mob-card hw-e7-card--promo"
+                              : "hw-e7-book-row hw-e7-card--promo"
+                            : "hw-e7-card hw-e7-card--promo"
+                        }
+                        surface="explore"
+                        restUrl={boot.restUrl}
+                      />
                     );
                   }
                   const item = cell.item;

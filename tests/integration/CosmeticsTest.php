@@ -252,4 +252,71 @@ final class CosmeticsTest extends HearthwriteTestCase {
         $this->assertTrue($refund['ok']);
         $this->assertSame($before + $price, (int) hw_wisps_balance($this->user_id));
     }
+
+    public function test_cosmetics_video_and_alpha_video_media_resolver(): void {
+        $theme_uri = trailingslashit((string) get_stylesheet_directory_uri());
+        $theme_dir = trailingslashit((string) get_stylesheet_directory());
+
+        // 1. Existing backdrop MP4 sibling (first-hearth.webp -> first-hearth.mp4)
+        $fh_webp = $theme_uri . 'assets/cosmetics/backdrops/first-hearth.webp?v=123';
+        $sources = hw_cosmetics_resolve_media_sources($fh_webp, false);
+        if (is_readable($theme_dir . 'assets/cosmetics/backdrops/first-hearth.mp4')) {
+            $this->assertTrue($sources['has_video']);
+            $this->assertStringContainsString('first-hearth.mp4', $sources['mp4']);
+            $tag = hw_cosmetics_render_media_tag($fh_webp, [
+                'alpha' => false,
+                'class' => 'steam-bg-media',
+                'video_class' => 'steam-bg-media--video',
+                'width' => 1920,
+                'height' => 1080,
+            ]);
+            $this->assertStringContainsString('<video ', $tag);
+            $this->assertStringContainsString('type="video/mp4"', $tag);
+            $this->assertStringContainsString('poster=', $tag);
+            $this->assertStringContainsString('data-hw-cos-video="1"', $tag);
+        }
+
+        // 2. Fallback to <img> when no video siblings exist
+        $fallback_url = $theme_uri . 'assets/cosmetics/frames/cathedral-rose-mosaic.webp';
+        $fallback_tag = hw_cosmetics_render_media_tag($fallback_url, [
+            'alpha' => true,
+            'class' => 'hw-cosmetic-frame__img',
+            'width' => 160,
+            'height' => 160,
+        ]);
+        $this->assertStringStartsWith('<img ', $fallback_tag);
+        $this->assertStringContainsString('cathedral-rose-mosaic.webp', $fallback_tag);
+
+        // 3. Alpha video frame resolution (.mov hvc1 + .webm vp9) with temporary fixtures
+        $tmp_base = $theme_dir . 'assets/cosmetics/frames/_phpunit-alpha-probe';
+        $tmp_files = [$tmp_base . '.webp', $tmp_base . '.webm', $tmp_base . '.mov'];
+        try {
+            foreach ($tmp_files as $f) {
+                file_put_contents($f, 'probe');
+            }
+            $probe_url = $theme_uri . 'assets/cosmetics/frames/_phpunit-alpha-probe.webp';
+            $alpha_src = hw_cosmetics_resolve_media_sources($probe_url, true);
+            $this->assertTrue($alpha_src['has_video']);
+            $this->assertStringContainsString('_phpunit-alpha-probe.mov', $alpha_src['mov']);
+            $this->assertStringContainsString('_phpunit-alpha-probe.webm', $alpha_src['webm']);
+
+            $alpha_tag = hw_cosmetics_render_media_tag($probe_url, [
+                'alpha' => true,
+                'class' => 'hw-cosmetic-frame__img',
+                'hover_play' => true,
+            ]);
+            $this->assertStringContainsString('<video ', $alpha_tag);
+            $this->assertStringContainsString('data-hw-cos-alpha="1"', $alpha_tag);
+            $this->assertStringContainsString('data-hw-cos-hover-play="1"', $alpha_tag);
+            $this->assertStringNotContainsString(' autoplay ', $alpha_tag);
+            $this->assertStringContainsString('codecs="hvc1"', $alpha_tag);
+            $this->assertStringContainsString('codecs="vp9"', $alpha_tag);
+        } finally {
+            foreach ($tmp_files as $f) {
+                if (file_exists($f)) {
+                    @unlink($f);
+                }
+            }
+        }
+    }
 }

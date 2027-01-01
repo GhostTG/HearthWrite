@@ -202,9 +202,14 @@ function RailSection({
               {slots.map((slot, i) => {
                 if (slot.kind === "promo") {
                   return (
-                    <div className="bk-col bk-col--promo" key={`cpromo-${slot.item.id}-${i}`}>
-                      <PromoCard promo={slot.item} surface="collections" restUrl={restUrl} />
-                    </div>
+                    <PromoCard
+                      key={`cpromo-${slot.item.id}-${i}`}
+                      promo={slot.item}
+                      layout="shelf"
+                      className="bk-col bk-col--promo"
+                      surface="collections"
+                      restUrl={restUrl}
+                    />
                   );
                 }
                 const s = slot.item;

@@ -711,7 +711,7 @@ if (!function_exists('hw_story_clay_reviews_panel')) {
                         $votes_tbl = function_exists('hw_table_name') ? hw_table_name('hw_review_votes') : ($wpdb->prefix . 'hw_review_votes');
                         $ph = implode(',', array_fill(0, count($review_ids), '%d'));
                         $params = array_merge([$votes_tbl, $reader_key], $review_ids);
-                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders bound via $params.
+                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN (...) placeholders bound via $params.
                         $vrows = $wpdb->get_results($wpdb->prepare("SELECT review_id, vote_value FROM %i WHERE reader_key = %s AND review_id IN ({$ph})", $params), ARRAY_A);
                         foreach ($vrows ?: [] as $vr) {
                             $votes_by_review[(int) $vr['review_id']] = (int) $vr['vote_value'];
@@ -723,7 +723,7 @@ if (!function_exists('hw_story_clay_reviews_panel')) {
                         $reader_keys = array_map(static function ($u) { return 'user_' . (int) $u; }, $reviewer_uids);
                         $ph = implode(',', array_fill(0, count($reader_keys), '%s'));
                         $params = array_merge([$state_tbl, (int) $story_id], $reader_keys);
-                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- dynamic IN (...) placeholders bound via $params.
+                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN (...) placeholders bound via $params.
                         $rrows = $wpdb->get_results($wpdb->prepare("SELECT reader_key, COUNT(DISTINCT chapter_id) AS cnt FROM %i WHERE story_id = %d AND chapter_id > 0 AND (opened_at IS NOT NULL OR completed = 1) AND reader_key IN ({$ph}) GROUP BY reader_key", $params), ARRAY_A);
                         foreach ($rrows ?: [] as $rr) {
                             $rk = (string) ($rr['reader_key'] ?? '');
@@ -736,10 +736,11 @@ if (!function_exists('hw_story_clay_reviews_panel')) {
                 foreach ($cards as $card) {
                     $rid = (int) ($card['review_id'] ?? 0);
                     $ruid = (int) ($card['user_id'] ?? 0);
-                    echo hw_story_clay_review_card($story_id, $card, [
+                    $review_card_html = hw_story_clay_review_card($story_id, $card, [
                         'reader_vote' => $votes_by_review[$rid] ?? 0,
                         'chapters_read' => $ruid > 0 ? ($chapters_read_by_user[$ruid] ?? 0) : 0,
-                    ]); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    ]);
+                    echo $review_card_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                 }
                 if (empty($cards)) :
                     ?>

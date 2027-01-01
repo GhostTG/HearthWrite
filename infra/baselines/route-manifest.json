@@ -490,6 +490,23 @@
     ]
   },
   {
+    "id": "changelog",
+    "path": "/changelog/",
+    "kind": "public",
+    "roles": [
+      "guest",
+      "reader",
+      "creator"
+    ],
+    "mockup": null,
+    "noMockup": "No locked shot. Uses the guidebook shell.",
+    "frame": "standard",
+    "checks": [
+      "route-manifest",
+      "visual-clay-routes"
+    ]
+  },
+  {
     "id": "guidebook-section",
     "path": "/guidebook/section/the-workshop/",
     "kind": "public",

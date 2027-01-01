@@ -923,36 +923,61 @@
       else sh.removeAttribute("data-cos-backdrop-key");
     });
     var mediaCss = isFirstHearth
-      ? ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: " + targetBg + " !important; overflow: hidden !important; padding-top: clamp(92px, 7.6vw, 138px) !important; }" +
-        ".hw-profile-hybrid .steam-bg-media, .steam-backdrop .hw-pv-bg-img { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: auto !important; min-height: 0 !important; max-height: none !important; object-fit: contain !important; object-position: center top !important; opacity: 1 !important; z-index: 0 !important; pointer-events: none !important; " +
-        "mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.42) 86%, transparent 100%) !important; " +
-        "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,0.42) 86%, transparent 100%) !important; }"
-      : ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: " + targetBg + " !important; overflow: hidden !important; padding-top: 0 !important; }" +
+      ? ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: transparent !important; overflow: hidden !important; padding-top: clamp(92px, 7.6vw, 138px) !important; }" +
+        ".hw-profile-hybrid .steam-bg-media, .steam-backdrop .hw-pv-bg-img { position: absolute !important; top: 0 !important; left: 0 !important; display: block !important; width: 100% !important; height: auto !important; min-height: 0 !important; max-height: none !important; object-fit: contain !important; object-position: center top !important; opacity: 1 !important; z-index: 0 !important; pointer-events: none !important; transform: translateZ(0) !important; backface-visibility: hidden !important; " +
+        "mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0,0,0,0.62) 80%, rgba(0,0,0,0.2) 91%, transparent 98%) !important; " +
+        "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0,0,0,0.62) 80%, rgba(0,0,0,0.2) 91%, transparent 98%) !important; }" +
+        ".hw-profile-hybrid .steam-backdrop::after, .steam-backdrop::after { display: none !important; content: none !important; }"
+      : ".hw-profile-hybrid .steam-backdrop, .steam-backdrop { position: relative !important; background: transparent !important; overflow: hidden !important; padding-top: 0 !important; }" +
         ".hw-profile-hybrid .steam-bg-media, .steam-backdrop .hw-pv-bg-img { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: min(88vh, 780px) !important; object-fit: cover !important; object-position: center top !important; opacity: 0.96 !important; z-index: 0 !important; pointer-events: none !important; " + imgRendering +
-        "mask-image: linear-gradient(to bottom, #000 0%, #000 32%, rgba(0,0,0,0.62) 58%, rgba(0,0,0,0.18) 82%, transparent 100%) !important; " +
-        "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 32%, rgba(0,0,0,0.62) 58%, rgba(0,0,0,0.18) 82%, transparent 100%) !important; }";
-    var pageGroundCss = "html, body, body.hw-profile-page, .hw-profile-hybrid { background: " + targetBg + " !important; }";
+        "mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0,0,0,0.78) 60%, rgba(0,0,0,0.42) 76%, rgba(0,0,0,0.12) 90%, transparent 98%) !important; " +
+        "-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0,0,0,0.78) 60%, rgba(0,0,0,0.42) 76%, rgba(0,0,0,0.12) 90%, transparent 98%) !important; }" +
+        ".hw-profile-hybrid .steam-backdrop::after, .steam-backdrop::after { display: none !important; content: none !important; }";
+    var pageGroundCss = "html, body, body.hw-profile-page { background: " + siteRoom + " !important; } .hw-profile-hybrid { background: transparent !important; }";
     injectV3PreviewCss(
       doc,
       "hw-pv-backdrop-style",
       pageGroundCss +
       mediaCss +
-      ".hw-profile-hybrid .steam-backdrop::after, .steam-backdrop::after { display: none !important; content: none !important; }" +
       ".hw-profile-hybrid .steam-stage, .hw-profile-hybrid .steam-panel { position: relative !important; z-index: 1 !important; }"
     );
+    var reducedMotion = doc.documentElement.getAttribute("data-hw-motion") === "reduced" ||
+      (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    var videoUrl = isFirstHearth && !reducedMotion && /\.webp(\?.*)?$/i.test(imgUrl)
+      ? imgUrl.replace(/\.webp(\?.*)?$/i, ".mp4$1")
+      : "";
     var backdrops = doc.querySelectorAll(".steam-backdrop, .pf-banner, .hw-profile-banner, .hw-profile-hero__banner, [data-hw-profile-banner]");
     backdrops.forEach(function (el) {
       el.removeAttribute("data-empty");
       if (el.classList.contains("steam-backdrop")) {
-        var bgImg = el.querySelector(".steam-bg-media");
-        if (!bgImg) {
-          bgImg = doc.createElement("img");
+        var existing = el.querySelector(".steam-bg-media");
+        if (videoUrl) {
+          var bgVid = existing && existing.tagName === "VIDEO" ? existing : doc.createElement("video");
+          bgVid.className = "steam-bg-media steam-bg-media--video hw-pv-bg-img";
+          bgVid.muted = true;
+          bgVid.loop = true;
+          bgVid.autoplay = true;
+          bgVid.playsInline = true;
+          bgVid.setAttribute("muted", "");
+          bgVid.setAttribute("loop", "");
+          bgVid.setAttribute("autoplay", "");
+          bgVid.setAttribute("playsinline", "");
+          bgVid.setAttribute("aria-hidden", "true");
+          bgVid.poster = imgUrl;
+          bgVid.src = videoUrl;
+          bgVid.hidden = false;
+          if (existing && existing !== bgVid) existing.replaceWith(bgVid);
+          else if (!existing) el.insertBefore(bgVid, el.firstChild);
+          if (typeof bgVid.play === "function") bgVid.play().catch(function () {});
+        } else {
+          var bgImg = existing && existing.tagName === "IMG" ? existing : doc.createElement("img");
           bgImg.className = "steam-bg-media hw-pv-bg-img";
           bgImg.alt = "";
-          el.insertBefore(bgImg, el.firstChild);
+          bgImg.hidden = false;
+          bgImg.src = imgUrl;
+          if (existing && existing !== bgImg) existing.replaceWith(bgImg);
+          else if (!existing) el.insertBefore(bgImg, el.firstChild);
         }
-        bgImg.hidden = false;
-        bgImg.src = imgUrl;
       } else {
         el.style.backgroundImage = 'url("' + imgUrl.replace(/"/g, "") + '")';
         el.style.backgroundSize = "cover";
@@ -980,9 +1005,10 @@
         "--radius: " + t.r + "; --r-shelf: " + t.r + "; color: " + t.ink + "; " +
       "}" +
       ".hw-profile-hybrid .steam-panel { background: " + t.panel + " !important; border: 1.5px solid " + t.border + " !important; border-radius: " + t.r + " !important; box-shadow: " + t.shadow + " !important; color: " + t.ink + " !important; backdrop-filter: blur(12px); }" +
-      ".hw-profile-hybrid :is(.bento-tile, .bento-tile.is-sunken, .bento-tile--between, .side-box, .steam-crest, .hw-prog-aside-card) { " +
+      ".hw-profile-hybrid :is(.bento-tile, .bento-tile.is-sunken, .bento-tile--between, .side-box, .steam-crest, .hw-prog-aside-card:not(.hw-prog-quests)) { " +
         "background: " + t.tile + " !important; border: 1.5px solid " + t.border + " !important; border-radius: " + t.r + " !important; box-shadow: " + t.shadow + " !important; color: " + t.ink + " !important; " +
       "}" +
+      ".hw-profile-hybrid .side-box--quests .hw-prog-aside-card { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; }" +
       ".hw-profile-hybrid :is(.bento-well, .shelf-well, .seal-tile, .steam-seg, .bar-track) { " +
         "background: " + t.well + " !important; border: 1px solid " + t.border + " !important; border-radius: " + t.r + " !important; color: " + t.ink + " !important; " +
       "}" +
@@ -1913,11 +1939,80 @@
     }
   }
 
+  function isCosReducedMotion() {
+    return document.documentElement.getAttribute("data-hw-motion") === "reduced" ||
+      (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function initCosmeticVideos(scope) {
+    var rootScope = scope || root;
+    var videos = rootScope.querySelectorAll('video[data-hw-cos-video="1"]');
+    if (!videos.length) return;
+
+    videos.forEach(function (vid) {
+      if (vid.dataset.hwVidBound === "1") return;
+      vid.dataset.hwVidBound = "1";
+      var hoverOnly = vid.getAttribute("data-hw-cos-hover-play") === "1";
+      if (hoverOnly) {
+        vid.pause();
+        var card = vid.closest("article, .m2c-card-themed, .m2c-pk, .m2c-it") || vid.parentElement;
+        if (card && card.dataset.hwVidCardBound !== "1") {
+          card.dataset.hwVidCardBound = "1";
+          var playAll = function () {
+            if (isCosReducedMotion() || document.hidden) return;
+            card.querySelectorAll('video[data-hw-cos-hover-play="1"]').forEach(function (v) {
+              if (typeof v.play === "function") v.play().catch(function () {});
+            });
+          };
+          var pauseAll = function () {
+            card.querySelectorAll('video[data-hw-cos-hover-play="1"]').forEach(function (v) {
+              v.pause();
+            });
+          };
+          card.addEventListener("mouseenter", playAll);
+          card.addEventListener("mouseleave", pauseAll);
+          card.addEventListener("focusin", playAll);
+          card.addEventListener("focusout", pauseAll);
+        }
+      } else if (isCosReducedMotion() || document.hidden) {
+        vid.pause();
+      }
+    });
+
+    if ("IntersectionObserver" in window && !rootScope._hwVidObserver) {
+      var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          var v = entry.target;
+          if (!entry.isIntersecting) {
+            v.pause();
+          } else if (v.getAttribute("data-hw-cos-hover-play") !== "1" && !isCosReducedMotion() && !document.hidden) {
+            if (typeof v.play === "function") v.play().catch(function () {});
+          }
+        });
+      }, { rootMargin: "120px" });
+      videos.forEach(function (vid) { obs.observe(vid); });
+      rootScope._hwVidObserver = obs;
+    }
+
+    if (!window._hwCosVidVisBound) {
+      window._hwCosVidVisBound = true;
+      document.addEventListener("visibilitychange", function () {
+        document.querySelectorAll('video[data-hw-cos-video="1"]').forEach(function (v) {
+          if (document.hidden || isCosReducedMotion()) {
+            v.pause();
+          } else if (v.getAttribute("data-hw-cos-hover-play") !== "1" && typeof v.play === "function") {
+            v.play().catch(function () {});
+          }
+        });
+      });
+    }
+  }
+
   function initLazyAnimatedPosters(scope) {
     var cards = (scope || root).querySelectorAll('article[data-animated="1"]');
     if (!cards.length) return;
     cards.forEach(function (card) {
-      card.querySelectorAll(".m2c-pk-scene__bg, .m2c-shop-backdrop img, .m2c-pk-av__frame").forEach(function (img) {
+      card.querySelectorAll("img.m2c-pk-scene__bg, .m2c-shop-backdrop img, img.m2c-pk-av__frame").forEach(function (img) {
         if (img.complete && img.naturalWidth > 0) {
           freezeAnimatedImg(img);
         } else {
@@ -1943,6 +2038,7 @@
   bindCardActions(root);
   initShopGalleries(root);
   initCategoryPills();
+  initCosmeticVideos(root);
   initLazyAnimatedPosters(root);
   focusHighlightedItem();
 })();
