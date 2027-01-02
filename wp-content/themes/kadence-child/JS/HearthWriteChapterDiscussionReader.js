@@ -81,96 +81,142 @@
       '<button type="submit" class="hw-btn hw-btn--primary hw-btn--small">Post</button>' +
       '</form>' +
       '<div class="hw-chapter-comments" data-chapter-comments></div>' +
+      '<div class="hw-chapter-comments__more" data-chapter-comments-more hidden>' +
+      '<button type="button" class="cbtn sm" data-chapter-comments-load-more data-chapter-id="' +
+      cid +
+      '" data-next-page="2">Load more comments</button>' +
+      '</div>' +
       '</section>'
     );
   }
 
-  function renderDiscussionComments(host, comments, chapterId, canModerate, storyId) {
-    if (!host) return;
-    host.innerHTML = '';
+  function buildCommentArticle(c, chapterId, canModerate, storyId) {
     var sid = String(storyId || '');
+    var net = c.score != null ? c.score : (Number(c.up_count || 0) - Number(c.down_count || 0));
+    var upOn = Number(c.my_vote) === 1;
+    var downOn = Number(c.my_vote) === -1;
+    var pinned = Boolean(c.is_pinned);
+    var authorUid = Number(c.author_user_id || 0);
+    var art = document.createElement('article');
+    art.className = 'hw-chapter-comment' + (pinned ? ' is-pinned' : '');
+    art.setAttribute('data-comment-id', String(c.id));
+    var modHtml = '';
+    if (canModerate) {
+      modHtml =
+        '<div class="hw-chapter-comment__mod" role="group" aria-label="Author moderation">' +
+        '<button type="button" class="cbtn sm" data-comment-pin data-comment-id="' +
+        String(c.id) +
+        '" data-chapter-id="' +
+        String(chapterId) +
+        '">' +
+        (pinned ? 'Unpin' : 'Pin') +
+        '</button>' +
+        '<button type="button" class="cbtn sm" data-comment-moderate data-comment-id="' +
+        String(c.id) +
+        '" data-chapter-id="' +
+        String(chapterId) +
+        '">Hide</button>' +
+        (authorUid > 0 && !c.is_mine && sid
+          ? '<button type="button" class="cbtn sm" data-comment-mute data-user-id="' +
+            String(authorUid) +
+            '" data-story-id="' +
+            sid +
+            '" data-chapter-id="' +
+            String(chapterId) +
+            '">Mute</button>'
+          : '') +
+        '</div>';
+    }
+    art.innerHTML =
+      (pinned ? '<span class="md-chip hw-chapter-comment__pinned">Pinned</span>' : '') +
+      '<div class="hw-chapter-comment__body">' +
+      escHtml(String(c.content || '')) +
+      '</div>' +
+      '<div class="hw-review-votes hw-chapter-comment__votes" role="group" aria-label="Comment votes">' +
+      '<button type="button" class="hw-review-votes__btn' +
+      (upOn ? ' is-active' : '') +
+      '" data-comment-vote="1" data-comment-id="' +
+      String(c.id) +
+      '" data-chapter-id="' +
+      String(chapterId) +
+      '" aria-label="Upvote">' +
+      VOTE_GLYPH_UP +
+      '</button>' +
+      '<strong class="hw-review-votes__score" data-comment-score>' +
+      String(net) +
+      '</strong>' +
+      '<button type="button" class="hw-review-votes__btn' +
+      (downOn ? ' is-active' : '') +
+      '" data-comment-vote="-1" data-comment-id="' +
+      String(c.id) +
+      '" data-chapter-id="' +
+      String(chapterId) +
+      '" aria-label="Downvote">' +
+      VOTE_GLYPH_DOWN +
+      '</button>' +
+      '</div>' +
+      modHtml;
+    return art;
+  }
+
+  function renderDiscussionComments(host, comments, chapterId, canModerate, storyId, append) {
+    if (!host) return;
+    var existingIds = Object.create(null);
+    if (append) {
+      host.querySelectorAll('[data-comment-id]').forEach(function (node) {
+        var cid = node.getAttribute('data-comment-id');
+        if (cid) existingIds[cid] = true;
+      });
+    } else {
+      host.innerHTML = '';
+    }
     (comments || []).forEach(function (c) {
-      var net = c.score != null ? c.score : (Number(c.up_count || 0) - Number(c.down_count || 0));
-      var upOn = Number(c.my_vote) === 1;
-      var downOn = Number(c.my_vote) === -1;
-      var pinned = Boolean(c.is_pinned);
-      var authorUid = Number(c.author_user_id || 0);
-      var art = document.createElement('article');
-      art.className = 'hw-chapter-comment' + (pinned ? ' is-pinned' : '');
-      art.setAttribute('data-comment-id', String(c.id));
-      var modHtml = '';
-      if (canModerate) {
-        modHtml =
-          '<div class="hw-chapter-comment__mod" role="group" aria-label="Author moderation">' +
-          '<button type="button" class="cbtn sm" data-comment-pin data-comment-id="' +
-          String(c.id) +
-          '" data-chapter-id="' +
-          String(chapterId) +
-          '">' +
-          (pinned ? 'Unpin' : 'Pin') +
-          '</button>' +
-          '<button type="button" class="cbtn sm" data-comment-moderate data-comment-id="' +
-          String(c.id) +
-          '" data-chapter-id="' +
-          String(chapterId) +
-          '">Hide</button>' +
-          (authorUid > 0 && !c.is_mine && sid
-            ? '<button type="button" class="cbtn sm" data-comment-mute data-user-id="' +
-              String(authorUid) +
-              '" data-story-id="' +
-              sid +
-              '" data-chapter-id="' +
-              String(chapterId) +
-              '">Mute</button>'
-            : '') +
-          '</div>';
-      }
-      art.innerHTML =
-        (pinned ? '<span class="md-chip hw-chapter-comment__pinned">Pinned</span>' : '') +
-        '<div class="hw-chapter-comment__body">' +
-        escHtml(String(c.content || '')) +
-        '</div>' +
-        '<div class="hw-review-votes hw-chapter-comment__votes" role="group" aria-label="Comment votes">' +
-        '<button type="button" class="hw-review-votes__btn' +
-        (upOn ? ' is-active' : '') +
-        '" data-comment-vote="1" data-comment-id="' +
-        String(c.id) +
-        '" data-chapter-id="' +
-        String(chapterId) +
-        '" aria-label="Upvote">' +
-        VOTE_GLYPH_UP +
-        '</button>' +
-        '<strong class="hw-review-votes__score" data-comment-score>' +
-        String(net) +
-        '</strong>' +
-        '<button type="button" class="hw-review-votes__btn' +
-        (downOn ? ' is-active' : '') +
-        '" data-comment-vote="-1" data-comment-id="' +
-        String(c.id) +
-        '" data-chapter-id="' +
-        String(chapterId) +
-        '" aria-label="Downvote">' +
-        VOTE_GLYPH_DOWN +
-        '</button>' +
-        '</div>' +
-        modHtml;
-      host.appendChild(art);
+      var idKey = String(c && c.id != null ? c.id : '');
+      if (idKey && existingIds[idKey]) return;
+      if (idKey) existingIds[idKey] = true;
+      host.appendChild(buildCommentArticle(c, chapterId, canModerate, storyId));
     });
   }
 
-  function refreshDiscussionFromServer(section, cfg) {
+  function syncDiscussionLoadMore(disc, data) {
+    var wrap = disc ? disc.querySelector('[data-chapter-comments-more]') : null;
+    if (!wrap) return;
+    var btn = wrap.querySelector('[data-chapter-comments-load-more]');
+    var hasMore = Boolean(data && data.has_more);
+    var nextPage = data && data.next_page ? parseInt(String(data.next_page), 10) : 0;
+    wrap.hidden = !hasMore || !nextPage;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Load more comments';
+      if (nextPage > 0) {
+        btn.setAttribute('data-next-page', String(nextPage));
+      }
+    }
+  }
+
+  function loadDiscussionPage(section, cfg, page, append) {
     var disc = section.querySelector('[data-chapter-discussion]');
-    if (!disc) return;
+    if (!disc) return Promise.resolve(null);
     var chapterId = disc.getAttribute('data-chapter-id');
     var act = cfgActions(cfg);
-    postDiscussionAjax(cfg, act.getComments, { chapter_id: chapterId }).then(function (res) {
-      if (!res || !res.success) return;
+    var reqPage = Math.max(1, parseInt(String(page || 1), 10) || 1);
+    return postDiscussionAjax(cfg, act.getComments, {
+      chapter_id: chapterId,
+      page: String(reqPage)
+    }).then(function (res) {
+      if (!res || !res.success) return res;
       var list = res.data && res.data.comments ? res.data.comments : [];
       var canModerate = Boolean(res.data && res.data.can_moderate);
       var storyId = (res.data && res.data.story_id) || section.getAttribute('data-story-id') || '';
       var host = disc.querySelector('[data-chapter-comments]');
-      renderDiscussionComments(host, list, chapterId, canModerate, storyId);
+      renderDiscussionComments(host, list, chapterId, canModerate, storyId, Boolean(append));
+      syncDiscussionLoadMore(disc, res.data);
+      return res;
     });
+  }
+
+  function refreshDiscussionFromServer(section, cfg) {
+    loadDiscussionPage(section, cfg, 1, false);
   }
 
   function mountDiscussionInDrawer(section, cfg) {
@@ -200,6 +246,25 @@
   }
 
   document.addEventListener('click', function (event) {
+    var loadMoreBtn = event.target.closest('[data-chapter-comments-load-more]');
+    if (loadMoreBtn) {
+      var rootMore = findReaderRoot(loadMoreBtn);
+      if (!rootMore) return;
+      event.preventDefault();
+      var moreChId = loadMoreBtn.getAttribute('data-chapter-id') || '';
+      var nextPage = parseInt(String(loadMoreBtn.getAttribute('data-next-page') || '2'), 10) || 2;
+      var secMore = rootMore.querySelector('[data-hw-stream-chapter][data-chapter-id="' + moreChId + '"]');
+      if (!secMore) return;
+      loadMoreBtn.disabled = true;
+      loadMoreBtn.textContent = 'Loading…';
+      loadDiscussionPage(secMore, readerCfg(), nextPage, true).catch(function () {
+        loadMoreBtn.disabled = false;
+        loadMoreBtn.textContent = 'Load more comments';
+        notifyDiscussion('Could not load more comments.', 'err');
+      });
+      return;
+    }
+
     var voteBtn = event.target.closest('[data-comment-vote]');
     if (voteBtn) {
       if (voteBtn.closest('[data-reader-discussion]')) return;

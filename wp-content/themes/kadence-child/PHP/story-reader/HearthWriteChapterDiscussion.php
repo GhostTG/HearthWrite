@@ -273,23 +273,23 @@ function hw_chapter_discussion_can_access_chapter($chapter_id) {
 }
 
 /**
- * Map a 0–100 dedication score to a public badge tier.
+ * Map a 0–100 dedication score to a public badge tier (D7 locked taxonomy).
  *
  * @return array{slug:string,label:string}
  */
 function hw_reader_dedication_tier_from_score($score) {
     $score = (int) $score;
     if ($score >= 80) {
-        return ['slug' => 'chronicle', 'label' => __('Chronicle', 'default')];
+        return ['slug' => 'chronicler', 'label' => __('Chronicler', 'default')];
     }
     if ($score >= 60) {
-        return ['slug' => 'hearthbound', 'label' => __('Hearthbound', 'default')];
+        return ['slug' => 'hearthsworn', 'label' => __('Hearthsworn', 'default')];
     }
     if ($score >= 40) {
-        return ['slug' => 'ember', 'label' => __('Ember', 'default')];
+        return ['slug' => 'devoted', 'label' => __('Devoted', 'default')];
     }
     if ($score >= 15) {
-        return ['slug' => 'kindling', 'label' => __('Kindling', 'default')];
+        return ['slug' => 'regular', 'label' => __('Regular', 'default')];
     }
     return ['slug' => 'new-reader', 'label' => __('New Reader', 'default')];
 }
@@ -537,6 +537,54 @@ function hw_chapter_discussion_recount_comment_votes($comment_id) {
     );
 }
 
+if (!function_exists('hw_chapter_discussion_pagination_params')) {
+    /**
+     * Normalize pagination arguments for chapter comments (default 25/page, max 50).
+     *
+     * @param int $page
+     * @param int $per_page
+     * @return array{page:int,per_page:int,offset:int}
+     */
+    function hw_chapter_discussion_pagination_params($page = 1, $per_page = 25) {
+        $page = max(1, (int) $page);
+        $per_page = (int) $per_page;
+        if ($per_page <= 0) {
+            $per_page = 25;
+        }
+        $per_page = max(1, min(50, $per_page));
+        return [
+            'page' => $page,
+            'per_page' => $per_page,
+            'offset' => ($page - 1) * $per_page,
+        ];
+    }
+}
+
+if (!function_exists('hw_chapter_discussion_pagination_meta')) {
+    /**
+     * Build pagination metadata from top-level comment counts.
+     *
+     * @param int $page
+     * @param int $per_page
+     * @param int $returned_top_count
+     * @param int $total_top_level
+     * @return array{page:int,per_page:int,has_more:bool,next_page:int|null,total_top_level:int}
+     */
+    function hw_chapter_discussion_pagination_meta($page, $per_page, $returned_top_count, $total_top_level) {
+        $params = hw_chapter_discussion_pagination_params($page, $per_page);
+        $total_top_level = max(0, (int) $total_top_level);
+        $returned_top_count = max(0, (int) $returned_top_count);
+        $has_more = ($params['offset'] + $returned_top_count) < $total_top_level;
+        return [
+            'page' => $params['page'],
+            'per_page' => $params['per_page'],
+            'has_more' => $has_more,
+            'next_page' => $has_more ? ($params['page'] + 1) : null,
+            'total_top_level' => $total_top_level,
+        ];
+    }
+}
+
 function hw_ajax_get_chapter_comments() {
     check_ajax_referer('hw_story_nonce', 'nonce');
 
@@ -545,20 +593,85 @@ function hw_ajax_get_chapter_comments() {
         wp_send_json_error(['message' => 'Invalid chapter.']);
     }
 
+    $req_page = isset($_POST['page']) ? absint($_POST['page']) : 1;
+    $req_per_page = isset($_POST['per_page']) ? absint($_POST['per_page']) : 25;
+    $paging = hw_chapter_discussion_pagination_params($req_page, $req_per_page);
+
     hw_chapter_discussion_ensure_para_columns();
     global $wpdb;
     $table = hw_table_name('hw_chapter_comments');
-    $rows = $wpdb->get_results(
+
+    $total_top_level = (int) $wpdb->get_var(
+        $wpdb->prepare(
+            "SELECT COUNT(*) FROM %i WHERE chapter_id = %d AND status = 'approved' AND parent_id = 0",
+            $table,
+            $chapter_id
+        )
+    );
+
+    $top_rows = $wpdb->get_results(
         $wpdb->prepare(
             "SELECT id, chapter_id, story_id, user_id, reader_key, parent_id, paragraph_index, paragraph_quote, content, up_count, down_count, status, is_pinned, moderated_by, moderated_at, created_at
              FROM %i
-             WHERE chapter_id = %d AND status = 'approved'
-             ORDER BY (parent_id = 0) DESC, is_pinned DESC, created_at ASC, id ASC",
+             WHERE chapter_id = %d AND status = 'approved' AND parent_id = 0
+             ORDER BY is_pinned DESC, created_at ASC, id ASC
+             LIMIT %d OFFSET %d",
             $table,
-            $chapter_id
+            $chapter_id,
+            $paging['per_page'],
+            $paging['offset']
         ),
         ARRAY_A
     );
+    $top_rows = is_array($top_rows) ? $top_rows : [];
+
+    // Fetch all nested replies belonging to the returned top-level threads so threads never break.
+    $rows = $top_rows;
+    $frontier = array_values(array_unique(array_filter(array_map('intval', wp_list_pluck($top_rows, 'id')))));
+    $seen = array_fill_keys($frontier, true);
+    $reply_rows = [];
+    $depth = 0;
+    while (!empty($frontier) && $depth < 12) {
+        $depth++;
+        $in = implode(',', array_fill(0, count($frontier), '%d'));
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        $children = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT id, chapter_id, story_id, user_id, reader_key, parent_id, paragraph_index, paragraph_quote, content, up_count, down_count, status, is_pinned, moderated_by, moderated_at, created_at
+                 FROM %i
+                 WHERE chapter_id = %d AND status = 'approved' AND parent_id IN ({$in})
+                 ORDER BY is_pinned DESC, created_at ASC, id ASC",
+                array_merge([$table, $chapter_id], $frontier)
+            ),
+            ARRAY_A
+        );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+        $next = [];
+        foreach ((array) $children as $ch) {
+            $cid = (int) ($ch['id'] ?? 0);
+            if ($cid > 0 && !isset($seen[$cid])) {
+                $seen[$cid] = true;
+                $reply_rows[] = $ch;
+                $next[] = $cid;
+            }
+        }
+        $frontier = $next;
+    }
+
+    if (!empty($reply_rows)) {
+        usort($reply_rows, static function ($a, $b) {
+            $pin = ((int) ($b['is_pinned'] ?? 0)) <=> ((int) ($a['is_pinned'] ?? 0));
+            if ($pin !== 0) {
+                return $pin;
+            }
+            $dt = strcmp((string) ($a['created_at'] ?? ''), (string) ($b['created_at'] ?? ''));
+            if ($dt !== 0) {
+                return $dt;
+            }
+            return ((int) ($a['id'] ?? 0)) <=> ((int) ($b['id'] ?? 0));
+        });
+        $rows = array_merge($rows, $reply_rows);
+    }
 
     $reader_key = hw_current_user_or_guest_key();
     $votes_table = hw_table_name('hw_chapter_comment_votes');
@@ -618,11 +731,18 @@ function hw_ajax_get_chapter_comments() {
         && function_exists('hw_chapter_discussion_user_can_moderate_story')
         && hw_chapter_discussion_user_can_moderate_story($story_id, (int) get_current_user_id());
 
+    $page_meta = hw_chapter_discussion_pagination_meta($paging['page'], $paging['per_page'], count($top_rows), $total_top_level);
+
     wp_send_json_success([
         'comments' => $out,
         'story_id' => $story_id,
         'can_moderate' => $can_moderate,
         'paragraph_counts' => (object) hw_chapter_discussion_paragraph_counts($chapter_id),
+        'page' => $page_meta['page'],
+        'per_page' => $page_meta['per_page'],
+        'has_more' => $page_meta['has_more'],
+        'next_page' => $page_meta['next_page'],
+        'total_top_level' => $page_meta['total_top_level'],
     ]);
 }
 add_action('wp_ajax_hw_get_chapter_comments', 'hw_ajax_get_chapter_comments');

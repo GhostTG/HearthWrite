@@ -41,7 +41,7 @@ if (!defined('HW_REVIEW_STORE_VERSION')) {
     /**
      * Bump to re-run dbDelta. Phase 3 replaces this with versioned migrations.
      */
-    define('HW_REVIEW_STORE_VERSION', '1.1.0');
+    define('HW_REVIEW_STORE_VERSION', '1.2.0');
 }
 
 if (!defined('HW_REVIEW_ID_BASE')) {
@@ -93,6 +93,7 @@ if (!function_exists('hw_review_store_install')) {
             upvote_count INT UNSIGNED NOT NULL DEFAULT 0,
             downvote_count INT UNSIGNED NOT NULL DEFAULT 0,
             net_score INT NOT NULL DEFAULT 0,
+            discovery_quarantined TINYINT(1) NOT NULL DEFAULT 0,
             created_at DATETIME NULL,
             updated_at DATETIME NULL,
             PRIMARY KEY (id),
@@ -103,7 +104,8 @@ if (!function_exists('hw_review_store_install')) {
             KEY idx_story_updated (story_id, updated_at),
             KEY idx_story_score_updated (story_id, net_score, updated_at),
             KEY idx_user_updated (user_id, updated_at),
-            KEY idx_story_rating (story_id, rating_overall)
+            KEY idx_story_rating (story_id, rating_overall),
+            KEY idx_story_quarantined (story_id, discovery_quarantined)
         ) {$charset}");
 
         update_option('hw_review_store_version', HW_REVIEW_STORE_VERSION, false);
@@ -137,6 +139,7 @@ if (!function_exists('hw_review_store_columns')) {
             'hw_review_upvote_count' => 'upvote_count',
             'hw_review_downvote_count' => 'downvote_count',
             'hw_review_net_score' => 'net_score',
+            'hw_calling_score_quarantined' => 'discovery_quarantined',
             'hw_user_id' => 'user_id',
             'hw_reader_key' => 'reader_key',
             'interaction_story' => 'story_id',
@@ -235,6 +238,7 @@ if (!function_exists('hw_review_row_from_cpt')) {
             'upvote_count' => (int) get_post_meta($post_id, 'hw_review_upvote_count', true),
             'downvote_count' => (int) get_post_meta($post_id, 'hw_review_downvote_count', true),
             'net_score' => (int) get_post_meta($post_id, 'hw_review_net_score', true),
+            'discovery_quarantined' => in_array(get_post_meta($post_id, 'hw_calling_score_quarantined', true), ['1', 1, true, 'true'], true) ? 1 : 0,
             'created_at' => $post ? (string) $post->post_date : '',
             'updated_at' => $post ? (string) $post->post_modified : '',
         ];
@@ -386,7 +390,42 @@ if (!function_exists('hw_review_upsert')) {
 
         $existing = hw_review_find($story_id, $reader_key);
 
+        $resolved_user_id = 0;
+        if (!empty($data['user_id'])) {
+            $resolved_user_id = (int) $data['user_id'];
+        } elseif (!empty($existing['user_id'])) {
+            $resolved_user_id = (int) $existing['user_id'];
+        } elseif (function_exists('is_user_logged_in') && is_user_logged_in()) {
+            $resolved_user_id = (int) get_current_user_id();
+        } elseif (strpos($reader_key, 'user_') === 0) {
+            $resolved_user_id = absint(substr($reader_key, 5));
+        }
+
+        $has_explicit_quarantine = array_key_exists('discovery_quarantined', $data);
+        $explicit_quarantine_val = $has_explicit_quarantine
+            ? (in_array($data['discovery_quarantined'], [1, '1', true, 'true'], true) ? 1 : 0)
+            : null;
+        $is_admin = function_exists('current_user_can') && current_user_can('manage_options');
+        $auto_quarantined = (
+            function_exists('hw_discovery_ingest_allowed')
+            && $resolved_user_id > 0
+            && $story_id > 0
+            && !hw_discovery_ingest_allowed($resolved_user_id, $story_id, 'review_submit')
+        ) ? 1 : 0;
+
         if (!empty($existing)) {
+            $was_quarantined = (int) ($existing['discovery_quarantined'] ?? 0) === 1;
+            if ($has_explicit_quarantine) {
+                if ($explicit_quarantine_val === 1) {
+                    $data['discovery_quarantined'] = 1;
+                } else {
+                    // Sticky quarantine: keep 1 unless explicitly cleared by an administrator.
+                    $data['discovery_quarantined'] = ($was_quarantined && !$is_admin) ? 1 : 0;
+                }
+            } else {
+                $data['discovery_quarantined'] = ($was_quarantined || $auto_quarantined === 1) ? 1 : 0;
+            }
+
             $data['updated_at'] = $now;
             if ($legacy_post_id > 0 && (int) ($existing['interaction_post_id'] ?? 0) === 0) {
                 $data['interaction_post_id'] = (int) $legacy_post_id;
@@ -399,6 +438,10 @@ if (!function_exists('hw_review_upsert')) {
             return (int) $existing['review_id'];
         }
 
+        $data['discovery_quarantined'] = $has_explicit_quarantine
+            ? (int) $explicit_quarantine_val
+            : $auto_quarantined;
+
         $insert = array_merge([
             'review_id' => 0,
             'story_id' => $story_id,
@@ -406,6 +449,7 @@ if (!function_exists('hw_review_upsert')) {
             'user_id' => is_user_logged_in() ? (int) get_current_user_id() : 0,
             'interaction_post_id' => (int) $legacy_post_id,
             'recommend' => -1,
+            'discovery_quarantined' => 0,
             'created_at' => $now,
             'updated_at' => $now,
         ], $data);
@@ -570,6 +614,36 @@ if (!function_exists('hw_review_store_set_vote_counts')) {
     }
 }
 
+if (!function_exists('hw_review_store_set_quarantined')) {
+    /**
+     * Persist discovery_quarantined on hw_story_reviews for a review handle
+     * and clear the request-scoped hw_review_get() cache.
+     *
+     * @param int  $review_id
+     * @param bool $quarantined
+     * @return bool
+     */
+    function hw_review_store_set_quarantined(int $review_id, bool $quarantined): bool {
+        global $wpdb;
+
+        $review_id = absint($review_id);
+        if ($review_id <= 0) {
+            return false;
+        }
+
+        $updated = $wpdb->update(
+            hw_review_store_table(),
+            ['discovery_quarantined' => $quarantined ? 1 : 0],
+            ['review_id' => $review_id],
+            ['%d'],
+            ['%d']
+        );
+
+        hw_review_get($review_id, true);
+        return $updated !== false;
+    }
+}
+
 if (!function_exists('hw_review_store_all_ids')) {
     /**
      * @return int[]
@@ -724,7 +798,7 @@ if (!function_exists('hw_review_store_star_counts')) {
             $wpdb->prepare(
                 'SELECT ROUND(rating_overall) AS stars, COUNT(*) AS c
                  FROM %i
-                 WHERE story_id = %d AND rating_overall > 0
+                 WHERE story_id = %d AND rating_overall > 0 AND discovery_quarantined = 0
                  GROUP BY ROUND(rating_overall)',
                 $table,
                 $story_id

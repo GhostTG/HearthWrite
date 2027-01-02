@@ -188,6 +188,8 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_moderation_report' => ['limit' => 8, 'window' => 300],
             'hw_moderation_resolve' => ['limit' => 60, 'window' => 60],
             'hw_moderation_resolve_bulk' => ['limit' => 30, 'window' => 60],
+            'hw_moderation_submit_appeal' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 5, 'window' => 3600],
+            'hw_moderation_resolve_appeal' => ['mutating' => true, 'auth' => 'cap:manage_options', 'nonce' => 'hw_moderation_admin', 'limit' => 60, 'window' => 60],
             'hw_community_vote' => ['limit' => 60],
 
             /* Reader interactions — guests participate, so these are the
@@ -195,6 +197,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_create_custom_list' => ['auth' => 'guest', 'limit' => 20],
             'hw_delete_custom_list' => ['auth' => 'guest', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 300],
             'hw_get_custom_lists' => ['mutating' => false, 'auth' => 'guest', 'limit' => 120],
+            'hw_get_story_reviews' => ['mutating' => false, 'auth' => 'guest', 'nonce' => 'hw_story_nonce', 'limit' => 120],
             'hw_set_reader_status' => ['auth' => 'guest', 'limit' => 60, 'rest' => true],
             'hw_submit_review' => ['auth' => 'login', 'limit' => 10, 'window' => 300],
             'hw_toggle_chapter_like' => ['auth' => 'guest', 'limit' => 60],
@@ -523,6 +526,14 @@ if (!function_exists('hw_ajax_registry_guard')) {
 
         hw_ajax_registry_enforce_auth($action, $descriptor);
         hw_ajax_registry_enforce_limit($action, $descriptor);
+
+        // Lazily load Clay story review tab handlers when requested via admin-ajax.php.
+        if ($action === 'hw_get_story_reviews' && !function_exists('hw_ajax_get_story_reviews')) {
+            $clay_tabs = dirname(__DIR__) . '/story-reader/HearthWriteStoryClayTabs.php';
+            if (is_readable($clay_tabs)) {
+                require_once $clay_tabs;
+            }
+        }
     }
 }
 add_action('admin_init', 'hw_ajax_registry_guard', 0);

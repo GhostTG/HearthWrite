@@ -670,6 +670,102 @@ document.addEventListener("DOMContentLoaded", function () {
 
   let reviewFilterValue = "all";
   let reviewSortValue = "helpful";
+  let reviewsLoading = false;
+
+  function syncReviewsLoadMore(data) {
+    const moreWrap = root.querySelector("[data-hw-reviews-more]");
+    if (!moreWrap) return;
+    const moreBtn = moreWrap.querySelector("[data-hw-action='load-more-reviews']");
+    const hasMore = Boolean(data && data.has_more);
+    const nextPage = data && data.next_page ? parseInt(String(data.next_page), 10) : 0;
+    moreWrap.hidden = !hasMore || !nextPage;
+    if (moreBtn) {
+      moreBtn.disabled = false;
+      moreBtn.textContent = "Load more reviews";
+      if (nextPage > 0) {
+        moreBtn.dataset.nextPage = String(nextPage);
+      }
+    }
+  }
+
+  async function fetchStoryReviewsPage(page, append) {
+    const list = root.querySelector(".hw-tab-panel[data-panel='reviews'] .hw-review-list");
+    if (!list || !hasCore || reviewsLoading) return false;
+    const moreBtn = root.querySelector("[data-hw-action='load-more-reviews']");
+    const perPage = Math.max(1, Math.min(25, parseInt(list.dataset.reviewPerPage || "10", 10) || 10));
+    reviewsLoading = true;
+    if (moreBtn) {
+      moreBtn.disabled = true;
+      moreBtn.textContent = "Loading…";
+    }
+    try {
+      const res = await post("hw_get_story_reviews", {
+        page: String(Math.max(1, parseInt(String(page || 1), 10) || 1)),
+        per_page: String(perPage),
+        sort: reviewSortValue,
+        filter: reviewFilterValue
+      });
+      if (!res || !res.success || !res.data) {
+        if (moreBtn) {
+          moreBtn.disabled = false;
+          moreBtn.textContent = "Load more reviews";
+        }
+        return false;
+      }
+
+      const tpl = document.createElement("template");
+      tpl.innerHTML = String(res.data.html || "");
+      const incoming = Array.from(tpl.content.querySelectorAll(".hw-review-card"));
+
+      if (!append) {
+        list.innerHTML = "";
+        if (!incoming.length) {
+          const empty = document.createElement("p");
+          empty.className = "hw-empty";
+          empty.textContent = "No reviews yet.";
+          list.appendChild(empty);
+        }
+      }
+
+      const existingIds = new Set();
+      if (append) {
+        list.querySelectorAll(".hw-review-card[data-review-id]").forEach(node => {
+          if (node.dataset.reviewId) existingIds.add(node.dataset.reviewId);
+        });
+      }
+
+      incoming.forEach(card => {
+        const rid = card.dataset.reviewId || "";
+        if (append && rid && existingIds.has(rid)) return;
+        if (rid) existingIds.add(rid);
+        list.appendChild(card);
+      });
+
+      list.dataset.reviewPage = String(res.data.page || page || 1);
+      if (typeof res.data.total === "number") {
+        list.dataset.reviewTotal = String(res.data.total);
+      }
+      syncReviewsLoadMore(res.data);
+      return true;
+    } catch (err) {
+      console.error("Load reviews error:", err);
+      if (moreBtn) {
+        moreBtn.disabled = false;
+        moreBtn.textContent = "Load more reviews";
+      }
+      return false;
+    } finally {
+      reviewsLoading = false;
+    }
+  }
+
+  function reviewsNeedServerRequery() {
+    const list = root.querySelector(".hw-tab-panel[data-panel='reviews'] .hw-review-list");
+    if (!list || !hasCore) return false;
+    const total = parseInt(list.dataset.reviewTotal || "0", 10) || 0;
+    const loaded = list.querySelectorAll(".hw-review-card").length;
+    return total > loaded;
+  }
 
   function sortAndFilterReviews() {
     const list = root.querySelector(".hw-tab-panel[data-panel='reviews'] .hw-review-list");
@@ -1002,7 +1098,11 @@ document.addEventListener("DOMContentLoaded", function () {
       root.querySelectorAll("[data-hw-action='set-review-filter']").forEach(option => {
         option.classList.toggle("is-active", option === btn);
       });
-      sortAndFilterReviews();
+      if (reviewsNeedServerRequery()) {
+        await fetchStoryReviewsPage(1, false);
+      } else {
+        sortAndFilterReviews();
+      }
       closeDropdowns();
       return;
     }
@@ -1015,8 +1115,19 @@ document.addEventListener("DOMContentLoaded", function () {
       root.querySelectorAll("[data-hw-action='set-review-sort']").forEach(option => {
         option.classList.toggle("is-active", option === btn);
       });
-      sortAndFilterReviews();
+      if (reviewsNeedServerRequery()) {
+        await fetchStoryReviewsPage(1, false);
+      } else {
+        sortAndFilterReviews();
+      }
       closeDropdowns();
+      return;
+    }
+
+    if (action === "load-more-reviews") {
+      e.preventDefault();
+      const nextPage = parseInt(btn.dataset.nextPage || "2", 10) || 2;
+      await fetchStoryReviewsPage(nextPage, true);
       return;
     }
 
