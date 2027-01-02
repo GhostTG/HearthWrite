@@ -50,8 +50,8 @@
       "pipeline": "v4.5-crisp-studio",
       "image": "postApoc_atlas.webp",
       "manifest": "postApoc_atlas.json",
-      "width": 1534,
-      "height": 3282,
+      "width": 2046,
+      "height": 2458,
       "count": 555
     },
     "interiors": {
@@ -69,7 +69,7 @@
       "image": "dungeon_atlas.webp",
       "manifest": "dungeon_atlas.json",
       "width": 2046,
-      "height": 792,
+      "height": 796,
       "count": 350
     },
     "cavern": {
