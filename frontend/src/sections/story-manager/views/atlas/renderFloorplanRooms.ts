@@ -1,6 +1,6 @@
 import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import { dot, H, layer, W, type Scene } from "./engine";
-import { simulateFloorplan, type FloorplanStyle, type FloorRoom, type WindowOpening } from "./floorplanSim";
+import { roomNorthWallH, simulateFloorplan, type DoorOpening, type FloorplanStyle, type FloorRoom, type StairCore, type WindowOpening } from "./floorplanSim";
 import { drawMapVignette } from "./atlas2dCraft";
 import { drawLevel4Atmosphere } from "./atlasLevel4Compositor";
 import { applyLightingPass2D, type PointLight2D } from "./atlasLighting2d";
@@ -9,7 +9,144 @@ import { lightingMoodOf, settingProfileOf, worldSettingOf } from "./mapModel";
 import { renderBuilderOps2D } from "./atlasBuilderOps";
 import { l4ContactShadow, l4Cylinder34, l4GlowBloom } from "./tier3Assets/level4Primitives";
 import { drawAtlasDegreeFrame } from "./tier3Cartography";
-import { buildWallShadowSegments, drawArchitecturalNorthWall, drawDoor, drawProceduralFloor, drawRoomSymbols, drawStair, isStoneFloorRoom, roomNorthWallH } from "./renderFloorplan";
+import { buildWallShadowSegments, drawArchitecturalNorthWall, drawProceduralFloor, drawRoomSymbols, isStoneFloorRoom } from "./renderFloorplan";
+
+function drawStair(ctx: CanvasRenderingContext2D, st: StairCore, isSciFi: boolean) {
+  ctx.save();
+  l4ContactShadow(ctx, st.x + st.w * 0.5, st.y + st.h * 0.5 + 3, st.w * 0.54, st.h * 0.52, 0.36);
+
+  if (st.spiral) {
+    const cx = st.x + st.w * 0.5;
+    const cy = st.y + st.h * 0.5;
+    const r = Math.min(st.w, st.h) * 0.5;
+    const rg = ctx.createRadialGradient(cx, cy, 3, cx, cy, r);
+    rg.addColorStop(0, isSciFi ? AP.c386 : AP.c387);
+    rg.addColorStop(1, isSciFi ? AP.c388 : AP.c389);
+    ctx.fillStyle = rg;
+    ctx.strokeStyle = isSciFi ? AP.c390 : AP.c324;
+    ctx.lineWidth = 1.6;
+    dot(ctx, cx, cy, r);
+    ctx.stroke();
+
+    for (let i = 0; i < 12; i++) {
+      const a0 = (i / 12) * Math.PI * 2;
+      const a1 = ((i + 1) / 12) * Math.PI * 2;
+      const shade = 0.72 + (i / 12) * 0.32;
+      ctx.fillStyle = isSciFi
+        ? `rgba(${Math.round(88 * shade)}, ${Math.round(108 * shade)}, ${Math.round(128 * shade)}, 0.85)`
+        : `rgba(${Math.round(142 * shade)}, ${Math.round(124 * shade)}, ${Math.round(104 * shade)}, 0.9)`;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r - 1.5, a0, a1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(18, 14, 10, 0.58)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    ctx.fillStyle = isSciFi ? AP.c391 : AP.c392;
+    ctx.strokeStyle = AP.c393;
+    ctx.lineWidth = 1.2;
+    dot(ctx, cx, cy, 4.5);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = isSciFi ? AP.c394 : AP.c395;
+    ctx.strokeStyle = isSciFi ? AP.c396 : AP.c397;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(st.x, st.y, st.w, st.h);
+    ctx.strokeRect(st.x, st.y, st.w, st.h);
+
+    const steps = Math.max(5, Math.floor(st.h / 6.5));
+    const stepH = st.h / steps;
+    for (let i = 0; i < steps; i++) {
+      const sy = st.y + i * stepH;
+      const depth = i / (steps - 1);
+      ctx.fillStyle = isSciFi
+        ? `rgb(${Math.round(48 + depth * 42)}, ${Math.round(62 + depth * 48)}, ${Math.round(78 + depth * 52)})`
+        : `rgb(${Math.round(86 + depth * 52)}, ${Math.round(58 + depth * 38)}, ${Math.round(36 + depth * 24)})`;
+      ctx.fillRect(st.x + 3.5, sy + 0.6, st.w - 7, stepH - 1.2);
+      ctx.fillStyle = isSciFi ? "rgba(160, 200, 230, 0.22)" : "rgba(232, 194, 142, 0.24)";
+      ctx.fillRect(st.x + 3.5, sy + 0.6, st.w - 7, 1.1);
+      ctx.fillStyle = "rgba(12, 8, 5, 0.48)";
+      ctx.fillRect(st.x + 3.5, sy + stepH - 1.2, st.w - 7, 1.2);
+    }
+    ctx.fillStyle = isSciFi ? AP.c379 : AP.c398;
+    ctx.fillRect(st.x, st.y, 3.5, st.h);
+    ctx.fillRect(st.x + st.w - 3.5, st.y, 3.5, st.h);
+  }
+  ctx.restore();
+}
+
+function drawDoor(ctx: CanvasRenderingContext2D, d: DoorOpening, isSciFi: boolean) {
+  ctx.save();
+  const half = d.w * 0.5;
+  const threshFill = isSciFi ? AP.c399 : AP.c067;
+  const jambFill = isSciFi ? AP.c400 : AP.c401;
+
+  if (d.orientation === "h") {
+    if (d.isMainEntry) {
+      ctx.fillStyle = "rgba(6, 4, 3, 0.5)";
+      ctx.fillRect(d.x - half - 4, d.y + 4, d.w + 8, 16);
+      ctx.fillStyle = isSciFi ? AP.c402 : AP.c403;
+      ctx.strokeStyle = jambFill;
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(d.x - half - 3, d.y + 2, d.w + 6, 15);
+      ctx.strokeRect(d.x - half - 3, d.y + 2, d.w + 6, 15);
+      ctx.strokeStyle = "rgba(22, 14, 8, 0.45)";
+      ctx.lineWidth = 1;
+      for (let x = d.x - half + 4; x < d.x + half; x += 7) {
+        ctx.beginPath();
+        ctx.moveTo(x, d.y + 2);
+        ctx.lineTo(x, d.y + 17);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = threshFill;
+    ctx.fillRect(d.x - half, d.y - 6, d.w, 12);
+    ctx.strokeStyle = "rgba(20, 12, 6, 0.42)";
+    ctx.lineWidth = 1;
+    for (let x = d.x - half + 6; x < d.x + half; x += 6) {
+      ctx.beginPath();
+      ctx.moveTo(x, d.y - 6);
+      ctx.lineTo(x, d.y + 6);
+      ctx.stroke();
+    }
+    ctx.fillStyle = jambFill;
+    ctx.fillRect(d.x - half - 3, d.y - 6, 3.5, 12);
+    ctx.fillRect(d.x + half - 0.5, d.y - 6, 3.5, 12);
+  } else {
+    ctx.fillStyle = threshFill;
+    ctx.fillRect(d.x - 6, d.y - half, 12, d.w);
+    ctx.strokeStyle = "rgba(20, 12, 6, 0.42)";
+    ctx.lineWidth = 1;
+    for (let y = d.y - half + 6; y < d.y + half; y += 6) {
+      ctx.beginPath();
+      ctx.moveTo(d.x - 6, y);
+      ctx.lineTo(d.x + 6, y);
+      ctx.stroke();
+    }
+    ctx.fillStyle = jambFill;
+    ctx.fillRect(d.x - 6, d.y - half - 3, 12, 3.5);
+    ctx.fillRect(d.x - 6, d.y + half - 0.5, 12, 3.5);
+  }
+
+  if (d.isBars) {
+    ctx.strokeStyle = "rgb(198 194 188)";
+    ctx.lineWidth = 1.6;
+    for (let offset = -half + 3; offset <= half - 3; offset += 5) {
+      ctx.beginPath();
+      if (d.orientation === "h") {
+        ctx.moveTo(d.x + offset, d.y - 4);
+        ctx.lineTo(d.x + offset, d.y + 4);
+      } else {
+        ctx.moveTo(d.x - 4, d.y + offset);
+        ctx.lineTo(d.x + 4, d.y + offset);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
 
 function drawWindow(
   ctx: CanvasRenderingContext2D,
@@ -84,6 +221,35 @@ function drawWindow(
 }
 
 
+let pooledFloorplanCanvas: HTMLCanvasElement | null = null;
+
+function getPooledFloorplanOffscreen(w: number, h: number): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  if (!pooledFloorplanCanvas) {
+    pooledFloorplanCanvas = document.createElement("canvas");
+  }
+  if (pooledFloorplanCanvas.width !== w || pooledFloorplanCanvas.height !== h) {
+    pooledFloorplanCanvas.width = w;
+    pooledFloorplanCanvas.height = h;
+  }
+  return pooledFloorplanCanvas;
+}
+
+function resolveFloorplanOffscreenSize(ctx: CanvasRenderingContext2D): { width: number; height: number } {
+  if (ctx.canvas && ctx.canvas.width > 0 && ctx.canvas.height > 0) {
+    return { width: ctx.canvas.width, height: ctx.canvas.height };
+  }
+  if (typeof ctx.getTransform === "function") {
+    const m = ctx.getTransform();
+    const sx = Math.hypot(m.a, m.b);
+    const sy = Math.hypot(m.c, m.d);
+    if (sx > 0 && sy > 0) {
+      return { width: Math.max(1, Math.round(W * sx)), height: Math.max(1, Math.round(H * sy)) };
+    }
+  }
+  return { width: W, height: H };
+}
+
 export function renderFloorplan(scene: Scene) {
   const { ctx, seed, style, floor = 0, preview } = scene;
   const fpStyle = (style || "manor") as FloorplanStyle;
@@ -108,14 +274,17 @@ export function renderFloorplan(scene: Scene) {
     }
     ctx.restore();
 
-    // Render all interior architecture + WebGL2 raycast lighting onto an offscreen canvas
-    // so we can composite STRICTLY CLIPPED to the building silhouette -> ZERO exterior glow bleed!
-    const offscreen = !preview && typeof document !== "undefined" ? document.createElement("canvas") : null;
-    if (offscreen) {
-      offscreen.width = W;
-      offscreen.height = H;
-    }
+    // Render all interior architecture + WebGL2 raycast lighting onto a pooled DPR/zoom-scaled offscreen canvas
+    // so we composite STRICTLY CLIPPED to the building silhouette at full crisp backing resolution!
+    const { width: targetW, height: targetH } = resolveFloorplanOffscreenSize(ctx);
+    const offscreen = !preview ? getPooledFloorplanOffscreen(targetW, targetH) : null;
     const iCtx = offscreen?.getContext("2d") ?? ctx;
+    if (offscreen && iCtx !== ctx) {
+      iCtx.setTransform(1, 0, 0, 1, 0, 0);
+      iCtx.globalCompositeOperation = "source-over";
+      iCtx.clearRect(0, 0, targetW, targetH);
+      iCtx.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
+    }
 
     // 1. Level 4 procedural room floors + rich 3/4 North wall elevations + sconces + furnishings
     const settingKey = worldSettingOf(scene.setting);
@@ -229,13 +398,17 @@ export function renderFloorplan(scene: Scene) {
       iCtx.strokeRect(h.x, h.y, h.w, h.h);
 
       // Vertical stovepipe rising cleanly up the 3/4 north wall (capped strictly inside wall top!)
+      const hostRoom = layout.rooms.find(
+        (r) => hcx >= r.x && hcx <= r.x + r.w && h.y >= r.y && h.y <= r.y + r.h,
+      );
+      const pipeRise = Math.min(22, Math.max(10, (hostRoom ? roomNorthWallH(hostRoom) : 22) - 2));
       const pg = iCtx.createLinearGradient(hcx - 4.5, 0, hcx + 4.5, 0);
       pg.addColorStop(0, AP.c441);
       pg.addColorStop(0.45, AP.c442);
       pg.addColorStop(1, AP.c443);
       iCtx.fillStyle = pg;
-      iCtx.fillRect(hcx - 4.5, h.y - 22, 9, 24);
-      iCtx.strokeRect(hcx - 4.5, h.y - 22, 9, 24);
+      iCtx.fillRect(hcx - 4.5, h.y - pipeRise, 9, pipeRise + 2);
+      iCtx.strokeRect(hcx - 4.5, h.y - pipeRise, 9, pipeRise + 2);
 
       // Recessed glowing firebox
       const fx = h.x + 5;
@@ -274,7 +447,7 @@ export function renderFloorplan(scene: Scene) {
     for (const d of layout.doors) drawDoor(iCtx, d, isSciFi);
     for (const win of layout.windows) {
       const collidesHearth = layout.hearths.some(
-        (h) => win.orientation === "h" && Math.abs(win.x - (h.x + h.w * 0.5)) < 36 && Math.abs(win.y - (h.y - 30)) < 16,
+        (h) => win.orientation === "h" && Math.abs(win.x - (h.x + h.w * 0.5)) < 36 && h.y >= win.y - 4 && h.y - win.y <= 34,
       );
       if (!collidesHearth) drawWindow(iCtx, win, layout.rooms, isSciFi, !preview);
     }
@@ -373,11 +546,39 @@ export function renderFloorplan(scene: Scene) {
         for (const r of layout.rooms) {
           ctx.rect(r.x - 6, r.y - 6, r.w + 12, r.h + 12);
         }
-        // Include author-placed rooms/assets in the clip silhouette so custom extensions render cleanly
+        // Include author-placed rooms/corridors/walls/assets in the clip silhouette so custom extensions render cleanly
         if (scene.sculptOps?.length) {
           for (const op of scene.sculptOps) {
             if (op.k === "blank" || op.k === "clear_zone") continue;
-            if (typeof op.w === "number" && typeof op.h === "number" && op.w > 0 && op.h > 0) {
+            if (Array.isArray(op.pts) && op.pts.length >= 2) {
+              const pad =
+                op.k === "fp_corridor"
+                  ? Math.max(20, op.r * W * 1.15) * 0.5 + 10
+                  : op.k === "fp_wall"
+                    ? Math.max(6, op.r * W * 0.55) * 0.5 + 8
+                    : Math.max(24, op.r * W * 1.4);
+              for (let i = 0; i < op.pts.length; i++) {
+                const px = op.pts[i][0] * W;
+                const py = op.pts[i][1] * H;
+                ctx.rect(px - pad, py - pad, pad * 2, pad * 2);
+                if (i > 0) {
+                  const ax = op.pts[i - 1][0] * W;
+                  const ay = op.pts[i - 1][1] * H;
+                  const dx = px - ax;
+                  const dy = py - ay;
+                  const len = Math.hypot(dx, dy);
+                  if (len > 0.001) {
+                    const nx = (-dy / len) * pad;
+                    const ny = (dx / len) * pad;
+                    ctx.moveTo(ax + nx, ay + ny);
+                    ctx.lineTo(px + nx, py + ny);
+                    ctx.lineTo(px - nx, py - ny);
+                    ctx.lineTo(ax - nx, ay - ny);
+                    ctx.closePath();
+                  }
+                }
+              }
+            } else if (typeof op.w === "number" && typeof op.h === "number" && op.w > 0 && op.h > 0) {
               ctx.rect(op.x * W - op.w * W * 0.5 - 8, op.y * H - op.h * H * 0.5 - 8, op.w * W + 16, op.h * H + 16);
             } else {
               const rad = Math.max(24, op.r * W * 1.4);
@@ -390,12 +591,31 @@ export function renderFloorplan(scene: Scene) {
           ctx.arc(t.x, t.y, t.r + 6, 0, Math.PI * 2);
         }
         for (const d of layout.doors) {
-          if (d.isMainEntry && d.orientation === "h") {
-            ctx.rect(d.x - d.w * 0.5 - 5, d.y - 6, d.w + 10, 26);
+          if (!d.isMainEntry) continue;
+          if (d.orientation === "h") {
+            const onNorth = layout.rooms.some((r) => Math.abs(r.y - d.y) < 4 && d.x >= r.x - 4 && d.x <= r.x + r.w + 4);
+            const onSouth = layout.rooms.some((r) => Math.abs(r.y + r.h - d.y) < 4 && d.x >= r.x - 4 && d.x <= r.x + r.w + 4);
+            if (onNorth && !onSouth) {
+              ctx.rect(d.x - d.w * 0.5 - 5, d.y - 20, d.w + 10, 26);
+            } else if (onSouth && !onNorth) {
+              ctx.rect(d.x - d.w * 0.5 - 5, d.y - 6, d.w + 10, 26);
+            } else {
+              ctx.rect(d.x - d.w * 0.5 - 5, d.y - 20, d.w + 10, 40);
+            }
+          } else {
+            const onWest = layout.rooms.some((r) => Math.abs(r.x - d.x) < 4 && d.y >= r.y - 4 && d.y <= r.y + r.h + 4);
+            const onEast = layout.rooms.some((r) => Math.abs(r.x + r.w - d.x) < 4 && d.y >= r.y - 4 && d.y <= r.y + r.h + 4);
+            if (onWest && !onEast) {
+              ctx.rect(d.x - 20, d.y - d.w * 0.5 - 5, 26, d.w + 10);
+            } else if (onEast && !onWest) {
+              ctx.rect(d.x - 6, d.y - d.w * 0.5 - 5, 26, d.w + 10);
+            } else {
+              ctx.rect(d.x - 20, d.y - d.w * 0.5 - 5, 40, d.w + 10);
+            }
           }
         }
         ctx.clip();
-        ctx.drawImage(offscreen, 0, 0);
+        ctx.drawImage(offscreen, 0, 0, targetW, targetH, 0, 0, W, H);
         ctx.restore();
       }
 

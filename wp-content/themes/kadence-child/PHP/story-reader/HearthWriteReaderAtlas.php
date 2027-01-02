@@ -759,6 +759,7 @@ if (!function_exists('hw_reader_atlas_build_payload')) {
                     'id' => $marker_id,
                     'slug' => hw_reader_atlas_marker_slug($marker_name, $marker_id),
                     'name' => $marker_name,
+                    'summary' => sanitize_textarea_field((string) ($m_row['summary'] ?? '')),
                     'kind' => $kind,
                     'x' => $x,
                     'y' => $y,
@@ -799,6 +800,13 @@ if (!function_exists('hw_ajax_reader_atlas_payload')) {
     function hw_ajax_reader_atlas_payload(): void {
         check_ajax_referer('hw_story_nonce', 'nonce');
 
+        if (function_exists('hw_reader_atlas_rate_limit_allow') && !hw_reader_atlas_rate_limit_allow()) {
+            wp_send_json_error([
+                'code' => 'rate_limited',
+                'message' => __('Too many map requests. Please wait a moment and try again.', 'default'),
+            ], 429);
+        }
+
         $story_id = isset($_REQUEST['story_id']) ? absint($_REQUEST['story_id']) : 0;
         if (!hw_reader_atlas_can_view_story($story_id)) {
             wp_send_json_error(['message' => __('Story not found.', 'default')], 404);
@@ -812,7 +820,9 @@ if (!function_exists('hw_ajax_reader_atlas_payload')) {
             }
         }
 
-        $payload = hw_reader_atlas_build_payload($story_id, $requested_max);
+        $payload = function_exists('hw_reader_atlas_get_cached_payload')
+            ? hw_reader_atlas_get_cached_payload($story_id, $requested_max)
+            : hw_reader_atlas_build_payload($story_id, $requested_max);
         wp_send_json_success($payload);
     }
 }

@@ -204,7 +204,6 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
             <section className="atlas-starters" aria-label="Starter world templates">
               <div className="atlas-starters-head">
                 <h3>One-Click Starter Worlds</h3>
-                <span>Pre-seeded with example pins, routes, and labels</span>
               </div>
               <div className="atlas-starters-grid">
                 {STARTER_WORLD_TEMPLATES.map((tpl) => {
@@ -222,7 +221,6 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
                       </span>
                       <span className="atlas-starter-meta">
                         <strong>{tpl.name}</strong>
-                        <span>{tpl.tagline}</span>
                       </span>
                     </button>
                   );
@@ -233,7 +231,6 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
 
           <div className="atlas-starters-head">
             <h3>Blank Presets</h3>
-            <span>Start from a fresh procedural seed or upload your own map</span>
           </div>
           <div className="atlas-presets">
             {PICKER_PRESETS.map(({ id, name }) => {

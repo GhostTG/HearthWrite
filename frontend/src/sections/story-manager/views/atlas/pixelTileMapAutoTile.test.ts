@@ -98,7 +98,7 @@ vi.mock("./atlasPixelAtlasLoader", async (importOriginal) => {
   };
 });
 
-import { makeGrid, renderAutoTiledWalls, TILE } from "./pixelTileMapAutoTile";
+import { makeGrid, renderAutoTiledWalls, renderYSortedSpritesAndWalls, TILE, type PlacedSprite } from "./pixelTileMapAutoTile";
 
 function makeMockCtx(deviceScale = 2) {
   const drawCalls: DrawImageCall[] = [];
@@ -385,5 +385,67 @@ describe("renderAutoTiledWalls", () => {
       "postApoc:34-fence-v",
     ]);
     expect(mockState.spriteCalls).toHaveLength(0);
+  });
+
+  it("renders directional gatehouses where roads cross historical and postApoc walls instead of leaving raw gaps", () => {
+    const grid = makeFortressRing(2, 8, 2, 8);
+    grid[2][5].road = true;
+    grid[8][5].road = true;
+    grid[5][2].road = true;
+    grid[5][8].road = true;
+
+    renderAutoTiledWalls(makeMockCtx().ctx, grid, "historical");
+    expect(mockState.spriteCalls.map((s) => `${s.genre}:${s.slug}`)).toEqual([
+      "historical:14-gate-n",
+      "historical:14-gate-w",
+      "historical:14-gate-e",
+      "historical:14-gate",
+    ]);
+
+    mockState.spriteCalls = [];
+    mockState.tileCalls = [];
+    renderAutoTiledWalls(makeMockCtx().ctx, grid, "postApoc");
+    expect(mockState.spriteCalls.map((s) => `${s.genre}:${s.slug}`)).toEqual([
+      "postApoc:p93-barbed-gatehouse-n",
+      "postApoc:p93-barbed-gatehouse-w",
+      "postApoc:p93-barbed-gatehouse-e",
+      "postApoc:p93-barbed-gatehouse",
+    ]);
+  });
+
+  it("interleaves walls and gatehouses with buildings, trees, and vehicles in a single painter's Y-sorted pass", () => {
+    const grid = makeFortressRing(2, 8, 2, 6);
+    grid[2][5].road = true;
+    grid[6][5].road = true;
+
+    const sprites: PlacedSprite[] = [
+      { genre: "fantasy", slug: "40-oak-tree", x: 5 * TILE + 16, y: 1.5 * TILE, scaleMul: 0.85, layer: "prop" },
+      { genre: "fantasy", slug: "f01-tavern", x: 5 * TILE + 16, y: 4.5 * TILE, scaleMul: 1.0, layer: "building" },
+      { genre: "fantasy", slug: "f24-wagon", x: 5 * TILE + 16, y: 7.5 * TILE, scaleMul: 0.62, layer: "prop" },
+    ];
+
+    const { ctx, drawCalls } = makeMockCtx();
+    renderYSortedSpritesAndWalls(ctx, sprites, grid, "fantasy");
+
+    const northTree = mockState.spriteCalls.find((s) => s.slug === "40-oak-tree");
+    const northGate = mockState.spriteCalls.find((s) => s.slug === "f16-castle-gate-n");
+    const interiorTavern = mockState.spriteCalls.find((s) => s.slug === "f01-tavern");
+    const southGate = mockState.spriteCalls.find((s) => s.slug === "f16-castle-gate");
+    const southWagon = mockState.spriteCalls.find((s) => s.slug === "f24-wagon");
+    const southWall = drawCalls.find((d) => d.sx === 68 && d.dy === 6 * TILE);
+
+    expect(northTree).toBeDefined();
+    expect(northGate).toBeDefined();
+    expect(interiorTavern).toBeDefined();
+    expect(southGate).toBeDefined();
+    expect(southWall).toBeDefined();
+    expect(southWagon).toBeDefined();
+
+    // Painter's Y-order: north outer tree < north gate < interior building < southern curtain wall & gate < south outer wagon
+    expect(northTree!.seq).toBeLessThan(northGate!.seq);
+    expect(northGate!.seq).toBeLessThan(interiorTavern!.seq);
+    expect(interiorTavern!.seq).toBeLessThan(southWall!.seq);
+    expect(interiorTavern!.seq).toBeLessThan(southGate!.seq);
+    expect(southGate!.seq).toBeLessThan(southWagon!.seq);
   });
 });

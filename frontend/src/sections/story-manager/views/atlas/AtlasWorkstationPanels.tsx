@@ -1,6 +1,12 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AtlasBase } from "./presets";
 import type { WorldSetting } from "./mapModel";
+import {
+  isPresetUnlocked,
+  isSettingUnlocked,
+  packIdForPreset,
+  type AtlasEntitlements,
+} from "./atlasPacks";
 import { drawTier3Asset } from "./tier3Assets";
 import { onPixelAtlasReady } from "./atlasPixelAtlasLoader";
 import { defaultTier3AssetForBrush, getAllTier3VariantsForBrush } from "./tier3BrushMap";
@@ -41,14 +47,20 @@ const CollapsiblePresetAssetGroup = memo(function CollapsiblePresetAssetGroup({
   activeBrush,
   activeVariantId,
   setting,
+  locked = false,
+  packId = null,
   onPickBrush,
+  onRequestUnlock,
 }: {
   groupLabel: string;
   items: BuilderToolDef[];
   activeBrush: SculptBrush;
   activeVariantId?: string;
   setting: WorldSetting;
+  locked?: boolean;
+  packId?: string | null;
   onPickBrush: (def: BuilderToolDef) => void;
+  onRequestUnlock?: (packId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -58,20 +70,26 @@ const CollapsiblePresetAssetGroup = memo(function CollapsiblePresetAssetGroup({
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
       <summary className="atlas-cat__title" style={{ cursor: "pointer", userSelect: "none" }}>
-        {groupLabel} ({items.length})
+        {groupLabel} ({items.length}){locked ? " · 500 EMB" : ""}
       </summary>
       {open ? (
         <div className="atlas-asset-grid">
           {items.map((def) => {
-            const active = activeBrush === def.id;
+            const active = !locked && activeBrush === def.id;
             const thumbAssetId = active && activeVariantId ? activeVariantId : defaultTier3AssetForBrush(def.id, setting);
             return (
               <button
                 key={def.id}
                 type="button"
-                className={`atlas-asset-card${active ? " is-active" : ""}`}
+                className={`atlas-asset-card${active ? " is-active" : ""}${locked ? " is-locked" : ""}`}
                 aria-pressed={active}
-                onClick={() => onPickBrush(def)}
+                onClick={() => {
+                  if (locked && packId) {
+                    onRequestUnlock?.(packId);
+                    return;
+                  }
+                  onPickBrush(def);
+                }}
               >
                 <span className="atlas-asset-card__thumb">
                   {thumbAssetId ? <Tier3MiniThumb assetId={thumbAssetId} /> : <AssetGlyph id={def.id} />}
@@ -171,48 +189,19 @@ function AssetGlyph({ id }: { id: SculptBrush }) {
 }
 
 export const AtlasToolRail = memo(function AtlasToolRail({
-  canEditMap,
-  sculptMode,
-  activeToolKind,
-  editMode,
-  tool,
-  onSelectEditMode,
-  onSelectAtlasTool,
+  canEditMap, sculptMode, activeToolKind, editMode, tool, panelsOpen = true,
+  onSelectEditMode, onSelectAtlasTool, onTogglePanels,
 }: {
-  canEditMap: boolean;
-  sculptMode: boolean;
-  activeToolKind: "builder" | "atlas";
-  editMode: EditMode;
-  tool: Tool;
-  onSelectEditMode: (mode: EditMode) => void;
-  onSelectAtlasTool: (t: Tool) => void;
+  canEditMap: boolean; sculptMode: boolean; activeToolKind: "builder" | "atlas"; editMode: EditMode;
+  tool: Tool; panelsOpen?: boolean; onSelectEditMode: (mode: EditMode) => void;
+  onSelectAtlasTool: (t: Tool) => void; onTogglePanels?: () => void;
 }) {
   const editItems: Array<{ id: EditMode; label: string; icon: ReactNode }> = [
-    {
-      id: "select_obj",
-      label: "Select & Move",
-      icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3l12 6.5-5.2 1.8L9 16.5 4 3Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/></svg>,
-    },
-    {
-      id: "place",
-      label: "Place Asset (1-Click)",
-      icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l6.5 3.8v6.4L10 17l-6.5-3.8V6.8L10 3Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/><path d="M10 10.2V17M10 10.2L3.5 6.8M10 10.2l6.5-3.4" fill="none" stroke="currentColor" strokeWidth="1.4"/></svg>,
-    },
-    {
-      id: "path",
-      label: "Draw Path (Roads, Walls, Rivers)",
-      icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16C6 11 9 13 11.5 9S14.5 5 16.5 4" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"/><circle cx="3.5" cy="16" r="1.8" fill="currentColor"/><circle cx="16.5" cy="4" r="1.8" fill="currentColor"/></svg>,
-    },
-    {
-      id: "area",
-      label: "Paint / Sculpt Area",
-      icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.8 3.2l3 3-7.6 7.6c-.8.8-2 1.2-3.2 1.2H4v-2c0-1.2.4-2.4 1.2-3.2l8.6-6.6Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/></svg>,
-    },
-    {
-      id: "erase",
-      label: "Erase Object or Stroke",
-      icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11.5 4.2l4.3 4.3-6.6 6.6H5.4L3.2 12.9l8.3-8.7ZM8.5 15.1h8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-    },
+    { id: "select_obj", label: "Select & Move", icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3l12 6.5-5.2 1.8L9 16.5 4 3Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/></svg> },
+    { id: "place", label: "Place Asset", icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l6.5 3.8v6.4L10 17l-6.5-3.8V6.8L10 3Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/><path d="M10 10.2V17M10 10.2L3.5 6.8M10 10.2l6.5-3.4" fill="none" stroke="currentColor" strokeWidth="1.4"/></svg> },
+    { id: "path", label: "Draw Path", icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16C6 11 9 13 11.5 9S14.5 5 16.5 4" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"/><circle cx="3.5" cy="16" r="1.8" fill="currentColor"/><circle cx="16.5" cy="4" r="1.8" fill="currentColor"/></svg> },
+    { id: "area", label: "Paint / Sculpt Area", icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.8 3.2l3 3-7.6 7.6c-.8.8-2 1.2-3.2 1.2H4v-2c0-1.2.4-2.4 1.2-3.2l8.6-6.6Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/></svg> },
+    { id: "erase", label: "Erase Object or Stroke", icon: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11.5 4.2l4.3 4.3-6.6 6.6H5.4L3.2 12.9l8.3-8.7ZM8.5 15.1h8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg> },
   ];
 
   const annotationTools = canEditMap ? TOOLS.filter(([id]) => id !== "select") : TOOLS;
@@ -258,6 +247,21 @@ export const AtlasToolRail = memo(function AtlasToolRail({
           );
         })}
       </div>
+      {canEditMap && sculptMode && onTogglePanels ? (
+        <>
+          <span className="atlas-rail__sep" aria-hidden="true" />
+          <button
+            type="button"
+            className={`atlas-rail__btn${panelsOpen ? " is-active" : ""}`}
+            title={panelsOpen ? "Hide panels" : "Show panels"}
+            aria-label={panelsOpen ? "Hide panels" : "Show panels"}
+            aria-pressed={panelsOpen}
+            onClick={onTogglePanels}
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="1.8" fill="none" stroke="currentColor" strokeWidth="1.5"/><path d="M8 4v12" stroke="currentColor" strokeWidth="1.5"/></svg>
+          </button>
+        </>
+      ) : null}
     </aside>
   );
 });
@@ -265,6 +269,7 @@ export const AtlasToolRail = memo(function AtlasToolRail({
 export const AtlasAssetBrowser = memo(function AtlasAssetBrowser({
   preset,
   setting = "fantasy",
+  entitlements,
   editMode,
   activeBrush,
   activeVariantId,
@@ -276,9 +281,13 @@ export const AtlasAssetBrowser = memo(function AtlasAssetBrowser({
   onToggleAutoCycle,
   onSelectOp,
   onDeleteOp,
+  onRequestUnlock,
+  onClosePanels,
+  onSwitchMobileSheet,
 }: {
   preset: AtlasBase;
   setting?: WorldSetting;
+  entitlements?: AtlasEntitlements;
   editMode: EditMode;
   activeBrush: SculptBrush;
   activeVariantId?: string;
@@ -290,11 +299,15 @@ export const AtlasAssetBrowser = memo(function AtlasAssetBrowser({
   onToggleAutoCycle?: (enabled: boolean) => void;
   onSelectOp: (id: string | null) => void;
   onDeleteOp: (id: string) => void;
+  onRequestUnlock?: (packId: string) => void;
+  onClosePanels?: () => void;
+  onSwitchMobileSheet?: (sheet: "assets" | "props") => void;
 }) {
+  const safeSetting: WorldSetting = entitlements && !isSettingUnlocked(entitlements, setting) ? "fantasy" : setting;
   const tools = BUILDER_TOOLS_BY_PRESET[preset] ?? BUILDER_TOOLS_BY_PRESET.world;
   const variantBundle = useMemo(
-    () => getAllTier3VariantsForBrush(activeBrush, setting),
-    [activeBrush, setting],
+    () => getAllTier3VariantsForBrush(activeBrush, safeSetting),
+    [activeBrush, safeSetting],
   );
   const activeVariants = variantBundle.all;
 
@@ -318,27 +331,30 @@ export const AtlasAssetBrowser = memo(function AtlasAssetBrowser({
   }, [tools, editMode]);
 
   const otherPresetGroups = useMemo(() => {
-    if (editMode !== "place") return [] as Array<[string, BuilderToolDef[]]>;
+    if (editMode !== "place") return [] as Array<{ label: string; items: BuilderToolDef[]; locked: boolean; packId: string | null }>;
     const seen = new Set(tools.map((t) => t.id));
     const labels: Record<string, string> = {
       city: "City & Settlements",
       floorplan: "Interiors & Furnishings",
-      environment: "Dungeon, Cavern & Wilds",
+      dungeon: "Dungeon, Cavern & Wilds",
       world: "World & Landmarks",
-      solar: "Space & Orbital",
+      orbital: "Space & Orbital",
       planet: "Planetary & Orbital",
     };
-    const groups: Array<[string, BuilderToolDef[]]> = [];
+    const groups: Array<{ label: string; items: BuilderToolDef[]; locked: boolean; packId: string | null }> = [];
     for (const [pKey, pTools] of Object.entries(BUILDER_TOOLS_BY_PRESET)) {
       if (pKey === preset) continue;
+      const locked = Boolean(entitlements && !isPresetUnlocked(entitlements, pKey as AtlasBase));
+      const packId = packIdForPreset(pKey as AtlasBase);
+      if (locked && !onRequestUnlock) continue;
       const uniqueAssets = pTools.filter((t) => t.mode === "asset" && !seen.has(t.id));
       for (const t of uniqueAssets) seen.add(t.id);
       if (uniqueAssets.length) {
-        groups.push([labels[pKey] ?? pKey, uniqueAssets]);
+        groups.push({ label: labels[pKey] ?? pKey, items: uniqueAssets, locked, packId });
       }
     }
     return groups;
-  }, [preset, tools, editMode]);
+  }, [preset, tools, editMode, entitlements, onRequestUnlock]);
 
   const placedList = useMemo(
     () => sculptOps.filter((o) => o.k !== "blank" && o.k !== "clear_zone").slice().reverse(),
@@ -365,10 +381,18 @@ export const AtlasAssetBrowser = memo(function AtlasAssetBrowser({
                   ? "Areas & Sculpt"
                   : "Eraser"}
         </strong>
-        <span>{editMode === "select_obj" ? placedList.length : preset}</span>
+        <div className="atlas-sidebar__head-actions">
+          <span>{editMode === "select_obj" || editMode === "erase" ? placedList.length : preset}</span>
+          {onSwitchMobileSheet ? (
+            <button type="button" className="atlas-sidebar__mobile-tab" onClick={() => onSwitchMobileSheet("props")}>Props</button>
+          ) : null}
+          {onClosePanels ? (
+            <button type="button" className="atlas-sidebar__close" aria-label="Hide panels" onClick={onClosePanels}>×</button>
+          ) : null}
+        </div>
       </div>
 
-      {editMode === "select_obj" ? (
+      {editMode === "select_obj" || editMode === "erase" ? (
         <div className="atlas-sidebar__body">
           {placedList.length === 0 ? (
             <p className="atlas-sidebar__empty">No placed assets or strokes yet.</p>
@@ -402,10 +426,6 @@ export const AtlasAssetBrowser = memo(function AtlasAssetBrowser({
               })}
             </ul>
           )}
-        </div>
-      ) : editMode === "erase" ? (
-        <div className="atlas-sidebar__body">
-          <p className="atlas-sidebar__empty">Click or drag over any placed asset or drawn path on the canvas to remove it.</p>
         </div>
       ) : (
         <div className="atlas-sidebar__body">
@@ -451,7 +471,7 @@ export const AtlasAssetBrowser = memo(function AtlasAssetBrowser({
               <div className="atlas-asset-grid">
                 {items.map((def) => {
                   const active = activeBrush === def.id;
-                  const thumbAssetId = active && activeVariantId ? activeVariantId : defaultTier3AssetForBrush(def.id, setting);
+                  const thumbAssetId = active && activeVariantId ? activeVariantId : defaultTier3AssetForBrush(def.id, safeSetting);
                   return (
                     <button
                       key={def.id}
@@ -473,15 +493,18 @@ export const AtlasAssetBrowser = memo(function AtlasAssetBrowser({
           {otherPresetGroups.length > 0 ? (
             <div className="atlas-prop-divider" style={{ margin: "10px 0" }} />
           ) : null}
-          {otherPresetGroups.map(([groupLabel, items]) => (
+          {otherPresetGroups.map(({ label: groupLabel, items, locked, packId }) => (
             <CollapsiblePresetAssetGroup
               key={`other-${groupLabel}`}
               groupLabel={groupLabel}
               items={items}
               activeBrush={activeBrush}
               activeVariantId={activeVariantId}
-              setting={setting}
+              setting={safeSetting}
+              locked={locked}
+              packId={packId}
               onPickBrush={onPickBrush}
+              onRequestUnlock={onRequestUnlock}
             />
           ))}
         </div>
@@ -491,63 +514,22 @@ export const AtlasAssetBrowser = memo(function AtlasAssetBrowser({
 });
 
 export const AtlasInspectorPanel = memo(function AtlasInspectorPanel({
-  preset,
-  editMode,
-  activeDef,
-  radius,
-  rotation,
-  snapGrid,
-  sculptBiome,
-  sculptRaiseBiome,
-  sculptPicking,
-  sculptStamp,
-  selectedOp,
-  canUndo,
-  canRedo,
-  hasOps,
-  onRadius,
-  onRotation,
-  onSnapGrid,
-  onSculptBiome,
-  onSculptRaiseBiome,
-  onSculptPicking,
-  onSculptStamp,
-  onUpdateSelected,
-  onDuplicateSelected,
-  onDeleteSelected,
-  onUndo,
-  onRedo,
-  onStartBlank,
-  onResetSeed,
+  preset, editMode, activeDef, radius, rotation, snapGrid, sculptBiome, sculptRaiseBiome,
+  sculptPicking, sculptStamp, selectedOp, canUndo, canRedo, hasOps,
+  onRadius, onRotation, onSnapGrid, onSculptBiome, onSculptRaiseBiome, onSculptPicking,
+  onSculptStamp, onUpdateSelected, onDuplicateSelected, onDeleteSelected, onUndo, onRedo,
+  onStartBlank, onResetSeed, onClosePanels, onSwitchMobileSheet,
 }: {
-  preset: AtlasBase;
-  editMode: EditMode;
-  activeDef: BuilderToolDef;
-  radius: number;
-  rotation: number;
-  snapGrid: boolean;
-  sculptBiome: number;
-  sculptRaiseBiome: number;
-  sculptPicking: boolean;
-  sculptStamp: StampKind;
-  selectedOp: SculptOp | null;
-  canUndo: boolean;
-  canRedo: boolean;
-  hasOps: boolean;
-  onRadius: (r: number) => void;
-  onRotation: (deg: number) => void;
-  onSnapGrid: (next: boolean) => void;
-  onSculptBiome: (b: number) => void;
-  onSculptRaiseBiome: (b: number) => void;
-  onSculptPicking: (next: boolean) => void;
-  onSculptStamp: (st: StampKind) => void;
-  onUpdateSelected: (patch: Partial<SculptOp>) => void;
-  onDuplicateSelected: () => void;
-  onDeleteSelected: () => void;
-  onUndo: () => void;
-  onRedo: () => void;
-  onStartBlank: () => void;
-  onResetSeed: () => void;
+  preset: AtlasBase; editMode: EditMode; activeDef: BuilderToolDef; radius: number; rotation: number;
+  snapGrid: boolean; sculptBiome: number; sculptRaiseBiome: number; sculptPicking: boolean;
+  sculptStamp: StampKind; selectedOp: SculptOp | null; canUndo: boolean; canRedo: boolean; hasOps: boolean;
+  onRadius: (r: number) => void; onRotation: (deg: number) => void; onSnapGrid: (next: boolean) => void;
+  onSculptBiome: (b: number) => void; onSculptRaiseBiome: (b: number) => void;
+  onSculptPicking: (next: boolean) => void; onSculptStamp: (st: StampKind) => void;
+  onUpdateSelected: (patch: Partial<SculptOp>) => void; onDuplicateSelected: () => void;
+  onDeleteSelected: () => void; onUndo: () => void; onRedo: () => void;
+  onStartBlank: () => void; onResetSeed: () => void;
+  onClosePanels?: () => void; onSwitchMobileSheet?: (sheet: "assets" | "props") => void;
 }) {
   const [draftScale, setDraftScale] = useState<number | null>(null);
   const [draftRot, setDraftRot] = useState<number | null>(null);
@@ -605,6 +587,14 @@ export const AtlasInspectorPanel = memo(function AtlasInspectorPanel({
     <aside className="atlas-sidebar atlas-sidebar--right" aria-label="Tool and object properties">
       <div className="atlas-sidebar__head">
         <strong>{selectedOp && editMode === "select_obj" ? "Selected Object" : "Tool Properties"}</strong>
+        <div className="atlas-sidebar__head-actions">
+          {onSwitchMobileSheet ? (
+            <button type="button" className="atlas-sidebar__mobile-tab" onClick={() => onSwitchMobileSheet("assets")}>Assets</button>
+          ) : null}
+          {onClosePanels ? (
+            <button type="button" className="atlas-sidebar__close" aria-label="Hide panels" onClick={onClosePanels}>×</button>
+          ) : null}
+        </div>
       </div>
       <div className="atlas-sidebar__body">
         {selectedOp && editMode === "select_obj" ? (

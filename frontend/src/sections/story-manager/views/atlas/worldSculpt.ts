@@ -158,6 +158,53 @@ export function nextOpId(prefix = "op"): string {
   return `${prefix}_${Date.now().toString(36)}_${_opSeq.toString(36)}`;
 }
 
+export const MAX_SCULPT_HISTORY = 50;
+
+export interface SculptHistory {
+  past: SculptOp[][];
+  present: SculptOp[];
+  future: SculptOp[][];
+}
+
+export function createSculptHistory(initial: SculptOp[] = []): SculptHistory {
+  return { past: [], present: initial, future: [] };
+}
+
+/** Pushes a bounded snapshot of `present` onto `past[]` and clears `future[]`. */
+export function pushSculptSnapshot(history: SculptHistory, next: SculptOp[], priorOverride?: SculptOp[]): SculptHistory {
+  const prev = priorOverride ?? history.present;
+  const past = [...history.past, prev];
+  return {
+    past: past.length > MAX_SCULPT_HISTORY ? past.slice(past.length - MAX_SCULPT_HISTORY) : past,
+    present: next,
+    future: [],
+  };
+}
+
+/** Restores the previous snapshot from `past[]` and pushes current `present` onto `future[]`. */
+export function undoSculptHistory(history: SculptHistory): SculptHistory {
+  if (!history.past.length) return history;
+  const previous = history.past[history.past.length - 1];
+  const future = [...history.future, history.present];
+  return {
+    past: history.past.slice(0, -1),
+    present: previous,
+    future: future.length > MAX_SCULPT_HISTORY ? future.slice(future.length - MAX_SCULPT_HISTORY) : future,
+  };
+}
+
+/** Restores the next snapshot from `future[]` and pushes current `present` onto `past[]`. */
+export function redoSculptHistory(history: SculptHistory): SculptHistory {
+  if (!history.future.length) return history;
+  const next = history.future[history.future.length - 1];
+  const past = [...history.past, history.present];
+  return {
+    past: past.length > MAX_SCULPT_HISTORY ? past.slice(past.length - MAX_SCULPT_HISTORY) : past,
+    present: next,
+    future: history.future.slice(0, -1),
+  };
+}
+
 /** Stroke-level Undo: removes all trailing ops sharing the same gid, or the last single op. */
 export function undoLastSculptGroup(ops: SculptOp[]): SculptOp[] {
   if (!ops.length) return ops;

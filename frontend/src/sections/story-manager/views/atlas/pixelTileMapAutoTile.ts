@@ -375,10 +375,13 @@ function drawFantasyCorner(
   drawPixelAtlasSprite(ctx, "fantasy", "f04-watchtower-n", x0 + TILE * 0.5, (cell.r + 1) * TILE - FW.fallbackTowerHalfH, FW.fallbackTowerSize);
 }
 
-function renderFantasyWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][]): void {
-  const atlas = ensureGenreLoaded("fantasy");
-  if (!atlas || atlas.status !== "ready" || !atlas.img) return;
+type WallDrawItem = {
+  y: number;
+  order: number;
+  draw: (ctx: CanvasRenderingContext2D) => void;
+};
 
+function findWallBounds(grid: TileCell[][]): { minC: number; maxC: number; minR: number; maxR: number } {
   let minC = COLS, maxC = -1, minR = ROWS, maxR = -1;
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
@@ -389,7 +392,15 @@ function renderFantasyWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][]): 
       if (r > maxR) maxR = r;
     }
   }
-  if (maxC < 0) return;
+  return { minC, maxC, minR, maxR };
+}
+
+function collectFantasyWallDrawItems(grid: TileCell[][]): WallDrawItem[] {
+  const atlas = ensureGenreLoaded("fantasy");
+  if (!atlas || atlas.status !== "ready" || !atlas.img) return [];
+
+  const { minC, maxC, minR, maxR } = findWallBounds(grid);
+  if (maxC < 0) return [];
   const midC = (minC + maxC) * 0.5, midR = (minR + maxR) * 0.5;
 
   const byRow: FantasyWallCell[][] = Array.from({ length: ROWS }, () => []);
@@ -409,59 +420,141 @@ function renderFantasyWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][]): 
     }
   }
 
-  // True 3/4 Painter's Y-Order sweep (North -> South): A) straight curtain walls -> B) welded corners & directional gates
+  // True 3/4 Painter's Y-Order items per row (North -> South): order 0 = straight walls, order 1 = corners & gates
+  const items: WallDrawItem[] = [];
   for (let r = 0; r < ROWS; r++) {
     const rowCells = byRow[r];
     if (rowCells.length === 0) continue;
     const y0 = r * TILE;
+    const sortY = (r + 1) * TILE;
 
     for (const cell of rowCells) {
       const x0 = cell.c * TILE;
       const belowGateV = r > 0 && cellKind[r - 1][cell.c] === "gateV";
       if (cell.kind === "straightH") {
-        drawFantasyHorizWall(ctx, x0, y0, cell.isNorth, cell.hasE);
+        items.push({ y: sortY, order: 0, draw: (ctx) => drawFantasyHorizWall(ctx, x0, y0, cell.isNorth, cell.hasE) });
       } else if (cell.kind === "straightV") {
-        drawFantasyVertWall(ctx, x0, y0, cell.isEast, cell.hasS, belowGateV);
+        items.push({ y: sortY, order: 0, draw: (ctx) => drawFantasyVertWall(ctx, x0, y0, cell.isEast, cell.hasS, belowGateV) });
       } else if (cell.kind === "corner") {
-        if (cell.hasE && cell.hasW) drawFantasyHorizWall(ctx, x0, y0, cell.isNorth, true);
-        if (cell.hasN && cell.hasS && !belowGateV) drawFantasyVertWall(ctx, x0, y0, cell.isEast, false, false);
+        items.push({
+          y: sortY,
+          order: 0,
+          draw: (ctx) => {
+            if (cell.hasE && cell.hasW) drawFantasyHorizWall(ctx, x0, y0, cell.isNorth, true);
+            if (cell.hasN && cell.hasS && !belowGateV) drawFantasyVertWall(ctx, x0, y0, cell.isEast, false, false);
+          },
+        });
       }
     }
 
     for (const cell of rowCells) {
       const cx = cell.c * TILE + TILE * 0.5;
       if (cell.kind === "corner") {
-        drawFantasyCorner(ctx, atlas, cell);
+        items.push({ y: sortY, order: 1, draw: (ctx) => drawFantasyCorner(ctx, atlas, cell) });
       } else if (cell.kind === "gateH") {
-        drawPixelAtlasSprite(ctx, "fantasy", cell.isNorth ? "f16-castle-gate-n" : "f16-castle-gate", cx, (r + 1) * TILE - FW.gateHHalfH, FW.gateHSize);
+        const slug = cell.isNorth ? "f16-castle-gate-n" : "f16-castle-gate";
+        const gy = (r + 1) * TILE - FW.gateHHalfH;
+        items.push({ y: sortY, order: 1, draw: (ctx) => { drawPixelAtlasSprite(ctx, "fantasy", slug, cx, gy, FW.gateHSize); } });
       } else if (cell.kind === "gateV") {
-        drawPixelAtlasSprite(ctx, "fantasy", cell.isEast ? "f16-castle-gate-e" : "f16-castle-gate-w", cx, y0 + TILE * 0.5, FW.gateVSize);
+        const slug = cell.isEast ? "f16-castle-gate-e" : "f16-castle-gate-w";
+        const gy = y0 + TILE * 0.5;
+        items.push({ y: sortY, order: 1, draw: (ctx) => { drawPixelAtlasSprite(ctx, "fantasy", slug, cx, gy, FW.gateVSize); } });
       }
     }
   }
+  return items;
+}
+
+const PA_GATE_H_SIZE = Math.ceil(119 * SPRITE_SCALE) / 1.15;
+const PA_GATE_H_HALF_H = Math.round(86 * SPRITE_SCALE) * 0.5;
+const PA_GATE_V_SIZE = Math.ceil(136 * SPRITE_SCALE) / 1.15;
+
+function collectAutoTiledWallDrawItems(grid: TileCell[][], genre: PixelAtlasGenre): WallDrawItem[] {
+  if (genre === "fantasy") {
+    return collectFantasyWallDrawItems(grid);
+  }
+  const { minC, maxC, minR, maxR } = findWallBounds(grid);
+  if (maxC < 0) return [];
+  const midC = (minC + maxC) * 0.5, midR = (minR + maxR) * 0.5;
+  const isPostApoc = genre === "postApoc";
+  const items: WallDrawItem[] = [];
+
+  for (let r = 0; r < ROWS; r++) {
+    const sortY = (r + 1) * TILE;
+    for (let c = 0; c < COLS; c++) {
+      if (!grid[r][c].wall || grid[r][c].water) continue;
+      const m = mask4(grid, c, r, (n) => n.wall, false);
+      const hasN = (m & BIT_N) !== 0, hasE = (m & BIT_E) !== 0, hasS = (m & BIT_S) !== 0, hasW = (m & BIT_W) !== 0;
+
+      if (grid[r][c].road) {
+        const isGateV = (hasN || hasS) && !(hasE && hasW);
+        const isEast = maxC > minC && c > midC;
+        const isNorth = maxR > minR && r <= midR;
+        const cx = c * TILE + TILE * 0.5;
+        if (genre === "historical") {
+          const slug = isGateV ? (isEast ? "14-gate-e" : "14-gate-w") : (isNorth ? "14-gate-n" : "14-gate");
+          const size = isGateV ? TILE * 1.55 : TILE * 1.45;
+          const gy = r * TILE + TILE * 0.5;
+          items.push({ y: sortY, order: 1, draw: (ctx) => { drawPixelAtlasSprite(ctx, "historical", slug, cx, gy, size); } });
+        } else if (isPostApoc) {
+          const slug = isGateV
+            ? (isEast ? "p93-barbed-gatehouse-e" : "p93-barbed-gatehouse-w")
+            : (isNorth ? "p93-barbed-gatehouse-n" : "p93-barbed-gatehouse");
+          const size = isGateV ? PA_GATE_V_SIZE : PA_GATE_H_SIZE;
+          const gy = isGateV ? r * TILE + TILE * 0.5 : sortY - PA_GATE_H_HALF_H;
+          items.push({ y: sortY, order: 1, draw: (ctx) => { drawPixelAtlasSprite(ctx, "postApoc", slug, cx, gy, size); } });
+        } else {
+          items.push({ y: sortY, order: 1, draw: (ctx) => { drawGridTile(ctx, genre, "36-fence-gate", c, r); } });
+        }
+        continue;
+      }
+
+      if (isPostApoc) {
+        const slug = hasN || hasS ? "34-fence-v" : "33-fence-h";
+        items.push({ y: sortY, order: 0, draw: (ctx) => { drawGridTile(ctx, "postApoc", slug, c, r); } });
+      } else if ((hasN || hasS) && (hasE || hasW)) {
+        items.push({
+          y: sortY,
+          order: 0,
+          draw: (ctx) => {
+            drawGridTile(ctx, genre, "39-stonewall-c", c, r);
+            if (genre === "historical") drawGridTile(ctx, "historical", "32-castle-bastion", c, r);
+          },
+        });
+      } else {
+        const slug = hasN || hasS ? "38-stonewall-v" : "37-stonewall-h";
+        items.push({ y: sortY, order: 0, draw: (ctx) => { drawGridTile(ctx, genre, slug, c, r); } });
+      }
+    }
+  }
+  return items;
 }
 
 export function renderAutoTiledWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][], genre: PixelAtlasGenre): void {
-  if (genre === "fantasy") {
-    renderFantasyWalls(ctx, grid);
-    return;
-  }
-  const isPostApoc = genre === "postApoc";
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      if (!grid[r][c].wall || grid[r][c].water || grid[r][c].road) continue;
-      const m = mask4(grid, c, r, (n) => n.wall, false);
-      const hasN = (m & BIT_N) !== 0, hasE = (m & BIT_E) !== 0, hasS = (m & BIT_S) !== 0, hasW = (m & BIT_W) !== 0;
-      if (isPostApoc) {
-        drawGridTile(ctx, "postApoc", hasN || hasS ? "34-fence-v" : "33-fence-h", c, r);
-      } else if ((hasN || hasS) && (hasE || hasW)) {
-        drawGridTile(ctx, genre, "39-stonewall-c", c, r);
-        if (genre === "historical") drawGridTile(ctx, "historical", "32-castle-bastion", c, r);
-      } else {
-        drawGridTile(ctx, genre, hasN || hasS ? "38-stonewall-v" : "37-stonewall-h", c, r);
-      }
-    }
-  }
+  const items = collectAutoTiledWallDrawItems(grid, genre);
+  items.sort((a, b) => a.y - b.y || a.order - b.order);
+  for (const item of items) item.draw(ctx);
+}
+
+/** Interleaves city walls, gatehouses, buildings, trees, and vehicles into one Y-sorted painter's draw list. */
+export function renderYSortedSpritesAndWalls(
+  ctx: CanvasRenderingContext2D,
+  sprites: readonly PlacedSprite[],
+  grid: TileCell[][],
+  genre: PixelAtlasGenre,
+): void {
+  const drawList: WallDrawItem[] = [
+    ...sprites.map((sp) => ({
+      y: sp.y,
+      order: 0,
+      draw: (c: CanvasRenderingContext2D) => {
+        drawTrueScaleSprite(c, sp.genre, sp.slug, sp.x, sp.y, sp.scaleMul, sp.rotRad ?? 0, sp.flipX ?? false);
+      },
+    })),
+    ...collectAutoTiledWallDrawItems(grid, genre),
+  ];
+  drawList.sort((a, b) => a.y - b.y || a.order - b.order);
+  for (const item of drawList) item.draw(ctx);
 }
 
 export function canPlaceFootprint(grid: TileCell[][], c: number, r: number, w: number, h: number): boolean {

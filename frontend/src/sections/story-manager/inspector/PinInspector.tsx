@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Field, SwatchField, TextAreaField, TextField, ToggleField } from "../../../shared/h3/FieldSet";
 import { Inspector } from "../../../shared/h3/Inspector";
 import { flattenChapters, linkedTo } from "../format";
@@ -39,6 +39,7 @@ export function MapInspector({ entity }: { entity: EntityRow }) {
   const desk = useDesk();
   const [name, setName] = useState(entity.name);
   const [scaleKm, setScaleKm] = useState(entity.attrs.scale_km || "1000");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   return (
     <Inspector title={name || "Map"} badge="Map">
       <form onSubmit={(event) => {
@@ -65,16 +66,29 @@ export function MapInspector({ entity }: { entity: EntityRow }) {
         </button>
       </form>
       <ChildMaps parentId={entity.id} />
-      <button
-        type="button"
-        className="hw-sm-btn hw-sm-btn--danger"
-        onClick={() => {
-          if (!window.confirm(`Delete “${entity.name}”?`)) return;
-          void desk.deleteEntity(entity.id).catch(desk.fail);
-        }}
-      >
-        Delete map
-      </button>
+      {confirmDelete ? (
+        <div className="atlas-prop-row" role="group" aria-label={`Confirm delete ${entity.name}`}>
+          <button
+            type="button"
+            className="hw-sm-btn hw-sm-btn--danger"
+            onClick={() => {
+              setConfirmDelete(false);
+              void desk.deleteEntity(entity.id).catch(desk.fail);
+            }}
+          >
+            Confirm delete
+          </button>
+          <button type="button" className="hw-sm-btn" onClick={() => setConfirmDelete(false)}>Cancel</button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="hw-sm-btn hw-sm-btn--danger"
+          onClick={() => setConfirmDelete(true)}
+        >
+          Delete map
+        </button>
+      )}
     </Inspector>
   );
 }
@@ -99,6 +113,34 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
   const [start, setStart] = useState(entity.attrs.lifespan_start || "");
   const [end, setEnd] = useState(entity.attrs.lifespan_end || "");
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [draftRotation, setDraftRotation] = useState<number | null>(null);
+  const [draftCurve, setDraftCurve] = useState<number | null>(null);
+  const entityRef = useRef(entity);
+  const deskRef = useRef(desk);
+  const pendingPatchRef = useRef<Record<string, string> | null>(null);
+  const saveTimerRef = useRef<number>(0);
+
+  useEffect(() => {
+    entityRef.current = entity;
+    deskRef.current = desk;
+  });
+
+  const flushDebouncedSave = useCallback(() => {
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = 0;
+    }
+    const patch = pendingPatchRef.current;
+    if (!patch) return;
+    pendingPatchRef.current = null;
+    const target = entityRef.current;
+    const d = deskRef.current;
+    void d.saveEntity({ ...target, attrs: { ...target.attrs, ...patch } }, false).catch(d.fail);
+  }, []);
+
+  useEffect(() => () => flushDebouncedSave(), [flushDebouncedSave]);
+
   const map = currentMap(entities, desk.entityId, desk.atlasMapId);
   const draft = temporalDraft?.id === entity.id && temporalDraft.frame.t === playhead ? temporalDraft : null;
   const state = playhead !== undefined && !desk.atlasDraft && map?.id === entity.parent_id && map.attrs.temporal_enabled === "1"
@@ -109,7 +151,19 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
   const kind = MARKER_NAMES[point.kind];
 
   function save(patch: Record<string, string>) {
-    void desk.saveEntity({ ...entity, attrs: { ...entity.attrs, ...patch } }, false).catch(desk.fail);
+    if (saveTimerRef.current) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = 0;
+    }
+    const merged = { ...(pendingPatchRef.current ?? {}), ...patch };
+    pendingPatchRef.current = null;
+    void desk.saveEntity({ ...entity, attrs: { ...entity.attrs, ...merged } }, false).catch(desk.fail);
+  }
+
+  function saveDebounced(patch: Record<string, string>) {
+    pendingPatchRef.current = { ...(pendingPatchRef.current ?? {}), ...patch };
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => flushDebouncedSave(), 250);
   }
 
   function editFrame(patch: Partial<Keyframe>) {
@@ -412,9 +466,9 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
           <div className="field">
             <span className="atlas-rot-head">
               <span>Rotation</span>
-              <strong>{point.rotation}°</strong>
-              {point.rotation !== 0 ? (
-                <button type="button" className="hw-sm-textbtn" onClick={() => save({ rotation: "0" })}>Reset</button>
+              <strong>{draftRotation ?? point.rotation}°</strong>
+              {(draftRotation ?? point.rotation) !== 0 ? (
+                <button type="button" className="hw-sm-textbtn" onClick={() => { setDraftRotation(null); save({ rotation: "0" }); }}>Reset</button>
               ) : null}
             </span>
             <input
@@ -424,16 +478,22 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
               min={-45}
               max={45}
               step={1}
-              value={point.rotation}
-              onChange={(event) => save({ rotation: event.target.value })}
+              value={draftRotation ?? point.rotation}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                setDraftRotation(next);
+                saveDebounced({ rotation: String(next) });
+              }}
+              onPointerUp={() => { flushDebouncedSave(); setDraftRotation(null); }}
+              onBlur={() => { flushDebouncedSave(); setDraftRotation(null); }}
             />
           </div>
           <div className="field">
             <span className="atlas-rot-head">
               <span>Arc curve</span>
-              <strong>{Math.round(point.labelCurve * 100)}%</strong>
-              {point.labelCurve !== 0 ? (
-                <button type="button" className="hw-sm-textbtn" onClick={() => save({ label_curve: "0" })}>Reset</button>
+              <strong>{Math.round((draftCurve ?? point.labelCurve) * 100)}%</strong>
+              {(draftCurve ?? point.labelCurve) !== 0 ? (
+                <button type="button" className="hw-sm-textbtn" onClick={() => { setDraftCurve(null); save({ label_curve: "0" }); }}>Reset</button>
               ) : null}
             </span>
             <input
@@ -443,23 +503,42 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
               min={-1}
               max={1}
               step={0.05}
-              value={point.labelCurve}
-              onChange={(event) => save({ label_curve: event.target.value })}
+              value={draftCurve ?? point.labelCurve}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                setDraftCurve(next);
+                saveDebounced({ label_curve: String(next) });
+              }}
+              onPointerUp={() => { flushDebouncedSave(); setDraftCurve(null); }}
+              onBlur={() => { flushDebouncedSave(); setDraftCurve(null); }}
             />
           </div>
         </>
       ) : state && point.kind === "pin" ? <ToggleField label="Include in trails" pressed={point.onTimeline} onChange={(onTimeline) => save({ on_timeline: onTimeline ? "1" : "0" })} /> : null}
       <ChildMaps parentId={entity.parent_id} portalId={entity.id} />
-      <button
-        type="button"
-        className="hw-sm-btn hw-sm-btn--danger"
-        onClick={() => {
-          if (!window.confirm(`Delete “${entity.name}”?`)) return;
-          void desk.deleteEntity(entity.id).catch(desk.fail);
-        }}
-      >
-        Delete {kind.toLowerCase()}
-      </button>
+      {confirmDelete ? (
+        <div className="atlas-prop-row" role="group" aria-label={`Confirm delete ${entity.name}`}>
+          <button
+            type="button"
+            className="hw-sm-btn hw-sm-btn--danger"
+            onClick={() => {
+              setConfirmDelete(false);
+              void desk.deleteEntity(entity.id).catch(desk.fail);
+            }}
+          >
+            Confirm delete
+          </button>
+          <button type="button" className="hw-sm-btn" onClick={() => setConfirmDelete(false)}>Cancel</button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="hw-sm-btn hw-sm-btn--danger"
+          onClick={() => setConfirmDelete(true)}
+        >
+          Delete {kind.toLowerCase()}
+        </button>
+      )}
     </Inspector>
   );
 }

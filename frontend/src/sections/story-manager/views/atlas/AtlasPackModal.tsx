@@ -6,8 +6,73 @@ import {
   findAtlasPack,
   normalizeAtlasEntitlements,
   type AtlasEntitlements,
+  type AtlasPack,
 } from "./atlasPacks";
 import "./atlas-packs.css";
+
+const DEFAULT_BUNDLE_INCLUDES = [
+  "atlas-scifi",
+  "atlas-contemporary",
+  "atlas-historical",
+  "atlas-post-apoc",
+  "atlas-dungeon",
+] as const;
+
+type ServerProratedPack = AtlasPack & {
+  prorated_price?: number;
+  original_price_embers?: number;
+  savings_embers?: number;
+};
+
+export interface AtlasBundlePricing {
+  finalPrice: number;
+  unownedCount: number;
+  ownedCount: number;
+  savings: number;
+  isProrated: boolean;
+}
+
+/**
+ * Computes prorated `atlas-all-genres` bundle price matching server proration
+ * (450 EMB per unowned included pack, capped at 1,500 EMB), preferring exact
+ * server-supplied prorated pricing when present on the pack payload.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function computeAtlasBundlePricing(
+  bundle: AtlasPack,
+  entitlements: AtlasEntitlements,
+): AtlasBundlePricing {
+  const raw = bundle as ServerProratedPack;
+  const included = bundle.includes?.length ? bundle.includes : [...DEFAULT_BUNDLE_INCLUDES];
+  const ownedSet = new Set(entitlements.ownedPackIds);
+  const unownedIds = included.filter((id) => !ownedSet.has(id));
+  const unownedCount = unownedIds.length;
+  const ownedCount = included.length - unownedCount;
+  const unownedRetail = unownedIds.reduce(
+    (sum, id) => sum + (findAtlasPack(entitlements, id)?.price_embers ?? 500),
+    0,
+  );
+  const fullBundlePrice = raw.original_price_embers ?? 1500;
+  const formulaPrice = Math.min(fullBundlePrice, unownedCount * 450);
+  const hasServerProrated =
+    typeof raw.prorated_price === "number" ||
+    (ownedCount > 0 && bundle.price_embers < fullBundlePrice);
+  const finalPrice = unownedCount === 0
+    ? 0
+    : hasServerProrated
+      ? Math.max(0, typeof raw.prorated_price === "number" ? raw.prorated_price : bundle.price_embers)
+      : formulaPrice;
+  const savings = typeof raw.savings_embers === "number"
+    ? Math.max(0, raw.savings_embers)
+    : Math.max(0, unownedRetail - finalPrice);
+  return {
+    finalPrice,
+    unownedCount,
+    ownedCount,
+    savings,
+    isProrated: ownedCount > 0 && finalPrice < fullBundlePrice,
+  };
+}
 
 type AtlasPackModalProps = {
   boot: StoryManagerBoot;
@@ -30,9 +95,22 @@ export function AtlasPackModal({
 
   const pack = findAtlasPack(entitlements, packId);
   const bundle = findAtlasPack(entitlements, "atlas-all-genres");
-  const showBundle = Boolean(bundle && pack && pack.id !== "atlas-all-genres" && pack.id !== "atlas-print-lore");
+  const bundlePricing = bundle ? computeAtlasBundlePricing(bundle, entitlements) : null;
+  const showBundle = Boolean(
+    bundle &&
+    bundlePricing &&
+    bundlePricing.unownedCount > 0 &&
+    pack &&
+    pack.id !== "atlas-all-genres" &&
+    pack.id !== "atlas-print-lore",
+  );
 
   if (!pack || typeof document === "undefined") return null;
+
+  const packDisplayPrice =
+    pack.id === "atlas-all-genres" && bundlePricing
+      ? bundlePricing.finalPrice
+      : pack.price_embers;
 
   async function purchase(targetPackId: string) {
     if (busyId) return;
@@ -90,18 +168,26 @@ export function AtlasPackModal({
               disabled={busyId !== null}
               onClick={() => void purchase(pack.id)}
             >
-              {busyId === pack.id ? "Unlocking…" : `Unlock · ${pack.price_embers.toLocaleString()} EMB`}
+              {busyId === pack.id ? "Unlocking…" : `Unlock · ${packDisplayPrice.toLocaleString()} EMB`}
             </button>
           </div>
 
-          {showBundle && bundle ? (
+          {showBundle && bundle && bundlePricing ? (
             <div className="hw-atlas-pack-card hw-atlas-pack-card--bundle">
               <div className="hw-atlas-pack-copy">
                 <div className="hw-atlas-pack-title">
                   <span>{bundle.name}</span>
-                  <span className="hw-atlas-pack-tag">Save 1,000 EMB</span>
+                  {bundlePricing.savings > 0 ? (
+                    <span className="hw-atlas-pack-tag">
+                      Save {bundlePricing.savings.toLocaleString()} EMB
+                    </span>
+                  ) : null}
                 </div>
-                <p className="hw-atlas-pack-desc">{bundle.summary}</p>
+                <p className="hw-atlas-pack-desc">
+                  {bundlePricing.ownedCount > 0
+                    ? `Unlocks your remaining ${bundlePricing.unownedCount} ${bundlePricing.unownedCount === 1 ? "pack" : "packs"} permanently (${bundlePricing.ownedCount} already owned).`
+                    : bundle.summary}
+                </p>
               </div>
               <button
                 type="button"
@@ -109,7 +195,9 @@ export function AtlasPackModal({
                 disabled={busyId !== null}
                 onClick={() => void purchase(bundle.id)}
               >
-                {busyId === bundle.id ? "Unlocking…" : `Unlock All · ${bundle.price_embers.toLocaleString()} EMB`}
+                {busyId === bundle.id
+                  ? "Unlocking…"
+                  : `${bundlePricing.ownedCount > 0 ? "Complete Bundle" : "Unlock All"} · ${bundlePricing.finalPrice.toLocaleString()} EMB`}
               </button>
             </div>
           ) : null}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { simulateFloorplan, type FloorplanStyle } from "./floorplanSim";
+import { roomNorthWallH, simulateFloorplan, type FloorplanStyle } from "./floorplanSim";
 
 const STYLES: FloorplanStyle[] = ["tavern", "manor", "temple", "keep"];
 
@@ -38,6 +38,27 @@ describe("Programmatic Floorplan Engine invariants", () => {
       } else if (style === "manor") {
         expect(ground.rooms.some((r) => r.kind === "great_hall")).toBe(true);
         expect(ground.rooms.some((r) => r.kind === "dining")).toBe(true);
+      }
+    }
+  });
+
+  it("anchors every hearth strictly to room.y + roomNorthWallH(room) instead of hardcoded +30", () => {
+    expect(roomNorthWallH({ id: "short", kind: "kitchen", x: 0, y: 0, w: 120, h: 80, isPublic: false })).toBe(18);
+    expect(roomNorthWallH({ id: "mid", kind: "kitchen", x: 0, y: 0, w: 120, h: 110, isPublic: false })).toBe(24);
+    expect(roomNorthWallH({ id: "tall", kind: "great_hall", x: 0, y: 0, w: 200, h: 180, isPublic: true })).toBe(30);
+    expect(roomNorthWallH({ id: "court", kind: "courtyard", x: 0, y: 0, w: 200, h: 180, isPublic: true, isExteriorOpen: true })).toBe(0);
+
+    for (const style of STYLES) {
+      for (const seed of ["hearth-1", "hearth-2", "hearth-3", "arch-seed-1"]) {
+        const layout = simulateFloorplan(seed, style, 0);
+        for (const hearth of layout.hearths) {
+          const cx = hearth.x + hearth.w * 0.5;
+          const host = layout.rooms.find((r) => cx >= r.x && cx <= r.x + r.w && hearth.y >= r.y && hearth.y <= r.y + r.h);
+          expect(host, `Hearth in ${style}/${seed} must belong to a room`).toBeDefined();
+          if (host) {
+            expect(hearth.y).toBe(Math.round(host.y + roomNorthWallH(host)));
+          }
+        }
       }
     }
   });

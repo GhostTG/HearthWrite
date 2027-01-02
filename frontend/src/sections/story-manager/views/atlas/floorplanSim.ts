@@ -43,6 +43,13 @@ export type FloorRoom = Rect & {
   isExteriorOpen?: boolean;
 };
 
+const NORTH_WALL_H = 30;
+
+export function roomNorthWallH(r: FloorRoom): number {
+  if (r.isExteriorOpen || r.kind === "courtyard" || r.h < 60) return 0;
+  return Math.min(NORTH_WALL_H, Math.max(18, Math.round(r.h * 0.22)));
+}
+
 export type DoorOpening = {
   x: number;
   y: number;
@@ -557,7 +564,7 @@ export function simulateFloorplan(seed: string, style: FloorplanStyle, rawFloor 
   if (style !== "bunker" && style !== "station") {
     hearths.push({
       x: Math.round(heroRoom.x + heroRoom.w * 0.74 - 16),
-      y: Math.round(heroRoom.y + 30),
+      y: Math.round(heroRoom.y + roomNorthWallH(heroRoom)),
       w: 32,
       h: 22,
       wall: "n",
@@ -566,7 +573,7 @@ export function simulateFloorplan(seed: string, style: FloorplanStyle, rawFloor 
     if (kitchen && kitchen.w >= 95) {
       hearths.push({
         x: Math.round(kitchen.x + kitchen.w * 0.5 - 15),
-        y: Math.round(kitchen.y + 30),
+        y: Math.round(kitchen.y + roomNorthWallH(kitchen)),
         w: 30,
         h: 20,
         wall: "n",

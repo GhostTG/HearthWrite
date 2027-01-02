@@ -7,10 +7,10 @@ import type { CityStyle } from "./presets";
 import * as AT from "./pixelTileMapAutoTile";
 import * as PL from "./pixelTileMapPlacement";
 export { renderPixelEnvironmentMap } from "./pixelTileMapEnv";
-const { TILE, COLS, ROWS, SPRITE_SCALE, BIT_N, BIT_E, BIT_S, BIT_W, COMPASS_TO_RAD, hasAtlasSprite, makeGrid, inBounds, drawGridTile, drawTrueScaleSprite, mask4, renderAutoTiledWater, renderAutoTiledCliffs, renderAutoTiledRoadsAndBridges, renderAutoTiledWalls, canPlaceFootprint, markFootprint, frontingRoadMask, RADIAL_BUILDING_SLUGS, buildingSupportsDir } = AT;
+const { TILE, COLS, ROWS, SPRITE_SCALE, BIT_N, BIT_E, BIT_S, BIT_W, COMPASS_TO_RAD, hasAtlasSprite, makeGrid, inBounds, drawGridTile, drawTrueScaleSprite, mask4, renderAutoTiledWater, renderAutoTiledCliffs, renderAutoTiledRoadsAndBridges, renderYSortedSpritesAndWalls, canPlaceFootprint, markFootprint, frontingRoadMask, RADIAL_BUILDING_SLUGS, buildingSupportsDir } = AT;
 const { pickFrontingCompassDir, GENRE_URBAN_KITS, carveRoadLine } = PL;
 type PlacedSprite = AT.PlacedSprite;
-void AP; void H; void W; void createTier3Rng; void createPixelGroundPattern; void drawBuildingTransitionDecals; void drawCrispPixelRoadTile; void drawPixelAtlasSprite; void getPixelAtlasTileCanvas; void quantizeCompassDir; void TILE; void COLS; void ROWS; void SPRITE_SCALE; void BIT_N; void BIT_E; void BIT_S; void BIT_W; void COMPASS_TO_RAD; void hasAtlasSprite; void makeGrid; void inBounds; void drawGridTile; void drawTrueScaleSprite; void mask4; void renderAutoTiledWater; void renderAutoTiledCliffs; void renderAutoTiledRoadsAndBridges; void renderAutoTiledWalls; void canPlaceFootprint; void markFootprint; void frontingRoadMask; void RADIAL_BUILDING_SLUGS; void buildingSupportsDir; void pickFrontingCompassDir; void GENRE_URBAN_KITS; void carveRoadLine;
+void AP; void H; void W; void createTier3Rng; void createPixelGroundPattern; void drawBuildingTransitionDecals; void drawCrispPixelRoadTile; void drawPixelAtlasSprite; void getPixelAtlasTileCanvas; void quantizeCompassDir; void TILE; void COLS; void ROWS; void SPRITE_SCALE; void BIT_N; void BIT_E; void BIT_S; void BIT_W; void COMPASS_TO_RAD; void hasAtlasSprite; void makeGrid; void inBounds; void drawGridTile; void drawTrueScaleSprite; void mask4; void renderAutoTiledWater; void renderAutoTiledCliffs; void renderAutoTiledRoadsAndBridges; void renderYSortedSpritesAndWalls; void canPlaceFootprint; void markFootprint; void frontingRoadMask; void RADIAL_BUILDING_SLUGS; void buildingSupportsDir; void pickFrontingCompassDir; void GENRE_URBAN_KITS; void carveRoadLine;
 
 export function renderPixelCityMap(
   ctx: CanvasRenderingContext2D,
@@ -664,8 +664,7 @@ export function renderPixelCityMap(
     }
   }
 
-  // 10c. WALLS & PLAZA RING
-  renderAutoTiledWalls(ctx, grid, genre);
+  // 10c. PLAZA GROUND RING (flat decal underneath walls & sprites)
   if (genre !== "contemporary" && inBounds(plazaC, plazaR) && !grid[plazaR][plazaC].water) {
     drawPixelAtlasSprite(
       ctx,
@@ -678,11 +677,8 @@ export function renderPixelCityMap(
     );
   }
 
-  // 11. PAINTER'S Y-SORTED RENDERING
-  sprites.sort((a, b) => a.y - b.y);
-  for (const sp of sprites) {
-    drawTrueScaleSprite(ctx, sp.genre, sp.slug, sp.x, sp.y, sp.scaleMul, sp.rotRad ?? 0, sp.flipX ?? false);
-  }
+  // 11. PAINTER'S Y-SORTED RENDERING (walls, gatehouses, buildings, trees & vehicles interleaved by Y)
+  renderYSortedSpritesAndWalls(ctx, sprites, grid, genre);
   return true;
 }
 

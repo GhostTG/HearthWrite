@@ -1,9 +1,10 @@
 import { ATLAS_PIN_COLORS } from "../../../../tokens/palettes/atlas";
-import { useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { hexToHsv, hsvToHex, validHexColor } from "./atlasMeasure";
 
 const HUE_SPECTRUM = "linear-gradient(to right, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%))";
 const SV_OVERLAY = "linear-gradient(to top, hsl(0 0% 0%), transparent), linear-gradient(to right, hsl(0 0% 100%), transparent)";
+const COLOR_DEBOUNCE_MS = 250;
 
 export function ColorWheelPicker({
   value,
@@ -22,12 +23,73 @@ export function ColorWheelPicker({
   const [hsv, setHsv] = useState<[number, number, number]>(() => hexToHsv(resolved));
   const [hexDraft, setHexDraft] = useState(resolved);
   const [lastProp, setLastProp] = useState(resolved);
+  const [editing, setEditing] = useState(false);
   const padRef = useRef<HTMLDivElement>(null);
+  const onChangeRef = useRef(onChange);
+  const timerRef = useRef<number>(0);
+  const pendingHexRef = useRef<string | null>(null);
+  const draggingRef = useRef(false);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
+
+  const flushPending = useCallback(() => {
+    if (timerRef.current) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = 0;
+    }
+    const next = pendingHexRef.current;
+    pendingHexRef.current = null;
+    if (!draggingRef.current) setEditing(false);
+    if (next !== null) {
+      onChangeRef.current(next);
+    }
+  }, []);
+
+  const scheduleChange = useCallback((hex: string) => {
+    setEditing(true);
+    pendingHexRef.current = hex;
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = 0;
+      const queued = pendingHexRef.current;
+      pendingHexRef.current = null;
+      if (!draggingRef.current) setEditing(false);
+      if (queued !== null) {
+        onChangeRef.current(queued);
+      }
+    }, COLOR_DEBOUNCE_MS);
+  }, []);
+
+  const commitImmediate = useCallback((hex: string) => {
+    if (timerRef.current) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = 0;
+    }
+    pendingHexRef.current = null;
+    setEditing(false);
+    onChangeRef.current(hex);
+  }, []);
+
+  useEffect(() => () => {
+    if (timerRef.current) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = 0;
+    }
+    const queued = pendingHexRef.current;
+    if (queued !== null) {
+      pendingHexRef.current = null;
+      onChangeRef.current(queued);
+    }
+  }, []);
 
   if (resolved !== lastProp) {
     setLastProp(resolved);
-    setHsv(hexToHsv(resolved));
-    setHexDraft(resolved);
+    if (!editing) {
+      setHsv(hexToHsv(resolved));
+      setHexDraft(resolved);
+    }
   }
 
   const [h, s, v] = hsv;
@@ -41,11 +103,12 @@ export function ColorWheelPicker({
     const nextHex = hsvToHex(h, nextS, nextV);
     setHsv([h, nextS, nextV]);
     setHexDraft(nextHex);
-    onChange(nextHex);
+    scheduleChange(nextHex);
   }
 
   function onPadDown(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
+    draggingRef.current = true;
     event.currentTarget.setPointerCapture(event.pointerId);
     pickPad(event.clientX, event.clientY);
   }
@@ -55,11 +118,17 @@ export function ColorWheelPicker({
     pickPad(event.clientX, event.clientY);
   }
 
+  function onPadUp() {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    flushPending();
+  }
+
   function onHueChange(nextH: number) {
     const nextHex = hsvToHex(nextH, s, v);
     setHsv([nextH, s, v]);
     setHexDraft(nextHex);
-    onChange(nextHex);
+    scheduleChange(nextHex);
   }
 
   function onHexInput(raw: string) {
@@ -67,7 +136,7 @@ export function ColorWheelPicker({
     const cleaned = validHexColor(raw.startsWith("#") ? raw : `#${raw}`);
     if (cleaned) {
       setHsv(hexToHsv(cleaned));
-      onChange(cleaned);
+      scheduleChange(cleaned);
     }
   }
 
@@ -84,6 +153,9 @@ export function ColorWheelPicker({
         }}
         onPointerDown={onPadDown}
         onPointerMove={onPadMove}
+        onPointerUp={onPadUp}
+        onPointerCancel={onPadUp}
+        onLostPointerCapture={onPadUp}
       >
         <span
           className="atlas-cp-thumb"
@@ -103,6 +175,8 @@ export function ColorWheelPicker({
         value={h}
         style={{ background: HUE_SPECTRUM }}
         onChange={(event) => onHueChange(Number(event.target.value))}
+        onPointerUp={flushPending}
+        onBlur={flushPending}
       />
       <div className="atlas-cp-row">
         <span className="atlas-cp-chip" style={{ backgroundColor: activeHex }} aria-hidden="true" />
@@ -113,12 +187,18 @@ export function ColorWheelPicker({
           maxLength={7}
           value={hexDraft}
           onChange={(event) => onHexInput(event.target.value)}
+          onBlur={flushPending}
         />
         {onSavePreset && validHexColor(value) ? (
-          <button type="button" className="hw-sm-btn" onClick={() => onSavePreset(activeHex)}>Save</button>
+          <button type="button" className="hw-sm-btn" onClick={() => { flushPending(); onSavePreset(activeHex); }}>Save</button>
         ) : null}
         {onReset && validHexColor(value) ? (
-          <button type="button" className="hw-sm-btn" onClick={onReset}>Reset</button>
+          <button type="button" className="hw-sm-btn" onClick={() => {
+            if (timerRef.current) { window.clearTimeout(timerRef.current); timerRef.current = 0; }
+            pendingHexRef.current = null;
+            setEditing(false);
+            onReset();
+          }}>Reset</button>
         ) : null}
       </div>
       {presets.length > 0 ? (
@@ -130,7 +210,11 @@ export function ColorWheelPicker({
               className={`atlas-preset-dot${hex.toLowerCase() === activeHex.toLowerCase() ? " is-active" : ""}`}
               aria-label={`Use preset ${hex}`}
               style={{ backgroundColor: hex }}
-              onClick={() => onChange(hex)}
+              onClick={() => {
+                setHsv(hexToHsv(hex));
+                setHexDraft(hex);
+                commitImmediate(hex);
+              }}
             />
           ))}
         </div>

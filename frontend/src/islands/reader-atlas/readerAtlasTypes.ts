@@ -47,6 +47,7 @@ export interface ReaderAtlasMarker {
   id: number;
   slug?: string;
   name: string;
+  summary?: string;
   kind: "pin" | "region" | "route" | "label";
   x: number;
   y: number;
@@ -145,7 +146,7 @@ export function searchReaderMarkers(
     for (const marker of map.markers) {
       if (kindFilter !== "all" && marker.kind !== kindFilter) continue;
       if (q) {
-        const hay = `${marker.name} ${marker.attrs?.label ?? ""} ${marker.location?.name ?? ""} ${marker.location?.summary ?? ""} ${map.name}`.toLowerCase();
+        const hay = `${marker.name} ${marker.summary ?? ""} ${marker.attrs?.label ?? ""} ${marker.location?.name ?? ""} ${marker.location?.summary ?? ""} ${map.name}`.toLowerCase();
         if (!hay.includes(q)) continue;
       }
       hits.push({ map, marker });
