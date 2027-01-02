@@ -500,11 +500,11 @@ if (!function_exists('hw_ad_deep_render_retention_slabs')) {
             $selected_ch = absint($chapters[0]['id']);
         }
         $out = '';
-        $dropoff = hw_ad_deep_call(['hw_ad_deep_chapter_dropoff_bands', 'hw_ad_deep_dropoff_bands'], [$story_id, $selected_ch, $days]);
+        $dropoff = hw_ad_deep_call(['hw_ad_deep_chapter_dropoff_bands', 'hw_ad_deep_chapter_dropoff', 'hw_ad_deep_dropoff_bands'], [$story_id, $selected_ch]);
         if ($dropoff !== null) {
             $out .= hw_ad_deep_render_dropoff_slab($story_id, $days, $dropoff, $chapters, $selected_ch);
         }
-        $arcs = hw_ad_deep_call(['hw_ad_deep_arc_retention', 'hw_ad_deep_arc_volume_retention'], [$story_id]);
+        $arcs = hw_ad_deep_call(['hw_ad_deep_arc_retention', 'hw_ad_deep_arc_rollup', 'hw_ad_deep_arc_volume_retention'], [$story_id]);
         if ($arcs !== null) {
             $out .= hw_ad_deep_render_arc_retention_slab($arcs);
         }
@@ -515,7 +515,7 @@ if (!function_exists('hw_ad_deep_render_retention_slabs')) {
         if ($length !== null) {
             $out .= hw_ad_deep_render_length_sweet_spot_slab($length);
         }
-        $binge = hw_ad_deep_call(['hw_ad_deep_binge_conversion', 'hw_ad_deep_binge_to_wait'], [$story_id, $days]);
+        $binge = hw_ad_deep_call(['hw_ad_deep_binge_conversion', 'hw_ad_deep_binge_and_silent', 'hw_ad_deep_binge_to_wait'], [$story_id]);
         if ($binge !== null) {
             $out .= hw_ad_deep_render_binge_slab($binge);
         }
@@ -530,15 +530,15 @@ if (!function_exists('hw_ad_deep_render_audience_slabs')) {
             return '';
         }
         $out = '';
-        $velocity = hw_ad_deep_call(['hw_ad_deep_release_velocity', 'hw_ad_deep_release_day_velocity'], [$story_id, $days]);
+        $velocity = hw_ad_deep_call(['hw_ad_deep_release_velocity', 'hw_ad_deep_release_day_velocity'], [$story_id]);
         if ($velocity !== null) {
             $out .= hw_ad_deep_render_release_velocity_slab($velocity);
         }
-        $silent = hw_ad_deep_call(['hw_ad_deep_silent_loyalists'], [$story_id, $days]);
+        $silent = hw_ad_deep_call(['hw_ad_deep_silent_loyalists', 'hw_ad_deep_binge_and_silent'], [$story_id]);
         if ($silent !== null) {
             $out .= hw_ad_deep_render_silent_loyalists_slab($silent);
         }
-        $sources = hw_ad_deep_call(['hw_ad_deep_source_ch3_retention', 'hw_ad_deep_source_retention'], [$story_id, $days]);
+        $sources = hw_ad_deep_call(['hw_ad_deep_source_ch3_retention', 'hw_ad_deep_attribution_funnel', 'hw_ad_deep_source_retention'], [$story_id, $days]);
         if ($sources !== null) {
             $out .= hw_ad_deep_render_source_retention_slab($sources);
         }
