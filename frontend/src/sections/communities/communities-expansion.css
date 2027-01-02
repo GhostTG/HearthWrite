@@ -1,0 +1,475 @@
+/* Communities expansion (Reading Clubs & Hearth Sprints) — Clay tokens only.
+   Scoped strictly to expansion classes rendered when boot.features.communitiesV2 === true. */
+
+.hw-communities-room .h-room-rail-stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  align-content: start;
+}
+
+.hw-communities-room .h-room-stream-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hw-communities-room .h-room-stream-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* Reading Clubs tab */
+.hw-communities-room .hw-v2-clubs {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.hw-communities-room .hw-v2-clubs__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hw-communities-room .hw-v2-clubs__title {
+  margin: 0;
+  font: 600 24px/1.1 var(--disp);
+  color: var(--text);
+}
+
+.hw-communities-room .hw-v2-status {
+  padding: 4px 0;
+}
+
+/* Inline Reading Club & Checkpoint Forms */
+.hw-communities-room .hw-v2-club-form {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--cline);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.hw-communities-room .hw-v2-club-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.hw-communities-room .hw-v2-club-form__row--cp {
+  grid-template-columns: minmax(0, 1.4fr) 96px minmax(0, 1fr);
+}
+
+.hw-communities-room .hw-v2-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.hw-communities-room .hw-v2-field__label {
+  font: 700 12px/1.1 var(--ui);
+  color: var(--muted);
+}
+
+.hw-communities-room input.hw-v2-input {
+  min-height: 38px;
+  padding: 7px 11px;
+  border-radius: var(--radius);
+  border: 1px solid var(--cline);
+  background: var(--surface);
+  box-shadow: var(--recess);
+  color: var(--text);
+  font: 500 14px/1.3 var(--ui);
+}
+
+.hw-communities-room .hw-v2-club-form__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hw-communities-room .hw-v2-cp-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 78px 142px auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+/* Club cards */
+.hw-communities-room .hw-v2-club-list {
+  display: grid;
+  gap: 14px;
+}
+
+.hw-communities-room .h-room-stream-content .lib-slab.hw-v2-club-card {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--well) 45%, var(--surface));
+  box-shadow: var(--clay-press);
+}
+
+.hw-communities-room .hw-v2-club-card__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.hw-communities-room .hw-v2-club-card__head.has-cover {
+  grid-template-columns: 60px minmax(0, 1fr);
+}
+
+.hw-communities-room .hw-v2-club-card__cover {
+  width: 60px;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  display: block;
+  border-radius: var(--jacket);
+  box-shadow: var(--clay-cover);
+}
+
+.hw-communities-room .hw-v2-club-card__meta {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hw-communities-room .hw-v2-club-card__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hw-communities-room .hw-v2-club-card__title {
+  margin: 0;
+  font: 600 22px/1.12 var(--disp);
+  color: var(--text);
+}
+
+.hw-communities-room .hw-v2-club-card__story {
+  font: 400 14.5px/1.35 var(--acc);
+  font-style: italic;
+  color: var(--clink);
+  justify-self: start;
+}
+
+.hw-communities-room a.hw-v2-club-card__story:hover {
+  text-decoration: underline;
+}
+
+/* Checkpoints & Spoiler Veil */
+.hw-communities-room .hw-v2-checkpoints {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hw-communities-room .hw-v2-checkpoint {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--r-shelf);
+  border: 1px solid var(--cline);
+  background: var(--surface);
+}
+
+.hw-communities-room .hw-v2-checkpoint.is-veiled {
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.hw-communities-room .hw-v2-checkpoint__badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hw-communities-room .hw-v2-chapter-pill {
+  font: 700 11.5px/1 var(--ui);
+  color: var(--text);
+  background: var(--control);
+  border: 1px solid var(--cline);
+  border-radius: var(--hw-radius-pill);
+  padding: 4px 9px;
+}
+
+.hw-communities-room .hw-v2-checkpoint__due {
+  font: 600 12px/1.2 var(--ui);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.hw-communities-room .hw-v2-veil {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  border: 1px dashed color-mix(in srgb, var(--clink) 45%, var(--cline));
+  background: color-mix(in srgb, var(--control) 55%, var(--well));
+}
+
+.hw-communities-room .hw-v2-veil__label {
+  font: 600 13px/1.2 var(--ui);
+  color: var(--muted);
+}
+
+.hw-communities-room .hw-v2-checkpoint__open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.hw-communities-room .hw-v2-checkpoint__name {
+  font: 500 15px/1.35 var(--acc);
+  color: var(--text);
+  min-width: 0;
+}
+
+/* Hearth Sprints rail panel */
+.hw-communities-room .hw-v2-sprints .clay-pill.is-live {
+  background: var(--cbtn);
+  color: var(--pri-ink);
+}
+
+.hw-communities-room .hw-v2-sprints__body {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.hw-communities-room .hw-v2-sprint-active {
+  display: grid;
+  gap: 12px;
+}
+
+.hw-communities-room .hw-v2-sprint-timer {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 14px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--cline);
+  background: var(--surface);
+  box-shadow: var(--clay-press);
+  text-align: center;
+}
+
+.hw-communities-room .hw-v2-sprint-timer__clock {
+  font: 600 34px/1 var(--disp);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.hw-communities-room .hw-v2-sprint-timer__meta {
+  font: 600 12px/1.2 var(--ui);
+  color: var(--muted);
+}
+
+.hw-communities-room .hw-v2-sprint-actions,
+.hw-communities-room .hw-v2-sprint-launcher {
+  display: grid;
+  gap: 8px;
+}
+
+.hw-communities-room .hw-v2-sprint-durations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--recess);
+}
+
+.hw-communities-room button.hw-v2-sprint-dur {
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-shelf);
+  background: transparent;
+  color: var(--muted);
+  font: 700 12.5px/1 var(--ui);
+  cursor: pointer;
+}
+
+.hw-communities-room button.hw-v2-sprint-dur:hover {
+  color: var(--text);
+}
+
+.hw-communities-room button.hw-v2-sprint-dur.is-active {
+  background: var(--control);
+  color: var(--text);
+  box-shadow: var(--clay-press);
+}
+
+.hw-communities-room .hw-v2-sprint-start,
+.hw-communities-room .hw-v2-focus-link {
+  width: 100%;
+}
+
+.hw-communities-room .hw-v2-sprint-log {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--cline);
+  background: var(--surface);
+}
+
+.hw-communities-room .hw-v2-sprint-log__inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hw-communities-room .hw-v2-sprint-log__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hw-communities-room .hw-v2-sprint-delta {
+  font: 700 13px/1 var(--ui);
+  color: var(--clink);
+  font-variant-numeric: tabular-nums;
+}
+
+.hw-communities-room .hw-v2-sprint-board {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--cline);
+}
+
+.hw-communities-room .hw-v2-sprint-board--compact {
+  padding-top: 6px;
+  gap: 4px;
+}
+
+.hw-communities-room .hw-v2-sprint-board__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 500 13px/1.3 var(--ui);
+  color: var(--text);
+}
+
+.hw-communities-room .hw-v2-sprint-board__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hw-communities-room .hw-v2-sprint-board__delta {
+  flex: none;
+  font: 700 12.5px/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--clink);
+}
+
+.hw-communities-room .hw-v2-sprint-recent {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--cline);
+}
+
+.hw-communities-room .hw-v2-sprint-recent__item {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--cline);
+}
+
+.hw-communities-room .hw-v2-sprint-recent__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hw-communities-room .hw-v2-sprint-recent__top b {
+  font: 700 13px/1.2 var(--ui);
+  color: var(--text);
+}
+
+.hw-communities-room .hw-v2-sprint-recent__top span {
+  font: 600 11.5px/1.2 var(--ui);
+  color: var(--muted);
+}
+
+html[data-theme="light"] .hw-communities-room .hw-v2-veil,
+html[data-hw-palette="light"] .hw-communities-room .hw-v2-veil {
+  border-color: color-mix(in srgb, var(--clink) 52%, var(--cline));
+  background: color-mix(in srgb, var(--surface) 60%, var(--well));
+}
+
+@media (max-width: 767px) {
+  .hw-communities-room .hw-v2-clubs {
+    padding: 12px;
+  }
+
+  .hw-communities-room .hw-v2-club-form__row,
+  .hw-communities-room .hw-v2-club-form__row--cp,
+  .hw-communities-room .hw-v2-cp-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hw-communities-room .hw-v2-checkpoint {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hw-communities-room .hw-v2-club-card__head.has-cover {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .hw-communities-room .hw-v2-club-card__cover {
+    width: 48px;
+  }
+
+  .hw-communities-room .hw-v2-sprint-log__inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
