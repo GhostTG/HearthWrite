@@ -32,29 +32,34 @@ if (!function_exists('hw_story_manager_link_role_allowed')) {
     }
 }
 
-if (!function_exists('hw_story_manager_error_status')) {
-    function hw_story_manager_error_status(WP_Error $error): int {
-        $data = $error->get_error_data();
-        if (is_array($data) && isset($data['status'])) {
-            return (int) $data['status'];
+if (!function_exists('hw_story_manager_attach_error_status')) {
+    function hw_story_manager_attach_error_status(object $error, string $code, int $status): void {
+        if (method_exists($error, 'add_data')) {
+            $error->add_data(['status' => $status], $code);
         }
-        return 400;
+    }
+}
+
+if (!function_exists('hw_story_manager_make_error')) {
+    function hw_story_manager_make_error(string $code, string $message, int $status = 400): WP_Error {
+        $error = new WP_Error($code, $message);
+        hw_story_manager_attach_error_status($error, $code, $status);
+        return $error;
+    }
+}
+
+if (!function_exists('hw_story_manager_error_status')) {
+    function hw_story_manager_error_status(object $error): int {
+        $data = method_exists($error, 'get_error_data') ? $error->get_error_data() : null;
+        return (is_array($data) && isset($data['status'])) ? (int) $data['status'] : 400;
     }
 }
 
 if (!function_exists('hw_story_manager_clamp_number')) {
-    /**
-     * One decimal on the 0–100 map axis.
-     */
+    /** One decimal on the 0–100 map axis. */
     function hw_story_manager_clamp_number(mixed $value): float {
         $n = is_numeric($value) ? (float) $value : 0.0;
-        if ($n < 0) {
-            $n = 0.0;
-        }
-        if ($n > 100) {
-            $n = 100.0;
-        }
-        return round($n, 1);
+        return round(max(0.0, min(100.0, $n)), 1);
     }
 }
 
@@ -65,28 +70,20 @@ if (!function_exists('hw_story_manager_encode_points')) {
      * @param mixed $value
      */
     function hw_story_manager_encode_points($value): string {
-        if (is_string($value)) {
-            $decoded = json_decode($value, true);
-            $value = is_array($decoded) ? $decoded : [];
-        }
-        if (!is_array($value)) {
+        $rows = hw_story_manager_decode_json_array($value);
+        if ($rows === null) {
             return '[]';
         }
         $points = [];
-        foreach ($value as $point) {
+        foreach ($rows as $point) {
             if (count($points) >= 200) {
                 break;
             }
-            if (!is_array($point) || !isset($point[0], $point[1])) {
-                continue;
+            if (is_array($point) && isset($point[0], $point[1])) {
+                $points[] = [hw_story_manager_clamp_number($point[0]), hw_story_manager_clamp_number($point[1])];
             }
-            $points[] = [
-                hw_story_manager_clamp_number($point[0]),
-                hw_story_manager_clamp_number($point[1]),
-            ];
         }
-        $json = wp_json_encode($points);
-        return is_string($json) ? $json : '[]';
+        return wp_json_encode($points) ?: '[]';
     }
 }
 
@@ -104,15 +101,12 @@ if (!function_exists('hw_story_manager_encode_sketch')) {
      * @param mixed $value
      */
     function hw_story_manager_encode_sketch($value): string {
-        if (is_string($value)) {
-            $decoded = json_decode($value, true);
-            $value = is_array($decoded) ? $decoded : [];
-        }
-        if (!is_array($value)) {
+        $rows = hw_story_manager_decode_json_array($value);
+        if ($rows === null) {
             return '[]';
         }
         $shapes = [];
-        foreach ($value as $shape) {
+        foreach ($rows as $shape) {
             if (count($shapes) >= 40 || !is_array($shape)) {
                 continue;
             }
@@ -124,24 +118,13 @@ if (!function_exists('hw_story_manager_encode_sketch')) {
             if ($type === 'label') {
                 $text = sanitize_text_field((string) ($shape['text'] ?? ''));
                 $text = function_exists('mb_substr') ? mb_substr($text, 0, 80) : substr($text, 0, 80);
-                $shapes[] = [
-                    'type' => 'label',
-                    'x' => hw_story_manager_clamp_number($shape['x'] ?? 0),
-                    'y' => hw_story_manager_clamp_number($shape['y'] ?? 0),
-                    'text' => $text,
-                    'swatch' => $swatch,
-                ];
+                $shapes[] = ['type' => 'label', 'x' => hw_story_manager_clamp_number($shape['x'] ?? 0), 'y' => hw_story_manager_clamp_number($shape['y'] ?? 0), 'text' => $text, 'swatch' => $swatch];
                 continue;
             }
             $points = json_decode(hw_story_manager_encode_points($shape['points'] ?? []), true);
-            $shapes[] = [
-                'type' => $type,
-                'points' => is_array($points) ? $points : [],
-                'swatch' => $swatch,
-            ];
+            $shapes[] = ['type' => $type, 'points' => is_array($points) ? $points : [], 'swatch' => $swatch];
         }
-        $json = wp_json_encode($shapes);
-        return is_string($json) ? $json : '[]';
+        return wp_json_encode($shapes) ?: '[]';
     }
 }
 
@@ -182,17 +165,181 @@ if (!function_exists('hw_story_manager_encode_keyframes')) {
     }
 }
 
+if (!function_exists('hw_story_manager_max_attrs_bytes')) {
+    /** Max serialized JSON size for a single entity's attrs payload (256 KB). */
+    function hw_story_manager_max_attrs_bytes(): int {
+        return 262144;
+    }
+}
+
+if (!function_exists('hw_story_manager_decode_json_array')) {
+    /**
+     * Decode a JSON string or pass through an array; returns null if empty/invalid.
+     *
+     * @param mixed $value
+     * @return array<int|string,mixed>|null
+     */
+    function hw_story_manager_decode_json_array($value, int $depth = 16): ?array {
+        if ($value === '' || $value === null) {
+            return null;
+        }
+        if (is_string($value)) {
+            $decoded = json_decode($value, true, $depth);
+            return (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) ? $decoded : null;
+        }
+        return is_array($value) ? $value : null;
+    }
+}
+
+if (!function_exists('hw_story_manager_encode_layers')) {
+    /**
+     * Validate and encode map layer visibility/opacity settings.
+     *
+     * @param mixed $value
+     */
+    function hw_story_manager_encode_layers($value): string {
+        $rows = hw_story_manager_decode_json_array($value);
+        if ($rows === null) {
+            return '';
+        }
+        $out = [];
+        foreach (['terrain', 'grid', 'water', 'realms', 'routes', 'pins', 'labels'] as $layer_id) {
+            $entry = $rows[$layer_id] ?? null;
+            if (!is_array($entry)) {
+                continue;
+            }
+            $op = (isset($entry['opacity']) && is_numeric($entry['opacity']) && is_finite((float) $entry['opacity']))
+                ? round(max(0.0, min(1.0, (float) $entry['opacity'])), 3)
+                : 1.0;
+            $out[$layer_id] = ['visible' => array_key_exists('visible', $entry) ? (bool) $entry['visible'] : true, 'opacity' => $op];
+        }
+        return $out === [] ? '' : (wp_json_encode($out) ?: '');
+    }
+}
+
+if (!function_exists('hw_story_manager_encode_features')) {
+    /**
+     * Validate and encode procedural map feature toggle flags.
+     *
+     * @param mixed $value
+     */
+    function hw_story_manager_encode_features($value): string {
+        $rows = hw_story_manager_decode_json_array($value);
+        if ($rows === null) {
+            return '';
+        }
+        $out = [];
+        foreach (['contours', 'rivers', 'borders', 'relief', 'grid', 'piers', 'districts', 'transit'] as $feat_id) {
+            if (!array_key_exists($feat_id, $rows)) {
+                continue;
+            }
+            $raw = $rows[$feat_id];
+            $out[$feat_id] = ($raw === true || $raw === 1 || $raw === '1' || $raw === 'true');
+        }
+        return $out === [] ? '' : (wp_json_encode($out) ?: '');
+    }
+}
+
+if (!function_exists('hw_story_manager_encode_sculpt_ops')) {
+    /**
+     * Validate and encode non-destructive map sculpt operations.
+     *
+     * @param mixed $value
+     */
+    function hw_story_manager_encode_sculpt_ops($value): string {
+        $rows = hw_story_manager_decode_json_array($value);
+        if ($rows === null) {
+            return '';
+        }
+        $ops = [];
+        foreach ($rows as $op) {
+            if (count($ops) >= 2000) {
+                break;
+            }
+            if (!is_array($op)) {
+                continue;
+            }
+            $kind = isset($op['k']) && is_string($op['k']) ? substr(sanitize_key($op['k']), 0, 40) : '';
+            if (
+                $kind === '' || !isset($op['x'], $op['y'], $op['r'])
+                || !is_numeric($op['x']) || !is_finite((float) $op['x'])
+                || !is_numeric($op['y']) || !is_finite((float) $op['y'])
+                || !is_numeric($op['r']) || !is_finite((float) $op['r'])
+            ) {
+                continue;
+            }
+            $clean = [
+                'k' => $kind,
+                'x' => round(max(-0.5, min(1.5, (float) $op['x'])), 3),
+                'y' => round(max(-0.5, min(1.5, (float) $op['y'])), 3),
+                'r' => round(max(0.0, min(1.0, (float) $op['r'])), 3),
+                's' => (isset($op['s']) && is_numeric($op['s']) && is_finite((float) $op['s']))
+                    ? round(max(0.0, min(2.0, (float) $op['s'])), 2)
+                    : 0.65,
+            ];
+            foreach (['id', 'gid'] as $id_key) {
+                if (isset($op[$id_key]) && is_string($op[$id_key])) {
+                    $safe_id = substr((string) preg_replace('/[^a-zA-Z0-9_.:-]/', '', $op[$id_key]), 0, 64);
+                    if ($safe_id !== '') {
+                        $clean[$id_key] = $safe_id;
+                    }
+                }
+            }
+            if (isset($op['rot']) && is_numeric($op['rot']) && is_finite((float) $op['rot'])) {
+                $rot = (int) round(max(-360.0, min(360.0, (float) $op['rot'])));
+                if ($rot !== 0) {
+                    $clean['rot'] = $rot;
+                }
+            }
+            foreach (['w', 'h'] as $dim_key) {
+                if (isset($op[$dim_key]) && is_numeric($op[$dim_key]) && is_finite((float) $op[$dim_key]) && (float) $op[$dim_key] > 0.0) {
+                    $clean[$dim_key] = round(max(0.001, min(2.0, (float) $op[$dim_key])), 3);
+                }
+            }
+            if (isset($op['pts']) && is_array($op['pts'])) {
+                $pts = [];
+                foreach ($op['pts'] as $pt) {
+                    if (count($pts) >= 500) {
+                        break;
+                    }
+                    if (!is_array($pt) || !isset($pt[0], $pt[1]) || !is_numeric($pt[0]) || !is_numeric($pt[1])) {
+                        continue;
+                    }
+                    $px = (float) $pt[0];
+                    $py = (float) $pt[1];
+                    if (is_finite($px) && is_finite($py)) {
+                        $pts[] = [round(max(-0.5, min(1.5, $px)), 3), round(max(-0.5, min(1.5, $py)), 3)];
+                    }
+                }
+                if (count($pts) >= 2) {
+                    $clean['pts'] = $pts;
+                }
+            }
+            if (isset($op['b']) && is_numeric($op['b']) && is_finite((float) $op['b'])) {
+                $clean['b'] = max(-1, min(32, (int) $op['b']));
+            }
+            foreach (['st' => 40, 'a' => 64] as $str_key => $max_len) {
+                if (isset($op[$str_key]) && is_string($op[$str_key])) {
+                    $val = substr(sanitize_key($op[$str_key]), 0, $max_len);
+                    if ($val !== '') {
+                        $clean[$str_key] = $val;
+                    }
+                }
+            }
+            $ops[] = $clean;
+        }
+        return $ops === [] ? '' : (wp_json_encode($ops) ?: '');
+    }
+}
+
 if (!function_exists('hw_story_manager_sanitize_attrs')) {
     /**
      * @param mixed $raw
      * @return array<string,string>
      */
     function hw_story_manager_sanitize_attrs($raw): array {
-        if (is_string($raw)) {
-            $decoded = json_decode($raw, true);
-            $raw = is_array($decoded) ? $decoded : [];
-        }
-        if (!is_array($raw)) {
+        $raw = hw_story_manager_decode_json_array($raw, 32);
+        if ($raw === null) {
             return [];
         }
         $out = [];
@@ -206,42 +353,24 @@ if (!function_exists('hw_story_manager_sanitize_attrs')) {
             }
             if ($key === 'x' || $key === 'y') {
                 $out[$key] = (string) hw_story_manager_clamp_number($value);
-                continue;
-            }
-            if ($key === 'w' || $key === 'h') {
+            } elseif ($key === 'w' || $key === 'h') {
                 $out[$key] = (string) min(20000, absint($value));
-                continue;
-            }
-            if ($key === 'points') {
+            } elseif ($key === 'points') {
                 $out[$key] = hw_story_manager_encode_points($value);
-                continue;
-            }
-            if ($key === 'sketch') {
+            } elseif ($key === 'sketch') {
                 $out[$key] = hw_story_manager_encode_sketch($value);
-                continue;
-            }
-            if ($key === 'keyframes') {
+            } elseif ($key === 'keyframes') {
                 $out[$key] = hw_story_manager_encode_keyframes($value);
-                continue;
-            }
-            if ($key === 'lifespan_start' || $key === 'lifespan_end') {
-                $out[$key] = is_numeric($value) && is_finite((float) $value)
-                    ? (string) hw_story_manager_clamp_number($value) : '';
-                continue;
-            }
-            if ($key === 'swatch') {
+            } elseif ($key === 'lifespan_start' || $key === 'lifespan_end') {
+                $out[$key] = is_numeric($value) && is_finite((float) $value) ? (string) hw_story_manager_clamp_number($value) : '';
+            } elseif ($key === 'swatch') {
                 $out[$key] = hw_story_manager_swatch_key($value);
-                continue;
-            }
-            if ($key === 'custom_color') {
+            } elseif ($key === 'custom_color') {
                 $hex = trim((string) $value);
                 $out[$key] = preg_match('/^#[0-9a-fA-F]{6}$/', $hex) ? strtolower($hex) : '';
-                continue;
-            }
-            if ($key === 'pin_presets') {
-                $parts = array_filter(array_map('trim', explode(',', (string) $value)));
+            } elseif ($key === 'pin_presets') {
                 $valid = [];
-                foreach ($parts as $hex) {
+                foreach (array_filter(array_map('trim', explode(',', (string) $value))) as $hex) {
                     if (preg_match('/^#[0-9a-fA-F]{6}$/', $hex)) {
                         $valid[] = strtolower($hex);
                     }
@@ -250,14 +379,16 @@ if (!function_exists('hw_story_manager_sanitize_attrs')) {
                     }
                 }
                 $out[$key] = implode(',', array_values(array_unique($valid)));
-                continue;
-            }
-            if ($key === 'scale_km') {
+            } elseif ($key === 'scale_km') {
                 $km = absint($value);
                 $out[$key] = $km > 0 ? (string) min(1000000, $km) : '';
-                continue;
-            }
-            if (is_scalar($value) || $value === null) {
+            } elseif ($key === 'sculpt_ops') {
+                $out[$key] = hw_story_manager_encode_sculpt_ops($value);
+            } elseif ($key === 'layers') {
+                $out[$key] = hw_story_manager_encode_layers($value);
+            } elseif ($key === 'features') {
+                $out[$key] = hw_story_manager_encode_features($value);
+            } elseif (is_scalar($value) || $value === null) {
                 $out[$key] = sanitize_text_field((string) $value);
             }
         }
@@ -273,7 +404,7 @@ if (!function_exists('hw_story_manager_entity_parent_ok')) {
      */
     function hw_story_manager_entity_parent_ok(int $story_id, string $type, int $parent_id, int $id = 0) {
         if ($type === 'map_marker' && $parent_id <= 0) {
-            return new WP_Error('parent', 'A marker belongs on a map.', ['status' => 403]);
+            return hw_story_manager_make_error('parent', 'A marker belongs on a map.', 403);
         }
         if ($parent_id > 0 && ($type === 'map_marker' || $type === 'map')) {
             global $wpdb;
@@ -289,14 +420,14 @@ if (!function_exists('hw_story_manager_entity_parent_ok')) {
                     $table, $parent_id, $story_id, 'map'
                 ), ARRAY_A);
                 if (!is_array($parent)) {
-                    return new WP_Error('parent', 'Invalid parent map.', ['status' => 403]);
+                    return hw_story_manager_make_error('parent', 'Invalid parent map.', 403);
                 }
                 $parent_id = (int) $parent['parent_id'];
             } while ($type === 'map' && $parent_id > 0);
             return true;
         }
         if ($parent_id > 0 && !hw_story_manager_endpoint_belongs($story_id, 'entity', $parent_id)) {
-            return new WP_Error('parent', 'Invalid parent.', ['status' => 403]);
+            return hw_story_manager_make_error('parent', 'Invalid parent.', 403);
         }
         return true;
     }
@@ -320,10 +451,10 @@ if (!function_exists('hw_story_manager_prepare_entity')) {
         $existing = null;
         if ($id > 0) {
             if (!hw_story_manager_endpoint_belongs($story_id, 'entity', $id)) {
-                return new WP_Error('entity', 'Invalid entity.', ['status' => 403]);
+                return hw_story_manager_make_error('entity', 'Invalid entity.', 403);
             }
             $existing = $wpdb->get_row($wpdb->prepare(
-                'SELECT updated_at, entity_type FROM %i WHERE id = %d',
+                'SELECT updated_at, entity_type, attrs FROM %i WHERE id = %d',
                 $table,
                 $id
             ), ARRAY_A);
@@ -356,16 +487,55 @@ if (!function_exists('hw_story_manager_prepare_entity')) {
         if (is_wp_error($parent)) {
             return $parent;
         }
-        $attrs = hw_story_manager_sanitize_attrs($input['attrs'] ?? []);
-        if ($type === 'map' && $id === 0) {
-            $uid = get_current_user_id();
-            $req_setting = (string) ($attrs['map_setting'] ?? 'fantasy');
-            $req_preset = (string) ($attrs['preset'] ?? 'world');
-            if (function_exists('hw_atlas_packs_setting_unlocked') && !hw_atlas_packs_setting_unlocked($uid, $req_setting)) {
-                return new WP_Error('atlas_pack_locked', __('Unlock this genre Atlas Expansion Pack or Author Premium to create maps in this setting.', 'default'), ['status' => 403]);
+        $max_bytes = hw_story_manager_max_attrs_bytes();
+        $too_large_msg = __('Map data exceeds the 256 KB limit. Simplify or clear older sculpt strokes and try again.', 'default');
+        $raw_attrs = $input['attrs'] ?? [];
+        if (is_string($raw_attrs)) {
+            if (strlen($raw_attrs) > $max_bytes) {
+                return hw_story_manager_make_error('payload_too_large', $too_large_msg, 413);
             }
-            if (function_exists('hw_atlas_packs_preset_unlocked') && !hw_atlas_packs_preset_unlocked($uid, $req_preset)) {
-                return new WP_Error('atlas_pack_locked', __('Unlock the Dungeon & Cavern Atlas Expansion Pack or Author Premium to create dungeon maps.', 'default'), ['status' => 403]);
+            if (trim($raw_attrs) !== '') {
+                $decoded_attrs = hw_story_manager_decode_json_array($raw_attrs, 32);
+                if ($decoded_attrs === null) {
+                    return hw_story_manager_make_error('invalid_json', __('Invalid attributes JSON payload.', 'default'), 400);
+                }
+                $raw_attrs = $decoded_attrs;
+            } else {
+                $raw_attrs = [];
+            }
+        } elseif (is_array($raw_attrs)) {
+            $raw_json = wp_json_encode($raw_attrs);
+            if (is_string($raw_json) && strlen($raw_json) > $max_bytes) {
+                return hw_story_manager_make_error('payload_too_large', $too_large_msg, 413);
+            }
+        } else {
+            $raw_attrs = [];
+        }
+        foreach (['sculpt_ops', 'layers', 'features'] as $json_field) {
+            if (!array_key_exists($json_field, $raw_attrs) || $raw_attrs[$json_field] === null || $raw_attrs[$json_field] === '') {
+                continue;
+            }
+            $fv = $raw_attrs[$json_field];
+            if (is_string($fv) && strlen($fv) > $max_bytes) {
+                return hw_story_manager_make_error('payload_too_large', $too_large_msg, 413);
+            }
+            if (hw_story_manager_decode_json_array($fv, 16) === null) {
+                return hw_story_manager_make_error('invalid_json', __('Invalid map data JSON format.', 'default'), 400);
+            }
+        }
+        $attrs = hw_story_manager_sanitize_attrs($raw_attrs);
+        if ($type === 'map') {
+            $uid = get_current_user_id();
+            $req_setting = sanitize_key((string) ($attrs['map_setting'] ?? 'fantasy')) ?: 'fantasy';
+            $req_preset = sanitize_key((string) ($attrs['preset'] ?? 'world')) ?: 'world';
+            $prev_attrs = ($id > 0 && is_array($existing)) ? hw_story_manager_decode_json_array($existing['attrs'] ?? null, 32) : null;
+            $prev_setting = is_array($prev_attrs) ? sanitize_key((string) ($prev_attrs['map_setting'] ?? '')) : '';
+            $prev_preset = is_array($prev_attrs) ? sanitize_key((string) ($prev_attrs['preset'] ?? '')) : '';
+            if (($id === 0 || $req_setting !== $prev_setting) && function_exists('hw_atlas_packs_setting_unlocked') && !hw_atlas_packs_setting_unlocked($uid, $req_setting)) {
+                return hw_story_manager_make_error('atlas_pack_locked', __('Unlock this genre Atlas Expansion Pack or Author Premium to use this map setting.', 'default'), 403);
+            }
+            if (($id === 0 || $req_preset !== $prev_preset) && function_exists('hw_atlas_packs_preset_unlocked') && !hw_atlas_packs_preset_unlocked($uid, $req_preset)) {
+                return hw_story_manager_make_error('atlas_pack_locked', __('Unlock the Dungeon & Cavern Atlas Expansion Pack or Author Premium to use dungeon maps.', 'default'), 403);
             }
         }
         if ($type === 'map_marker') {
@@ -390,6 +560,12 @@ if (!function_exists('hw_story_manager_prepare_entity')) {
             return new WP_Error('name', 'Name is required.');
         }
         $encoded = wp_json_encode($attrs);
+        if (!is_string($encoded)) {
+            return hw_story_manager_make_error('invalid_json', __('Could not encode entity attributes.', 'default'), 400);
+        }
+        if (strlen($encoded) > $max_bytes) {
+            return hw_story_manager_make_error('payload_too_large', $too_large_msg, 413);
+        }
         return [
             'id' => $id,
             'data' => [
@@ -402,7 +578,7 @@ if (!function_exists('hw_story_manager_prepare_entity')) {
                 'media_id' => isset($input['media_id']) ? absint($input['media_id']) : 0,
                 'status' => $status,
                 'sort_order' => isset($input['sort_order']) ? (int) $input['sort_order'] : 0,
-                'attrs' => is_string($encoded) ? $encoded : '{}',
+                'attrs' => $encoded,
                 'updated_at' => current_time('mysql'),
             ],
         ];
@@ -420,14 +596,26 @@ if (!function_exists('hw_story_manager_commit_entity')) {
         $id = (int) $prepared['id'];
         $data = $prepared['data'];
         if ($id > 0) {
-            $wpdb->update($table, $data, ['id' => $id]);
+            $ok = $wpdb->update($table, $data, ['id' => $id]);
+            if ($ok === false) {
+                return null;
+            }
         } else {
             $data['created_at'] = $data['updated_at'];
-            $wpdb->insert($table, $data);
+            $ok = $wpdb->insert($table, $data);
+            if ($ok === false) {
+                return null;
+            }
             $id = (int) $wpdb->insert_id;
         }
         $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id = %d', $table, $id), ARRAY_A);
         $entity = hw_story_manager_format_entity($row);
+        if (is_array($entity) && function_exists('hw_reader_atlas_invalidate_cache')) {
+            $etype = (string) ($data['entity_type'] ?? '');
+            if (in_array($etype, ['map', 'map_marker', 'location', 'timeline_event'], true)) {
+                hw_reader_atlas_invalidate_cache((int) ($data['story_id'] ?? 0));
+            }
+        }
         return is_array($entity) ? $entity : null;
     }
 }
@@ -457,12 +645,32 @@ if (!function_exists('hw_story_manager_commit_batch')) {
             }
             $prepared[] = $row;
         }
+        global $wpdb;
+        $tx_active = (is_object($wpdb) && method_exists($wpdb, 'query')) && ($wpdb->query('START TRANSACTION') !== false);
         $saved = [];
-        foreach ($prepared as $row) {
-            $entity = hw_story_manager_commit_entity($row);
-            if (is_array($entity)) {
+        try {
+            foreach ($prepared as $row) {
+                $entity = hw_story_manager_commit_entity($row);
+                if (!is_array($entity)) {
+                    if ($tx_active) {
+                        $wpdb->query('ROLLBACK');
+                    }
+                    return hw_story_manager_make_error('batch_write_failed', __('Could not save all rows; changes were rolled back.', 'default'), 500);
+                }
                 $saved[] = $entity;
             }
+            if ($tx_active && $wpdb->query('COMMIT') === false) {
+                $wpdb->query('ROLLBACK');
+                return hw_story_manager_make_error('batch_write_failed', __('Could not commit batch changes.', 'default'), 500);
+            }
+        } catch (\Throwable $e) {
+            if ($tx_active) {
+                $wpdb->query('ROLLBACK');
+            }
+            return hw_story_manager_make_error('batch_write_failed', __('Could not save all rows; changes were rolled back.', 'default'), 500);
+        }
+        if (function_exists('hw_reader_atlas_invalidate_cache')) {
+            hw_reader_atlas_invalidate_cache($story_id);
         }
         return $saved;
     }
@@ -476,7 +684,7 @@ if (!function_exists('hw_story_manager_delete_entity')) {
      */
     function hw_story_manager_delete_entity(int $story_id, int $id) {
         if (!hw_story_manager_endpoint_belongs($story_id, 'entity', $id)) {
-            return new WP_Error('entity', 'Invalid entity.', ['status' => 403]);
+            return hw_story_manager_make_error('entity', 'Invalid entity.', 403);
         }
         global $wpdb;
         $table = hw_story_manager_table('hw_story_manager_entities');
@@ -489,7 +697,7 @@ if (!function_exists('hw_story_manager_delete_entity')) {
         if ($type === 'map') {
             $detached = $wpdb->update($table, ['parent_id' => 0], ['story_id' => $story_id, 'entity_type' => 'map', 'parent_id' => $id]);
             if ($detached === false) {
-                return new WP_Error('map_children', 'Child maps could not be detached.', ['status' => 500]);
+                return hw_story_manager_make_error('map_children', 'Child maps could not be detached.', 500);
             }
             $children = $wpdb->get_col($wpdb->prepare(
                 'SELECT id FROM %i WHERE story_id = %d AND entity_type = %s AND parent_id = %d',
@@ -512,6 +720,9 @@ if (!function_exists('hw_story_manager_delete_entity')) {
                 $entity_id
             ));
             $wpdb->delete($table, ['id' => $entity_id]);
+        }
+        if (function_exists('hw_reader_atlas_invalidate_cache') && in_array($type, ['map', 'map_marker', 'location', 'timeline_event'], true)) {
+            hw_reader_atlas_invalidate_cache($story_id);
         }
         return ['deleted' => $id, 'deleted_ids' => $ids];
     }
@@ -545,7 +756,8 @@ if (!function_exists('hw_story_manager_entity_input_from_post')) {
 
 if (!function_exists('hw_story_manager_send_entity_error')) {
     function hw_story_manager_send_entity_error(WP_Error $error): void {
-        $data = $error->get_error_data();
+        $get_data = [$error, 'get_error_data'];
+        $data = is_callable($get_data) ? $get_data() : null;
         wp_send_json_error([
             'message' => $error->get_error_message(),
             'code' => $error->get_error_code(),

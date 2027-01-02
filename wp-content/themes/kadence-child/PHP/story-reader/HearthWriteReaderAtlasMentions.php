@@ -270,6 +270,8 @@ if (!function_exists('hw_reader_atlas_linkify_pin_mentions')) {
             $map_id = (int) ($map['id'] ?? 0);
             $map_name = (string) ($map['name'] ?? '');
             foreach ($map['markers'] ?? [] as $marker) {
+                $loc_summary = trim((string) ($marker['location']['summary'] ?? ''));
+                $marker_summary = trim((string) ($marker['summary'] ?? ''));
                 $entry = [
                     'map_id' => $map_id,
                     'map_name' => $map_name,
@@ -278,7 +280,7 @@ if (!function_exists('hw_reader_atlas_linkify_pin_mentions')) {
                     'name' => (string) ($marker['name'] ?? ''),
                     'kind' => (string) ($marker['kind'] ?? 'pin'),
                     'swatch' => (string) ($marker['attrs']['swatch'] ?? 'accent'),
-                    'summary' => (string) ($marker['location']['summary'] ?? ''),
+                    'summary' => $loc_summary !== '' ? $loc_summary : $marker_summary,
                     'location_name' => (string) ($marker['location']['name'] ?? ''),
                     'chapters' => is_array($marker['chapters'] ?? null) ? array_slice($marker['chapters'], 0, 4) : [],
                     'chapter_ord' => $effective_ch,
@@ -427,7 +429,6 @@ if (!function_exists('hw_reader_atlas_render_pin_popover_runtime')) {
             . '.hw-atlas-pin-pop__head{display:flex;align-items:center;justify-content:space-between;gap:8px;}'
             . '.hw-atlas-pin-pop__title{margin:0;color:var(--text);font:700 17px/1.2 var(--disp);}'
             . '.hw-atlas-pin-pop__close{width:28px;height:28px;padding:0;border:1px solid var(--cline);border-radius:var(--hw-radius-pill,999px);background:var(--control);color:var(--muted);cursor:pointer;font:700 15px/1 var(--ui);}'
-            . '.hw-atlas-pin-pop__map{color:var(--faint);font:600 11.5px/1.2 var(--ui);letter-spacing:0.05em;text-transform:uppercase;}'
             . '.hw-atlas-pin-pop__summary{margin:0;color:var(--muted);font:400 13.5px/1.5 var(--acc);}'
             . '.hw-atlas-pin-pop__foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-top:4px;}'
             . '.hw-atlas-pin-pop__open{padding:7px 13px;border:1px solid var(--cbtn);border-radius:var(--hw-radius-pill,999px);background:var(--pri-shine);color:var(--pri-ink);font:600 12.5px/1.2 var(--ui);cursor:pointer;box-shadow:var(--clay-press);}'
@@ -441,7 +442,7 @@ if (!function_exists('hw_reader_atlas_render_pin_popover_runtime')) {
             . 'if(pop)return pop;'
             . 'pop=document.createElement("aside");'
             . 'pop.className="hw-atlas-pin-pop";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Map location");pop.hidden=true;'
-            . 'pop.innerHTML=\'<div class="hw-atlas-pin-pop__head"><div><div class="hw-atlas-pin-pop__map"></div><h3 class="hw-atlas-pin-pop__title"></h3></div><button type="button" class="hw-atlas-pin-pop__close" aria-label="Close">×</button></div><p class="hw-atlas-pin-pop__summary"></p><div class="hw-atlas-pin-pop__foot"><button type="button" class="hw-atlas-pin-pop__open">Open on Atlas</button></div>\';'
+            . 'pop.innerHTML=\'<div class="hw-atlas-pin-pop__head"><h3 class="hw-atlas-pin-pop__title"></h3><button type="button" class="hw-atlas-pin-pop__close" aria-label="Close">×</button></div><p class="hw-atlas-pin-pop__summary"></p><div class="hw-atlas-pin-pop__foot"><button type="button" class="hw-atlas-pin-pop__open">Open on Atlas</button></div>\';'
             . 'document.body.appendChild(pop);'
             . 'pop.querySelector(".hw-atlas-pin-pop__close").addEventListener("click",closePop);'
             . 'return pop;}'
@@ -463,10 +464,10 @@ if (!function_exists('hw_reader_atlas_render_pin_popover_runtime')) {
             . '}'
             . 'function showInfo(anchor,info){'
             . 'var p=ensurePop();'
-            . 'p.querySelector(".hw-atlas-pin-pop__map").textContent=info.map_name||"Story Atlas";'
             . 'p.querySelector(".hw-atlas-pin-pop__title").textContent=info.name||anchor.textContent||"Location";'
             . 'var sumEl=p.querySelector(".hw-atlas-pin-pop__summary");'
-            . 'sumEl.textContent=info.summary||"Explore this location on the interactive story map.";'
+            . 'var summaryText=(info.location&&info.location.summary)||info.summary||"";'
+            . 'sumEl.textContent=summaryText||"Explore this location on the interactive story map.";'
             . 'var openBtn=p.querySelector(".hw-atlas-pin-pop__open");'
             . 'openBtn.onclick=function(){openInAtlas(info);};'
             . 'if(activeLink)activeLink.setAttribute("aria-expanded","false");'
@@ -483,7 +484,7 @@ if (!function_exists('hw_reader_atlas_render_pin_popover_runtime')) {
             . 'var maps=(payload&&payload.maps)||[];'
             . 'for(var i=0;i<maps.length;i++){var ms=maps[i].markers||[];for(var j=0;j<ms.length;j++){'
             . 'if((ms[j].slug||"").toLowerCase()===slug||String(ms[j].id)===slug){'
-            . 'return {map_id:maps[i].id,map_name:maps[i].name,marker_id:ms[j].id,slug:ms[j].slug||slug,name:(ms[j].location&&ms[j].location.name)||ms[j].name,summary:(ms[j].location&&ms[j].location.summary)||"",chapter_ord:chOrd};'
+            . 'return {map_id:maps[i].id,map_name:maps[i].name,marker_id:ms[j].id,slug:ms[j].slug||slug,name:(ms[j].location&&ms[j].location.name)||ms[j].name,summary:(ms[j].location&&ms[j].location.summary)||ms[j].summary||"",chapter_ord:chOrd};'
             . '}}}return null;}'
             . 'if(payloadCache[key]){var hit=matchFrom(payloadCache[key]);if(hit)showInfo(anchor,hit);return;}'
             . 'var ajax=island.getAttribute("data-ajax-url")||"";var nonce=island.getAttribute("data-nonce")||"";'
@@ -510,3 +511,171 @@ if (!function_exists('hw_reader_atlas_render_pin_popover_runtime')) {
     }
 }
 add_action('wp_footer', 'hw_reader_atlas_render_pin_popover_runtime', 35);
+
+if (!function_exists('hw_reader_atlas_rate_limit_allow')) {
+    /**
+     * Lightweight rate limit for Reader Atlas AJAX requests (per-user or per-IP bucket).
+     */
+    function hw_reader_atlas_rate_limit_allow(): bool {
+        $logged_in = function_exists('is_user_logged_in') && is_user_logged_in();
+        $action = $logged_in ? 'reader_atlas_user' : 'reader_atlas_guest';
+        $max = $logged_in ? 120 : 60;
+        $window = 60;
+
+        if (function_exists('hw_rate_limit_allow')) {
+            return (bool) hw_rate_limit_allow($action, $max, $window);
+        }
+        if (!function_exists('get_transient') || !function_exists('set_transient')) {
+            return true;
+        }
+        if ($logged_in && function_exists('get_current_user_id')) {
+            $subject = 'u_' . (int) get_current_user_id();
+        } else {
+            $ip = isset($_SERVER['REMOTE_ADDR'])
+                ? sanitize_text_field(wp_unslash((string) $_SERVER['REMOTE_ADDR']))
+                : 'x';
+            $subject = 'ip_' . substr(md5($ip), 0, 16);
+        }
+        $key = 'hw_rl_' . $action . '_' . $subject;
+        $count = (int) get_transient($key);
+        if ($count >= $max) {
+            return false;
+        }
+        set_transient($key, $count + 1, $window);
+        return true;
+    }
+}
+
+if (!function_exists('hw_reader_atlas_invalidate_cache')) {
+    /**
+     * Bust short-lived Reader Atlas payload caches whenever a story's maps or markers change.
+     */
+    function hw_reader_atlas_invalidate_cache(int $story_id): void {
+        if ($story_id <= 0) {
+            return;
+        }
+        $ver = sprintf('%.6f_%d', microtime(true), function_exists('wp_rand') ? wp_rand(1000, 9999) : mt_rand(1000, 9999));
+        $ttl = defined('DAY_IN_SECONDS') ? DAY_IN_SECONDS : 86400;
+        $ver_key = 'hw_ratlas_ver_' . $story_id;
+        if (function_exists('wp_cache_set')) {
+            wp_cache_set($ver_key, $ver, 'hw_reader_atlas', $ttl);
+        }
+        if (function_exists('set_transient')) {
+            set_transient($ver_key, $ver, $ttl);
+        }
+    }
+}
+
+if (!function_exists('hw_reader_atlas_map_updated_hash')) {
+    /**
+     * Compute a compact version hash reflecting story map writes and published chapter count.
+     */
+    function hw_reader_atlas_map_updated_hash(int $story_id, int $max_published = 0): string {
+        $ver_key = 'hw_ratlas_ver_' . $story_id;
+        $stamp = '';
+        if (function_exists('wp_cache_get')) {
+            $cached = wp_cache_get($ver_key, 'hw_reader_atlas');
+            if (is_string($cached) && $cached !== '') {
+                $stamp = $cached;
+            }
+        }
+        if ($stamp === '' && function_exists('get_transient')) {
+            $trans = get_transient($ver_key);
+            if (is_string($trans) && $trans !== '') {
+                $stamp = $trans;
+            }
+        }
+
+        $db_sig = '';
+        $table = hw_reader_atlas_table_name('hw_story_manager_entities');
+        if (hw_reader_atlas_table_exists($table)) {
+            global $wpdb;
+            if (is_object($wpdb) && method_exists($wpdb, 'get_row')) {
+                $meta = $wpdb->get_row($wpdb->prepare(
+                    'SELECT MAX(updated_at) AS max_u, COUNT(*) AS cnt FROM %i WHERE story_id = %d AND entity_type IN (%s, %s, %s, %s)',
+                    $table,
+                    $story_id,
+                    'map',
+                    'map_marker',
+                    'location',
+                    'timeline_event'
+                ), ARRAY_A);
+                if (is_array($meta)) {
+                    $db_sig = (string) ($meta['max_u'] ?? '') . ':' . (int) ($meta['cnt'] ?? 0);
+                }
+            }
+        }
+
+        return substr(md5($stamp . '|' . $db_sig . '|' . $max_published), 0, 12);
+    }
+}
+
+if (!function_exists('hw_reader_atlas_cache_key')) {
+    /**
+     * Build a deterministic cache key scoped by (story_id, chapter_num, map_updated_hash).
+     */
+    function hw_reader_atlas_cache_key(int $story_id, int $chapter_num, string $updated_hash): string {
+        return 'hw_ratlas_' . $story_id . '_' . max(0, $chapter_num) . '_' . sanitize_key($updated_hash);
+    }
+}
+
+if (!function_exists('hw_reader_atlas_get_cached_payload')) {
+    /**
+     * Return a spoiler-safe Reader Atlas payload with short transient/object caching.
+     *
+     * @param int|null $requested_max_chapter
+     * @return array<string,mixed>
+     */
+    function hw_reader_atlas_get_cached_payload(int $story_id, ?int $requested_max_chapter = null): array {
+        $post = function_exists('get_post') ? get_post($story_id) : null;
+        $cacheable = ($post instanceof WP_Post)
+            && ($post->post_status === 'publish')
+            && (!function_exists('post_password_required') || !post_password_required($post));
+
+        if (!$cacheable) {
+            return hw_reader_atlas_build_payload($story_id, $requested_max_chapter);
+        }
+
+        $progress = hw_reader_atlas_story_progress($story_id);
+        $max_published = (int) ($progress['max_published'] ?? 0);
+        $reader_progress = (int) ($progress['reader_progress'] ?? 0);
+        $effective_chapter = $requested_max_chapter !== null
+            ? min($max_published, max(0, $requested_max_chapter))
+            : $reader_progress;
+
+        $hash = hw_reader_atlas_map_updated_hash($story_id, $max_published);
+        $cache_key = hw_reader_atlas_cache_key($story_id, $effective_chapter, $hash);
+
+        $hit = false;
+        if (function_exists('wp_cache_get')) {
+            $cached = wp_cache_get($cache_key, 'hw_reader_atlas');
+            if (is_array($cached) && isset($cached['story_id'])) {
+                $hit = $cached;
+            }
+        }
+        if ($hit === false && function_exists('get_transient')) {
+            $trans = get_transient($cache_key);
+            if (is_array($trans) && isset($trans['story_id'])) {
+                $hit = $trans;
+            }
+        }
+        if (is_array($hit)) {
+            $hit['reader_max_chapter'] = $reader_progress;
+            $hit['effective_max_chapter'] = $effective_chapter;
+            return $hit;
+        }
+
+        $payload = hw_reader_atlas_build_payload($story_id, $effective_chapter);
+        $to_store = $payload;
+        $to_store['reader_max_chapter'] = 0;
+        $ttl = 300;
+        if (function_exists('wp_cache_set')) {
+            wp_cache_set($cache_key, $to_store, 'hw_reader_atlas', $ttl);
+        }
+        if (function_exists('set_transient')) {
+            set_transient($cache_key, $to_store, $ttl);
+        }
+        $payload['reader_max_chapter'] = $reader_progress;
+        return $payload;
+    }
+}

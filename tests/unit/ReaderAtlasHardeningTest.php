@@ -59,6 +59,9 @@ final class ReaderAtlasHardeningTest extends HearthwriteUnitTestCase {
         Functions\when('__')->alias(static function ($s): string {
             return (string) $s;
         });
+        Functions\when('hw_story_manager_table')->alias(static function (string $suffix): string {
+            return 'wp_' . ltrim($suffix, '_');
+        });
     }
 
     public function testSanitizeMapAttrsForwardsPaidPackSettingLightingScaleAndFloor(): void {

@@ -135,6 +135,87 @@ if (!function_exists('hw_atlas_packs_user_has_author_premium')) {
     }
 }
 
+if (!function_exists('hw_atlas_packs_effective_price')) {
+    /**
+     * Compute effective (prorated) Embers pricing for a pack or bundle given owned IDs.
+     *
+     * @param string[]                          $owned_ids
+     * @param array<string, array<string,mixed>>|null $catalog
+     * @return array{price:int,original_price:int,prorated:bool,owned_count:int,remaining_count:int,savings:int}
+     */
+    function hw_atlas_packs_effective_price(string $pack_id, array $owned_ids, ?array $catalog = null): array {
+        $catalog = is_array($catalog) ? $catalog : hw_atlas_packs_catalog();
+        $pack = $catalog[$pack_id] ?? null;
+        if (!is_array($pack)) {
+            return [
+                'price' => 0,
+                'original_price' => 0,
+                'prorated' => false,
+                'owned_count' => 0,
+                'remaining_count' => 0,
+                'savings' => 0,
+            ];
+        }
+        $base_price = max(0, (int) ($pack['price_embers'] ?? 0));
+        $owned_map = array_fill_keys($owned_ids, true);
+
+        if (empty($pack['includes']) || !is_array($pack['includes'])) {
+            $already = isset($owned_map[$pack_id]);
+            return [
+                'price' => $already ? 0 : $base_price,
+                'original_price' => $base_price,
+                'prorated' => false,
+                'owned_count' => $already ? 1 : 0,
+                'remaining_count' => $already ? 0 : 1,
+                'savings' => 0,
+            ];
+        }
+
+        $total_individual = 0;
+        $missing_individual = 0;
+        $owned_count = 0;
+        $remaining_count = 0;
+        foreach ($pack['includes'] as $inc_id) {
+            $inc_key = (string) $inc_id;
+            $inc_price = isset($catalog[$inc_key]) ? max(0, (int) ($catalog[$inc_key]['price_embers'] ?? 0)) : 0;
+            $total_individual += $inc_price;
+            if (isset($owned_map[$inc_key])) {
+                $owned_count++;
+            } else {
+                $remaining_count++;
+                $missing_individual += $inc_price;
+            }
+        }
+
+        if ($remaining_count === 0) {
+            return [
+                'price' => 0,
+                'original_price' => $base_price,
+                'prorated' => false,
+                'owned_count' => $owned_count,
+                'remaining_count' => 0,
+                'savings' => 0,
+            ];
+        }
+
+        if ($owned_count === 0 || $total_individual <= 0) {
+            $effective = $base_price;
+        } else {
+            $effective = (int) round($base_price * ($missing_individual / $total_individual));
+            $effective = max(1, min($effective, $missing_individual, $base_price));
+        }
+
+        return [
+            'price' => $effective,
+            'original_price' => $base_price,
+            'prorated' => ($owned_count > 0 && $effective < $base_price),
+            'owned_count' => $owned_count,
+            'remaining_count' => $remaining_count,
+            'savings' => max(0, $missing_individual - $effective),
+        ];
+    }
+}
+
 if (!function_exists('hw_atlas_packs_user_state')) {
     /**
      * Full entitlement snapshot passed to Story Manager bootstrap & returned after purchase.
@@ -178,6 +259,28 @@ if (!function_exists('hw_atlas_packs_user_state')) {
             }
         }
 
+        $packs_out = [];
+        foreach ($catalog as $id => $pack) {
+            $pricing = hw_atlas_packs_effective_price($id, $owned_ids, $catalog);
+            $pack['original_price_embers'] = $pricing['original_price'];
+            $pack['prorated'] = $pricing['prorated'];
+            if (!empty($pack['includes']) && is_array($pack['includes'])) {
+                $pack['price_embers'] = $pricing['price'];
+                $pack['owned_included_count'] = $pricing['owned_count'];
+                $pack['remaining_included_count'] = $pricing['remaining_count'];
+                $pack['savings_embers'] = $pricing['savings'];
+                if ($pricing['prorated'] && $pricing['remaining_count'] > 0) {
+                    $pack['summary'] = sprintf(
+                        /* translators: 1: remaining pack count, 2: savings in Embers */
+                        __('Unlocks your remaining %1$d genre & cavern Atlas packs permanently (prorated — save %2$d Embers).', 'default'),
+                        $pricing['remaining_count'],
+                        $pricing['savings']
+                    );
+                }
+            }
+            $packs_out[] = $pack;
+        }
+
         $embers = function_exists('hw_embers_balance') ? (int) hw_embers_balance($user_id) : 0;
 
         return [
@@ -187,7 +290,7 @@ if (!function_exists('hw_atlas_packs_user_state')) {
             'unlockedSettings' => array_keys($unlocked_settings),
             'unlockedPresets' => array_keys($unlocked_presets),
             'unlockedFeatures' => array_keys($unlocked_features),
-            'packs' => array_values($catalog),
+            'packs' => $packs_out,
             'walletUrl' => home_url('/wallet/'),
             'premiumUrl' => home_url('/premium/'),
         ];
@@ -232,48 +335,73 @@ if (!function_exists('hw_atlas_packs_purchase')) {
         if (hw_atlas_packs_user_has_author_premium($user_id)) {
             return ['ok' => true, 'state' => hw_atlas_packs_user_state($user_id)];
         }
-        $owned = hw_atlas_packs_owned_ids($user_id);
-        $owned_map = array_fill_keys($owned, true);
+        $lock_key = 'hw_atlas_pack_lock_' . $user_id . '_' . $pack_id;
+        $has_transients = function_exists('get_transient') && function_exists('set_transient');
+        if ($has_transients) {
+            if (get_transient($lock_key)) {
+                return ['ok' => false, 'error' => 'purchase_in_progress', 'state' => hw_atlas_packs_user_state($user_id)];
+            }
+            set_transient($lock_key, 1, 15);
+        }
 
-        // If bundle, check whether all included packs are already owned.
-        if (!empty($pack['includes']) && is_array($pack['includes'])) {
-            $missing = array_values(array_filter($pack['includes'], static fn($inc) => !isset($owned_map[$inc])));
-            if ($missing === []) {
+        try {
+            $owned = hw_atlas_packs_owned_ids($user_id);
+            $owned_map = array_fill_keys($owned, true);
+
+            // If bundle, check whether all included packs are already owned.
+            if (!empty($pack['includes']) && is_array($pack['includes'])) {
+                $missing = array_values(array_filter($pack['includes'], static fn($inc) => !isset($owned_map[$inc])));
+                if ($missing === []) {
+                    return ['ok' => true, 'state' => hw_atlas_packs_user_state($user_id)];
+                }
+            } elseif (isset($owned_map[$pack_id])) {
                 return ['ok' => true, 'state' => hw_atlas_packs_user_state($user_id)];
             }
-        } elseif (isset($owned_map[$pack_id])) {
-            return ['ok' => true, 'state' => hw_atlas_packs_user_state($user_id)];
-        }
 
-        $price = max(0, (int) ($pack['price_embers'] ?? 0));
-        if (!function_exists('hw_embers_spend')) {
-            return ['ok' => false, 'error' => 'embers_unavailable'];
-        }
-        if (function_exists('hw_embers_can_debit') && !hw_embers_can_debit($user_id, $price)) {
-            return ['ok' => false, 'error' => 'insufficient_embers', 'state' => hw_atlas_packs_user_state($user_id)];
-        }
+            $pricing = hw_atlas_packs_effective_price($pack_id, $owned, $catalog);
+            $price = max(0, $pricing['price']);
+            if (!function_exists('hw_embers_spend')) {
+                return ['ok' => false, 'error' => 'embers_unavailable'];
+            }
+            if ($price > 0) {
+                if (function_exists('hw_embers_can_debit') && !hw_embers_can_debit($user_id, $price)) {
+                    return ['ok' => false, 'error' => 'insufficient_embers', 'state' => hw_atlas_packs_user_state($user_id)];
+                }
 
-        $ref = 'atlas_pack:' . $pack_id . ':' . time();
-        $spent = hw_embers_spend($user_id, $price, 'atlas_pack_purchase', $ref, [
-            'pack_id' => $pack_id,
-            'pack_name' => (string) ($pack['name'] ?? $pack_id),
-        ]);
-        if (!$spent) {
-            return ['ok' => false, 'error' => 'insufficient_embers', 'state' => hw_atlas_packs_user_state($user_id)];
-        }
+                $ref = 'atlas_pack:' . $user_id . ':' . $pack_id;
+                /** @var array<string,mixed>|bool $spent */
+                $spent = hw_embers_spend($user_id, $price, 'atlas_pack_purchase', $ref, [
+                    'pack_id' => $pack_id,
+                    'pack_name' => (string) ($pack['name'] ?? $pack_id),
+                    'original_price_embers' => $pricing['original_price'],
+                    'prorated_price_embers' => $price,
+                ]);
+                $spend_ok = is_array($spent) ? !empty($spent['ok']) : (bool) $spent;
+                if (!$spend_ok) {
+                    $spend_err = (is_array($spent) && isset($spent['error']) && is_string($spent['error']) && $spent['error'] !== '')
+                        ? sanitize_key($spent['error'])
+                        : 'insufficient_embers';
+                    return ['ok' => false, 'error' => $spend_err, 'state' => hw_atlas_packs_user_state($user_id)];
+                }
+            }
 
-        $owned_map[$pack_id] = true;
-        if (!empty($pack['includes']) && is_array($pack['includes'])) {
-            foreach ($pack['includes'] as $inc) {
-                $owned_map[(string) $inc] = true;
+            $owned_map[$pack_id] = true;
+            if (!empty($pack['includes']) && is_array($pack['includes'])) {
+                foreach ($pack['includes'] as $inc) {
+                    $owned_map[(string) $inc] = true;
+                }
+            }
+            update_user_meta($user_id, 'hw_atlas_owned_packs', array_keys($owned_map));
+
+            return [
+                'ok' => true,
+                'state' => hw_atlas_packs_user_state($user_id),
+            ];
+        } finally {
+            if ($has_transients && function_exists('delete_transient')) {
+                delete_transient($lock_key);
             }
         }
-        update_user_meta($user_id, 'hw_atlas_owned_packs', array_keys($owned_map));
-
-        return [
-            'ok' => true,
-            'state' => hw_atlas_packs_user_state($user_id),
-        ];
     }
 }
 
@@ -290,14 +418,21 @@ if (!function_exists('hw_story_manager_ajax_atlas_pack_purchase')) {
         $res = hw_atlas_packs_purchase($user_id, $pack_id);
         if (empty($res['ok'])) {
             $err = (string) ($res['error'] ?? 'purchase_failed');
-            $msg = $err === 'insufficient_embers'
-                ? __('Not enough Embers in your wallet to unlock this Atlas pack.', 'default')
-                : __('Could not unlock this Atlas pack.', 'default');
+            if ($err === 'insufficient_embers') {
+                $msg = __('Not enough Embers in your wallet to unlock this Atlas pack.', 'default');
+                $status = 402;
+            } elseif ($err === 'purchase_in_progress') {
+                $msg = __('Purchase already in progress. Please wait a moment.', 'default');
+                $status = 409;
+            } else {
+                $msg = __('Could not unlock this Atlas pack.', 'default');
+                $status = 400;
+            }
             wp_send_json_error([
                 'code' => $err,
                 'message' => $msg,
                 'atlasEntitlements' => $res['state'] ?? hw_atlas_packs_user_state($user_id),
-            ], $err === 'insufficient_embers' ? 402 : 400);
+            ], $status);
         }
         wp_send_json_success([
             'atlasEntitlements' => $res['state'],
