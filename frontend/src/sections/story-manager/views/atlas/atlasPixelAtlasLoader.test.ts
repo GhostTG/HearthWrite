@@ -721,5 +721,56 @@ describe("atlasPixelAtlasLoader", () => {
         vi.unstubAllGlobals();
       }
     });
+
+    it("enforces Wave 3 v4.5 sprite-bible sheet hygiene: lossless VP8L full sheets, even UV rects with >=2px gutters, and slab-trimmed footprints", () => {
+      const manifests = new Map<PixelAtlasGenre, PixelAtlasManifest>();
+      for (const genre of GENRES) {
+        const manifest = JSON.parse(
+          fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`), "utf8"),
+        ) as PixelAtlasManifest;
+        manifests.set(genre, manifest);
+        const pageFiles = Array.isArray(manifest.pages) && manifest.pages.length > 0 ? manifest.pages : [manifest.atlasImage];
+
+        for (const pageFile of pageFiles) {
+          const buf = fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, pageFile));
+          expect(buf.includes(Buffer.from("VP8L")), `${pageFile} must be lossless WebP (VP8L)`).toBe(true);
+          const dims = readImageDimensions(path.join(ATLAS_PUBLIC_DIR, pageFile));
+          expect(dims.width % 2, `${pageFile} even width`).toBe(0);
+          expect(dims.height % 2, `${pageFile} even height`).toBe(0);
+        }
+
+        const byPage: PixelAtlasSpriteRect[][] = pageFiles.map(() => []);
+        for (const r of manifest.sprites) {
+          expect(r.x % 2, `${genre}/${r.slug} even x`).toBe(0);
+          expect(r.y % 2, `${genre}/${r.slug} even y`).toBe(0);
+          byPage[r.page ?? 0].push(r);
+        }
+        for (const rects of byPage) {
+          const sorted = [...rects].sort((a, b) => a.x - b.x || a.y - b.y);
+          for (let i = 0; i < sorted.length; i++) {
+            const a = sorted[i];
+            for (let j = i + 1; j < sorted.length; j++) {
+              const b = sorted[j];
+              if (b.x >= a.x + a.w + 2) break;
+              expect(b.y < a.y + a.h + 2 && a.y < b.y + b.h + 2, `Gutter < 2px in ${genre}: ${a.slug} vs ${b.slug}`).toBe(false);
+            }
+          }
+        }
+      }
+
+      const findRect = (g: PixelAtlasGenre, slug: string) => manifests.get(g)?.sprites.find((s) => s.slug === slug);
+      expect(findRect("interiors", "i70-modern-sofa")?.h).toBeLessThanOrEqual(56);
+      expect(findRect("postApoc", "p24-crashed-airliner")?.h).toBeLessThanOrEqual(75);
+      expect(findRect("dungeon", "d101-stone-golem-dormant")?.h).toBeLessThanOrEqual(62);
+      for (const g of ["contemporary", "scifi", "postApoc"] as const) {
+        expect(findRect(g, "23-road-h")).toMatchObject({ w: 64, h: 64 });
+        expect(findRect(g, "30-road-x")).toMatchObject({ w: 64, h: 64 });
+      }
+      expect(findRect("dungeon", "d06-lava-deep")).toMatchObject({ w: 64, h: 64 });
+      expect(findRect("cavern", "c29-rock-bridge-h")).toMatchObject({ w: 64, h: 64 });
+      expect(findRect("fantasy", "41-pine-tree")?.h).toBeGreaterThanOrEqual(80);
+      expect(findRect("fantasy", "n56-pine-stand")?.w).toBeGreaterThanOrEqual(64);
+      expect(findRect("fantasy", "n56-pine-stand")?.h).toBeGreaterThanOrEqual(90);
+    });
   });
 });

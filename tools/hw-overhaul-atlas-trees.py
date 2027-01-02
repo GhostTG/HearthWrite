@@ -408,20 +408,24 @@ def render_pixel_broadleaf(w, h, palette, seed=1, style="oak", fruit_col=None):
                     opx[x, y] = outline
     return out
 
-def compose_grove(tree_main, tree_side, bush=None, w=184, h=156):
-    """Composites a cohesive, balanced 3-tree broadleaf grove from high-craft single trees."""
+def compose_grove(tree_main, tree_left, tree_right=None, bush=None, w=184, h=156):
+    """Composites a cohesive, non-symmetric 3-tree broadleaf grove from distinct seeded trees."""
     g = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    right_src = tree_right if tree_right is not None else tree_left
     # Back center tallest tree (slightly nestled so cluster reads as a balanced dome, not a pointy pyramid)
     g.alpha_composite(tree_main, ((w - tree_main.width) // 2, 4))
-    # Mid-left & mid-right balanced flanking trees (no flip-induced opposing lighting!)
-    s_w, s_h = int(tree_side.width * 0.84), int(tree_side.height * 0.84)
-    t_s = tree_side.resize((s_w, s_h), Image.Resampling.NEAREST)
-    inset = max(4, (w - int(s_w * 1.72)) // 2)
-    g.alpha_composite(t_s, (inset, h - s_h - 3))
-    g.alpha_composite(t_s, (w - s_w - inset, h - s_h - 3))
+    # Distinct mid-left & mid-right flanking trees with subtle organic height/scale asymmetry (no clone symmetry!)
+    lw, lh = int(tree_left.width * 0.85), int(tree_left.height * 0.85)
+    rw, rh = int(right_src.width * 0.81), int(right_src.height * 0.81)
+    t_l = tree_left.resize((lw, lh), Image.Resampling.NEAREST)
+    t_r = right_src.resize((rw, rh), Image.Resampling.NEAREST)
+    inset_l = max(4, (w - int(lw * 1.72)) // 2)
+    inset_r = max(4, (w - int(rw * 1.72)) // 2 - 1)
+    g.alpha_composite(t_l, (inset_l, h - lh - 2))
+    g.alpha_composite(t_r, (w - rw - inset_r, h - rh - 5))
     if bush is not None:
         b_s = bush.resize((int(bush.width * 0.68), int(bush.height * 0.68)), Image.Resampling.NEAREST)
-        g.alpha_composite(b_s, ((w - b_s.width) // 2, h - b_s.height - 2))
+        g.alpha_composite(b_s, ((w - b_s.width) // 2 + 2, h - b_s.height - 2))
     bbox = g.getbbox()
     return g.crop(bbox) if bbox else g
 
@@ -579,12 +583,22 @@ def main():
     scifi_oak = render_pixel_broadleaf(128, 136, PALETTES["scifi_oak"], seed=16, style="oak")
     scifi_bush = render_pixel_broadleaf(96, 78, PALETTES["scifi_oak"], seed=77, style="bush")
 
-    # Cohesive broadleaf groves
-    oak_grove = compose_grove(ancient_oak, oak, bush)
-    autumn_grove = compose_grove(autumn, maple, None)
-    blossom_grove = compose_grove(blossom, blossom, None)
-    birch_thicket = compose_grove(birch, birch, bush, w=178, h=148)
-    woodland_thicket = compose_grove(bush, bush, None, w=146, h=92)
+    # Distinct non-symmetric flanking tree variants so groves never mirror/clone identical side trees
+    oak_right = render_pixel_broadleaf(128, 136, PALETTES["oak"], seed=113, style="oak")
+    autumn_right = render_pixel_broadleaf(128, 136, PALETTES["autumn"], seed=127, style="oak")
+    blossom_left = render_pixel_broadleaf(128, 136, PALETTES["blossom"], seed=139, style="oak")
+    blossom_right = render_pixel_broadleaf(128, 136, PALETTES["blossom"], seed=149, style="oak")
+    birch_left = render_pixel_broadleaf(124, 134, PALETTES["birch"], seed=157, style="birch")
+    birch_right = render_pixel_broadleaf(124, 134, PALETTES["birch"], seed=167, style="birch")
+    bush_left = render_pixel_broadleaf(96, 78, PALETTES["bush"], seed=173, style="bush")
+    bush_right = render_pixel_broadleaf(96, 78, PALETTES["bush"], seed=181, style="bush")
+
+    # Cohesive non-symmetric broadleaf groves
+    oak_grove = compose_grove(ancient_oak, oak, oak_right, bush)
+    autumn_grove = compose_grove(autumn, maple, autumn_right, None)
+    blossom_grove = compose_grove(blossom, blossom_left, blossom_right, None)
+    birch_thicket = compose_grove(birch, birch_left, birch_right, bush, w=178, h=148)
+    woodland_thicket = compose_grove(bush, bush_left, bush_right, None, w=146, h=92)
 
     updates = {
         "fantasy": {
