@@ -1044,28 +1044,30 @@ require_once function_exists('kchw_hw_resolve_php_path')
     : dirname(__DIR__) . '/studio/HearthWriteStoryManagerMentions.php';
 if (!function_exists('hw_chapter_reader_register_rest_routes')) {
     function hw_chapter_reader_register_rest_routes() {
+        $id_arg = ['chapter_id' => ['required' => true, 'validate_callback' => static fn($p) => absint($p) > 0]];
         register_rest_route('hearthwrite/v1', '/chapter-reader/(?P<chapter_id>\d+)', [
             'methods' => WP_REST_Server::READABLE,
             'callback' => static function (WP_REST_Request $request) {
                 hw_story_hero_load_php_render();
-                if (!function_exists('hw_chapter_reader_payload_for_id')) {
-                    return new WP_Error('missing_chapter_reader', __('Chapter reader unavailable.', 'default'), ['status' => 500]);
+                if (function_exists('hw_chapter_reader_rest_response')) {
+                    return hw_chapter_reader_rest_response($request);
                 }
-                $payload = hw_chapter_reader_payload_for_id((int) $request['chapter_id']);
-                if (is_wp_error($payload)) {
-                    return $payload;
-                }
-                return rest_ensure_response($payload);
+                return new WP_Error('missing_chapter_reader', __('Chapter reader unavailable.', 'default'), ['status' => 500]);
             },
             'permission_callback' => '__return_true',
-            'args' => [
-                'chapter_id' => [
-                    'required' => true,
-                    'validate_callback' => static function ($param) {
-                        return absint($param) > 0;
-                    },
-                ],
-            ],
+            'args' => $id_arg + ['static' => ['required' => false]],
+        ]);
+        register_rest_route('hearthwrite/v1', '/chapter-reader/(?P<chapter_id>\d+)/state', [
+            'methods' => WP_REST_Server::READABLE,
+            'callback' => static function (WP_REST_Request $request) {
+                hw_story_hero_load_php_render();
+                if (function_exists('hw_chapter_reader_state_rest_response')) {
+                    return hw_chapter_reader_state_rest_response($request);
+                }
+                return new WP_Error('missing_chapter_reader_state', __('Chapter reader state unavailable.', 'default'), ['status' => 500]);
+            },
+            'permission_callback' => '__return_true',
+            'args' => $id_arg,
         ]);
     }
 }

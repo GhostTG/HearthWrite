@@ -562,3 +562,171 @@ if (!function_exists('hw_chapter_reader_payload_for_id')) {
         return $payload;
     }
 }
+
+if (!function_exists('hw_chapter_reader_is_public_cacheable')) {
+    /**
+     * Determine whether a chapter-reader payload is safe for public edge caching.
+     * Gated/paid chapters are NEVER publicly cacheable even when the current
+     * logged-in viewer has entitlement (`can_read === true`).
+     *
+     * @param array<string,mixed> $payload
+     * @param int                 $chapter_id
+     * @return bool
+     */
+    function hw_chapter_reader_is_public_cacheable(array $payload, $chapter_id = 0) {
+        $chapter_id = absint($chapter_id);
+        if (!empty($payload['gated'])) {
+            return false;
+        }
+        if ($chapter_id > 0 && function_exists('hw_chapter_is_gated') && hw_chapter_is_gated($chapter_id)) {
+            return false;
+        }
+        if (array_key_exists('can_read', $payload) && !$payload['can_read']) {
+            return false;
+        }
+        return true;
+    }
+}
+
+if (!function_exists('hw_chapter_reader_cache_control_header')) {
+    /**
+     * Compute the Cache-Control header for GET /hearthwrite/v1/chapter-reader/{id}.
+     * Only `?static=1` requests for public, readable chapters emit a public TTL;
+     * all other requests (default callers, gated chapters, unreadable chapters)
+     * emit `private, no-store`.
+     *
+     * @param array<string,mixed> $payload
+     * @param bool                $is_static
+     * @param int                 $chapter_id
+     * @return string
+     */
+    function hw_chapter_reader_cache_control_header(array $payload, $is_static, $chapter_id = 0) {
+        if ($is_static && hw_chapter_reader_is_public_cacheable($payload, $chapter_id)) {
+            return 'public, max-age=300';
+        }
+        return 'private, no-store';
+    }
+}
+
+if (!function_exists('hw_chapter_reader_static_sanitize_payload')) {
+    /**
+     * Neutralize per-viewer fields on a publicly cacheable `?static=1` payload
+     * while preserving every backward-compatible key. Per-user dynamic state is
+     * overlaid from GET /hearthwrite/v1/chapter-reader/{id}/state.
+     *
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    function hw_chapter_reader_static_sanitize_payload(array $payload) {
+        $payload['liked'] = false;
+        $payload['bookmark_state'] = false;
+        $payload['bookmark'] = null;
+        $payload['reader_kit'] = ['active' => false];
+        if (!empty($payload['poll_html']) && is_string($payload['poll_html'])) {
+            $poll = preg_replace('/\bdata-nonce="[^"]*"/', 'data-nonce=""', $payload['poll_html']);
+            $poll = preg_replace('/\bdata-rest-nonce="[^"]*"/', 'data-rest-nonce=""', (string) $poll);
+            $poll = preg_replace('/\bhas-voted\b/', '', (string) $poll);
+            $poll = preg_replace('/\bis-selected\b/', '', (string) $poll);
+            $poll = preg_replace('/\baria-pressed="true"/', 'aria-pressed="false"', (string) $poll);
+            $payload['poll_html'] = (string) $poll;
+        }
+        return $payload;
+    }
+}
+
+if (!function_exists('hw_chapter_reader_state_for_id')) {
+    /**
+     * Build per-user dynamic chapter state for GET /hearthwrite/v1/chapter-reader/{id}/state.
+     *
+     * @param int $chapter_id
+     * @return array{chapter_id:int,liked:bool,like_count:int,bookmark:array<string,mixed>|null,poll_state:array<string,mixed>|null,can_read:bool}|WP_Error
+     */
+    function hw_chapter_reader_state_for_id($chapter_id) {
+        $chapter_id = absint($chapter_id);
+        if ($chapter_id <= 0 || get_post_type($chapter_id) !== 'chapter' || get_post_status($chapter_id) !== 'publish') {
+            return new WP_Error('invalid_chapter', __('Chapter not found.', 'default'), ['status' => 404]);
+        }
+        $story_id = hw_chapter_layout_v1_get_story_id($chapter_id);
+        $like_count = (int) get_post_meta($chapter_id, 'hw_chapter_like_count', true);
+        $liked = function_exists('hw_find_chapter_like') ? (bool) hw_find_chapter_like($chapter_id) : false;
+        $bookmark = ($story_id > 0 && function_exists('hw_reader_bookmark_get_for_story'))
+            ? hw_reader_bookmark_get_for_story($story_id)
+            : null;
+        $poll_state = function_exists('hw_chapter_poll_state')
+            ? hw_chapter_poll_state($chapter_id)
+            : null;
+
+        $can_read = true;
+        if (function_exists('hw_can_read_chapter')) {
+            $can_read = (bool) hw_can_read_chapter($chapter_id);
+        } else {
+            $access = (array) apply_filters('hw_chapter_reader_payload', [
+                'chapter_id' => $chapter_id,
+                'can_read' => true,
+            ], $chapter_id);
+            if (array_key_exists('can_read', $access)) {
+                $can_read = (bool) $access['can_read'];
+            }
+        }
+
+        return [
+            'chapter_id' => $chapter_id,
+            'liked' => $liked,
+            'like_count' => $like_count,
+            'bookmark' => is_array($bookmark) ? $bookmark : null,
+            'poll_state' => is_array($poll_state) ? $poll_state : null,
+            'can_read' => $can_read,
+        ];
+    }
+}
+
+if (!function_exists('hw_chapter_reader_rest_response')) {
+    /**
+     * REST callback for GET /hearthwrite/v1/chapter-reader/{id}.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response|WP_Error
+     */
+    function hw_chapter_reader_rest_response(WP_REST_Request $request) {
+        $chapter_id = absint($request->get_param('chapter_id'));
+        $static_raw = $request->get_param('static');
+        $is_static = ($static_raw === '1' || $static_raw === 1 || $static_raw === true || $static_raw === 'true');
+
+        $payload = hw_chapter_reader_payload_for_id($chapter_id);
+        if (is_wp_error($payload)) {
+            return $payload;
+        }
+
+        $cache_control = hw_chapter_reader_cache_control_header($payload, $is_static, $chapter_id);
+        if ($is_static && $cache_control === 'public, max-age=300') {
+            $payload = hw_chapter_reader_static_sanitize_payload($payload);
+        }
+
+        $response = rest_ensure_response($payload);
+        if (is_object($response) && method_exists($response, 'header')) {
+            $response->header('Cache-Control', $cache_control);
+        }
+        return $response;
+    }
+}
+
+if (!function_exists('hw_chapter_reader_state_rest_response')) {
+    /**
+     * REST callback for GET /hearthwrite/v1/chapter-reader/{id}/state.
+     *
+     * @param WP_REST_Request $request
+     * @return WP_REST_Response|WP_Error
+     */
+    function hw_chapter_reader_state_rest_response(WP_REST_Request $request) {
+        $chapter_id = absint($request->get_param('chapter_id'));
+        $state = hw_chapter_reader_state_for_id($chapter_id);
+        if (is_wp_error($state)) {
+            return $state;
+        }
+        $response = rest_ensure_response($state);
+        if (is_object($response) && method_exists($response, 'header')) {
+            $response->header('Cache-Control', 'private, no-store');
+        }
+        return $response;
+    }
+}

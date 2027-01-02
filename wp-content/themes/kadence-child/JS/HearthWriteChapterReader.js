@@ -68,6 +68,355 @@
   };
   var HW_LIKE_DEBUG = false;
 
+  /**
+   * Sliding-window stream virtualization store:
+   * chapterId (number) -> preserved section innerHTML string.
+   */
+  var VIRTUALIZE_MAX_LOADED = 5;
+  var VIRTUALIZE_WINDOW_RADIUS = 2;
+  var virtualizedSections = new Map();
+
+  /**
+   * Unified section-aware chapter tracker for [data-hw-reader-stream].
+   * Coordinates hw_track_chapter_open, 25/50/75/90 scroll milestones,
+   * hw_complete_chapter, and active-chapter hw_track_chapter_time flushes.
+   */
+  var streamTracker = (function () {
+    var SESSION_TIMEOUT_MS = 30 * 60 * 1000;
+    var FLUSH_INTERVAL_SEC = 45;
+    var MAX_PING_SECONDS = 300;
+    var openedChapters = new Set();
+    var milestonesSent = Object.create(null);
+    var completedChapters = new Set();
+    var fallbackSession = null;
+    var dwell = {
+      chapterId: 0,
+      storyId: 0,
+      pendingSeconds: 0,
+      flushInFlight: false,
+      timerStarted: false
+    };
+
+    function resolveTrackingConfig() {
+      var hc = window.HearthwriteChapter || {};
+      var readerCfg = window.HearthWriteChapterReader || {};
+      var core = window.HearthwriteCore || {};
+      return {
+        hc: hc,
+        ajaxUrl: String(
+          hc.ajaxUrl ||
+          readerCfg.ajaxUrl ||
+          core.ajaxUrl ||
+          (typeof window.ajaxurl === 'string' ? window.ajaxurl : '') ||
+          ''
+        ),
+        nonce: String(
+          hc.nonce ||
+          readerCfg.likeNonce ||
+          readerCfg.discussionNonce ||
+          readerCfg.nonce ||
+          core.nonce ||
+          ''
+        )
+      };
+    }
+
+    function getSessionId(storyId) {
+      var hc = window.HearthwriteChapter || {};
+      if (typeof hc.getSessionId === 'function') {
+        try {
+          var sid = hc.getSessionId();
+          if (sid) return String(sid);
+        } catch (_e) {
+          /* fall through */
+        }
+      }
+      if (typeof hc.sessionId === 'string' && hc.sessionId) {
+        return hc.sessionId;
+      }
+      var now = Date.now();
+      var key = 'hw_story_session_' + String(storyId || hc.storyId || '0');
+      if (fallbackSession && fallbackSession.id && (now - Number(fallbackSession.last_activity || 0)) <= SESSION_TIMEOUT_MS) {
+        fallbackSession.last_activity = now;
+        return fallbackSession.id;
+      }
+      var makeId = function () {
+        return 'hw_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+      };
+      try {
+        var raw = window.localStorage.getItem(key);
+        var parsed = raw ? JSON.parse(raw) : null;
+        if (!parsed || !parsed.id || !parsed.last_activity || (now - Number(parsed.last_activity)) > SESSION_TIMEOUT_MS) {
+          parsed = {
+            id: makeId(),
+            session_start: now,
+            last_activity: now,
+            chapters_opened_this_session: {},
+            seconds_spent_this_session: 0
+          };
+        }
+        parsed.last_activity = now;
+        fallbackSession = parsed;
+        window.localStorage.setItem(key, JSON.stringify(parsed));
+        return parsed.id;
+      } catch (_err) {
+        fallbackSession = {
+          id: makeId(),
+          session_start: now,
+          last_activity: now,
+          chapters_opened_this_session: {},
+          seconds_spent_this_session: 0
+        };
+        return fallbackSession.id;
+      }
+    }
+
+    function postEvent(action, chapterId, storyId, extra, useBeacon) {
+      chapterId = Number(chapterId || 0) || 0;
+      storyId = Number(storyId || 0) || 0;
+      if (!chapterId || !storyId) return Promise.resolve(null);
+      var cfg = resolveTrackingConfig();
+      if (cfg.hc && typeof cfg.hc.postTracking === 'function') {
+        try {
+          return cfg.hc.postTracking(action, chapterId, storyId, extra || {}, !!useBeacon);
+        } catch (_e) {
+          /* fall back to direct fetch */
+        }
+      }
+      if (!cfg.ajaxUrl || !cfg.nonce) return Promise.resolve(null);
+      var sid = getSessionId(storyId);
+      var body = new FormData();
+      body.append('action', action);
+      body.append('nonce', cfg.nonce);
+      body.append('chapter_id', String(chapterId));
+      body.append('story_id', String(storyId));
+      body.append('session_id', sid);
+      Object.keys(extra || {}).forEach(function (k) {
+        if (k === 'session_id') return;
+        body.append(k, String(extra[k]));
+      });
+      if (useBeacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+        try {
+          if (navigator.sendBeacon(cfg.ajaxUrl, body)) return Promise.resolve(null);
+        } catch (_bErr) {
+          /* fall through to fetch */
+        }
+      }
+      return fetch(cfg.ajaxUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: body,
+        keepalive: true
+      })
+        .then(function (r) { return r.json(); })
+        .catch(function () { return null; });
+    }
+
+    function trackOpen(chapterId, storyId) {
+      chapterId = Number(chapterId || 0) || 0;
+      storyId = Number(storyId || 0) || 0;
+      if (!chapterId || !storyId || openedChapters.has(chapterId)) return;
+      if (document.prerendering) {
+        document.addEventListener('prerenderingchange', function () {
+          trackOpen(chapterId, storyId);
+        }, { once: true });
+        return;
+      }
+      openedChapters.add(chapterId);
+      postEvent('hw_track_chapter_open', chapterId, storyId, {}, false);
+    }
+
+    function trackComplete(chapterId, storyId) {
+      chapterId = Number(chapterId || 0) || 0;
+      storyId = Number(storyId || 0) || 0;
+      if (!chapterId || !storyId || completedChapters.has(chapterId)) return;
+      completedChapters.add(chapterId);
+      postEvent('hw_complete_chapter', chapterId, storyId, {}, false);
+    }
+
+    function checkMilestones(chapterId, storyId, sectionPct) {
+      chapterId = Number(chapterId || 0) || 0;
+      storyId = Number(storyId || 0) || 0;
+      if (!chapterId || !storyId || document.hidden) return;
+      var pct = Number(sectionPct || 0);
+      if (!isFinite(pct) || pct <= 0) return;
+      var key = String(chapterId);
+      if (!milestonesSent[key]) {
+        milestonesSent[key] = { 25: false, 50: false, 75: false, 90: false };
+      }
+      var sent = milestonesSent[key];
+      [25, 50, 75, 90].forEach(function (m) {
+        if (sent[m] || pct < m) return;
+        sent[m] = true;
+        postEvent('hw_track_scroll_milestone', chapterId, storyId, { milestone: m }, false);
+        if (m === 90) {
+          trackComplete(chapterId, storyId);
+        }
+      });
+    }
+
+    function flushTime(force, targetChapterId, targetStoryId) {
+      var cid = Number(targetChapterId || dwell.chapterId || state.activeChapterId || 0) || 0;
+      var sid = Number(targetStoryId || dwell.storyId || 0) || 0;
+      if (!cid || !sid || dwell.pendingSeconds <= 0) return;
+      if (!force && (dwell.flushInFlight || document.hidden)) return;
+      var send = Math.min(MAX_PING_SECONDS, Math.max(1, Math.round(dwell.pendingSeconds)));
+      dwell.pendingSeconds = 0;
+      dwell.flushInFlight = true;
+      var p = postEvent('hw_track_chapter_time', cid, sid, { seconds: send }, !!force);
+      if (p && typeof p.then === 'function') {
+        p.then(function () { dwell.flushInFlight = false; }, function () { dwell.flushInFlight = false; });
+      } else {
+        dwell.flushInFlight = false;
+      }
+    }
+
+    function onChapterActivated(chapterId, storyId, isIdle) {
+      chapterId = Number(chapterId || 0) || 0;
+      storyId = Number(storyId || 0) || 0;
+      if (!chapterId || !storyId || isIdle) return;
+      if (dwell.chapterId && dwell.chapterId !== chapterId && dwell.pendingSeconds > 0) {
+        flushTime(true, dwell.chapterId, dwell.storyId || storyId);
+      }
+      dwell.chapterId = chapterId;
+      dwell.storyId = storyId;
+      trackOpen(chapterId, storyId);
+    }
+
+    function startDwellLoop(root, storyId) {
+      if (dwell.timerStarted) return;
+      dwell.timerStarted = true;
+      dwell.storyId = Number(storyId || 0) || 0;
+      window.setInterval(function () {
+        if (document.hidden || !document.hasFocus()) return;
+        if (embedIdle(root)) return;
+        var activeId = Number(state.activeChapterId || 0) || 0;
+        var sid = Number(root.getAttribute('data-hw-story-id') || storyId || 0) || 0;
+        if (!activeId || !sid) return;
+        if (dwell.chapterId && dwell.chapterId !== activeId && dwell.pendingSeconds > 0) {
+          flushTime(true, dwell.chapterId, dwell.storyId || sid);
+        }
+        dwell.chapterId = activeId;
+        dwell.storyId = sid;
+        dwell.pendingSeconds += 5;
+        if (dwell.pendingSeconds >= FLUSH_INTERVAL_SEC) {
+          flushTime(false, activeId, sid);
+        }
+      }, 5000);
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) flushTime(true);
+      });
+      window.addEventListener('pagehide', function () {
+        flushTime(true);
+      });
+    }
+
+    return {
+      trackOpen: trackOpen,
+      trackComplete: trackComplete,
+      checkMilestones: checkMilestones,
+      flushTime: flushTime,
+      onChapterActivated: onChapterActivated,
+      startDwellLoop: startDwellLoop
+    };
+  })();
+
+  function restoreVirtualizedSection(section, observer, adjustScrollIfAbove) {
+    if (!section || section.getAttribute('data-hw-virtualized') !== '1') return false;
+    var cid = Number(section.getAttribute('data-chapter-id') || 0) || 0;
+    if (!cid || !virtualizedSections.has(cid)) {
+      section.style.minHeight = '';
+      section.removeAttribute('data-hw-virtualized');
+      return false;
+    }
+    var beforeHeight = section.offsetHeight || 0;
+    var rectBefore = section.getBoundingClientRect();
+    section.innerHTML = virtualizedSections.get(cid);
+    virtualizedSections.delete(cid);
+    section.style.minHeight = '';
+    section.removeAttribute('data-hw-virtualized');
+    if (adjustScrollIfAbove && rectBefore.top < 0) {
+      var afterHeight = section.offsetHeight || 0;
+      var delta = afterHeight - beforeHeight;
+      if (delta !== 0) {
+        window.scrollBy(0, delta);
+      }
+    }
+    if (observer && typeof observer.observe === 'function') {
+      if (typeof observer.unobserve === 'function') {
+        observer.unobserve(section);
+      }
+      observer.observe(section);
+    }
+    refreshLikeStateFromSection(section);
+    var rootReader = section.closest(READER_ROOT_SEL);
+    if (rootReader) {
+      syncLikeUIForChapter(rootReader, section);
+    }
+    return true;
+  }
+
+  function collapseVirtualizedSection(section, adjustScrollIfAbove) {
+    if (!section || section.getAttribute('data-hw-virtualized') === '1') return false;
+    var cid = Number(section.getAttribute('data-chapter-id') || 0) || 0;
+    if (!cid) return false;
+    var beforeHeight = section.offsetHeight || Math.round(section.getBoundingClientRect().height || 0);
+    var rectBefore = section.getBoundingClientRect();
+    virtualizedSections.set(cid, section.innerHTML);
+    section.style.minHeight = String(Math.max(1, Math.round(beforeHeight))) + 'px';
+    section.setAttribute('data-hw-virtualized', '1');
+    section.textContent = '';
+    if (adjustScrollIfAbove && rectBefore.top < 0) {
+      var afterHeight = section.offsetHeight || 0;
+      var delta = afterHeight - beforeHeight;
+      if (delta !== 0) {
+        window.scrollBy(0, delta);
+      }
+    }
+    return true;
+  }
+
+  function reconcileStreamVirtualization(stream, activeSection, observer) {
+    if (!stream) return;
+    var ordered = getChapters(stream);
+    var loadedCount = Math.max(ordered.length, Object.keys(state.loadedChapters).length);
+    if (loadedCount <= VIRTUALIZE_MAX_LOADED) {
+      if (virtualizedSections.size > 0) {
+        ordered.forEach(function (sec) {
+          if (sec.getAttribute('data-hw-virtualized') === '1') {
+            restoreVirtualizedSection(sec, observer, true);
+          }
+        });
+      }
+      return;
+    }
+    var activeIdx = -1;
+    if (activeSection) {
+      activeIdx = ordered.indexOf(activeSection);
+    }
+    if (activeIdx < 0 && state.activeChapterId) {
+      for (var i = 0; i < ordered.length; i++) {
+        if (Number(ordered[i].getAttribute('data-chapter-id') || 0) === state.activeChapterId) {
+          activeIdx = i;
+          break;
+        }
+      }
+    }
+    if (activeIdx < 0) return;
+    var minIdx = Math.max(0, activeIdx - VIRTUALIZE_WINDOW_RADIUS);
+    var maxIdx = Math.min(ordered.length - 1, activeIdx + VIRTUALIZE_WINDOW_RADIUS);
+    for (var j = 0; j < ordered.length; j++) {
+      var sec = ordered[j];
+      var inWindow = j >= minIdx && j <= maxIdx;
+      var isVirt = sec.getAttribute('data-hw-virtualized') === '1';
+      if (inWindow && isVirt) {
+        restoreVirtualizedSection(sec, observer, j < activeIdx);
+      } else if (!inWindow && !isVirt) {
+        collapseVirtualizedSection(sec, j < activeIdx);
+      }
+    }
+  }
+
   /** Blocks duplicate vote POSTs per comment until the prior request settles. */
   var pendingCommentVotes = new Set();
 
@@ -962,12 +1311,19 @@
 
     var streamEl = root.querySelector('[data-hw-reader-stream]');
     var sid = Number(root.getAttribute('data-hw-story-id') || 0) || 0;
+    var embedQuiet = embedIdle(root);
+    if (chapterSection.getAttribute('data-hw-virtualized') === '1') {
+      restoreVirtualizedSection(chapterSection, root._hwStreamObserver, false);
+    }
+    if (streamEl) {
+      reconcileStreamVirtualization(streamEl, chapterSection, root._hwStreamObserver);
+    }
+    streamTracker.onChapterActivated(chapterId, sid, embedQuiet);
     updateReadingProgress(chapterSection, streamEl, sid);
     updateAllReaderProgress(root, streamEl);
     syncLikeUIForChapter(root, chapterSection);
 
     var permalink = chapterSection.getAttribute('data-chapter-url') || chapterSection.getAttribute('data-permalink') || '';
-    var embedQuiet = embedIdle(root);
     if (permalink && !embedQuiet) {
       try {
         var next = new URL(permalink, window.location.origin);
@@ -1244,6 +1600,62 @@
     );
   }
 
+  function applyPollStateToSection(section, pollState) {
+    if (!section || !pollState || !Array.isArray(pollState.options)) return;
+    var pollRoot = section.querySelector('[data-hw-chapter-poll]');
+    if (!pollRoot) return;
+    var myVote = Number(pollState.my_vote != null ? pollState.my_vote : -1);
+    var hasVoted = myVote >= 0;
+    pollRoot.classList.toggle('has-voted', hasVoted);
+    pollState.options.forEach(function (o) {
+      var b = pollRoot.querySelector('[data-hw-poll-vote="' + String(o.index) + '"]');
+      if (!b) return;
+      var mine = hasVoted && myVote === Number(o.index);
+      var pct = hasVoted ? Number(o.pct || 0) : 0;
+      b.classList.toggle('is-selected', mine);
+      b.setAttribute('aria-pressed', mine ? 'true' : 'false');
+      b.style.setProperty('--poll-pct', String(pct) + '%');
+      var pctEl = b.querySelector('[data-hw-poll-pct]');
+      if (pctEl) pctEl.textContent = hasVoted ? (String(pct) + '%') : '';
+    });
+    var metaEl = pollRoot.querySelector('[data-hw-poll-meta]');
+    if (metaEl && pollState.total_votes != null) {
+      var tv = Number(pollState.total_votes || 0);
+      metaEl.textContent = tv.toLocaleString() + (tv === 1 ? ' vote' : ' votes');
+    }
+  }
+
+  function overlayChapterState(payload, dynamicState) {
+    if (!payload || !dynamicState || typeof dynamicState !== 'object') return payload;
+    if (Number(dynamicState.chapter_id || 0) !== Number(payload.chapter_id || 0)) return payload;
+    if (typeof dynamicState.liked === 'boolean') {
+      payload.liked = dynamicState.liked;
+    }
+    if (typeof dynamicState.like_count === 'number' && isFinite(dynamicState.like_count)) {
+      payload.like_count = dynamicState.like_count;
+    }
+    if ('bookmark' in dynamicState) {
+      payload.bookmark = dynamicState.bookmark;
+      payload.bookmark_state = !!(
+        dynamicState.bookmark &&
+        Number(dynamicState.bookmark.chapter_id || 0) === Number(payload.chapter_id || 0)
+      );
+    }
+    if ('poll_state' in dynamicState) {
+      payload.poll_state = dynamicState.poll_state;
+    }
+    if (typeof dynamicState.can_read === 'boolean') {
+      payload.can_read = dynamicState.can_read;
+      if (!dynamicState.can_read) {
+        payload.chapter_html = '';
+        payload.word_count = 0;
+        payload.chapter_top_ad_html = '';
+        payload.chapter_bottom_ad_html = '';
+      }
+    }
+    return payload;
+  }
+
   function makeChapterSection(payload, cfg) {
     var section = document.createElement('section');
     section.className = 'hw-reader-chapter';
@@ -1280,6 +1692,9 @@
     if (nextTitleEl) nextTitleEl.textContent = tocTitleFor(payload, Number(payload.next_chapter_id || 0) || 0);
     if (titleEl) titleEl.textContent = String(payload.title || '');
     if (articleEl) articleEl.innerHTML = String(payload.chapter_html || '');
+    if (payload.poll_state) {
+      applyPollStateToSection(section, payload.poll_state);
+    }
     mountParagraphCommentsForSection(section);
     refreshLikeStateFromSection(section);
     hydrateAdSenseUnits(section);
@@ -1320,7 +1735,11 @@
       var delayMs = status === 429 ? Math.min(60000, 15000 * count) : Math.min(45000, 5000 * Math.pow(3, count - 1));
       state.failedPayloads[chapterId] = { count: count, retryAfter: Date.now() + delayMs };
     };
-    var req = fetch(restBase + String(chapterId), { credentials: 'same-origin' })
+    var baseUrl = restBase + String(chapterId);
+    var staticUrl = baseUrl + (baseUrl.indexOf('?') === -1 ? '?static=1' : '&static=1');
+    var stateUrl = baseUrl.replace(/\?.*$/, '').replace(/\/$/, '') + '/state';
+
+    var staticReq = fetch(staticUrl, { credentials: 'same-origin' })
       .then(function (res) {
         if (!res.ok) {
           recordFailure(res.status);
@@ -1328,8 +1747,28 @@
         }
         return res.json();
       })
-      .then(function (payload) {
+      .catch(function () {
+        recordFailure(0);
+        return null;
+      });
+
+    var stateReq = fetch(stateUrl, { credentials: 'same-origin' })
+      .then(function (res) {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .catch(function () {
+        return null;
+      });
+
+    var req = Promise.all([staticReq, stateReq])
+      .then(function (pair) {
+        var payload = pair[0];
+        var dynamicState = pair[1];
         if (!payload || Number(payload.story_id || 0) !== storyId) return null;
+        if (dynamicState) {
+          overlayChapterState(payload, dynamicState);
+        }
         delete state.failedPayloads[chapterId];
         state.prefetchedPayloads[chapterId] = payload;
         return payload;
@@ -1360,6 +1799,7 @@
     state.loadedChapters[chapterId] = section;
     debugLog('HW stream appended chapter', payload);
     var rootReader = stream.closest(READER_ROOT_SEL);
+    reconcileStreamVirtualization(stream, resolveActiveChapterSection(stream), observer);
     if (rootReader && typeof rootReader._hwRequestProgressTick === 'function') {
       rootReader._hwRequestProgressTick();
     }
@@ -1378,6 +1818,9 @@
     if (!chapterId) return false;
     var existing = state.loadedChapters[chapterId];
     if (existing) {
+      if (existing.getAttribute('data-hw-virtualized') === '1') {
+        restoreVirtualizedSection(existing, observer, false);
+      }
       scrollElementIntoReaderView(existing, 'smooth');
       return true;
     }
@@ -1439,6 +1882,8 @@
     var chapterIndex = Math.max(1, Number(activeSection.getAttribute('data-chapter-index') || 1) || 1);
     var chapterState = getChapterState(chapterId);
     var pct = sectionProgressPct(activeSection);
+    var activeStoryId = Number(activeSection.getAttribute('data-story-id') || storyId || 0) || 0;
+    streamTracker.checkMilestones(chapterId, activeStoryId, pct);
 
     if (meaningfulScrollChapter(activeSection)) {
       if (chapterState.dwellTimer) {
@@ -1458,6 +1903,7 @@
           chapterState.dwellTimer = null;
           chapterState.completed = true;
           state.currentChapterProgress = 100;
+          streamTracker.trackComplete(chapterId, activeStoryId);
           revealDiscussion(activeSection);
           refreshEndActions(root);
           var nextIdForDwell = Number(activeSection.getAttribute('data-next-chapter-id') || 0) || 0;
@@ -1486,6 +1932,7 @@
 
     if (state.currentChapterProgress >= COMPLETE_THRESHOLD && !chapterState.completed) {
       chapterState.completed = true;
+      streamTracker.trackComplete(chapterId, activeStoryId);
       revealDiscussion(activeSection);
       refreshEndActions(root);
     }
@@ -3374,6 +3821,9 @@
       observer = { observe: function () {}, unobserve: function () {}, disconnect: function () {} };
     }
 
+    root._hwStreamObserver = observer;
+    streamTracker.startDwellLoop(root, storyId);
+
     Object.keys(state.loadedChapters).forEach(function (key) {
       observer.observe(state.loadedChapters[key]);
     });
@@ -3974,7 +4424,18 @@
       var cidPoll = Number(pollRoot.getAttribute('data-chapter-id') || 0);
       var optIdx = Number(pollOpt.getAttribute('data-hw-poll-vote') || 0);
       var restUrl = String(pollRoot.getAttribute('data-rest-url') || '');
-      var noncePoll = String(pollRoot.getAttribute('data-nonce') || '');
+      var pollCfg = window.HearthWriteChapterReader || {};
+      var pollTracking = window.HearthwriteChapter || {};
+      var pollCore = window.HearthwriteCore || {};
+      var noncePoll = String(
+        pollRoot.getAttribute('data-nonce') ||
+        pollTracking.nonce ||
+        pollCfg.likeNonce ||
+        pollCfg.discussionNonce ||
+        pollCfg.nonce ||
+        pollCore.nonce ||
+        ''
+      );
       var restNoncePoll = String(pollRoot.getAttribute('data-rest-nonce') || '');
       if (!cidPoll || !restUrl || (!noncePoll && !restNoncePoll)) return;
       pollRoot.setAttribute('data-busy', '1');

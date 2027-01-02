@@ -325,36 +325,51 @@ $js=<<<'JS'
   function persistSession(s){ lastSavedAt=now(); try{ localStorage.setItem(storageKey,JSON.stringify(s)); }catch(e){} }
   function getSession(){
     var t=now();
-    if(cachedSession&&cachedSession.id&&(t-Number(cachedSession.last_activity||0))<=SESSION_TIMEOUT_MS){ cachedSession.last_activity=t; return cachedSession; }
-    try{ var raw=localStorage.getItem(storageKey); var s=raw?JSON.parse(raw):null; if(!s||!s.id||!s.last_activity||(t-Number(s.last_activity))>SESSION_TIMEOUT_MS){ s={id:makeId(),session_start:t,last_activity:t,chapters_opened_this_session:{},seconds_spent_this_session:0}; } s.last_activity=t; cachedSession=s; persistSession(s); return s; }catch(e){ cachedSession={id:makeId(),session_start:t,last_activity:t,chapters_opened_this_session:{},seconds_spent_this_session:0}; return cachedSession; }
+    if(cachedSession&&cachedSession.id&&(t-Number(cachedSession.last_activity||0))<=SESSION_TIMEOUT_MS){ cachedSession.last_activity=t; HearthwriteChapter.sessionId=cachedSession.id; return cachedSession; }
+    try{ var raw=localStorage.getItem(storageKey); var s=raw?JSON.parse(raw):null; if(!s||!s.id||!s.last_activity||(t-Number(s.last_activity))>SESSION_TIMEOUT_MS){ s={id:makeId(),session_start:t,last_activity:t,chapters_opened_this_session:{},seconds_spent_this_session:0}; } s.last_activity=t; cachedSession=s; persistSession(s); HearthwriteChapter.sessionId=s.id; return s; }catch(e){ cachedSession={id:makeId(),session_start:t,last_activity:t,chapters_opened_this_session:{},seconds_spent_this_session:0}; HearthwriteChapter.sessionId=cachedSession.id; return cachedSession; }
   }
-  function touch(opened,sec,forceSave){
+  function touch(opened,sec,forceSave,chapterOverride){
     var s=getSession();
-    if(opened) s.chapters_opened_this_session[String(HearthwriteChapter.chapterId)]=1;
+    var cid=chapterOverride!=null?chapterOverride:HearthwriteChapter.chapterId;
+    if(opened&&cid) s.chapters_opened_this_session[String(cid)]=1;
     if(sec>0) s.seconds_spent_this_session=Number(s.seconds_spent_this_session||0)+Number(sec||0);
     s.last_activity=now();
     if(opened||sec>0||forceSave||(s.last_activity-lastSavedAt)>=30000) persistSession(s);
+    HearthwriteChapter.sessionId=s.id;
     return s;
   }
-  function buildBody(action,data,s){
+  function buildBody(action,data,s,chapterOverride,storyOverride){
     var body=new FormData();
-    body.append('action',action); body.append('nonce',HearthwriteChapter.nonce); body.append('chapter_id',HearthwriteChapter.chapterId); body.append('story_id',HearthwriteChapter.storyId); body.append('session_id',s.id);
-    Object.keys(data||{}).forEach(function(k){ body.append(k,data[k]); });
+    var cid=chapterOverride!=null?chapterOverride:HearthwriteChapter.chapterId;
+    var sid=storyOverride!=null?storyOverride:HearthwriteChapter.storyId;
+    body.append('action',action); body.append('nonce',HearthwriteChapter.nonce); body.append('chapter_id',cid); body.append('story_id',sid); body.append('session_id',s.id);
+    Object.keys(data||{}).forEach(function(k){ if(typeof body.set==='function') body.set(k,data[k]); else body.append(k,data[k]); });
     return body;
   }
-  function post(action,data,useBeacon){
-    var s=touch(false,0,!!useBeacon), body=buildBody(action,data,s);
+  function post(action,data,useBeacon,chapterOverride,storyOverride){
+    var isOpen=action==='hw_track_chapter_open';
+    var secVal=action==='hw_track_chapter_time'&&data&&data.seconds?Number(data.seconds):0;
+    var s=touch(isOpen,secVal,!!useBeacon||isOpen,chapterOverride), body=buildBody(action,data,s,chapterOverride,storyOverride);
     if(useBeacon&&typeof navigator!=='undefined'&&typeof navigator.sendBeacon==='function'){
       try{ if(navigator.sendBeacon(HearthwriteChapter.ajaxUrl,body)) return Promise.resolve(null); }catch(e){}
     }
     return fetch(HearthwriteChapter.ajaxUrl,{method:'POST',credentials:'same-origin',body:body,keepalive:true}).then(function(r){ return r.json(); }).catch(function(){ return null; });
+  }
+  var initialSession=getSession();
+  HearthwriteChapter.sessionId=initialSession.id;
+  HearthwriteChapter.getSession=getSession;
+  HearthwriteChapter.getSessionId=function(){ return getSession().id; };
+  HearthwriteChapter.touchSession=function(chapterId,opened,sec,forceSave){ return touch(!!opened,Number(sec||0),!!forceSave,chapterId); };
+  HearthwriteChapter.postTracking=function(action,chapterId,storyId,data,useBeacon){ return post(action,data,!!useBeacon,chapterId,storyId); };
+  function hasReaderStream(){
+    return !!(typeof document!=='undefined'&&document.querySelector&&document.querySelector('[data-hw-reader-stream]'));
   }
   function flushTime(force){
     if(pendingSeconds<=0) return;
     if(!force&&(flushInFlight||document.hidden)) return;
     flushInFlight=true;
     var send=pendingSeconds; pendingSeconds=0;
-    var s=touch(false,send,!!force);
+    var s=touch(false,0,!!force);
     post('hw_track_chapter_time',{seconds:send,session_id:s.id},!!force).finally(function(){ flushInFlight=false; });
   }
   function scrollHeight(){ var d=document.documentElement; return Math.max(0,(d.scrollHeight||0)-window.innerHeight); }
@@ -378,6 +393,11 @@ $js=<<<'JS'
   function start(){
     if(started) return;
     started=true;
+    if(hasReaderStream()){
+      HearthwriteChapter.streamCoordinated=true;
+      return;
+    }
+    HearthwriteChapter.streamCoordinated=false;
     scrollActive=true;
     window.addEventListener('scroll',onScroll,{passive:true});
     setInterval(function(){
@@ -397,6 +417,8 @@ $js=<<<'JS'
   }
   if(document.prerendering){
     document.addEventListener('prerenderingchange',start,{once:true});
+  } else if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',start,{once:true});
   } else {
     start();
   }
