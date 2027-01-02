@@ -3,7 +3,7 @@
   "pipeline": "v4.5-crisp-studio",
   "pxPerTile": 64,
   "texturedPass": true,
-  "totalSprites": 3851,
+  "totalSprites": 3859,
   "atlases": {
     "fantasy": {
       "title": "Fantasy / Medieval Atlas",
@@ -11,8 +11,8 @@
       "image": "fantasy_atlas.webp",
       "manifest": "fantasy_atlas.json",
       "width": 4096,
-      "height": 2361,
-      "count": 612
+      "height": 2467,
+      "count": 620
     },
     "scifi": {
       "title": "Sci-Fi / Alien Frontier Atlas",

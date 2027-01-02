@@ -5,9 +5,9 @@
   "title": "Fantasy / Medieval Atlas",
   "atlasImage": "fantasy_atlas.webp",
   "width": 4096,
-  "height": 2361,
+  "height": 2467,
   "pxPerTile": 64,
-  "count": 612,
+  "count": 620,
   "sprites": [
     {
       "slug": "f54-grand-cathedral-ne",
@@ -6740,6 +6740,94 @@
       "h": 6,
       "anchorX": 0.5,
       "anchorY": 0.5
+    },
+    {
+      "slug": "f15-castle-wall-n",
+      "category": "heroes",
+      "shadowKind": "none",
+      "x": 2,
+      "y": 2361,
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "slug": "f15-castle-wall-s",
+      "category": "heroes",
+      "shadowKind": "none",
+      "x": 68,
+      "y": 2361,
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "slug": "f15-castle-wall-w",
+      "category": "heroes",
+      "shadowKind": "none",
+      "x": 134,
+      "y": 2361,
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "slug": "f15-castle-wall-e",
+      "category": "heroes",
+      "shadowKind": "none",
+      "x": 200,
+      "y": 2361,
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "slug": "f15-castle-corner-nw",
+      "category": "heroes",
+      "shadowKind": "none",
+      "x": 266,
+      "y": 2361,
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "slug": "f15-castle-corner-ne",
+      "category": "heroes",
+      "shadowKind": "none",
+      "x": 332,
+      "y": 2361,
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "slug": "f15-castle-corner-sw",
+      "category": "heroes",
+      "shadowKind": "none",
+      "x": 398,
+      "y": 2361,
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "slug": "f15-castle-corner-se",
+      "category": "heroes",
+      "shadowKind": "none",
+      "x": 464,
+      "y": 2361,
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
     }
   ]
 }
