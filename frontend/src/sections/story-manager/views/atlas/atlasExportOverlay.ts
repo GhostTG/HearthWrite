@@ -52,6 +52,92 @@ export function computeExportMapRect(outW: number, outH: number, inset = 56): Ex
   };
 }
 
+export interface CalibratedScaleBar {
+  /** Exact calibrated pixel width on the exported map plate. */
+  barPx: number;
+  /** Formatted distance label ("50 m", "250 m", "1 km", "100 km", etc.). */
+  label: string;
+  /** Represented ground distance in kilometers. */
+  distanceKm: number;
+}
+
+/**
+ * Compute a cartographically accurate scale bar calibrated to the actual
+ * rendered map plate width (`mapRectWidthPx`). Supports sub-kilometer scales
+ * cleanly (5 m .. 500 m) as well as regional/world/sector scales (1 km ..).
+ */
+export function computeCalibratedScaleBar(
+  mapWidthKm: number,
+  mapRectWidthPx: number,
+  targetBarPx: number,
+): CalibratedScaleBar {
+  const safeKm = Number.isFinite(mapWidthKm) && mapWidthKm > 0 ? mapWidthKm : 1000;
+  const safeRectW = Math.max(1, mapRectWidthPx);
+  const safeTarget = Math.max(16, Math.min(safeRectW * 0.45, targetBarPx));
+  const rawMeters = (safeTarget / safeRectW) * safeKm * 1000;
+  const maxMeters = safeKm * 1000 * 0.45;
+  const minMeters = Math.max(1, safeKm * 1000 * 0.01);
+
+  const exp = Math.floor(Math.log10(Math.max(1, rawMeters)));
+  const candidates: number[] = [];
+  for (let e = exp - 1; e <= exp + 1; e++) {
+    const pow = 10 ** e;
+    const steps = e <= 0 || e === 3 ? [1, 2, 5] : [1, 2, 2.5, 5];
+    for (const s of steps) {
+      const val = Math.round(s * pow * 1000) / 1000;
+      if (val >= 1) candidates.push(val);
+    }
+  }
+
+  let bestMeters = candidates[0] ?? Math.max(1, Math.round(rawMeters));
+  let bestScore = Number.POSITIVE_INFINITY;
+  for (const c of candidates) {
+    if (c > maxMeters && bestScore < Number.POSITIVE_INFINITY) continue;
+    const ratio = c / Math.max(1e-6, rawMeters);
+    const score = Math.abs(Math.log(ratio));
+    if (c <= maxMeters && c >= minMeters * 0.5 && score < bestScore) {
+      bestScore = score;
+      bestMeters = c;
+    }
+  }
+
+  const distanceKm = bestMeters / 1000;
+  const barPx = Math.max(
+    16,
+    Math.min(Math.round(safeRectW * 0.45), Math.round((distanceKm / safeKm) * safeRectW)),
+  );
+  const label =
+    bestMeters < 1000
+      ? `${Math.round(bestMeters)} m`
+      : `${Math.round(distanceKm).toLocaleString("en-US")} km`;
+
+  return { barPx, label, distanceKm };
+}
+
+/**
+ * Truncate text cleanly with an ellipsis so long titles never overflow their box.
+ */
+export function truncateTextToWidth(
+  text: string,
+  maxWidth: number,
+  measure: (candidate: string) => number,
+): string {
+  const clean = text.trim();
+  if (!clean || maxWidth <= 0) return "";
+  if (measure(clean) <= maxWidth) return clean;
+  const ellipsis = "…";
+  if (measure(ellipsis) > maxWidth) return "";
+  let lo = 0;
+  let hi = clean.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    const candidate = `${clean.slice(0, mid).trimEnd()}${ellipsis}`;
+    if (measure(candidate) <= maxWidth) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo > 0 ? `${clean.slice(0, lo).trimEnd()}${ellipsis}` : ellipsis;
+}
+
 export function resolveExportSwatchColor(swatch: string, customColor?: string, grayscale = false): string {
   if (grayscale) return ATLAS_EXPORT_COLORS.grayscaleInk;
   const custom = validHexColor(customColor);
@@ -238,7 +324,7 @@ export function drawCompassRose(
   ctx.translate(cx, cy);
   const ink = grayscale ? ATLAS_EXPORT_COLORS.grayscaleInk : ATLAS_EXPORT_COLORS.creamInk;
   const accent = grayscale ? ATLAS_EXPORT_COLORS.grayscaleFrame : ATLAS_EXPORT_COLORS.swatchGold;
-  const bg = grayscale ? "rgba(246, 244, 240, 0.88)" : "rgba(33, 18, 13, 0.78)";
+  const bg = grayscale ? ATLAS_EXPORT_COLORS.compassBgGrayscale : ATLAS_EXPORT_COLORS.compassBgColor;
 
   ctx.fillStyle = bg;
   ctx.strokeStyle = accent;
@@ -280,7 +366,7 @@ export function drawCompassRose(
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = grayscale ? ATLAS_EXPORT_COLORS.grayscalePaper : "rgba(33, 18, 13, 0.9)";
+    ctx.fillStyle = grayscale ? ATLAS_EXPORT_COLORS.grayscalePaper : ATLAS_EXPORT_COLORS.compassShadowHalf;
     ctx.strokeStyle = ink;
     ctx.lineWidth = Math.max(1, radius * 0.025);
     ctx.beginPath();
@@ -374,7 +460,7 @@ export function compositeAtlasMarks(
       const col = resolveExportSwatchColor(m.swatch, m.customColor, grayscale);
       ctx.save();
       ctx.globalAlpha = baseAlpha;
-      ctx.shadowColor = "rgba(12, 9, 7, 0.45)";
+      ctx.shadowColor = ATLAS_EXPORT_COLORS.pinDropShadow;
       ctx.shadowBlur = 6 * unit;
       ctx.shadowOffsetY = 2 * unit;
       ctx.fillStyle = col;
@@ -392,9 +478,9 @@ export function compositeAtlasMarks(
 
   if (layerVis("labels")) {
     const baseAlpha = layerAlpha("labels");
-    const pillBg = grayscale ? "rgba(246, 244, 240, 0.92)" : "rgba(28, 20, 16, 0.86)";
+    const pillBg = grayscale ? ATLAS_EXPORT_COLORS.labelPillBgGrayscale : ATLAS_EXPORT_COLORS.labelPillBgColor;
     const pillInk = grayscale ? ATLAS_EXPORT_COLORS.grayscaleInk : ATLAS_EXPORT_COLORS.creamInk;
-    const haloStroke = grayscale ? "rgba(246, 244, 240, 0.92)" : "rgba(20, 14, 11, 0.85)";
+    const haloStroke = grayscale ? ATLAS_EXPORT_COLORS.labelHaloGrayscale : ATLAS_EXPORT_COLORS.labelHaloColor;
 
     for (const sk of sketches) {
       if (sk.type !== "label" || !sk.text.trim()) continue;

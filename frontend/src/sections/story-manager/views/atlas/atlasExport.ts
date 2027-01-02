@@ -1,13 +1,25 @@
 import { ATLAS_EXPORT_COLORS } from "../../../../tokens/palettes/atlas";
 import type { SketchShape } from "../mapMarkers";
+import type { AtlasViewMode } from "./atlas3dMath";
 import {
   compositeAtlasMarks,
+  computeCalibratedScaleBar,
   computeExportMapRect,
   drawCompassRose,
   resolveExportSwatchColor,
+  truncateTextToWidth,
   type AtlasExportMarker,
+  type CalibratedScaleBar,
   type ExportMapRect,
 } from "./atlasExportOverlay";
+import {
+  ensureGenreLoaded,
+  getPixelAtlasQualityMode,
+  onPixelAtlasReady,
+  requiredPixelGenresFor,
+  setPixelAtlasQualityMode,
+  upgradePixelAtlasToFull,
+} from "./atlasPixelAtlasLoader";
 import { color, grid, H, readPalette, W, type Scene } from "./engine";
 import type { LightingMood, WorldSetting } from "./mapModel";
 import {
@@ -25,15 +37,23 @@ import { getCachedHiResWorld, requestHiResWorld } from "./worldWorkerClient";
 
 export {
   compositeAtlasMarks,
+  computeCalibratedScaleBar,
   computeExportMapRect,
   resolveExportSwatchColor,
+  truncateTextToWidth,
   type AtlasExportMarker,
+  type CalibratedScaleBar,
   type ExportMapRect,
+};
+
+type Capture3DCanvas = HTMLCanvasElement & {
+  __hwCapture3D?: (w?: number, h?: number) => HTMLCanvasElement | null;
 };
 
 export interface AtlasExportSceneSpec {
   preset: AtlasBase;
   seed: string;
+  viewMode?: AtlasViewMode;
   style?: string;
   setting?: WorldSetting;
   lighting?: LightingMood;
@@ -58,7 +78,12 @@ export interface AtlasPrintOptions {
   mapWidthKm: number;
   grayscale: boolean;
   cartouche: boolean;
-  bookGutter: boolean;
+  /**
+   * Preview-only flag kept for API compatibility.
+   * Book gutter safe-zone guides are rendered exclusively on the live canvas
+   * and are intentionally never burned into downloaded print PNG/SVG files.
+   */
+  bookGutter?: boolean;
   markers?: AtlasExportMarker[];
   sketches?: SketchShape[];
   layers?: Layers;
@@ -72,6 +97,114 @@ export interface AtlasPrintOptions {
   download?: boolean;
   /** Show subtle HearthWrite watermark (used on free 1200px web-share exports). */
   watermark?: boolean;
+}
+
+export function buildExportFilename(title: string, suffix: string, ext: "png" | "svg"): string {
+  const slug = (title || "hearthwrite-atlas")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `${slug || "atlas"}-${suffix}.${ext}`;
+}
+
+export function downloadBlobFile(blob: Blob, filename: string): string {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
+  return url;
+}
+
+/**
+ * Shared 3D WebGL snapshot contract (with Atlas3DCanvas).
+ * Calls `glCanvas.__hwCapture3D(w, h)` when present for a crisp high-res frame,
+ * falling back to the raw `canvas.atlas-3d-gl` element when available.
+ */
+export function capture3DCanvasSnapshot(
+  hostElement: HTMLElement | null | undefined,
+  width: number,
+  height: number,
+): HTMLCanvasElement | null {
+  const glCanvas =
+    (hostElement?.querySelector("canvas.atlas-3d-gl") as Capture3DCanvas | null) ??
+    (typeof document !== "undefined"
+      ? (document.querySelector("canvas.atlas-3d-gl") as Capture3DCanvas | null)
+      : null);
+  if (!glCanvas) return null;
+  if (typeof glCanvas.__hwCapture3D === "function") {
+    try {
+      const captured = glCanvas.__hwCapture3D(width, height);
+      if (captured) return captured;
+    } catch {
+      // Fall back to raw WebGL canvas below.
+    }
+  }
+  return glCanvas;
+}
+
+/**
+ * Ensure full-resolution pixel sprite atlases for `city`, `dungeon`, and
+ * `floorplan` presets are loaded before offscreen export rasterization so
+ * exported PNG/SVG base plates never miss sprites or ship half-res sheets.
+ */
+export async function awaitFullResPixelAtlases(
+  preset: AtlasBase,
+  setting?: WorldSetting,
+  timeoutMs = 4500,
+): Promise<void> {
+  if (preset !== "city" && preset !== "dungeon" && preset !== "floorplan") return;
+  const needed = requiredPixelGenresFor(preset, setting);
+  if (needed.length === 0) return;
+  if (typeof window === "undefined" || typeof Image === "undefined" || typeof fetch === "undefined") {
+    return;
+  }
+
+  const prevMode = getPixelAtlasQualityMode();
+  setPixelAtlasQualityMode("full");
+  try {
+    const isSettled = (): boolean => {
+      for (const genre of needed) {
+        const entry = ensureGenreLoaded(genre);
+        if (!entry) continue;
+        if (entry.status === "missing") continue;
+        if (entry.status === "loading") return false;
+        if (entry.status === "ready" && entry.quality !== "full") {
+          if (!entry.upgradingFull && entry.pageFiles.length > 0) {
+            upgradePixelAtlasToFull([genre]);
+          }
+          if (entry.upgradingFull) return false;
+        }
+      }
+      return true;
+    };
+
+    if (isSettled()) return;
+
+    await new Promise<void>((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        off();
+        clearInterval(pollId);
+        clearTimeout(timerId);
+        resolve();
+      };
+      const check = () => {
+        if (isSettled()) finish();
+      };
+      const off = onPixelAtlasReady(check);
+      const pollId = setInterval(check, 120);
+      const timerId = setTimeout(finish, timeoutMs);
+      check();
+    });
+  } finally {
+    setPixelAtlasQualityMode(prevMode);
+  }
 }
 
 async function renderOffscreenBaseCanvas(
@@ -97,6 +230,10 @@ async function renderOffscreenBaseCanvas(
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, 0, 0, width, height);
     return off;
+  }
+
+  if (spec.preset === "city" || spec.preset === "floorplan" || spec.preset === "dungeon") {
+    await awaitFullResPixelAtlases(spec.preset, spec.setting);
   }
 
   const sampler = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -177,10 +314,42 @@ async function renderOffscreenBaseCanvas(
 }
 
 /**
+ * Resolve the base raster plate for PNG or SVG export.
+ * Uses the shared `__hwCapture3D` WebGL snapshot contract when in 3D view mode,
+ * otherwise renders a fresh zoom-independent offscreen 2D canvas.
+ */
+export async function renderExportBaseCanvas(
+  sceneSpec: AtlasExportSceneSpec | undefined,
+  sourceCanvas: HTMLCanvasElement | null | undefined,
+  width: number,
+  height: number,
+): Promise<HTMLCanvasElement | null> {
+  if (sceneSpec?.viewMode === "3d") {
+    const snap3D = capture3DCanvasSnapshot(sceneSpec.hostElement, width, height);
+    if (snap3D) return snap3D;
+  }
+  if (sceneSpec) {
+    try {
+      return await renderOffscreenBaseCanvas(sceneSpec, width, height);
+    } catch {
+      return sourceCanvas ?? null;
+    }
+  }
+  return sourceCanvas ?? null;
+}
+
+async function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  if (typeof canvas.toBlob !== "function") return null;
+  return new Promise<Blob | null>((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), "image/png");
+  });
+}
+
+/**
  * Exports any HearthWrite Atlas map at true high-DPI offscreen 4K resolution (3840x2160)
  * independent of viewport zoom, compositing all SVG pins, regions, routes, labels,
- * compass rose, scale bar, optional title cartouche, KDP grayscale ink preset,
- * and optional two-page book gutter safe-zone guide.
+ * compass rose, calibrated scale bar, optional title cartouche, and KDP grayscale ink preset.
+ * Book gutter safe-zone guides are preview-only and never burned into downloaded print files.
  */
 export async function exportAtlasPrintPng(opts: AtlasPrintOptions): Promise<string> {
   const outW = opts.width ?? 3840;
@@ -198,16 +367,12 @@ export async function exportAtlasPrintPng(opts: AtlasPrintOptions): Promise<stri
   ctx.fillStyle = opts.grayscale ? ATLAS_EXPORT_COLORS.grayscalePaper : ATLAS_EXPORT_COLORS.archivalMat;
   ctx.fillRect(0, 0, outW, outH);
 
-  let baseCanvas: HTMLCanvasElement | null;
-  if (opts.sceneSpec) {
-    try {
-      baseCanvas = await renderOffscreenBaseCanvas(opts.sceneSpec, mapRect.w, mapRect.h);
-    } catch {
-      baseCanvas = opts.sourceCanvas ?? null;
-    }
-  } else {
-    baseCanvas = opts.sourceCanvas ?? null;
-  }
+  const baseCanvas = await renderExportBaseCanvas(
+    opts.sceneSpec,
+    opts.sourceCanvas,
+    mapRect.w,
+    mapRect.h,
+  );
 
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
@@ -230,7 +395,9 @@ export async function exportAtlasPrintPng(opts: AtlasPrintOptions): Promise<stri
 
   const outer = Math.round(30 * unit);
   const inner = Math.round(42 * unit);
-  ctx.strokeStyle = opts.grayscale ? "rgba(24, 24, 24, 0.85)" : "rgba(232, 206, 170, 0.48)";
+  ctx.strokeStyle = opts.grayscale
+    ? ATLAS_EXPORT_COLORS.frameBorderGrayscale
+    : ATLAS_EXPORT_COLORS.frameBorderColor;
   ctx.lineWidth = Math.max(2, 4 * unit);
   ctx.strokeRect(outer, outer, outW - outer * 2, outH - outer * 2);
   ctx.lineWidth = Math.max(1, 1.5 * unit);
@@ -247,18 +414,27 @@ export async function exportAtlasPrintPng(opts: AtlasPrintOptions): Promise<stri
 
   if (opts.cartouche && opts.title.trim()) {
     ctx.save();
+    const rawTitle = opts.title.trim();
     const fontPx = Math.round(58 * unit);
     ctx.font = `600 ${fontPx}px "Cormorant Garamond", Georgia, serif`;
-    const measured = ctx.measureText(opts.title.trim()).width;
+    const measured = ctx.measureText(rawTitle).width;
+    const padX = Math.round(44 * unit);
     const boxW = Math.min(
       Math.round(mapRect.w * 0.56),
-      Math.max(Math.round(420 * unit), Math.round(measured + 110 * unit)),
+      Math.max(Math.round(420 * unit), Math.round(measured + padX * 2 + 22 * unit)),
     );
     const boxH = Math.round(122 * unit);
     const cx = mapRect.x + Math.round(38 * unit);
     const cy = mapRect.y + Math.round(36 * unit);
-    ctx.fillStyle = opts.grayscale ? "rgba(246, 244, 240, 0.94)" : "rgba(33, 18, 13, 0.88)";
-    ctx.strokeStyle = opts.grayscale ? "rgba(30, 30, 30, 0.85)" : "rgba(210, 154, 91, 0.72)";
+    const maxTextW = Math.max(40, boxW - padX * 2);
+    const fittedTitle = truncateTextToWidth(rawTitle, maxTextW, (s) => ctx.measureText(s).width);
+
+    ctx.fillStyle = opts.grayscale
+      ? ATLAS_EXPORT_COLORS.cartoucheBgGrayscale
+      : ATLAS_EXPORT_COLORS.cartoucheBgColor;
+    ctx.strokeStyle = opts.grayscale
+      ? ATLAS_EXPORT_COLORS.cartoucheBorderGrayscale
+      : ATLAS_EXPORT_COLORS.cartoucheBorderColor;
     ctx.lineWidth = Math.max(1.5, 3 * unit);
     ctx.beginPath();
     ctx.roundRect(cx, cy, boxW, boxH, Math.round(14 * unit));
@@ -268,17 +444,19 @@ export async function exportAtlasPrintPng(opts: AtlasPrintOptions): Promise<stri
     ctx.fillStyle = opts.grayscale ? ATLAS_EXPORT_COLORS.grayscaleFrame : ATLAS_EXPORT_COLORS.creamInk;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(opts.title.trim(), cx + Math.round(44 * unit), cy + boxH * 0.52);
+    ctx.fillText(fittedTitle, cx + padX, cy + boxH * 0.52, maxTextW);
     ctx.restore();
   }
 
   ctx.save();
-  const barW = Math.round(320 * unit);
+  const scaleBar = computeCalibratedScaleBar(opts.mapWidthKm, mapRect.w, Math.round(320 * unit));
+  const barW = scaleBar.barPx;
   const barH = Math.max(5, Math.round(12 * unit));
   const bx = mapRect.x + Math.round(52 * unit);
   const by = mapRect.y + mapRect.h - Math.round(64 * unit);
-  const labelKm = Math.max(10, Math.round(opts.mapWidthKm * 0.1));
-  ctx.fillStyle = opts.grayscale ? "rgba(246, 244, 240, 0.92)" : "rgba(33, 18, 13, 0.84)";
+  ctx.fillStyle = opts.grayscale
+    ? ATLAS_EXPORT_COLORS.scaleBgGrayscale
+    : ATLAS_EXPORT_COLORS.scaleBgColor;
   ctx.beginPath();
   ctx.roundRect(
     bx - Math.round(20 * unit),
@@ -299,13 +477,15 @@ export async function exportAtlasPrintPng(opts: AtlasPrintOptions): Promise<stri
   ctx.textAlign = "left";
   ctx.fillText("0", bx, by - Math.round(12 * unit));
   ctx.textAlign = "right";
-  ctx.fillText(`${labelKm} km`, bx + barW, by - Math.round(12 * unit));
+  ctx.fillText(scaleBar.label, bx + barW, by - Math.round(12 * unit));
   ctx.restore();
 
   if (opts.watermark) {
     ctx.save();
     ctx.font = `600 ${Math.max(11, Math.round(28 * unit))}px "DM Sans", sans-serif`;
-    ctx.fillStyle = opts.grayscale ? "rgba(24, 24, 24, 0.65)" : "rgba(255, 244, 230, 0.68)";
+    ctx.fillStyle = opts.grayscale
+      ? ATLAS_EXPORT_COLORS.watermarkGrayscale
+      : ATLAS_EXPORT_COLORS.watermarkColor;
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
     ctx.fillText(
@@ -316,30 +496,20 @@ export async function exportAtlasPrintPng(opts: AtlasPrintOptions): Promise<stri
     ctx.restore();
   }
 
-  if (opts.bookGutter) {
-    ctx.save();
-    const gutterHalf = Math.round(88 * unit);
-    ctx.fillStyle = "rgba(184, 92, 58, 0.14)";
-    ctx.fillRect(outW * 0.5 - gutterHalf, 0, gutterHalf * 2, outH);
-    ctx.setLineDash([Math.round(18 * unit), Math.round(12 * unit)]);
-    ctx.strokeStyle = "rgba(184, 92, 58, 0.85)";
-    ctx.lineWidth = Math.max(2, 3 * unit);
-    ctx.beginPath();
-    ctx.moveTo(outW * 0.5, 0);
-    ctx.lineTo(outW * 0.5, outH);
-    ctx.stroke();
-    ctx.restore();
+  const blob = await canvasToPngBlob(canvas);
+  const filename = buildExportFilename(opts.title, opts.filenameSuffix ?? "4k-print", "png");
+  if (blob && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+    if (opts.download !== false) {
+      return downloadBlobFile(blob, filename);
+    }
+    return URL.createObjectURL(blob);
   }
 
   const dataUrl = canvas.toDataURL("image/png");
   if (opts.download !== false) {
-    const slug = (opts.title || "hearthwrite-atlas")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
     const link = document.createElement("a");
     link.href = dataUrl;
-    link.download = `${slug || "atlas"}-${opts.filenameSuffix ?? "4k-print"}.png`;
+    link.download = filename;
     link.click();
   }
   return dataUrl;
@@ -347,7 +517,7 @@ export async function exportAtlasPrintPng(opts: AtlasPrintOptions): Promise<stri
 
 /**
  * Free 1200px Web-Share PNG export (1200x750, native 8:5) with full composited
- * pins, regions, routes, labels, compass rose, and scale bar for social sharing.
+ * pins, regions, routes, labels, compass rose, and calibrated scale bar for social sharing.
  */
 export async function exportAtlasWebSharePng(
   opts: Omit<AtlasPrintOptions, "width" | "height" | "grayscale" | "bookGutter" | "filenameSuffix" | "watermark">,
@@ -357,7 +527,6 @@ export async function exportAtlasWebSharePng(
     width: 1200,
     height: 750,
     grayscale: false,
-    bookGutter: false,
     cartouche: opts.cartouche,
     filenameSuffix: "web-1200px",
     watermark: true,

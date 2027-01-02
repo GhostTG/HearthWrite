@@ -337,11 +337,11 @@ export function useAtlasGestures(p: AtlasGestureParams) {
       }
       const last = vertices[vertices.length - 1];
       if (vertices.length < 200 && (!last || Math.hypot(snapped[0] - last[0], snapped[1] - last[1]) > .4)) setVertices(vertices.concat([snapped]));
-    } else if (tool === "label" && label.trim()) {
-      const text = label.trim();
+    } else if (tool === "label") {
+      const text = label.trim() || "New Label";
       void persist(async () => {
         await createMarker("label", [point], undefined, text);
-        setLabel("");
+        if (label.trim()) setLabel("");
       });
     }
   }, [coords, movedGeometry, createMarker, finish]);

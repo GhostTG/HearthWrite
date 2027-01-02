@@ -1,5 +1,11 @@
 import type { MapMarkerKind, MapPoint, PinIcon, RouteLineStyle } from "../mapMarkers";
-import { isPresetUnlocked, isSettingUnlocked, type AtlasEntitlements } from "./atlasPacks";
+import {
+  isPresetUnlocked,
+  isSettingUnlocked,
+  packIdForPreset,
+  packIdForSetting,
+  type AtlasEntitlements,
+} from "./atlasPacks";
 import type { LightingMood, WorldSetting } from "./mapModel";
 import type { Preset } from "./presets";
 
@@ -24,6 +30,8 @@ export interface StarterWorldTemplate {
   tagline: string;
   preset: Preset;
   fallbackPreset?: Preset;
+  fallbackName?: string;
+  fallbackTagline?: string;
   preferredSetting: WorldSetting;
   fallbackSetting: WorldSetting;
   style: string;
@@ -35,6 +43,22 @@ export interface StarterWorldTemplate {
   scaleKm?: number;
   seed: string;
   markers: StarterTemplateMarker[];
+  fallbackMarkers?: StarterTemplateMarker[];
+}
+
+export interface ResolvedStarterTemplateConfig {
+  preset: Preset;
+  setting: WorldSetting;
+  style: string;
+  name: string;
+  tagline: string;
+  markers: readonly StarterTemplateMarker[];
+  /** True when the template's native preset requires a paid expansion pack. */
+  requiresUnlock: boolean;
+  /** Pack ID needed to unlock the template's native preset (or preferred setting if preset is free). */
+  requiredPackId: string | null;
+  /** True when either preset or preferred setting fell back to a free alternative. */
+  isFallback: boolean;
 }
 
 export const STARTER_WORLD_TEMPLATES: readonly StarterWorldTemplate[] = [
@@ -364,10 +388,12 @@ export const STARTER_WORLD_TEMPLATES: readonly StarterWorldTemplate[] = [
     tagline: "Torchlit chambers, trap corridor, relic vault, and boss sanctum.",
     preset: "dungeon",
     fallbackPreset: "floorplan",
+    fallbackName: "Sunken Keep Vault",
+    fallbackTagline: "Torchlit stone halls, trap corridor, relic vault, and inner sanctum.",
     preferredSetting: "fantasy",
     fallbackSetting: "fantasy",
     style: "crystal_grotto",
-    fallbackStyle: "bunker",
+    fallbackStyle: "keep",
     lighting: "night",
     scaleKm: 1,
     seed: "starter-dungeon-delve-33",
@@ -429,18 +455,90 @@ export const STARTER_WORLD_TEMPLATES: readonly StarterWorldTemplate[] = [
         fontStyle: "caps",
       },
     ],
+    fallbackMarkers: [
+      {
+        name: "Sunken Entrance",
+        summary: "Collapsed stair descending beneath the old watchtower.",
+        kind: "pin",
+        x: 20,
+        y: 52,
+        swatch: "ok",
+        icon: "camp",
+      },
+      {
+        name: "Pendulum Corridor",
+        summary: "Pressure-plate hall littered with rusted blades.",
+        kind: "pin",
+        x: 44,
+        y: 46,
+        swatch: "accent",
+        icon: "hazard",
+      },
+      {
+        name: "Relic Vault",
+        summary: "Sealed side chamber holding the Wardens’ banner.",
+        kind: "pin",
+        x: 58,
+        y: 26,
+        swatch: "gold",
+        icon: "ruin",
+      },
+      {
+        name: "Obsidian Sanctum",
+        summary: "Fortified inner keep chamber where the guardian slumbers.",
+        kind: "pin",
+        x: 80,
+        y: 54,
+        swatch: "accent",
+        icon: "keep",
+      },
+      {
+        name: "Expedition Path",
+        summary: "Chalk-marked route taken by the party.",
+        kind: "route",
+        x: 50,
+        y: 50,
+        points: [[20, 52], [44, 46], [58, 26], [80, 54]],
+        swatch: "gold",
+        lineStyle: "dashed",
+      },
+      {
+        name: "THE DEEP VAULT",
+        summary: "Lower keep undercroft inscription.",
+        kind: "label",
+        x: 68,
+        y: 78,
+        swatch: "info",
+        fontSize: "md",
+        fontStyle: "caps",
+      },
+    ],
   },
 ] as const;
 
 export function resolveStarterTemplateConfig(
   template: StarterWorldTemplate,
   entitlements: AtlasEntitlements,
-): { preset: Preset; setting: WorldSetting; style: string } {
+): ResolvedStarterTemplateConfig {
   const presetOk = isPresetUnlocked(entitlements, template.preset);
+  const settingOk = isSettingUnlocked(entitlements, template.preferredSetting);
   const preset = presetOk ? template.preset : (template.fallbackPreset ?? "floorplan");
   const style = presetOk ? template.style : (template.fallbackStyle ?? template.style);
-  const setting = isSettingUnlocked(entitlements, template.preferredSetting)
-    ? template.preferredSetting
-    : template.fallbackSetting;
-  return { preset, setting, style };
+  const setting = settingOk ? template.preferredSetting : template.fallbackSetting;
+  const name = presetOk ? template.name : (template.fallbackName ?? template.name);
+  const tagline = presetOk ? template.tagline : (template.fallbackTagline ?? template.tagline);
+  const markers = presetOk ? template.markers : (template.fallbackMarkers ?? template.markers);
+  const presetPack = !presetOk ? packIdForPreset(template.preset) : null;
+  const settingPack = !settingOk ? packIdForSetting(template.preferredSetting) : null;
+  return {
+    preset,
+    setting,
+    style,
+    name,
+    tagline,
+    markers,
+    requiresUnlock: !presetOk,
+    requiredPackId: presetPack ?? settingPack,
+    isFallback: !presetOk || !settingOk,
+  };
 }

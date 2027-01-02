@@ -34,7 +34,7 @@ export const DEFAULT_ATLAS_PACKS: readonly AtlasPack[] = [
     price_embers: 500,
     kind: "genre",
     setting: "scifi",
-    summary: "Starports, orbital habitats, neon districts, and sci-fi interior modules.",
+    summary: "Sci-Fi genre tiles, starports, neon districts, and orbital facility interiors.",
   },
   {
     id: "atlas-contemporary",
@@ -66,7 +66,7 @@ export const DEFAULT_ATLAS_PACKS: readonly AtlasPack[] = [
     price_embers: 500,
     kind: "preset",
     preset: "dungeon",
-    summary: "Multi-chamber subterranean caverns, torchlit vaults, and dungeon environments.",
+    summary: "Forest wilds, highland passes, ruined battlefields, subterranean caverns, and dungeon systems.",
   },
   {
     id: "atlas-print-lore",
@@ -74,7 +74,7 @@ export const DEFAULT_ATLAS_PACKS: readonly AtlasPack[] = [
     price_embers: 400,
     kind: "feature",
     feature: "print_export",
-    summary: "4K high-DPI print-ready map exports, parchment frames, and chapter embeds.",
+    summary: "4K high-DPI print PNG & vector SVG exports, KDP grayscale ink, and archival title cartouches.",
   },
   {
     id: "atlas-all-genres",
@@ -82,7 +82,7 @@ export const DEFAULT_ATLAS_PACKS: readonly AtlasPack[] = [
     price_embers: 1500,
     kind: "bundle",
     includes: ["atlas-scifi", "atlas-contemporary", "atlas-historical", "atlas-post-apoc", "atlas-dungeon"],
-    summary: "Unlocks all 5 genre & cavern Atlas packs permanently (save 1,000 Embers).",
+    summary: "Unlocks all 5 genre & environment Atlas packs permanently (save 1,000 Embers).",
   },
 ] as const;
 
@@ -93,6 +93,28 @@ const SETTING_PACK_MAP: Partial<Record<WorldSetting, string>> = {
   post_apoc: "atlas-post-apoc",
 };
 
+const LEGACY_PRESET_ID_MAP: Record<string, string> = {
+  solar: "orbital",
+  planetary: "planet",
+};
+
+const CORE_FREE_PRESETS = ["world", "city", "floorplan", "orbital", "planet", "image"] as const;
+const ALL_UNLOCKED_PRESETS = ["world", "city", "floorplan", "dungeon", "orbital", "planet", "image"] as const;
+
+function normalizePresetIds(raw: readonly unknown[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    const id = String(item);
+    const canonical = LEGACY_PRESET_ID_MAP[id] ?? id;
+    if (!seen.has(canonical)) {
+      seen.add(canonical);
+      out.push(canonical);
+    }
+  }
+  return out;
+}
+
 export function normalizeAtlasEntitlements(raw?: Partial<AtlasEntitlements> | null): AtlasEntitlements {
   if (!raw || typeof raw !== "object") {
     // Fallback when running in standalone dev/storybook without WordPress boot
@@ -101,7 +123,7 @@ export function normalizeAtlasEntitlements(raw?: Partial<AtlasEntitlements> | nu
       embersBalance: 0,
       ownedPackIds: [],
       unlockedSettings: ["fantasy", "custom", "scifi", "contemporary", "historical", "post_apoc"],
-      unlockedPresets: ["world", "city", "floorplan", "dungeon", "solar", "planetary", "orbital", "image"],
+      unlockedPresets: [...ALL_UNLOCKED_PRESETS],
       unlockedFeatures: ["print_export"],
       packs: [...DEFAULT_ATLAS_PACKS],
       walletUrl: "/wallet/",
@@ -113,7 +135,9 @@ export function normalizeAtlasEntitlements(raw?: Partial<AtlasEntitlements> | nu
     embersBalance: Number(raw.embersBalance || 0),
     ownedPackIds: Array.isArray(raw.ownedPackIds) ? raw.ownedPackIds.map(String) : [],
     unlockedSettings: Array.isArray(raw.unlockedSettings) ? raw.unlockedSettings.map(String) : ["fantasy", "custom"],
-    unlockedPresets: Array.isArray(raw.unlockedPresets) ? raw.unlockedPresets.map(String) : ["world", "city", "floorplan", "solar", "planetary", "orbital", "image"],
+    unlockedPresets: Array.isArray(raw.unlockedPresets)
+      ? normalizePresetIds(raw.unlockedPresets)
+      : [...CORE_FREE_PRESETS],
     unlockedFeatures: Array.isArray(raw.unlockedFeatures) ? raw.unlockedFeatures.map(String) : [],
     packs: Array.isArray(raw.packs) && raw.packs.length > 0 ? raw.packs : [...DEFAULT_ATLAS_PACKS],
     walletUrl: String(raw.walletUrl || "/wallet/"),

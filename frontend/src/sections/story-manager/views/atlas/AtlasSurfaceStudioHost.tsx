@@ -5,12 +5,14 @@ import type { useDesk } from "../../deskContext";
 import { markerPoint, parseSketch, type SketchShape } from "../mapMarkers";
 import { AtlasStudio } from "./AtlasStudio";
 import { AtlasPackModal } from "./AtlasPackModal";
+import type { AtlasViewMode } from "./atlas3dMath";
 import {
   exportAtlasPrintPng,
   exportAtlasWebSharePng,
   type AtlasExportMarker,
   type AtlasExportSceneSpec,
 } from "./atlasExport";
+import { exportAtlasSvg } from "./atlasExportSvg";
 import {
   isPresetUnlocked,
   isPrintExportUnlocked,
@@ -32,6 +34,9 @@ export interface PendingSculptWipe {
 
 export interface AtlasSurfaceStudioHostProps {
   studio: boolean;
+  viewMode?: AtlasViewMode;
+  bookGutterPreview?: boolean;
+  onBookGutterPreview?: (enabled: boolean) => void;
   map: EntityRow;
   desk: ReturnType<typeof useDesk>;
   preset: AtlasBase;
@@ -70,7 +75,7 @@ export interface AtlasSurfaceStudioHostProps {
 
 export function AtlasSurfaceStudioHost(props: AtlasSurfaceStudioHostProps) {
   const {
-    studio, map, desk, preset, seed, mapStyle, styleOptions, mapSetting, lightingMood,
+    studio, viewMode = "2d", bookGutterPreview = false, onBookGutterPreview, map, desk, preset, seed, mapStyle, styleOptions, mapSetting, lightingMood,
     worldTheme, worldClimate, worldSeaLevel, layers, features, busy, temporal, list,
     markers, sketches, sculptOps, entitlements, unlockModal, pendingWipe, stageRef: stage, fileRef: file,
     editMap, choosePreset, onChangeStyle, onDraft, setPlaying, setCompare,
@@ -113,13 +118,15 @@ export function AtlasSurfaceStudioHost(props: AtlasSurfaceStudioHostProps) {
     [sketches, map.attrs.sketch],
   );
 
-  const mapWidthKm = Math.max(10, Number.parseInt(map.attrs.scale_km || map.attrs.width_km || "1000", 10) || 1000);
+  const rawWidthKm = Number(map.attrs.scale_km || map.attrs.width_km);
+  const mapWidthKm = Number.isFinite(rawWidthKm) && rawWidthKm > 0 ? Math.max(0.01, rawWidthKm) : 1000;
   const floorVal = Number(map.attrs.floor ?? map.attrs.floor_level ?? 0) || 0;
 
   function buildSceneSpec(): AtlasExportSceneSpec {
     return {
       preset,
       seed,
+      viewMode,
       style: mapStyle,
       setting: mapSetting,
       lighting: lightingMood,
@@ -146,6 +153,8 @@ export function AtlasSurfaceStudioHost(props: AtlasSurfaceStudioHostProps) {
         pins={pins}
         sculptOps={sculptOps}
         entitlements={entitlements}
+        bookGutterPreview={bookGutterPreview}
+        onBookGutterPreview={onBookGutterPreview}
         onLayer={(id, patch) => editMap({ layers: JSON.stringify({ ...layers, [id]: { ...layers[id], ...patch } }) })}
         onFeature={(id, enabled) => editMap({ features: JSON.stringify({ ...features, [id]: enabled }) })}
         onPreset={(nextPreset) => {
@@ -215,6 +224,26 @@ export function AtlasSurfaceStudioHost(props: AtlasSurfaceStudioHostProps) {
             return;
           }
           runExport();
+        }}
+        onExportSvg={(opts) => {
+          const runSvgExport = () => {
+            const canvas = stage.current?.querySelector("canvas.atlas-raster") as HTMLCanvasElement | null;
+            void exportAtlasSvg({
+              sourceCanvas: canvas,
+              sceneSpec: buildSceneSpec(),
+              title: map.name || "HearthWrite Atlas",
+              mapWidthKm,
+              markers: exportMarkers,
+              sketches: resolvedSketches,
+              layers,
+              ...opts,
+            }).catch(desk.fail);
+          };
+          if (!isPrintExportUnlocked(entitlements)) {
+            setUnlockModal({ packId: "atlas-print-lore", onAfter: runSvgExport });
+            return;
+          }
+          runSvgExport();
         }} /> : null}
       {unlockModal ? (
         <AtlasPackModal

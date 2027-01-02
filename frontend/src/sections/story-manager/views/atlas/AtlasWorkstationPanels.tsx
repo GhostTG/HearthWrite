@@ -23,6 +23,47 @@ import { TOOLS, type Tool } from "./atlasSurfaceTypes";
 
 export type EditMode = "select_obj" | "place" | "path" | "area" | "erase";
 
+export interface OutlinerEntry {
+  key: string;
+  op: SculptOp;
+  selectId: string | null;
+  gid?: string;
+  count: number;
+  opIds: string[];
+}
+
+/** Group multi-dab terrain/area brush strokes by `gid` into a single Outliner row (newest first). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function groupOutlinerOps(sculptOps: readonly SculptOp[]): OutlinerEntry[] {
+  const entries: OutlinerEntry[] = [];
+  const byGid = new Map<string, OutlinerEntry>();
+  for (let i = sculptOps.length - 1; i >= 0; i--) {
+    const op = sculptOps[i];
+    if (op.k === "blank" || op.k === "clear_zone") continue;
+    if (op.gid) {
+      const existing = byGid.get(op.gid);
+      if (existing) {
+        existing.count += 1;
+        if (op.id) existing.opIds.push(op.id);
+        continue;
+      }
+      const entry: OutlinerEntry = { key: `gid:${op.gid}`, op, selectId: op.id ?? null, gid: op.gid, count: 1, opIds: op.id ? [op.id] : [] };
+      byGid.set(op.gid, entry);
+      entries.push(entry);
+    } else {
+      entries.push({ key: op.id || `${op.k}-${op.x}-${op.y}-${i}`, op, selectId: op.id ?? null, count: 1, opIds: op.id ? [op.id] : [] });
+    }
+  }
+  return entries;
+}
+
+/** Remove an Outliner row cleanly: full `gid` stroke if grouped, or single op by id. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function removeOutlinerEntry(sculptOps: readonly SculptOp[], entry: Pick<OutlinerEntry, "gid" | "selectId" | "count">): SculptOp[] {
+  if (entry.gid && entry.count > 1) return sculptOps.filter((o) => o.gid !== entry.gid || o.k === "clear_zone");
+  return entry.selectId ? sculptOps.filter((o) => o.id !== entry.selectId) : [...sculptOps];
+}
+
 /** Live mini Tier 3 procedural asset preview thumbnail for the Edit Asset Browser & Variation picker. */
 const Tier3MiniThumb = memo(function Tier3MiniThumb({ assetId }: { assetId: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -361,10 +402,7 @@ export const AtlasAssetBrowser = memo(function AtlasAssetBrowser({
     return groups;
   }, [preset, tools, editMode, entitlements, onRequestUnlock]);
 
-  const placedList = useMemo(
-    () => sculptOps.filter((o) => o.k !== "blank" && o.k !== "clear_zone").slice().reverse(),
-    [sculptOps],
-  );
+  const placedList = useMemo(() => groupOutlinerOps(sculptOps), [sculptOps]);
 
   const labelByKind = useMemo(() => {
     const m = new Map<string, string>();
@@ -403,28 +441,19 @@ export const AtlasAssetBrowser = memo(function AtlasAssetBrowser({
             <p className="atlas-sidebar__empty">No placed assets or strokes yet.</p>
           ) : (
             <ul className="atlas-outliner">
-              {placedList.map((op) => {
-                const isSel = Boolean(selectedOpId && op.id === selectedOpId);
+              {placedList.map((entry) => {
+                const { op } = entry;
+                const isSel = Boolean(selectedOpId && (entry.selectId === selectedOpId || entry.opIds.includes(selectedOpId)));
+                const baseName = labelByKind.get(op.k) ?? op.k;
+                const deleteToken = entry.gid && entry.count > 1 ? `gid:${entry.gid}` : entry.selectId;
                 return (
-                  <li key={op.id || `${op.k}-${op.x}-${op.y}`} className={isSel ? "is-selected" : undefined}>
-                    <button
-                      type="button"
-                      className="atlas-outliner__pick"
-                      onClick={() => onSelectOp(op.id ?? null)}
-                    >
+                  <li key={entry.key} className={isSel ? "is-selected" : undefined}>
+                    <button type="button" className="atlas-outliner__pick" onClick={() => onSelectOp(entry.selectId)}>
                       <span className="atlas-outliner__ico"><AssetGlyph id={op.k} /></span>
-                      <span className="atlas-outliner__name">{labelByKind.get(op.k) ?? op.k}</span>
+                      <span className="atlas-outliner__name">{entry.count > 1 ? `${baseName} (${entry.count})` : baseName}</span>
                     </button>
-                    {op.id ? (
-                      <button
-                        type="button"
-                        className="atlas-outliner__del"
-                        aria-label="Delete item"
-                        title="Delete"
-                        onClick={() => onDeleteOp(op.id!)}
-                      >
-                        ×
-                      </button>
+                    {deleteToken ? (
+                      <button type="button" className="atlas-outliner__del" aria-label={entry.count > 1 ? `Delete ${baseName} stroke` : "Delete item"} title={entry.count > 1 ? "Delete stroke" : "Delete"} onClick={() => onDeleteOp(deleteToken)}>×</button>
                     ) : null}
                   </li>
                 );

@@ -118,6 +118,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const [pendingWipe, setPendingWipe] = useState<PendingSculptWipe | null>(null);
   const [mobileSheet, setMobileSheet] = useState<"assets" | "props">("assets");
   const [warn3dOpen, setWarn3dOpen] = useState(false);
+  const [bookGutterPreview, setBookGutterPreview] = useState(false);
   const [readerPreview, setReaderPreview] = useState(false);
   const storyChapters = useMemo(() => flattenStoryChapters(desk.payload.tree), [desk.payload.tree]);
   const [previewChapter, setPreviewChapter] = useState<number>(() => Math.max(1, storyChapters.length));
@@ -260,7 +261,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   const worldSeaLevel = worldSeaLevelOf(map.attrs.sea_level);
   const styleOptions = stylesForPreset(preset);
   const temporal = map.attrs.temporal_enabled === "1";
-  const mapWidthKm = Math.max(1, Number(map.attrs.scale_km || map.attrs.width_km || 1000) || 1000);
+  const rawMapWidthKm = Number(map.attrs.scale_km || map.attrs.width_km);
+  const mapWidthKm = Number.isFinite(rawMapWidthKm) && rawMapWidthKm > 0 ? Math.max(0.01, rawMapWidthKm) : 1000;
   const layers = useMemo(() => readLayers(map.attrs.layers, preset), [map.attrs.layers, preset]);
   const features = useMemo(() => readFeatures(map.attrs.features), [map.attrs.features]);
   const image = map.media_url || map.attrs.image_url;
@@ -727,8 +729,13 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       if (proc) materializeProceduralOp(proc, "delete", undefined, true);
       return;
     }
-    const next = sculptOpsRef.current.filter((o) => o.id !== id);
-    if (selectedOpId === id) setSelectedOpId(null);
+    const explicitGid = id.startsWith("gid:") ? id.slice(4) : null;
+    const targetGid = explicitGid ?? sculptOpsRef.current.find((o) => o.id === id)?.gid;
+    const dropGroup = Boolean(explicitGid || (targetGid && sculptOpsRef.current.some((o) => o.gid === targetGid && o.id !== id && o.k !== "clear_zone")));
+    const next = dropGroup
+      ? sculptOpsRef.current.filter((o) => o.gid !== targetGid || o.k === "clear_zone")
+      : sculptOpsRef.current.filter((o) => o.id !== id);
+    if (selectedOpId && !next.some((o) => o.id === selectedOpId)) setSelectedOpId(null);
     commitOps(next);
   }
 
@@ -1202,6 +1209,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
                   pathTool={pathTool} preview={preview} vertices={vertices} sketches={sketches} trail={trail} trailNumbers={trailNumbers}
                   mapWidthKm={mapWidthKm} worldSim={liveWorldSim} isSpaceMap={mapSetting === "scifi" || preset === "orbital" || preset === "planet"}
                   start={start} startVertex={onTemporalStartVertex} insertVertex={onTemporalInsertVertex} removeVertex={onTemporalRemoveVertex} finish={finish} />
+                {bookGutterPreview ? <div className="atlas-book-gutter-preview" aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, left: "50%", width: "4.6%", transform: "translateX(-50%)", pointerEvents: "none", zIndex: 12, background: "color-mix(in srgb, var(--cbtn) 16%, transparent)", borderLeft: "1px dashed color-mix(in srgb, var(--cbtn) 65%, transparent)", borderRight: "1px dashed color-mix(in srgb, var(--cbtn) 65%, transparent)" }}><span style={{ position: "absolute", top: 0, bottom: 0, left: "50%", borderLeft: "1.5px dashed color-mix(in srgb, var(--cbtn) 88%, transparent)" }} /></div> : null}
               </div>
             </div>
             {submapMenu ? (
@@ -1273,7 +1281,7 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
         ) : null}
         </div>}
       <AtlasSurfaceStudioHost
-        studio={studio} map={map} desk={desk} preset={preset} seed={seed} mapStyle={mapStyle} styleOptions={styleOptions}
+        studio={studio} viewMode={viewMode} bookGutterPreview={bookGutterPreview} onBookGutterPreview={setBookGutterPreview} map={map} desk={desk} preset={preset} seed={seed} mapStyle={mapStyle} styleOptions={styleOptions}
         mapSetting={mapSetting} lightingMood={lightingMood} worldTheme={worldTheme} worldClimate={worldClimate}
         worldSeaLevel={worldSeaLevel} layers={layers} features={features} busy={busy} temporal={temporal} list={list}
         markers={markers} sketches={sketches} sculptOps={sculptOps} entitlements={entitlements} unlockModal={unlockModal}

@@ -19,7 +19,7 @@ const STORY_OVERLAYS: readonly (readonly [Layer, string])[] = [
   ["labels", "Labels"],
 ];
 
-export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = "fantasy", floor = 0, lighting = "day", theme = "parchment", climate, seaLevel, layers, features, busy, readerVisible, temporal, listView, mapWidthKm, pins, sculptOps, entitlements, onLayer, onFeature, onPreset, onStyle, onSetting, onFloor, onLighting, onTheme, onClimate, onSeaLevel, onSeed, onToggleTemporal, onToggleMarkers, onNewSubmap, onUpload, onReaderVisible, onExportPrint, onExportWebShare }: {
+export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = "fantasy", floor = 0, lighting = "day", theme = "parchment", climate, seaLevel, layers, features, busy, readerVisible, temporal, listView, mapWidthKm, pins, sculptOps, entitlements, bookGutterPreview, onBookGutterPreview, onLayer, onFeature, onPreset, onStyle, onSetting, onFloor, onLighting, onTheme, onClimate, onSeaLevel, onSeed, onToggleTemporal, onToggleMarkers, onNewSubmap, onUpload, onReaderVisible, onExportPrint, onExportSvg, onExportWebShare }: {
   preset: AtlasBase; seed: string; style: string; styleOptions?: ReadonlyArray<readonly [string, string]>; setting?: WorldSetting; floor?: number; lighting?: LightingMood; theme?: WorldTheme; climate: WorldClimate; seaLevel: WorldSeaLevel; layers: Layers; features: GeneratedFeatures; busy: boolean;
   readerVisible?: boolean;
   temporal?: boolean;
@@ -28,6 +28,8 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
   pins?: Array<{ id: number; name: string; x: number; y: number }>;
   sculptOps?: SculptOp[];
   entitlements?: AtlasEntitlements;
+  bookGutterPreview?: boolean;
+  onBookGutterPreview?: (enabled: boolean) => void;
   onLayer: (id: Layer, patch: Partial<LayerState>) => void;
   onFeature: (id: GeneratedFeature, enabled: boolean) => void;
   onPreset: (preset: Preset) => void;
@@ -44,6 +46,7 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
   onUpload: () => void;
   onReaderVisible?: (visible: boolean) => void;
   onExportPrint?: (opts: { grayscale: boolean; cartouche: boolean; bookGutter: boolean }) => void;
+  onExportSvg?: (opts: { grayscale: boolean; cartouche: boolean }) => void;
   onExportWebShare?: (opts: { cartouche: boolean }) => void;
 }) {
   const optionalFeatures = featuresForPreset(preset);
@@ -56,7 +59,12 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
     : availableTravelModes[0].id;
   const [printGrayscale, setPrintGrayscale] = useState(false);
   const [printCartouche, setPrintCartouche] = useState(true);
-  const [printGutter, setPrintGutter] = useState(false);
+  const [localGutter, setLocalGutter] = useState(false);
+  const showGutter = onBookGutterPreview ? Boolean(bookGutterPreview) : localGutter;
+  const setShowGutter = (next: boolean) => {
+    if (onBookGutterPreview) onBookGutterPreview(next);
+    else setLocalGutter(next);
+  };
 
   const supportsTravel = preset === "world" || preset === "orbital" || preset === "planet";
   const hasTravelEndpoints = supportsTravel && Boolean(pins && pins.length >= 2);
@@ -230,9 +238,9 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
           </div>
         </>
       ) : null}
-      {onExportWebShare || onExportPrint ? (
+      {onExportWebShare || onExportPrint || onExportSvg ? (
         <div className="atlas-settings">
-          <strong>Export Map PNG</strong>
+          <strong>Export Map</strong>
           <div className="atlas-layer"><label><input type="checkbox" checked={printCartouche} onChange={(e) => setPrintCartouche(e.target.checked)} /> Title cartouche</label></div>
           {onExportWebShare ? (
             <button
@@ -243,17 +251,30 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
               Export Web PNG (1200px · Free)
             </button>
           ) : null}
-          {onExportPrint ? (
+          {onExportPrint || onExportSvg ? (
             <>
               <div className="atlas-layer"><label><input type="checkbox" checked={printGrayscale} onChange={(e) => setPrintGrayscale(e.target.checked)} /> Grayscale ink (KDP)</label></div>
-              <div className="atlas-layer"><label><input type="checkbox" checked={printGutter} onChange={(e) => setPrintGutter(e.target.checked)} /> Two-page book gutter</label></div>
-              <button
-                type="button"
-                className="btn sm pri"
-                onClick={() => onExportPrint({ grayscale: printGrayscale, cartouche: printCartouche, bookGutter: printGutter })}
-              >
-                {entitlements && !isPrintExportUnlocked(entitlements) ? "Unlock 4K Print Export (400 EMB)" : "Export 4K Print PNG"}
-              </button>
+              <div className="atlas-layer"><label><input type="checkbox" checked={showGutter} onChange={(e) => setShowGutter(e.target.checked)} /> Book gutter guide (preview)</label></div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                {onExportPrint ? (
+                  <button
+                    type="button"
+                    className="btn sm pri"
+                    onClick={() => onExportPrint({ grayscale: printGrayscale, cartouche: printCartouche, bookGutter: false })}
+                  >
+                    {entitlements && !isPrintExportUnlocked(entitlements) ? "Unlock 4K Print PNG (400 EMB)" : "Export 4K Print PNG"}
+                  </button>
+                ) : null}
+                {onExportSvg ? (
+                  <button
+                    type="button"
+                    className="btn sm"
+                    onClick={() => onExportSvg({ grayscale: printGrayscale, cartouche: printCartouche })}
+                  >
+                    {entitlements && !isPrintExportUnlocked(entitlements) ? "Unlock Export SVG (400 EMB)" : "Export SVG"}
+                  </button>
+                ) : null}
+              </div>
             </>
           ) : null}
         </div>
