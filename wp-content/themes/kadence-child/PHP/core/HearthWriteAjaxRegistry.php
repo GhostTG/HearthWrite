@@ -456,6 +456,12 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_reader_codex_payload' => ['mutating' => false, 'auth' => 'guest', 'nonce' => 'hw_story_nonce', 'limit' => 120, 'window' => 60],
             'hw_arc_recap_save' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 30, 'window' => 3600],
             'hw_arena_promote_to_story' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_arena_nonce', 'limit' => 5, 'window' => 3600],
+
+            /* Wave 4: Public Curated Shelves, Taste Neighbors & Early Readers */
+            'hw_toggle_list_follow' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 60, 'window' => 60],
+            'hw_public_shelves_for_story' => ['mutating' => false, 'auth' => 'guest', 'nonce' => 'hw_story_nonce', 'limit' => 120, 'window' => 60],
+            'hw_save_taste_neighbors_pref' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 3600],
+            'hw_author_milestone_thank_you' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 5, 'window' => 3600],
         ];
 
         /**
@@ -598,6 +604,25 @@ if (!function_exists('hw_ajax_registry_guard')) {
             $arena_ajax = dirname(__DIR__) . '/content/HearthWriteArenaAjax.php';
             if (is_readable($arena_ajax)) {
                 require_once $arena_ajax;
+            }
+        }
+
+        // Lazily load Wave 4A Public Curated Shelves & Taste Neighbors handlers.
+        if (
+            in_array($action, ['hw_toggle_list_follow', 'hw_public_shelves_for_story', 'hw_save_taste_neighbors_pref'], true)
+            && !function_exists('hw_public_shelves_install')
+        ) {
+            $public_shelves = dirname(__DIR__) . '/core/HearthWritePublicShelves.php';
+            if (is_readable($public_shelves)) {
+                require_once $public_shelves;
+            }
+        }
+
+        // Lazily load Wave 4B Early Readers milestone thank-you handler.
+        if ($action === 'hw_author_milestone_thank_you' && !function_exists('hw_early_readers_install')) {
+            $early_readers = dirname(__DIR__) . '/story-reader/HearthWriteEarlyReaders.php';
+            if (is_readable($early_readers)) {
+                require_once $early_readers;
             }
         }
     }

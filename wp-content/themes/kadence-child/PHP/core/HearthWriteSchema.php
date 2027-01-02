@@ -37,7 +37,7 @@ if (!defined('HW_SCHEMA_VERSION')) {
      * table or index changes. The `schema_manifest` drift rule fails the build
      * if a module's own version constant moves without that happening.
      */
-    define('HW_SCHEMA_VERSION', 27);
+    define('HW_SCHEMA_VERSION', 28);
 }
 
 if (!defined('HW_SCHEMA_LOCK_NAME')) {
@@ -189,6 +189,7 @@ if (!function_exists('hw_schema_known_tables')) {
             'hw_beta_circles',
             'hw_beta_circle_members',
             'hw_story_arc_recaps',
+            'hw_reader_list_follows',
         ], true);
         return $tables;
     }
@@ -411,6 +412,8 @@ if (!function_exists('hw_schema_installers')) {
             'hw_shoutouts_install' => ['tables' => 1, 'lazy' => true, 'note' => 'native author shout-out swaps and signed attribution counters'],
             'hw_beta_circles_install' => ['tables' => 2, 'lazy' => true, 'note' => 'persistent beta reader circles, members, and redline note columns'],
             'hw_reader_codex_install' => ['tables' => 1, 'lazy' => true, 'note' => 'story arc recaps and spoiler-gated reader codex'],
+            'hw_public_shelves_install' => ['tables' => 1, 'lazy' => true, 'note' => 'public followable curated shelves and reader list follow counters'],
+            'hw_early_readers_install' => ['tables' => 1, 'lazy' => true, 'note' => 'early-reader founding cohort and milestone thank-you state'],
         ];
     }
 }
