@@ -263,41 +263,53 @@ if (!function_exists('hw_seo_og_render_png_bytes')) {
         imagealphablending($im, true);
         imagesavealpha($im, true);
 
-        // Walnut Clay palette colors (server-side GD bitmap).
-        $bg = imagecolorallocate($im, 35, 26, 21);          // #231a15 walnut ground
-        $slab = imagecolorallocate($im, 47, 35, 29);        // #2f231d raised clay slab
-        $slab_border = imagecolorallocate($im, 72, 54, 44); // subtle warm rim
-        $accent = imagecolorallocate($im, 184, 92, 58);     // #b85c3a locked ember accent
-        $accent_soft = imagecolorallocate($im, 205, 138, 110); // #cd8a6e dark-mode link tone
-        $ink = imagecolorallocate($im, 244, 236, 228);      // warm ivory ink
-        $muted = imagecolorallocate($im, 188, 171, 158);    // muted prose ink
-        $pill_bg = imagecolorallocate($im, 60, 44, 36);
+        // Deep matte walnut bookcloth palette (matches HearthWrite v2 editorial OG system).
+        $bg = imagecolorallocate($im, 20, 15, 11);                  // #140f0b matte walnut
+        $rule_gold = imagecolorallocatealpha($im, 214, 186, 146, 92); // fine bookplate outer rule
+        $rule_soft = imagecolorallocatealpha($im, 214, 186, 146, 108); // fine bookplate inner rule
+        $rule_div = imagecolorallocatealpha($im, 241, 230, 216, 106);  // quiet footer hairline
+        $accent_soft = imagecolorallocate($im, 205, 138, 110);      // #cd8a6e dark-mode link tone
+        $ink = imagecolorallocate($im, 241, 230, 216);              // #f1e6d8 warm ivory ink
+        $muted = imagecolorallocate($im, 181, 164, 148);            // #b5a494 muted prose ink
+        $faint = imagecolorallocate($im, 132, 116, 103);            // #847467 quiet metadata ink
+        $cover_rim = imagecolorallocatealpha($im, 241, 230, 216, 96);
 
         imagefilledrectangle($im, 0, 0, $w, $h, $bg);
-        // Outer slab + top ember bar.
-        imagefilledrectangle($im, 36, 36, $w - 36, $h - 36, $slab);
-        imagerectangle($im, 36, 36, $w - 36, $h - 36, $slab_border);
-        imagefilledrectangle($im, 36, 36, $w - 36, 46, $accent);
+        // Fine double-hairline hardcover bookplate frame (no slab box, no flat top stripe).
+        imagerectangle($im, 28, 28, $w - 29, $h - 29, $rule_gold);
+        imagerectangle($im, 35, 35, $w - 36, $h - 36, $rule_soft);
 
-        $text_x = 84;
-        $max_w = 1030;
+        $text_x = 88;
+        $max_w = 1024;
 
-        // Optional 2:3 book cover composite on the left.
+        // Optional 2:3 book cover composite on the left with soft multi-step shadow.
         if (!empty($card['cover_file'])) {
             $raw_bytes = @file_get_contents((string) $card['cover_file']);
             $cov = $raw_bytes !== false ? @imagecreatefromstring($raw_bytes) : false;
             if ($cov !== false) {
                 $cw = imagesx($cov);
                 $ch = imagesy($cov);
-                $dst_w = 276;
-                $dst_h = 414;
-                $dst_x = 78;
-                $dst_y = 112;
-                imagefilledrectangle($im, $dst_x - 4, $dst_y - 4, $dst_x + $dst_w + 4, $dst_y + $dst_h + 4, $slab_border);
+                $dst_w = 282;
+                $dst_h = 423;
+                $dst_x = 82;
+                $dst_y = 104;
+                for ($step = 12; $step >= 1; $step--) {
+                    $alpha = 112 + (int) round(($step / 12) * 14);
+                    $sh = imagecolorallocatealpha($im, 0, 0, 0, min(126, $alpha));
+                    imagefilledrectangle(
+                        $im,
+                        $dst_x - $step,
+                        $dst_y - $step + 6,
+                        $dst_x + $dst_w + $step,
+                        $dst_y + $dst_h + $step + 10,
+                        $sh
+                    );
+                }
                 imagecopyresampled($im, $cov, $dst_x, $dst_y, 0, 0, $dst_w, $dst_h, $cw, $ch);
+                imagerectangle($im, $dst_x, $dst_y, $dst_x + $dst_w, $dst_y + $dst_h, $cover_rim);
                 imagedestroy($cov);
-                $text_x = 396;
-                $max_w = 720;
+                $text_x = 416;
+                $max_w = 696;
             }
         }
 
@@ -306,48 +318,45 @@ if (!function_exists('hw_seo_og_render_png_bytes')) {
         $f_serif_r = hw_seo_find_ttf_font('serif_regular');
         $f_sans_b = hw_seo_find_ttf_font('sans_bold');
 
-        // Badge pill
-        $badge = (string) ($card['badge'] ?? 'HEARTHWRITE');
-        $badge_w = max(140, (int) (strlen($badge) * 11 + 32));
-        imagefilledrectangle($im, $text_x, 96, $text_x + $badge_w, 130, $pill_bg);
-        imagefilledrectangle($im, $text_x, 96, $text_x + 5, 130, $accent);
-        hw_seo_og_draw_text($im, 12, $text_x + 16, 118, $accent_soft, $f_sans_b, $badge);
+        // Quiet brand header (Cormorant Garamond, proper brand casing, zero pill chrome).
+        hw_seo_og_draw_text($im, 20, $text_x, 118, $accent_soft, $f_serif_b, 'HearthWrite');
 
-        // Title (up to 2 lines)
-        $title_lines = hw_seo_og_wrap_lines((string) ($card['title'] ?? ''), $f_serif_b, 38, $max_w, 2);
-        $y = 192;
+        // Title (up to 2 lines in Cormorant Garamond).
+        $title_lines = hw_seo_og_wrap_lines((string) ($card['title'] ?? ''), $f_serif_b, 44, $max_w, 2);
+        $y = 204;
         foreach ($title_lines as $tl) {
-            hw_seo_og_draw_text($im, 38, $text_x, $y, $ink, $f_serif_b, $tl);
-            $y += 52;
+            hw_seo_og_draw_text($im, 44, $text_x, $y, $ink, $f_serif_b, $tl);
+            $y += 58;
         }
 
-        // Byline
+        // Byline (Lora Italic).
         if (!empty($card['byline'])) {
             hw_seo_og_draw_text($im, 19, $text_x, $y + 4, $accent_soft, $f_serif_i ?: $f_serif_r, (string) $card['byline']);
-            $y += 40;
+            $y += 42;
         }
 
-        // Meta stats line
+        // Meta stats line (DM Sans).
         if (!empty($card['meta'])) {
-            hw_seo_og_draw_text($im, 14, $text_x, $y + 4, $muted, $f_sans_b, (string) $card['meta']);
-            $y += 36;
+            hw_seo_og_draw_text($im, 13, $text_x, $y + 4, $faint, $f_sans_b, (string) $card['meta']);
+            $y += 38;
         }
 
-        // Excerpt (up to 3 lines)
+        // Excerpt (up to 3 lines in Lora Regular).
         if (!empty($card['excerpt'])) {
             $ex_lines = hw_seo_og_wrap_lines((string) $card['excerpt'], $f_serif_r, 16, $max_w, 3);
             $y += 8;
             foreach ($ex_lines as $el) {
-                if ($y > 505) {
+                if ($y > 492) {
                     break;
                 }
                 hw_seo_og_draw_text($im, 16, $text_x, $y, $muted, $f_serif_r, $el);
-                $y += 28;
+                $y += 30;
             }
         }
 
-        // Footer brand signature
-        hw_seo_og_draw_text($im, 14, $text_x, 554, $accent_soft, $f_sans_b, 'Hearthwrite');
+        // Quiet editorial footer rule + domain signature.
+        imageline($im, $text_x, 514, $w - 84, 514, $rule_div);
+        hw_seo_og_draw_text($im, 13, $text_x, 550, $accent_soft, $f_sans_b, 'hearthwrite.com');
 
         ob_start();
         imagepng($im, null, 6);

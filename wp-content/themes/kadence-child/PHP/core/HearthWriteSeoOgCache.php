@@ -38,12 +38,14 @@ if (!function_exists('hw_seo_ttf_font_candidates')) {
                 'IBMPlexSerif-SemiBold.ttf',
             ],
             'serif_italic' => [
+                'Lora-Italic.ttf',
                 'CormorantGaramond-Italic.ttf',
                 'CormorantGaramond-MediumItalic.ttf',
                 'cormorant-garamond-italic.ttf',
                 'IBMPlexSerif-Italic.ttf',
             ],
             'serif_regular' => [
+                'Lora-Regular.ttf',
                 'CormorantGaramond-Regular.ttf',
                 'CormorantGaramond-Medium.ttf',
                 'cormorant-garamond-regular.ttf',
@@ -51,6 +53,7 @@ if (!function_exists('hw_seo_ttf_font_candidates')) {
             ],
             'sans_bold' => [
                 'DMSans-Bold.ttf',
+                'DMSans-Medium.ttf',
                 'DMSans-SemiBold.ttf',
                 'dm-sans-bold.ttf',
                 'IBMPlexSans-Bold.ttf',
@@ -182,7 +185,7 @@ if (!function_exists('hw_seo_og_cache_key')) {
             ? (string) sanitize_title($slug)
             : strtolower((string) preg_replace('/[^a-z0-9_-]/i', '-', $slug));
         $norm_ver = trim(preg_replace('/[^a-zA-Z0-9._-]/', '', $version) ?: '');
-        $payload = sprintf('ogv2|%s|%d|%s|%s', $norm_kind !== '' ? $norm_kind : 'site', max(0, $id), $norm_slug, $norm_ver);
+        $payload = sprintf('ogv3|%s|%d|%s|%s', $norm_kind !== '' ? $norm_kind : 'site', max(0, $id), $norm_slug, $norm_ver);
         return substr(hash('sha256', $payload), 0, 32);
     }
 }

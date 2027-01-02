@@ -668,4 +668,21 @@ final class SeoCanonicalAndOgTest extends HearthwriteUnitTestCase {
         $this->assertStringNotContainsString('SECRET PAYWALLED', $gated_desc);
         $this->assertStringContainsString('Ember Crown', $gated_desc);
     }
+
+    public function test_per_route_static_og_cards_and_brand_casing(): void {
+        Functions\when('get_bloginfo')->justReturn('Hearthwrite');
+        $this->assertSame('HearthWrite', hw_seo_site_name());
+
+        $theme_dir = dirname(__DIR__, 2) . '/wp-content/themes/kadence-child';
+        Functions\when('get_stylesheet_directory')->justReturn($theme_dir);
+        Functions\when('get_stylesheet_directory_uri')->justReturn('https://hearthwrite.com/wp-content/themes/kadence-child');
+
+        $home_url = hw_seo_static_og_image_url('home');
+        $authors_url = hw_seo_static_og_image_url('authors');
+        $founding_url = hw_seo_static_og_image_url('founding');
+
+        $this->assertStringContainsString('/assets/og/og-home.jpg?v=', $home_url);
+        $this->assertStringContainsString('/assets/og/og-authors.jpg?v=', $authors_url);
+        $this->assertStringContainsString('/assets/og/og-founding.jpg?v=', $founding_url);
+    }
 }

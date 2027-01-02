@@ -19,7 +19,11 @@ if (!function_exists('hw_seo_document_separator')) {
 
 if (!function_exists('hw_seo_site_name')) {
     function hw_seo_site_name() {
-        return (string) get_bloginfo('name', 'display');
+        $name = (string) get_bloginfo('name', 'display');
+        if (strcasecmp(trim($name), 'HearthWrite') === 0) {
+            return 'HearthWrite';
+        }
+        return $name;
     }
 }
 
@@ -887,6 +891,34 @@ if (!function_exists('hw_seo_og_card_url')) {
     }
 }
 
+if (!function_exists('hw_seo_static_og_image_url')) {
+    /**
+     * Resolve pre-rendered 1200x630 static OG image URL for key landing routes.
+     *
+     * @param string $route_key 'home' | 'authors' | 'founding'
+     * @return string
+     */
+    function hw_seo_static_og_image_url(string $route_key = 'home'): string {
+        $map = [
+            'home' => 'og-home.jpg',
+            'authors' => 'og-authors.jpg',
+            'founding' => 'og-founding.jpg',
+        ];
+        $file = $map[$route_key] ?? $map['home'];
+        if (!function_exists('get_stylesheet_directory') || !function_exists('get_stylesheet_directory_uri')) {
+            return '';
+        }
+        $theme_dir = rtrim((string) get_stylesheet_directory(), "/\\");
+        $abs_path = $theme_dir . '/assets/og/' . $file;
+        if (!is_readable($abs_path)) {
+            return '';
+        }
+        $ver = (int) @filemtime($abs_path);
+        $base_uri = rtrim((string) get_stylesheet_directory_uri(), '/') . '/assets/og/' . $file;
+        return $ver > 0 ? add_query_arg('v', (string) $ver, $base_uri) : $base_uri;
+    }
+}
+
 if (!function_exists('hw_seo_open_graph_context')) {
     /**
      * Resolve Open Graph & Twitter card fields for the active request.
@@ -899,11 +931,19 @@ if (!function_exists('hw_seo_open_graph_context')) {
         $desc = hw_seo_resolve_description();
         $url = hw_seo_canonical_url();
         $image = '';
+        $image_type = 'image/png';
         $is_og_card = false;
         $type = 'website';
         $extra = [];
 
         $story_space_id = hw_seo_communities_story_space_id();
+        $page_slug = '';
+        if (function_exists('is_singular') && is_singular('page') && function_exists('get_queried_object')) {
+            $qobj = get_queried_object();
+            if ($qobj instanceof WP_Post && isset($qobj->post_name)) {
+                $page_slug = sanitize_title((string) $qobj->post_name);
+            }
+        }
 
         if (is_singular('story')) {
             $id = (int) get_the_ID();
@@ -953,7 +993,13 @@ if (!function_exists('hw_seo_open_graph_context')) {
                 $image = (string) hw_seo_og_card_url(['kind' => 'profile', 'id' => $uid]);
                 $is_og_card = true;
             } else {
-                $image = (string) hw_seo_og_card_url(['kind' => 'site']);
+                $static_home = hw_seo_static_og_image_url('home');
+                if ($static_home !== '') {
+                    $image = $static_home;
+                    $image_type = 'image/jpeg';
+                } else {
+                    $image = (string) hw_seo_og_card_url(['kind' => 'site']);
+                }
                 $is_og_card = true;
             }
         } elseif (hw_seo_collections_hub_is_page()) {
@@ -980,8 +1026,29 @@ if (!function_exists('hw_seo_open_graph_context')) {
             $is_og_card = true;
         } else {
             $url = hw_seo_canonical_url();
-            $image = (string) hw_seo_og_card_url(['kind' => 'site']);
+            $route_key = 'home';
+            if ($page_slug === 'founding-authors') {
+                $route_key = 'founding';
+            } elseif ($page_slug === 'for-authors' || $page_slug === 'migrate-from-royal-road') {
+                $route_key = 'authors';
+            }
+            $static_img = hw_seo_static_og_image_url($route_key);
+            if ($static_img !== '') {
+                $image = $static_img;
+                $image_type = 'image/jpeg';
+            } else {
+                $image = (string) hw_seo_og_card_url(['kind' => 'site']);
+            }
             $is_og_card = true;
+            if ($desc === null || $desc === '') {
+                if ($route_key === 'founding') {
+                    $desc = __('Open to the first 100 serial authors on HearthWrite. Non-exclusive rights, 70–90% revenue splits, and the permanent First Hearth collection.', 'default');
+                } elseif ($route_key === 'authors') {
+                    $desc = __('Story Manager, lore index, story timelines, and procedural 2D maps in one free studio for serialized fiction.', 'default');
+                } else {
+                    $desc = __('Read and write serialized fiction. Free to read, and built as an independent studio for serial authors and their worlds.', 'default');
+                }
+            }
         }
 
         if ($image === '') {
@@ -1013,6 +1080,7 @@ if (!function_exists('hw_seo_open_graph_context')) {
             'description' => is_string($desc) ? $desc : '',
             'url' => (string) $url,
             'image' => (string) $image,
+            'image_type' => (string) $image_type,
             'image_alt' => (string) $image_alt,
             'is_og_card' => $is_og_card,
             'twitter_site' => trim($twitter_site),
@@ -1034,6 +1102,7 @@ if (!function_exists('hw_seo_open_graph_output')) {
         $desc = (string) $ctx['description'];
         $url = (string) $ctx['url'];
         $image = (string) $ctx['image'];
+        $image_type = !empty($ctx['image_type']) ? (string) $ctx['image_type'] : 'image/png';
         $image_alt = (string) $ctx['image_alt'];
         $is_og_card = !empty($ctx['is_og_card']);
         $twitter_site = (string) $ctx['twitter_site'];
@@ -1059,7 +1128,7 @@ if (!function_exists('hw_seo_open_graph_output')) {
             if ($is_og_card) {
                 echo '<meta property="og:image:width" content="1200" />' . "\n";
                 echo '<meta property="og:image:height" content="630" />' . "\n";
-                echo '<meta property="og:image:type" content="image/png" />' . "\n";
+                echo '<meta property="og:image:type" content="' . esc_attr($image_type) . '" />' . "\n";
             }
             echo '<meta name="twitter:image" content="' . esc_url($image) . '" />' . "\n";
         }
