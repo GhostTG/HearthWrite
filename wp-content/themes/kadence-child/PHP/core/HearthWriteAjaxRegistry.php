@@ -443,6 +443,19 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_collab_respond' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20],
             'hw_collab_remove' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20],
             'hw_collab_update_split' => ['auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 300],
+
+            /* Wave 3: Author Shout-Out Swaps, Beta Circles/Redlines, Reader Codex/Recaps & Prompt Promote */
+            'hw_shoutout_invite' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 3600],
+            'hw_shoutout_respond' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 30, 'window' => 3600],
+            'hw_shoutout_end' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 30, 'window' => 3600],
+            'hw_shoutout_list' => ['mutating' => false, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 60, 'window' => 60],
+            'hw_beta_circle_save' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 30, 'window' => 3600],
+            'hw_beta_circle_share' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 3600],
+            'hw_beta_note_resolve_redline' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 60, 'window' => 60],
+            'hw_beta_redline_list' => ['mutating' => false, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 60, 'window' => 60],
+            'hw_reader_codex_payload' => ['mutating' => false, 'auth' => 'guest', 'nonce' => 'hw_story_nonce', 'limit' => 120, 'window' => 60],
+            'hw_arc_recap_save' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 30, 'window' => 3600],
+            'hw_arena_promote_to_story' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_arena_nonce', 'limit' => 5, 'window' => 3600],
         ];
 
         /**
@@ -544,6 +557,47 @@ if (!function_exists('hw_ajax_registry_guard')) {
             $deep_analytics = dirname(__DIR__) . '/studio/HearthWriteAnalyticsDeepData.php';
             if (is_readable($deep_analytics)) {
                 require_once $deep_analytics;
+            }
+        }
+
+        // Lazily load Wave 3 Author Shout-Out Swap handlers.
+        if (
+            in_array($action, ['hw_shoutout_invite', 'hw_shoutout_respond', 'hw_shoutout_end', 'hw_shoutout_list'], true)
+            && !function_exists('hw_shoutouts_install')
+        ) {
+            $shoutouts = dirname(__DIR__) . '/studio/HearthWriteShoutouts.php';
+            if (is_readable($shoutouts)) {
+                require_once $shoutouts;
+            }
+        }
+
+        // Lazily load Wave 3 Beta Circles & Redlines handlers.
+        if (
+            in_array($action, ['hw_beta_circle_save', 'hw_beta_circle_share', 'hw_beta_note_resolve_redline', 'hw_beta_redline_list'], true)
+            && !function_exists('hw_beta_circles_install')
+        ) {
+            $beta_circles = dirname(__DIR__) . '/studio/HearthWriteBetaCircles.php';
+            if (is_readable($beta_circles)) {
+                require_once $beta_circles;
+            }
+        }
+
+        // Lazily load Wave 3 Reader Codex & Arc Recaps handlers.
+        if (
+            in_array($action, ['hw_reader_codex_payload', 'hw_arc_recap_save'], true)
+            && !function_exists('hw_reader_codex_install')
+        ) {
+            $reader_codex = dirname(__DIR__) . '/story-reader/HearthWriteReaderCodex.php';
+            if (is_readable($reader_codex)) {
+                require_once $reader_codex;
+            }
+        }
+
+        // Lazily load Wave 3 Prompt-to-Story promotion handler.
+        if ($action === 'hw_arena_promote_to_story' && !function_exists('hw_ajax_arena_promote_to_story')) {
+            $arena_ajax = dirname(__DIR__) . '/content/HearthWriteArenaAjax.php';
+            if (is_readable($arena_ajax)) {
+                require_once $arena_ajax;
             }
         }
     }

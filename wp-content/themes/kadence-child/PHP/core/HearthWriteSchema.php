@@ -37,7 +37,7 @@ if (!defined('HW_SCHEMA_VERSION')) {
      * table or index changes. The `schema_manifest` drift rule fails the build
      * if a module's own version constant moves without that happening.
      */
-    define('HW_SCHEMA_VERSION', 26);
+    define('HW_SCHEMA_VERSION', 27);
 }
 
 if (!defined('HW_SCHEMA_LOCK_NAME')) {
@@ -185,6 +185,10 @@ if (!function_exists('hw_schema_known_tables')) {
             'hw_story_collaborators',
             'hw_chapter_dropoff_buckets',
             'hw_tracking_session_attribution',
+            'hw_author_shoutouts',
+            'hw_beta_circles',
+            'hw_beta_circle_members',
+            'hw_story_arc_recaps',
         ], true);
         return $tables;
     }
@@ -404,6 +408,9 @@ if (!function_exists('hw_schema_installers')) {
             'hw_series_install' => ['tables' => 2, 'lazy' => true, 'note' => 'multi-book series and ordered series items'],
             'hw_collaborators_install' => ['tables' => 1, 'lazy' => true, 'note' => 'co-author and editor story collaborators'],
             'hw_analytics_deep_install' => ['tables' => 2, 'lazy' => true, 'note' => 'chapter decile drop-off buckets and session UTM/promo attribution'],
+            'hw_shoutouts_install' => ['tables' => 1, 'lazy' => true, 'note' => 'native author shout-out swaps and signed attribution counters'],
+            'hw_beta_circles_install' => ['tables' => 2, 'lazy' => true, 'note' => 'persistent beta reader circles, members, and redline note columns'],
+            'hw_reader_codex_install' => ['tables' => 1, 'lazy' => true, 'note' => 'story arc recaps and spoiler-gated reader codex'],
         ];
     }
 }
