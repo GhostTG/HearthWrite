@@ -320,6 +320,7 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteArenaAjax.php' => 'content/HearthWriteArenaAjax.php',
             'HearthWriteArenaData.php' => 'content/HearthWriteArenaData.php',
             'HearthWriteArenaPanels.php' => 'content/HearthWriteArenaPanels.php',
+            'HearthWriteArenaPromote.php' => 'content/HearthWriteArenaPromote.php',
             'HearthWriteArenaProgress.php' => 'content/HearthWriteArenaProgress.php',
             'HearthWriteArenaRender.php' => 'content/HearthWriteArenaRender.php',
             'HearthWriteArenaRotation.php' => 'content/HearthWriteArenaRotation.php',

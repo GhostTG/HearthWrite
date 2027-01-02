@@ -132,10 +132,15 @@ export function BetaRedlinePanel({
     if (!boot || !requestKey) return;
     let cancelled = false;
 
-    void postManager(boot, "hw_beta_redline_list", {
-      story_id: String(storyId),
-      chapter_id: String(chapterId),
-    })
+    void postManager(
+      boot,
+      "hw_beta_redline_list",
+      {
+        story_id: String(storyId),
+        chapter_id: String(chapterId),
+      },
+      "story",
+    )
       .then((data) => {
         if (cancelled) return;
         setLoaded({ key: requestKey, items: extractRedlines(data) });
@@ -193,14 +198,19 @@ export function BetaRedlinePanel({
         }
       }
 
-      await postManager(boot, "hw_beta_note_resolve_redline", {
-        story_id: String(storyId),
-        chapter_id: String(chapterId),
-        note_id: String(item.id),
-        resolution,
-        status: resolution === "accepted" ? "resolved" : "dismissed",
-        ...(resolution === "accepted" && suggestedText ? { accepted_text: suggestedText } : {}),
-      });
+      await postManager(
+        boot,
+        "hw_beta_note_resolve_redline",
+        {
+          story_id: String(storyId),
+          chapter_id: String(chapterId),
+          note_id: String(item.id),
+          resolution,
+          status: resolution === "accepted" ? "resolved" : "dismissed",
+          ...(resolution === "accepted" && suggestedText ? { accepted_text: suggestedText } : {}),
+        },
+        "story",
+      );
 
       setLoaded((prev) =>
         prev.key === requestKey

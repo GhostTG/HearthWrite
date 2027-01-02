@@ -107,12 +107,17 @@ function ArcRecapField({
     setStatus("Saving…");
     window.clearTimeout(clearTimer.current);
     try {
-      await postManager(boot, "hw_arc_recap_save", {
-        story_id: String(storyId),
-        chapter_id: String(chapterId),
-        arc_id: String(arcId || 0),
-        recap: trimmed,
-      });
+      await postManager(
+        boot,
+        "hw_arc_recap_save",
+        {
+          story_id: String(storyId),
+          scope_type: arcId && arcId > 0 ? "arc" : "chapter",
+          scope_id: String(arcId && arcId > 0 ? arcId : chapterId),
+          recap_text: trimmed,
+        },
+        "story",
+      );
       savedRef.current = trimmed;
       dirtyRef.current = false;
       setStatus("Saved");

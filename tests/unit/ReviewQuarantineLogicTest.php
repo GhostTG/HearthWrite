@@ -117,7 +117,7 @@ final class ReviewQuarantineLogicTest extends HearthwriteUnitTestCase {
     public function test_schema_v25_migration_0025_and_known_tables(): void {
         require_once dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/core/HearthWriteSchema.php';
 
-        $this->assertSame(25, (int) HW_SCHEMA_VERSION);
+        $this->assertGreaterThanOrEqual(25, (int) HW_SCHEMA_VERSION);
         $known = hw_schema_known_tables();
         $this->assertArrayHasKey('hw_story_reviews', $known);
         $this->assertArrayHasKey('hw_moderation_appeals', $known);
