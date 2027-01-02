@@ -484,6 +484,7 @@ if (!function_exists('hw_story_clay_review_card')) {
         ob_start();
         ?>
         <article class="hw-review-card"
+            data-review-id="<?php echo (int) $review_id; ?>"
             data-review-score="<?php echo esc_attr((string) $overall); ?>"
             data-review-date="<?php echo esc_attr((string) strtotime((string) $card['updated_at'])); ?>"
             data-review-helpful="<?php echo (int) $card['net_score']; ?>"
@@ -618,6 +619,210 @@ if (!function_exists('hw_story_clay_review_form')) {
     }
 }
 
+if (!function_exists('hw_story_clay_query_reviews')) {
+    /**
+     * Paginated, sorted, and filtered story review cards using hw_review_cards().
+     *
+     * @param int    $story_id
+     * @param int    $page
+     * @param int    $per_page Default 10, max 25.
+     * @param string $sort     helpful|recent|critical|rating
+     * @param string $filter   all|written|positive
+     * @return array{
+     *   cards: array<int, array<string, mixed>>,
+     *   page: int,
+     *   per_page: int,
+     *   sort: string,
+     *   filter: string,
+     *   total: int,
+     *   has_more: bool,
+     *   next_page: int|null
+     * }
+     */
+    function hw_story_clay_query_reviews($story_id, $page = 1, $per_page = 10, $sort = 'helpful', $filter = 'all') {
+        $story_id = absint($story_id);
+        $page = max(1, (int) $page);
+        $per_page = (int) $per_page;
+        if ($per_page <= 0) {
+            $per_page = 10;
+        }
+        $per_page = max(1, min(25, $per_page));
+
+        $sort = sanitize_key((string) $sort);
+        if (!in_array($sort, ['helpful', 'recent', 'critical', 'rating'], true)) {
+            $sort = 'helpful';
+        }
+        $filter = sanitize_key((string) $filter);
+        if (!in_array($filter, ['all', 'written', 'positive'], true)) {
+            $filter = 'all';
+        }
+
+        $all = ($story_id > 0 && function_exists('hw_review_cards'))
+            ? hw_review_cards($story_id, PHP_INT_MAX, $sort === 'recent' ? 'recent' : 'score')
+            : [];
+
+        $filtered = [];
+        foreach ($all as $card) {
+            if ($filter === 'written' && trim((string) ($card['text'] ?? '')) === '') {
+                continue;
+            }
+            if ($filter === 'positive' && (float) ($card['overall'] ?? 0) < 4.0) {
+                continue;
+            }
+            $filtered[] = $card;
+        }
+
+        if ($sort === 'recent') {
+            usort($filtered, static function ($a, $b) {
+                return strcmp((string) ($b['updated_at'] ?? ''), (string) ($a['updated_at'] ?? ''));
+            });
+        } elseif ($sort === 'critical') {
+            usort($filtered, static function ($a, $b) {
+                $cmp = ((float) ($a['overall'] ?? 0)) <=> ((float) ($b['overall'] ?? 0));
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+                return strcmp((string) ($b['updated_at'] ?? ''), (string) ($a['updated_at'] ?? ''));
+            });
+        } elseif ($sort === 'rating') {
+            usort($filtered, static function ($a, $b) {
+                $cmp = ((float) ($b['overall'] ?? 0)) <=> ((float) ($a['overall'] ?? 0));
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+                return strcmp((string) ($b['updated_at'] ?? ''), (string) ($a['updated_at'] ?? ''));
+            });
+        } else {
+            usort($filtered, static function ($a, $b) {
+                return [(int) ($b['net_score'] ?? 0), (string) ($b['updated_at'] ?? '')]
+                    <=> [(int) ($a['net_score'] ?? 0), (string) ($a['updated_at'] ?? '')];
+            });
+        }
+
+        $total = count($filtered);
+        $offset = ($page - 1) * $per_page;
+        $slice = array_slice($filtered, $offset, $per_page);
+        $has_more = ($offset + count($slice)) < $total;
+
+        return [
+            'cards' => $slice,
+            'page' => $page,
+            'per_page' => $per_page,
+            'sort' => $sort,
+            'filter' => $filter,
+            'total' => $total,
+            'has_more' => $has_more,
+            'next_page' => $has_more ? ($page + 1) : null,
+        ];
+    }
+}
+
+if (!function_exists('hw_story_clay_render_review_cards_batch')) {
+    /**
+     * Batch-prefetch votes and chapters-read counts, then render Clay review cards
+     * through hw_story_clay_review_card().
+     *
+     * @param int                              $story_id
+     * @param array<int, array<string, mixed>> $cards
+     * @return array{html:string,cards_html:list<string>}
+     */
+    function hw_story_clay_render_review_cards_batch($story_id, array $cards) {
+        $story_id = absint($story_id);
+        $votes_by_review = [];
+        $chapters_read_by_user = [];
+        if (!empty($cards)) {
+            global $wpdb;
+            $review_ids = array_values(array_unique(array_filter(array_map('absint', array_column($cards, 'review_id')))));
+            $reviewer_uids = array_values(array_unique(array_filter(array_map('absint', array_column($cards, 'user_id')))));
+            if (!empty($reviewer_uids) && function_exists('cache_users')) {
+                cache_users($reviewer_uids);
+            }
+            // Batch-fetch current reader's review votes in one IN (...) query (skip cookieless guests).
+            $reader_key = is_user_logged_in()
+                ? ('user_' . get_current_user_id())
+                : (!empty($_COOKIE['hw_guest_key']) ? sanitize_text_field(wp_unslash((string) $_COOKIE['hw_guest_key'])) : '');
+            if ($reader_key !== '' && !empty($review_ids) && isset($wpdb)) {
+                $votes_tbl = function_exists('hw_table_name') ? hw_table_name('hw_review_votes') : ($wpdb->prefix . 'hw_review_votes');
+                $ph = implode(',', array_fill(0, count($review_ids), '%d'));
+                $params = array_merge([$votes_tbl, $reader_key], $review_ids);
+                // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN (...) placeholders bound via $params.
+                $vrows = $wpdb->get_results($wpdb->prepare("SELECT review_id, vote_value FROM %i WHERE reader_key = %s AND review_id IN ({$ph})", $params), ARRAY_A);
+                foreach ($vrows ?: [] as $vr) {
+                    $votes_by_review[(int) $vr['review_id']] = (int) $vr['vote_value'];
+                }
+            }
+            // Batch-fetch reviewer chapters-read counts from hw_tracking_state in one GROUP BY query.
+            if (!empty($reviewer_uids) && isset($wpdb)) {
+                $state_tbl = function_exists('hw_tracking_table') ? hw_tracking_table('hw_tracking_state') : ($wpdb->prefix . 'hw_tracking_state');
+                $reader_keys = array_map(static function ($u) { return 'user_' . (int) $u; }, $reviewer_uids);
+                $ph = implode(',', array_fill(0, count($reader_keys), '%s'));
+                $params = array_merge([$state_tbl, $story_id], $reader_keys);
+                // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN (...) placeholders bound via $params.
+                $rrows = $wpdb->get_results($wpdb->prepare("SELECT reader_key, COUNT(DISTINCT chapter_id) AS cnt FROM %i WHERE story_id = %d AND chapter_id > 0 AND (opened_at IS NOT NULL OR completed = 1) AND reader_key IN ({$ph}) GROUP BY reader_key", $params), ARRAY_A);
+                foreach ($rrows ?: [] as $rr) {
+                    $rk = (string) ($rr['reader_key'] ?? '');
+                    if (strpos($rk, 'user_') === 0) {
+                        $chapters_read_by_user[(int) substr($rk, 5)] = (int) ($rr['cnt'] ?? 0);
+                    }
+                }
+            }
+        }
+
+        $cards_html = [];
+        foreach ($cards as $card) {
+            $rid = (int) ($card['review_id'] ?? 0);
+            $ruid = (int) ($card['user_id'] ?? 0);
+            $cards_html[] = hw_story_clay_review_card($story_id, $card, [
+                'reader_vote' => $votes_by_review[$rid] ?? 0,
+                'chapters_read' => $ruid > 0 ? ($chapters_read_by_user[$ruid] ?? 0) : 0,
+            ]);
+        }
+
+        return [
+            'html' => implode('', $cards_html),
+            'cards_html' => $cards_html,
+        ];
+    }
+}
+
+if (!function_exists('hw_ajax_get_story_reviews')) {
+    /**
+     * Paginated story reviews AJAX endpoint returning rendered Clay review cards.
+     *
+     * @return void
+     */
+    function hw_ajax_get_story_reviews() {
+        check_ajax_referer('hw_story_nonce', 'nonce');
+
+        $story_id = isset($_POST['story_id']) ? absint($_POST['story_id']) : 0;
+        if ($story_id <= 0 || get_post_type($story_id) !== 'story' || get_post_status($story_id) !== 'publish') {
+            wp_send_json_error(['message' => __('Invalid story.', 'default')], 400);
+        }
+
+        $page = isset($_POST['page']) ? absint($_POST['page']) : 1;
+        $per_page = isset($_POST['per_page']) ? absint($_POST['per_page']) : 10;
+        $sort = isset($_POST['sort']) ? sanitize_key(wp_unslash((string) $_POST['sort'])) : 'helpful';
+        $filter = isset($_POST['filter']) ? sanitize_key(wp_unslash((string) $_POST['filter'])) : 'all';
+
+        $result = hw_story_clay_query_reviews($story_id, $page, $per_page, $sort, $filter);
+        $rendered = hw_story_clay_render_review_cards_batch($story_id, $result['cards']);
+
+        wp_send_json_success([
+            'html' => $rendered['html'],
+            'cards_html' => $rendered['cards_html'],
+            'page' => $result['page'],
+            'per_page' => $result['per_page'],
+            'sort' => $result['sort'],
+            'filter' => $result['filter'],
+            'has_more' => $result['has_more'],
+            'next_page' => $result['next_page'],
+            'total' => $result['total'],
+        ]);
+    }
+}
+add_action('wp_ajax_hw_get_story_reviews', 'hw_ajax_get_story_reviews');
+add_action('wp_ajax_nopriv_hw_get_story_reviews', 'hw_ajax_get_story_reviews');
+
 if (!function_exists('hw_story_clay_reviews_panel')) {
     /**
      * Reviews: rating block, composer, written reviews with up/down + net score.
@@ -627,7 +832,11 @@ if (!function_exists('hw_story_clay_reviews_panel')) {
      * @return string
      */
     function hw_story_clay_reviews_panel($story_id, array $m) {
-        $cards = function_exists('hw_review_cards') ? hw_review_cards($story_id, 10, 'score') : [];
+        $initial_page = hw_story_clay_query_reviews((int) $story_id, 1, 10, 'helpful', 'all');
+        $cards = $initial_page['cards'];
+        $total_reviews = (int) $initial_page['total'];
+        $has_more_reviews = !empty($initial_page['has_more']);
+        $next_reviews_page = $initial_page['next_page'] ?? 2;
         $rating = (float) $m['rating'];
         $count = (int) $m['rating_count'];
         $star_counts = function_exists('hw_review_store_star_counts')
@@ -692,60 +901,25 @@ if (!function_exists('hw_story_clay_reviews_panel')) {
                     <?php endforeach; ?>
                 </div>
             </div>
-            <div class="hw-review-list">
+            <div class="hw-review-list" data-hw-review-list data-review-page="1" data-review-per-page="10" data-review-total="<?php echo esc_attr((string) $total_reviews); ?>">
                 <?php
-                $votes_by_review = [];
-                $chapters_read_by_user = [];
                 if (!empty($cards)) {
-                    global $wpdb;
-                    $review_ids = array_values(array_unique(array_filter(array_map('absint', array_column($cards, 'review_id')))));
-                    $reviewer_uids = array_values(array_unique(array_filter(array_map('absint', array_column($cards, 'user_id')))));
-                    if (!empty($reviewer_uids) && function_exists('cache_users')) {
-                        cache_users($reviewer_uids);
-                    }
-                    // Batch-fetch current reader's review votes in one IN (...) query (skip cookieless guests).
-                    $reader_key = is_user_logged_in()
-                        ? ('user_' . get_current_user_id())
-                        : (!empty($_COOKIE['hw_guest_key']) ? sanitize_text_field(wp_unslash((string) $_COOKIE['hw_guest_key'])) : '');
-                    if ($reader_key !== '' && !empty($review_ids)) {
-                        $votes_tbl = function_exists('hw_table_name') ? hw_table_name('hw_review_votes') : ($wpdb->prefix . 'hw_review_votes');
-                        $ph = implode(',', array_fill(0, count($review_ids), '%d'));
-                        $params = array_merge([$votes_tbl, $reader_key], $review_ids);
-                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN (...) placeholders bound via $params.
-                        $vrows = $wpdb->get_results($wpdb->prepare("SELECT review_id, vote_value FROM %i WHERE reader_key = %s AND review_id IN ({$ph})", $params), ARRAY_A);
-                        foreach ($vrows ?: [] as $vr) {
-                            $votes_by_review[(int) $vr['review_id']] = (int) $vr['vote_value'];
-                        }
-                    }
-                    // Batch-fetch reviewer chapters-read counts from hw_tracking_state in one GROUP BY query.
-                    if (!empty($reviewer_uids)) {
-                        $state_tbl = function_exists('hw_tracking_table') ? hw_tracking_table('hw_tracking_state') : ($wpdb->prefix . 'hw_tracking_state');
-                        $reader_keys = array_map(static function ($u) { return 'user_' . (int) $u; }, $reviewer_uids);
-                        $ph = implode(',', array_fill(0, count($reader_keys), '%s'));
-                        $params = array_merge([$state_tbl, (int) $story_id], $reader_keys);
-                        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- dynamic IN (...) placeholders bound via $params.
-                        $rrows = $wpdb->get_results($wpdb->prepare("SELECT reader_key, COUNT(DISTINCT chapter_id) AS cnt FROM %i WHERE story_id = %d AND chapter_id > 0 AND (opened_at IS NOT NULL OR completed = 1) AND reader_key IN ({$ph}) GROUP BY reader_key", $params), ARRAY_A);
-                        foreach ($rrows ?: [] as $rr) {
-                            $rk = (string) ($rr['reader_key'] ?? '');
-                            if (strpos($rk, 'user_') === 0) {
-                                $chapters_read_by_user[(int) substr($rk, 5)] = (int) ($rr['cnt'] ?? 0);
-                            }
-                        }
-                    }
-                }
-                foreach ($cards as $card) {
-                    $rid = (int) ($card['review_id'] ?? 0);
-                    $ruid = (int) ($card['user_id'] ?? 0);
-                    $review_card_html = hw_story_clay_review_card($story_id, $card, [
-                        'reader_vote' => $votes_by_review[$rid] ?? 0,
-                        'chapters_read' => $ruid > 0 ? ($chapters_read_by_user[$ruid] ?? 0) : 0,
-                    ]);
-                    echo $review_card_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                }
-                if (empty($cards)) :
+                    $rendered = hw_story_clay_render_review_cards_batch((int) $story_id, $cards);
+                    echo $rendered['html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                } else {
                     ?>
                     <p class="hw-empty"><?php esc_html_e('No reviews yet.', 'default'); ?></p>
-                <?php endif; ?>
+                    <?php
+                }
+                ?>
+            </div>
+            <div class="hw-review-list__more" data-hw-reviews-more<?php echo $has_more_reviews ? '' : ' hidden'; ?>>
+                <button
+                    type="button"
+                    class="cbtn"
+                    data-hw-action="load-more-reviews"
+                    data-next-page="<?php echo esc_attr((string) $next_reviews_page); ?>"
+                ><?php esc_html_e('Load more reviews', 'default'); ?></button>
             </div>
         </div>
         <?php

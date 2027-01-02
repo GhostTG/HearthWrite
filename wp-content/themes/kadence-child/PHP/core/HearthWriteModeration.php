@@ -1,16 +1,14 @@
 <?php
 /**
- * Phase 1 moderation baseline: operator queue, text filters, flat reports, UGC gates.
- *
- * Phase 2 (weighted reports) and Phase 3 (volunteer mods) consume the same
- * queue + audit trail; report `weight` defaults to 1 here.
+ * Moderation system (Phase 1 + Phase 2): operator queue, text filters,
+ * Commons Trust priority-weighted reports, user appeals, SLA digest, UGC gates, audit.
  */
 if (!defined('ABSPATH')) {
     exit;
 }
 
 if (!defined('HW_MODERATION_DB_VERSION')) {
-    define('HW_MODERATION_DB_VERSION', '1.0.0');
+    define('HW_MODERATION_DB_VERSION', '1.1.0');
 }
 
 if (!function_exists('hw_moderation_table')) {
@@ -68,6 +66,22 @@ if (!function_exists('hw_moderation_install')) {
             KEY idx_queue (queue_id),
             KEY idx_actor_created (actor_id, created_at),
             KEY idx_action_created (action_key, created_at)
+        ) {$charset};");
+
+        $appeals = hw_moderation_table('hw_moderation_appeals');
+        dbDelta("CREATE TABLE {$appeals} (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            queue_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            user_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            reason_text TEXT NOT NULL,
+            status VARCHAR(24) NOT NULL DEFAULT 'open',
+            admin_note TEXT NULL,
+            created_at DATETIME NOT NULL,
+            resolved_at DATETIME NULL,
+            resolved_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_queue_user (queue_id, user_id),
+            KEY idx_status_created (status, created_at)
         ) {$charset};");
 
         update_option('hw_moderation_db_v', HW_MODERATION_DB_VERSION, true);
@@ -252,7 +266,7 @@ if (!function_exists('hw_moderation_enqueue')) {
         $content_ref = substr(sanitize_text_field((string) ($args['content_ref'] ?? '')), 0, 96);
         $subject = absint($args['subject_user_id'] ?? 0);
         $reporter = absint($args['reporter_user_id'] ?? 0);
-        $weight = max(1, (int) ($args['weight'] ?? 1));
+        $weight = max(1, (int) ($args['weight'] ?? 100));
         $reason = substr(sanitize_text_field((string) ($args['reason'] ?? '')), 0, 191);
         $preview = isset($args['preview']) && is_array($args['preview']) ? $args['preview'] : [];
         $meta = isset($args['meta']) && is_array($args['meta']) ? $args['meta'] : [];
@@ -348,7 +362,7 @@ if (!function_exists('hw_moderation_list_open')) {
                  WHERE status = 'open'
                    AND (%s = '' OR source = %s)
                    AND (%s = '' OR content_type = %s)
-                 ORDER BY created_at DESC LIMIT %d OFFSET %d",
+                 ORDER BY weight DESC, created_at ASC, id ASC LIMIT %d OFFSET %d",
                 $table,
                 $source,
                 $source,
@@ -360,6 +374,24 @@ if (!function_exists('hw_moderation_list_open')) {
             ARRAY_A
         );
         return is_array($rows) ? $rows : [];
+    }
+}
+
+if (!function_exists('hw_moderation_count_open')) {
+    /**
+     * Count currently open queue items.
+     *
+     * @return int
+     */
+    function hw_moderation_count_open() {
+        hw_moderation_install();
+        global $wpdb;
+        return (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM %i WHERE status = 'open'",
+                hw_moderation_table('hw_moderation_queue')
+            )
+        );
     }
 }
 
@@ -732,14 +764,44 @@ if (!function_exists('hw_moderation_resolve_bulk')) {
 }
 
 /* ============================================================
-   User reports (flat weight=1)
+   User reports (Phase 2: Commons Trust priority weighting)
 ============================================================ */
+
+if (!function_exists('hw_moderation_trust_report_weight')) {
+    /**
+     * Scale moderation report priority weight smoothly from 100 (1.0x) up to
+     * 250 (2.5x) based strictly on Commons Trust (hw_community_user_rep_total).
+     * Never reads XP/badges and never triggers auto-hide or auto-ban.
+     *
+     * @param int    $weight
+     * @param int    $reporter_id
+     * @param string $content_type
+     * @param string $content_ref
+     * @return int
+     */
+    function hw_moderation_trust_report_weight($weight, $reporter_id = 0, $content_type = '', $content_ref = '') {
+        $base = 100;
+        $cap = 250;
+        $reporter_id = absint($reporter_id);
+        if ($reporter_id <= 0 || !function_exists('hw_community_user_rep_total')) {
+            return $base;
+        }
+        $rep = max(0, (int) hw_community_user_rep_total($reporter_id));
+        if ($rep <= 0) {
+            return $base;
+        }
+        $ratio = min(1.0, log1p((float) $rep) / log1p(1000.0));
+        $scaled = $base + (int) round(($cap - $base) * $ratio);
+        return max($base, min($cap, $scaled));
+    }
+}
+add_filter('hw_moderation_report_weight', 'hw_moderation_trust_report_weight', 10, 4);
 
 if (!function_exists('hw_moderation_report_create')) {
     /**
-     * Phase 1: every report weight defaults to 1.
+     * Create a user report with Commons Trust priority weighting (base 100..250).
      *
-     * @return array{ok:bool,queue_id?:int,message:string}
+     * @return array{ok:bool,queue_id?:int,weight?:int,message:string}
      */
     function hw_moderation_report_create($reporter_id, $content_type, $content_ref, $reason, array $preview = [], array $meta = []) {
         $reporter_id = absint($reporter_id);
@@ -752,7 +814,7 @@ if (!function_exists('hw_moderation_report_create')) {
         }
 
         $subject = absint($meta['subject_user_id'] ?? 0);
-        $weight = max(1, (int) apply_filters('hw_moderation_report_weight', 1, $reporter_id, $content_type, $content_ref));
+        $weight = max(1, (int) apply_filters('hw_moderation_report_weight', 100, $reporter_id, $content_type, $content_ref));
 
         $queue_id = hw_moderation_enqueue([
             'source' => 'user_report',
@@ -769,9 +831,354 @@ if (!function_exists('hw_moderation_report_create')) {
         if ($queue_id <= 0) {
             return ['ok' => false, 'message' => __('Could not file report.', 'default')];
         }
-        return ['ok' => true, 'queue_id' => $queue_id, 'message' => ''];
+        return ['ok' => true, 'queue_id' => $queue_id, 'weight' => $weight, 'message' => ''];
     }
 }
+
+/* ============================================================
+   Appeals (Phase 2)
+============================================================ */
+
+if (!function_exists('hw_moderation_get_appeal')) {
+    /**
+     * Fetch a single moderation appeal row by id.
+     *
+     * @param int $appeal_id
+     * @return array<string,mixed>|null
+     */
+    function hw_moderation_get_appeal($appeal_id) {
+        hw_moderation_install();
+        global $wpdb;
+        $row = $wpdb->get_row(
+            $wpdb->prepare(
+                'SELECT * FROM %i WHERE id = %d LIMIT 1',
+                hw_moderation_table('hw_moderation_appeals'),
+                absint($appeal_id)
+            ),
+            ARRAY_A
+        );
+        return is_array($row) ? $row : null;
+    }
+}
+
+if (!function_exists('hw_moderation_list_appeals')) {
+    /**
+     * List moderation appeals joined with their parent queue item metadata.
+     *
+     * @param array{status?:string,limit?:int,offset?:int} $args
+     * @return list<array<string,mixed>>
+     */
+    function hw_moderation_list_appeals(array $args = []) {
+        hw_moderation_install();
+        global $wpdb;
+        $appeals = hw_moderation_table('hw_moderation_appeals');
+        $queue = hw_moderation_table('hw_moderation_queue');
+        $status = !empty($args['status']) ? sanitize_key((string) $args['status']) : 'open';
+        $limit = max(1, min(200, (int) ($args['limit'] ?? 50)));
+        $offset = max(0, (int) ($args['offset'] ?? 0));
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT a.*, q.source, q.content_type, q.content_ref, q.reason AS queue_reason,
+                        q.weight AS queue_weight, q.status AS queue_status, q.subject_user_id
+                 FROM %i a
+                 LEFT JOIN %i q ON q.id = a.queue_id
+                 WHERE (%s = '' OR a.status = %s)
+                 ORDER BY a.created_at ASC, a.id ASC
+                 LIMIT %d OFFSET %d",
+                $appeals,
+                $queue,
+                $status,
+                $status,
+                $limit,
+                $offset
+            ),
+            ARRAY_A
+        );
+        return is_array($rows) ? $rows : [];
+    }
+}
+
+if (!function_exists('hw_moderation_count_open_appeals')) {
+    /**
+     * Count currently open moderation appeals.
+     *
+     * @return int
+     */
+    function hw_moderation_count_open_appeals() {
+        hw_moderation_install();
+        global $wpdb;
+        return (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM %i WHERE status = 'open'",
+                hw_moderation_table('hw_moderation_appeals')
+            )
+        );
+    }
+}
+
+if (!function_exists('hw_moderation_submit_appeal')) {
+    /**
+     * Allow the logged-in subject user of a removed/banned queue item to submit
+     * a single appeal for operator review.
+     *
+     * @param int    $queue_id
+     * @param int    $user_id
+     * @param string $reason_text
+     * @return array{ok:bool,appeal_id?:int,code?:string,message:string}
+     */
+    function hw_moderation_submit_appeal($queue_id, $user_id, $reason_text) {
+        hw_moderation_install();
+        $queue_id = absint($queue_id);
+        $user_id = absint($user_id);
+        $reason_text = mb_substr(trim(sanitize_textarea_field((string) $reason_text)), 0, 2000);
+
+        if ($queue_id <= 0 || $user_id <= 0) {
+            return ['ok' => false, 'code' => 'invalid', 'message' => __('Invalid appeal request.', 'default')];
+        }
+        if ($reason_text === '') {
+            return ['ok' => false, 'code' => 'empty_reason', 'message' => __('Please explain why this decision should be reviewed.', 'default')];
+        }
+
+        $item = hw_moderation_get($queue_id);
+        if (!$item) {
+            return ['ok' => false, 'code' => 'not_found', 'message' => __('Moderation decision not found.', 'default')];
+        }
+        if ((int) ($item['subject_user_id'] ?? 0) !== $user_id) {
+            return ['ok' => false, 'code' => 'forbidden', 'message' => __('Only the affected account can appeal this decision.', 'default')];
+        }
+        $item_status = (string) ($item['status'] ?? '');
+        if (!in_array($item_status, ['removed', 'banned'], true)) {
+            return ['ok' => false, 'code' => 'not_appealable', 'message' => __('Only removed or banned decisions can be appealed.', 'default')];
+        }
+
+        global $wpdb;
+        $appeals = hw_moderation_table('hw_moderation_appeals');
+        $existing = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                'SELECT id FROM %i WHERE queue_id = %d AND user_id = %d LIMIT 1',
+                $appeals,
+                $queue_id,
+                $user_id
+            )
+        );
+        if ($existing > 0) {
+            return ['ok' => false, 'code' => 'already_appealed', 'message' => __('An appeal has already been submitted for this decision.', 'default')];
+        }
+
+        $inserted = $wpdb->insert(
+            $appeals,
+            [
+                'queue_id' => $queue_id,
+                'user_id' => $user_id,
+                'reason_text' => $reason_text,
+                'status' => 'open',
+                'admin_note' => null,
+                'created_at' => current_time('mysql'),
+                'resolved_at' => null,
+                'resolved_by' => 0,
+            ],
+            ['%d', '%d', '%s', '%s', '%s', '%s', '%s', '%d']
+        );
+        if (!$inserted) {
+            return ['ok' => false, 'code' => 'insert_failed', 'message' => __('Could not submit appeal.', 'default')];
+        }
+
+        $appeal_id = (int) $wpdb->insert_id;
+        hw_moderation_audit_log($queue_id, $user_id, 'appeal_submitted', [
+            'appeal_id' => $appeal_id,
+            'content_type' => $item['content_type'] ?? '',
+            'content_ref' => $item['content_ref'] ?? '',
+        ]);
+
+        return ['ok' => true, 'appeal_id' => $appeal_id, 'message' => ''];
+    }
+}
+
+if (!function_exists('hw_moderation_resolve_appeal')) {
+    /**
+     * Resolve an open moderation appeal (uphold or overturn) and write an audit entry.
+     *
+     * @param int    $appeal_id
+     * @param string $decision   uphold|overturn
+     * @param int    $actor_id
+     * @param string $admin_note
+     * @return array{ok:bool,status?:string,message:string}
+     */
+    function hw_moderation_resolve_appeal($appeal_id, $decision, $actor_id, $admin_note = '') {
+        hw_moderation_install();
+        $appeal_id = absint($appeal_id);
+        $actor_id = absint($actor_id);
+        $decision = sanitize_key((string) $decision);
+        $admin_note = mb_substr(trim(sanitize_textarea_field((string) $admin_note)), 0, 2000);
+
+        if (!in_array($decision, ['uphold', 'overturn'], true)) {
+            return ['ok' => false, 'message' => __('Invalid appeal decision.', 'default')];
+        }
+        $appeal = hw_moderation_get_appeal($appeal_id);
+        if (!$appeal || (string) ($appeal['status'] ?? '') !== 'open') {
+            return ['ok' => false, 'message' => __('Appeal is not open.', 'default')];
+        }
+
+        $new_status = $decision === 'overturn' ? 'overturned' : 'upheld';
+        $queue_id = absint($appeal['queue_id'] ?? 0);
+        $subject_id = absint($appeal['user_id'] ?? 0);
+
+        global $wpdb;
+        $wpdb->update(
+            hw_moderation_table('hw_moderation_appeals'),
+            [
+                'status' => $new_status,
+                'admin_note' => $admin_note !== '' ? $admin_note : null,
+                'resolved_at' => current_time('mysql'),
+                'resolved_by' => $actor_id,
+            ],
+            ['id' => $appeal_id],
+            ['%s', '%s', '%s', '%d'],
+            ['%d']
+        );
+
+        if ($decision === 'overturn' && $queue_id > 0) {
+            $item = hw_moderation_get($queue_id);
+            if ($item) {
+                hw_moderation_apply_content_action($item, 'approve', $actor_id);
+                if (in_array((string) ($item['content_type'] ?? ''), ['story', 'chapter'], true)) {
+                    $post_id = 0;
+                    if (preg_match('/^(?:story|chapter):(\d+)$/', (string) ($item['content_ref'] ?? ''), $pm)) {
+                        $post_id = (int) $pm[1];
+                    }
+                    if ($post_id > 0 && function_exists('wp_update_post') && function_exists('get_post_status') && get_post_status($post_id) === 'draft') {
+                        wp_update_post([
+                            'ID' => $post_id,
+                            'post_status' => 'publish',
+                        ]);
+                    }
+                }
+                $wpdb->update(
+                    hw_moderation_table('hw_moderation_queue'),
+                    [
+                        'status' => 'overturned',
+                        'resolved_at' => current_time('mysql'),
+                        'resolved_by' => $actor_id,
+                    ],
+                    ['id' => $queue_id],
+                    ['%s', '%s', '%d'],
+                    ['%d']
+                );
+            }
+            if ($subject_id > 0 && hw_moderation_user_is_ugc_banned($subject_id)) {
+                delete_user_meta($subject_id, 'hw_moderation_ugc_banned');
+                delete_user_meta($subject_id, 'hw_moderation_ugc_banned_at');
+                delete_user_meta($subject_id, 'hw_moderation_ugc_banned_by');
+            }
+        }
+
+        hw_moderation_audit_log($queue_id, $actor_id, 'appeal_' . $new_status, [
+            'appeal_id' => $appeal_id,
+            'decision' => $decision,
+            'user_id' => $subject_id,
+            'admin_note' => $admin_note,
+        ]);
+
+        return ['ok' => true, 'status' => $new_status, 'message' => ''];
+    }
+}
+
+/* ============================================================
+   Daily SLA digest cron (Phase 2)
+============================================================ */
+
+if (!function_exists('hw_moderation_sla_overdue_counts')) {
+    /**
+     * Count open moderation queue items and open appeals older than 24 hours.
+     *
+     * @param string $cutoff_mysql Optional MySQL DATETIME cutoff (defaults to now - 24h).
+     * @return array{queue:int,appeals:int,total:int,cutoff:string}
+     */
+    function hw_moderation_sla_overdue_counts($cutoff_mysql = '') {
+        hw_moderation_install();
+        global $wpdb;
+        if ($cutoff_mysql === '') {
+            $now_ts = (int) current_time('timestamp');
+            $day = defined('DAY_IN_SECONDS') ? DAY_IN_SECONDS : 86400;
+            $cutoff_mysql = gmdate('Y-m-d H:i:s', $now_ts - $day);
+        }
+        $overdue_queue = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM %i WHERE status = 'open' AND created_at < %s",
+                hw_moderation_table('hw_moderation_queue'),
+                $cutoff_mysql
+            )
+        );
+        $overdue_appeals = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT COUNT(*) FROM %i WHERE status = 'open' AND created_at < %s",
+                hw_moderation_table('hw_moderation_appeals'),
+                $cutoff_mysql
+            )
+        );
+        return [
+            'queue' => $overdue_queue,
+            'appeals' => $overdue_appeals,
+            'total' => $overdue_queue + $overdue_appeals,
+            'cutoff' => $cutoff_mysql,
+        ];
+    }
+}
+
+if (!function_exists('hw_moderation_run_sla_digest')) {
+    /**
+     * Daily WP-Cron callback: email admin_email ONLY when open queue items or
+     * appeals have aged > 24 hours. Throttled once per 24h via transient.
+     *
+     * @return array{sent:bool,reason?:string,counts?:array<string,mixed>,to?:string}
+     */
+    function hw_moderation_run_sla_digest() {
+        $transient_key = 'hw_moderation_sla_digest_sent';
+        if (get_transient($transient_key)) {
+            return ['sent' => false, 'reason' => 'throttled'];
+        }
+
+        $counts = hw_moderation_sla_overdue_counts();
+        if ((int) ($counts['total'] ?? 0) <= 0) {
+            return ['sent' => false, 'reason' => 'none_overdue', 'counts' => $counts];
+        }
+
+        $admin_email = sanitize_email((string) get_option('admin_email', ''));
+        if ($admin_email === '') {
+            return ['sent' => false, 'reason' => 'no_admin_email', 'counts' => $counts];
+        }
+
+        $queue_url = function_exists('admin_url') ? admin_url('admin.php?page=hw-moderation') : '';
+        $appeals_url = function_exists('admin_url') ? admin_url('admin.php?page=hw-moderation&hw_view=appeals') : '';
+        $subject = sprintf(
+            /* translators: %d: total overdue items */
+            __('[HearthWrite Moderation] %d item(s) open over 24 hours', 'default'),
+            (int) $counts['total']
+        );
+        $lines = [
+            __('Open moderation items aged over 24 hours:', 'default'),
+            sprintf(__('- Queue items: %d', 'default'), (int) $counts['queue']),
+            sprintf(__('- Open appeals: %d', 'default'), (int) $counts['appeals']),
+        ];
+        if ($queue_url !== '') {
+            $lines[] = '';
+            $lines[] = __('Queue:', 'default') . ' ' . $queue_url;
+            $lines[] = __('Appeals:', 'default') . ' ' . $appeals_url;
+        }
+        $sent = (bool) wp_mail($admin_email, $subject, implode("\n", $lines));
+        if ($sent) {
+            $day = defined('DAY_IN_SECONDS') ? DAY_IN_SECONDS : 86400;
+            set_transient($transient_key, time(), $day);
+        }
+
+        return [
+            'sent' => $sent,
+            'counts' => $counts,
+            'to' => $admin_email,
+        ];
+    }
+}
+add_action('hw_moderation_sla_digest', 'hw_moderation_run_sla_digest');
 
 if (!function_exists('hw_moderation_user_is_ugc_banned')) {
     function hw_moderation_user_is_ugc_banned($user_id) {
@@ -802,7 +1209,7 @@ if (!function_exists('hw_moderation_enqueue_screening')) {
             'content_type' => sanitize_key((string) $content_type),
             'content_ref' => (string) $content_ref,
             'subject_user_id' => absint($subject_user_id),
-            'weight' => 1,
+            'weight' => 100,
             'reason' => $reason !== '' ? $reason : 'screening',
             'preview' => $preview,
             'meta' => array_merge($meta, [
@@ -821,7 +1228,7 @@ if (!function_exists('hw_moderation_enqueue_pattern')) {
             'content_type' => sanitize_key((string) $content_type),
             'content_ref' => (string) $content_ref,
             'subject_user_id' => absint($subject_user_id),
-            'weight' => 1,
+            'weight' => 100,
             'reason' => (string) ($scan['reason'] ?? 'pattern'),
             'preview' => $preview,
             'meta' => array_merge($meta, ['matches' => $scan['matches'] ?? []]),
@@ -885,7 +1292,37 @@ add_action('wp_ajax_hw_moderation_report', static function () {
     wp_send_json_success(['ok' => true, 'queue_id' => (int) ($res['queue_id'] ?? 0)]);
 });
 
+add_action('wp_ajax_hw_moderation_submit_appeal', static function () {
+    check_ajax_referer('hw_story_nonce', 'nonce');
+    if (!is_user_logged_in()) {
+        wp_send_json_error(['message' => __('Login required.', 'default')], 401);
+    }
+    $uid = get_current_user_id();
+    if (function_exists('hw_rate_limit_allow') && !hw_rate_limit_allow('hw_moderation_appeal_' . $uid, 5, 3600)) {
+        if (function_exists('hw_rate_limit_fail_json')) {
+            hw_rate_limit_fail_json();
+        }
+        wp_send_json_error(['message' => __('Too many appeal requests. Try again later.', 'default')], 429);
+    }
+
+    $queue_id = isset($_POST['queue_id']) ? absint($_POST['queue_id']) : 0;
+    $reason_text = isset($_POST['reason_text'])
+        ? sanitize_textarea_field(wp_unslash((string) $_POST['reason_text']))
+        : (isset($_POST['reason']) ? sanitize_textarea_field(wp_unslash((string) $_POST['reason'])) : '');
+
+    $res = hw_moderation_submit_appeal($queue_id, $uid, $reason_text);
+    if (empty($res['ok'])) {
+        $status_code = ($res['code'] ?? '') === 'forbidden' ? 403 : 400;
+        wp_send_json_error(['message' => $res['message'] ?: __('Could not submit appeal.', 'default'), 'code' => $res['code'] ?? 'error'], $status_code);
+    }
+    wp_send_json_success(['ok' => true, 'appeal_id' => (int) ($res['appeal_id'] ?? 0)]);
+});
+
 add_action('init', static function () {
+    if (function_exists('wp_next_scheduled') && function_exists('wp_schedule_event') && !wp_next_scheduled('hw_moderation_sla_digest')) {
+        $hour = defined('HOUR_IN_SECONDS') ? HOUR_IN_SECONDS : 3600;
+        wp_schedule_event(time() + $hour, 'daily', 'hw_moderation_sla_digest');
+    }
     if (!function_exists('hw_schema_is_current') || !hw_schema_is_current()) {
         return;
     }
