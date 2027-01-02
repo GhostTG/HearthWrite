@@ -3,13 +3,15 @@ import { H, W } from "./engine";
 import type { CityStyle } from "./presets";
 import type { EnvironmentStyle } from "./environmentSim";
 import type { SculptOp } from "./worldSculpt";
-import { COLS, makeGrid, ROWS, TILE } from "./pixelTileMapAutoTile";
+import { COLS, makeGrid, mask4, ROWS, TILE, BIT_N, BIT_E, BIT_S, BIT_W } from "./pixelTileMapAutoTile";
 import { buildPixelCityLayout, normalizeCityStyle } from "./pixelTileMapCityLayout";
-import { buildPixelCityScene, extractPixelCityFeatures, findRoadSnapEdges } from "./pixelTileMapGenerator";
+import { buildPixelCityScene, drawUrbanLotGroundPass, extractPixelCityFeatures, findRoadSnapEdges } from "./pixelTileMapGenerator";
+import { GENRE_URBAN_KITS, normalizeBaseBuildingSlug } from "./pixelTileMapPlacement";
 import { buildPixelEnvScene, extractPixelEnvFeatures } from "./pixelTileMapEnv";
 import { buildPixelCavernScene, extractPixelCavernFeatures, renderPixelCavernMap } from "./pixelTileMapCavern";
 import { buildEditSchematicOps, extractPresetOps } from "./atlasPresetExtract";
-import { drawCrispPixelRoadTile } from "./atlasPixelAtlasTiles";
+import { drawCrispPixelRoadTile, drawGenreBridgeTile } from "./atlasPixelAtlasTiles";
+import { resolveSpriteSamplingMode, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
 import { drawPixelDirtTrailTile } from "./atlasTerrainPatterns";
 
 const ALL_CITY_STYLES: readonly CityStyle[] = [
@@ -270,6 +272,120 @@ describe("Tilemap Seam Fixes & 4-Variant World-Hashed Tiles", () => {
     const styles: EnvironmentStyle[] = ["crystal_grotto", "mine_network"];
     for (const st of styles) {
       expect(renderPixelCavernMap(ctx, st, "no-atlas-seed")).toBe(false);
+    }
+  });
+});
+
+describe("City Art Direction Quality Locks (Sampling, Anti-Repetition, Cardinal Grid, Vehicles & Bridges)", () => {
+  const EXTERIOR_GENRES: readonly PixelAtlasGenre[] = ["contemporary", "fantasy", "scifi", "historical", "postApoc"];
+  const DIAGONAL_DIRS = new Set(["ne", "nw", "se", "sw"]);
+
+  it("enforces smooth downscaling at 0.72x and crisp nearest-neighbor at 1.0x", () => {
+    expect(resolveSpriteSamplingMode("full", 0.72)).toBe("smooth");
+    expect(resolveSpriteSamplingMode("full", 1.0)).toBe("crisp");
+  });
+
+  it("places zero identical building slugs within Chebyshev distance <= 2 tiles across genres & styles", () => {
+    const stylesToCheck: readonly CityStyle[] = ["planned_grid", "metropolitan", "river_port", "coastal_bay"];
+    for (const genre of EXTERIOR_GENRES) {
+      for (const style of stylesToCheck) {
+        const scene = buildPixelCityScene(genre, style, `anti-rep-${genre}-${style}`);
+        expect(scene.lots.length).toBeGreaterThan(4);
+        for (let i = 0; i < scene.lots.length; i++) {
+          const a = scene.lots[i];
+          const baseA = normalizeBaseBuildingSlug(a.slug);
+          const ac0 = a.lotC ?? Math.floor(a.x / TILE);
+          const ar0 = a.lotR ?? Math.floor(a.y / TILE);
+          const ac1 = ac0 + (a.tw ?? 2) - 1;
+          const ar1 = ar0 + (a.th ?? 2) - 1;
+          for (let j = i + 1; j < scene.lots.length; j++) {
+            const b = scene.lots[j];
+            if (normalizeBaseBuildingSlug(b.slug) !== baseA) continue;
+            const bc0 = b.lotC ?? Math.floor(b.x / TILE);
+            const br0 = b.lotR ?? Math.floor(b.y / TILE);
+            const bc1 = bc0 + (b.tw ?? 2) - 1;
+            const br1 = br0 + (b.th ?? 2) - 1;
+            const dx = Math.max(0, bc0 - ac1, ac0 - bc1);
+            const dy = Math.max(0, br0 - ar1, ar0 - br1);
+            const chebyshevGap = Math.max(dx, dy);
+            expect(
+              chebyshevGap,
+              `Duplicate building "${baseA}" too close in ${genre}/${style}: (${ac0},${ar0}) vs (${bc0},${br0})`,
+            ).toBeGreaterThan(2);
+          }
+        }
+      }
+    }
+  });
+
+  it("bans 45-degree diagonal building rotations on orthogonal street blocks across all genres", () => {
+    for (const genre of EXTERIOR_GENRES) {
+      for (const style of ALL_CITY_STYLES) {
+        const scene = buildPixelCityScene(genre, style, `cardinal-only-${genre}-${style}`);
+        const buildings = scene.sprites.filter((s) => s.layer === "building");
+        expect(buildings.length).toBeGreaterThan(0);
+        for (const b of buildings) {
+          expect(DIAGONAL_DIRS.has(b.facingDir ?? "s"), `Diagonal building ${b.slug} (${b.facingDir}) in ${genre}/${style}`).toBe(false);
+          expect(["n", "s", "e", "w"]).toContain(b.facingDir ?? "s");
+        }
+      }
+    }
+  });
+
+  it("places zero vehicles on road intersections, aligns every vehicle strictly with road direction, and normalizes scale", () => {
+    for (const genre of EXTERIOR_GENRES) {
+      const kitVehSet = new Set(GENRE_URBAN_KITS[genre].vehicles);
+      for (const style of ["planned_grid", "metropolitan", "river_port"] as const) {
+        const scene = buildPixelCityScene(genre, style, `vehicles-${genre}-${style}`);
+        const { grid } = scene.layout;
+        const vehicles = scene.sprites.filter(
+          (s) => s.layer === "prop" && kitVehSet.has(normalizeBaseBuildingSlug(s.slug)),
+        );
+        for (const v of vehicles) {
+          const tc = Math.floor(v.x / TILE);
+          const tr = Math.floor(v.y / TILE);
+          const cell = grid[tr][tc];
+          expect(cell.road, `Vehicle ${v.slug} must be on a road tile`).toBe(true);
+          expect(cell.water, `Vehicle ${v.slug} must not sit on water`).toBe(false);
+          expect(cell.plaza, `Vehicle ${v.slug} must not sit on plaza`).toBe(false);
+          const m = mask4(grid, tc, tr, (n) => n.road || n.plaza, false);
+          const isStraightH = m === (BIT_E | BIT_W);
+          const isStraightV = m === (BIT_N | BIT_S);
+          expect(isStraightH || isStraightV, `Vehicle ${v.slug} placed on intersection mask=${m}`).toBe(true);
+          if (isStraightH) expect(["e", "w"]).toContain(v.facingDir);
+          if (isStraightV) expect(["n", "s"]).toContain(v.facingDir);
+          expect(v.scaleMul).toBeLessThanOrEqual(0.5);
+          expect(v.scaleMul).toBeGreaterThanOrEqual(0.28);
+        }
+      }
+    }
+  });
+
+  it("smooths waterfront boulevards in river_port and coastal_bay and renders genre-authentic bridges & urban lot dressing", () => {
+    // Verify coastal_bay & river_port harborfront boulevards are straight lines (no zigzag stair-steps)
+    for (const seed of ["quay-a", "quay-b", "quay-c", "quay-d"]) {
+      const bay = buildPixelCityLayout("contemporary", "coastal_bay", seed);
+      const bayRoad0 = bay.roadPolylines[0];
+      expect(bayRoad0.length).toBe(2);
+      expect(bayRoad0[0][0] === bayRoad0[1][0] || bayRoad0[0][1] === bayRoad0[1][1]).toBe(true);
+    }
+
+    // Verify drawGenreBridgeTile produces distinct per-genre decks (no medieval stone bridges on contemporary/scifi!)
+    const bridgeSigs = new Set<string>();
+    for (const genre of EXTERIOR_GENRES) {
+      const { ctx, fillRects } = makeRecordingCtx();
+      drawGenreBridgeTile(ctx, genre, 64, 64, TILE, true, true, false);
+      expect(fillRects.length).toBeGreaterThan(5);
+      bridgeSigs.add(fillRects.map((f) => `${f.x},${f.y},${f.w},${f.h},${f.fillStyle}`).join("|"));
+    }
+    expect(bridgeSigs.size).toBeGreaterThanOrEqual(4);
+
+    // Verify drawUrbanLotGroundPass draws genre-authentic ground pads/parking/courtyards cleanly
+    for (const genre of EXTERIOR_GENRES) {
+      const scene = buildPixelCityScene(genre, "planned_grid", `lot-dress-${genre}`);
+      const { ctx, fillRects } = makeRecordingCtx();
+      drawUrbanLotGroundPass(ctx, scene.layout.grid, scene.lots, genre, () => 0.5);
+      expect(fillRects.length).toBeGreaterThan(scene.lots.length * 2);
     }
   });
 });

@@ -2,6 +2,7 @@ import { H, W } from "./engine";
 import {
   createPixelGroundPattern,
   drawBuildingTransitionDecals,
+  drawGenreBridgeTile,
   drawPixelAtlasSprite,
   getPixelAtlasTileCanvas,
   quantizeCompassDir,
@@ -22,6 +23,7 @@ import {
 
 export { renderPixelEnvironmentMap, extractPixelEnvFeatures } from "./pixelTileMapEnv";
 export { normalizeCityStyle } from "./pixelTileMapCityLayout";
+export { drawUrbanLotGroundPass, type UrbanLotDescriptor } from "./pixelTileMapPlacement";
 
 const {
   TILE,
@@ -36,6 +38,7 @@ const {
   inBounds,
   isInClearZone,
   mask4,
+  drawGridTile,
   renderAutoTiledWater,
   renderAutoTiledCliffs,
   renderAutoTiledRoadsAndBridges,
@@ -45,13 +48,25 @@ const {
   frontingRoadMask,
   buildingSupportsDir,
 } = AT;
-const { pickFrontingCompassDir, GENRE_URBAN_KITS } = PL;
+const {
+  pickFrontingCompassDir,
+  GENRE_URBAN_KITS,
+  getVehicleScaleMul,
+  createPlacedSlugGrid,
+  hasSlugNearby,
+  markPlacedSlug,
+  normalizeBaseBuildingSlug,
+  drawUrbanBlockContextPass,
+  drawUrbanLotGroundPass,
+} = PL;
 type PlacedSprite = AT.PlacedSprite;
+type UrbanLotDescriptor = PL.UrbanLotDescriptor;
 
 export type PixelCityScene = {
   genre: PixelAtlasGenre;
   layout: PixelCityLayout;
   sprites: PlacedSprite[];
+  lots: UrbanLotDescriptor[];
   bridges: Array<{ c: number; r: number; horiz: boolean }>;
   piers: Array<{ x: number; y: number; flipX: boolean }>;
 };
@@ -87,8 +102,13 @@ export function buildPixelCityScene(
   const assumeDirectional = !hasAtlasSprite(genre, kit.plazaCenter) && !hasAtlasSprite(genre, "23-road-h");
 
   const rawSprites: PlacedSprite[] = [];
+  const rawLots: UrbanLotDescriptor[] = [];
   const rawPiers: Array<{ x: number; y: number; flipX: boolean }> = [];
   const uniquePlaced = new Set<string>();
+  const placedSlugGrid = createPlacedSlugGrid();
+  const slugUseCount = new Map<string, number>();
+  const slugLastOrder = new Map<string, number>();
+  let placeSeq = 0;
 
   // 1. GRAND HERO LANDMARK (At most ONE 3x3 Castle Keep inside Fantasy cities)
   if (genre === "fantasy") {
@@ -104,28 +124,33 @@ export function buildPixelCityScene(
         const keepDir = pickFrontingCompassDir(keepFront, "fantasy", "f09-keep", rng, assumeDirectional);
         if (!keepDir || !buildingSupportsDir("fantasy", "f09-keep", keepDir, assumeDirectional)) continue;
         markFootprint(grid, c, r, 3, 3);
+        markPlacedSlug(placedSlugGrid, c, r, 3, 3, "f09-keep");
         const keepLegacyWest =
           !assumeDirectional &&
           keepDir === "w" &&
           !hasAtlasSprite("fantasy", "f09-keep-w") &&
           hasAtlasSprite("fantasy", "f09-keep-e");
+        const kx = (c + 1.5) * TILE;
+        const ky = (r + 1.65) * TILE;
         rawSprites.push({
           genre: "fantasy",
           slug: keepLegacyWest ? "f09-keep-e" : "f09-keep",
-          x: (c + 1.5) * TILE,
-          y: (r + 1.65) * TILE,
+          x: kx,
+          y: ky,
           scaleMul: 2.15,
           rotRad: keepLegacyWest ? 0 : COMPASS_TO_RAD[keepDir],
           flipX: keepLegacyWest,
           facingDir: keepDir,
           layer: "building",
         });
+        rawLots.push({ slug: "f09-keep", x: kx, y: ky, lotC: c, lotR: r, tw: 3, th: 3, facingDir: keepDir, zone: "downtown" });
         keepPlaced = true;
       }
     }
   }
 
-  // 2. ZONED, ROAD-FRONTAGE BUILDING PLACEMENT (ZERO OFF-ROAD FLOATING HOUSES)
+  // 2. ZONED, ROAD-FRONTAGE BUILDING PLACEMENT (ZERO OFF-ROAD HOUSES, ZERO ADJACENT DUPLICATES, CARDINAL ONLY)
+  const fallbackAllSpecs = [...kit.commercial, ...kit.residential, ...kit.industrial, ...kit.downtown];
   for (let r = 1; r < ROWS - 2; r++) {
     for (let c = 1; c < COLS - 2; c++) {
       const cell = grid[r][c];
@@ -148,33 +173,42 @@ export function buildPixelCityScene(
               : kit.residential;
 
       if (pool.length === 0) continue;
-      let spec = pick(pool);
-      if (spec.slug === "f33-wizard-tower" && uniquePlaced.has("f33-wizard-tower")) {
-        spec = kit.commercial[0] ?? spec;
-      }
-      if (spec.slug === "f33-wizard-tower") uniquePlaced.add("f33-wizard-tower");
-
-      if (!canPlaceFootprint(grid, c, r, spec.tw, spec.th)) continue;
-      const frontage = frontingRoadMask(grid, c, r, spec.tw, spec.th);
-      const facingDir = pickFrontingCompassDir(frontage, genre, spec.slug, rng, assumeDirectional);
-      if (!facingDir) continue;
-
-      if (!buildingSupportsDir(genre, spec.slug, facingDir, assumeDirectional)) {
-        const dirCandidate = [...pool, ...kit.commercial, ...kit.residential, ...kit.industrial].find(
-          (s) => s.tw <= spec.tw && s.th <= spec.th && buildingSupportsDir(genre, s.slug, facingDir, assumeDirectional),
-        );
-        if (!dirCandidate) continue;
-        spec = dirCandidate;
-      }
-
       const skipChance = zone === "suburb" ? residentialSkipRate + 0.24 : pool === kit.residential ? residentialSkipRate : 0;
       if (skipChance > 0 && rng() < skipChance) continue;
 
+      // Pick least-recently-used distinct building slug with zero repetition within Chebyshev distance <= 3!
+      const selectFrom = (candidates: readonly PL.BuildingSpec[]): { spec: PL.BuildingSpec; facingDir: PixelAtlasCompassDir } | null => {
+        const valid: Array<{ spec: PL.BuildingSpec; facingDir: PixelAtlasCompassDir; score: number }> = [];
+        for (const cand of candidates) {
+          if (cand.slug === "f33-wizard-tower" && uniquePlaced.has("f33-wizard-tower")) continue;
+          if (!canPlaceFootprint(grid, c, r, cand.tw, cand.th)) continue;
+          if (hasSlugNearby(placedSlugGrid, c, r, cand.tw, cand.th, cand.slug, 3)) continue;
+          const frontage = frontingRoadMask(grid, c, r, cand.tw, cand.th);
+          const dir = pickFrontingCompassDir(frontage, genre, cand.slug, rng, assumeDirectional);
+          if (!dir || !buildingSupportsDir(genre, cand.slug, dir, assumeDirectional)) continue;
+          const base = normalizeBaseBuildingSlug(cand.slug);
+          const uses = slugUseCount.get(base) ?? 0;
+          const last = slugLastOrder.get(base) ?? -100;
+          valid.push({ spec: cand, facingDir: dir, score: uses * 1000 + last + rng() * 1.5 });
+        }
+        if (valid.length === 0) return null;
+        valid.sort((a, b) => a.score - b.score);
+        return { spec: valid[0].spec, facingDir: valid[0].facingDir };
+      };
+
+      const chosen = selectFrom(pool) ?? selectFrom(fallbackAllSpecs);
+      if (!chosen) continue;
+      const { spec, facingDir } = chosen;
+      if (spec.slug === "f33-wizard-tower") uniquePlaced.add("f33-wizard-tower");
+
       markFootprint(grid, c, r, spec.tw, spec.th);
-      const curbNudgeX =
-        facingDir === "e" ? TILE * 0.28 : facingDir === "w" ? -TILE * 0.28 : facingDir === "se" || facingDir === "ne" ? TILE * 0.16 : facingDir === "sw" || facingDir === "nw" ? -TILE * 0.16 : 0;
-      const curbNudgeY =
-        facingDir === "s" ? TILE * 0.1 : facingDir === "n" ? -TILE * 0.1 : facingDir === "se" || facingDir === "sw" ? TILE * 0.08 : facingDir === "ne" || facingDir === "nw" ? -TILE * 0.08 : 0;
+      markPlacedSlug(placedSlugGrid, c, r, spec.tw, spec.th, spec.slug);
+      const baseSlug = normalizeBaseBuildingSlug(spec.slug);
+      slugUseCount.set(baseSlug, (slugUseCount.get(baseSlug) ?? 0) + 1);
+      slugLastOrder.set(baseSlug, ++placeSeq);
+
+      const curbNudgeX = facingDir === "e" ? TILE * 0.24 : facingDir === "w" ? -TILE * 0.24 : 0;
+      const curbNudgeY = facingDir === "s" ? TILE * 0.1 : facingDir === "n" ? -TILE * 0.1 : 0;
       const cx = (c + spec.tw * 0.5) * TILE + curbNudgeX;
       const cy = (spec.th >= 3 ? (r + spec.th - 1.15) * TILE : (r + spec.th * 0.5) * TILE) + curbNudgeY;
 
@@ -194,6 +228,7 @@ export function buildPixelCityScene(
         facingDir,
         layer: "building",
       });
+      rawLots.push({ slug: spec.slug, x: cx, y: cy, lotC: c, lotR: r, tw: spec.tw, th: spec.th, facingDir, zone });
     }
   }
 
@@ -229,22 +264,30 @@ export function buildPixelCityScene(
     }
   }
 
-  // 4. VEHICLES STRICTLY ON STRAIGHT ROAD SEGMENTS
+  // 4. VEHICLES STRICTLY ON STRAIGHT ROAD SEGMENTS (LANE-PROPORTIONAL, AXIS-ALIGNED, NEVER ON INTERSECTIONS)
   if (kit.vehicles.length > 0) {
-    let placedVehicles = 0;
-    for (let r = 1; r < ROWS - 1 && placedVehicles < 9; r++) {
-      for (let c = 1; c < COLS - 1 && placedVehicles < 9; c++) {
+    const placedVehCoords: Array<[number, number]> = [];
+    for (let r = 1; r < ROWS - 1 && placedVehCoords.length < 9; r++) {
+      for (let c = 1; c < COLS - 1 && placedVehCoords.length < 9; c++) {
         const cell = grid[r][c];
         if (!cell.road || cell.water || cell.plaza || cell.wall) continue;
         const m = mask4(grid, c, r, (n) => n.road || n.plaza, false);
         const isStraightH = m === (BIT_E | BIT_W);
         const isStraightV = m === (BIT_N | BIT_S);
         if (!isStraightH && !isStraightV) continue;
-        if (rng() > 0.14) continue;
-        const vSlug = pick(kit.vehicles);
+        // Avoid wall gates, bridges, and bunching bumper-to-bumper
+        const adjA = isStraightH ? grid[r][c - 1] : grid[r - 1][c];
+        const adjB = isStraightH ? grid[r][c + 1] : grid[r + 1][c];
+        if (adjA.wall || adjB.wall || adjA.water || adjB.water || adjA.plaza || adjB.plaza) continue;
+        if (placedVehCoords.some(([vc, vr]) => Math.abs(vc - c) + Math.abs(vr - r) < 3)) continue;
+        if (rng() > 0.16) continue;
+
+        const axisPool = kit.vehicles.filter((s) => (isStraightH ? !s.endsWith("-v") : !s.endsWith("-h")));
+        if (axisPool.length === 0) continue;
+        const vSlug = pick(axisPool);
         const reverseDir = rng() < 0.5;
-        const laneOffset = 3;
-        const vx = c * TILE + TILE * 0.5 + (isStraightV ? (reverseDir ? -laneOffset : laneOffset) : 0);
+        const laneOffset = 4;
+        const vx = c * TILE + TILE * 0.5 + (isStraightV ? (reverseDir ? laneOffset : -laneOffset) : 0);
         const vy = r * TILE + TILE * 0.5 + (isStraightH ? (reverseDir ? -laneOffset : laneOffset) : 0);
         const hasEast = hasAtlasSprite(genre, `${vSlug}-e`);
         const hasWest = hasAtlasSprite(genre, `${vSlug}-w`);
@@ -252,27 +295,35 @@ export function buildPixelCityScene(
         let finalVSlug = vSlug;
         let finalVRot = 0;
         let finalFlipX = false;
+        const vFacing: PixelAtlasCompassDir = isStraightH ? (reverseDir ? "w" : "e") : (reverseDir ? "n" : "s");
         if (isStraightH) {
-          if (reverseDir && hasWest) finalVRot = COMPASS_TO_RAD.w;
-          else if (!reverseDir && hasEast) finalVRot = COMPASS_TO_RAD.e;
-          else {
-            finalVSlug = hasEast ? `${vSlug}-e` : vSlug;
+          if (vSlug.endsWith("-h")) {
             finalFlipX = reverseDir;
+          } else if (assumeDirectional || (reverseDir ? hasWest : hasEast)) {
+            finalVRot = COMPASS_TO_RAD[vFacing];
+          } else if (hasEast) {
+            finalVSlug = `${vSlug}-e`;
+            finalFlipX = reverseDir;
+          } else {
+            continue;
           }
-        } else if (reverseDir && hasNorth) {
-          finalVRot = COMPASS_TO_RAD.n;
+        } else {
+          if (reverseDir && (assumeDirectional || hasNorth)) {
+            finalVRot = COMPASS_TO_RAD.n;
+          }
         }
         rawSprites.push({
           genre,
           slug: finalVSlug,
           x: vx,
           y: vy,
-          scaleMul: 0.62,
+          scaleMul: getVehicleScaleMul(vSlug),
           rotRad: finalVRot,
           flipX: finalFlipX,
+          facingDir: vFacing,
           layer: "prop",
         });
-        placedVehicles++;
+        placedVehCoords.push([c, r]);
       }
     }
   }
@@ -399,11 +450,14 @@ export function buildPixelCityScene(
   const sprites = sculptOps?.length
     ? rawSprites.filter((sp) => !isInClearZone(sp.x, sp.y, sculptOps))
     : rawSprites;
+  const lots = sculptOps?.length
+    ? rawLots.filter((lt) => !isInClearZone(lt.x, lt.y, sculptOps))
+    : rawLots;
   const piers = sculptOps?.length
     ? rawPiers.filter((pr) => !isInClearZone(pr.x, pr.y, sculptOps))
     : rawPiers;
 
-  return { genre, layout, sprites, bridges, piers };
+  return { genre, layout, sprites, lots, bridges, piers };
 }
 
 function classifyCitySpriteOp(sp: PlacedSprite): SculptOp["k"] | null {
@@ -588,6 +642,33 @@ export function renderPixelCityMap(
   renderAutoTiledWater(ctx, grid, genre);
   renderAutoTiledCliffs(ctx, grid, genre);
   renderAutoTiledRoadsAndBridges(ctx, grid, genre);
+
+  // 1b. GENRE-AUTHENTIC BRIDGES (re-stamp clean water under crossing + draw native genre bridge deck)
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (!grid[r][c].water || !grid[r][c].road) continue;
+      const wm = mask4(grid, c, r, (cell) => cell.water, true);
+      const wN = (wm & BIT_N) !== 0, wE = (wm & BIT_E) !== 0, wS = (wm & BIT_S) !== 0, wW = (wm & BIT_W) !== 0;
+      const wSlug =
+        !wN && !wW && wS && wE ? "16-water-bend-nw" : !wN && !wE && wS && wW ? "17-water-bend-ne"
+        : !wS && !wW && wN && wE ? "18-water-bend-sw" : !wS && !wE && wN && wW ? "19-water-bend-se"
+        : !wN ? "12-water-bank-n" : !wS ? "13-water-bank-s" : !wW ? "14-water-bank-w" : !wE ? "15-water-bank-e" : "11-water-deep";
+      drawGridTile(ctx, genre, wSlug, c, r);
+      const rm = mask4(grid, c, r, (n) => n.road || n.plaza, false);
+      const horiz = ((rm & BIT_E) !== 0 && (rm & BIT_W) !== 0)
+        ? true
+        : ((rm & BIT_N) !== 0 && (rm & BIT_S) !== 0)
+          ? false
+          : (rm & (BIT_E | BIT_W)) !== 0;
+      const isStart = horiz ? !(inBounds(c - 1, r) && grid[r][c - 1].water) : !(inBounds(c, r - 1) && grid[r - 1][c].water);
+      const isEnd = horiz ? !(inBounds(c + 1, r) && grid[r][c + 1].water) : !(inBounds(c, r + 1) && grid[r + 1][c].water);
+      drawGenreBridgeTile(ctx, genre, c * TILE, r * TILE, TILE, horiz, isStart, isEnd);
+    }
+  }
+
+  // 1c. URBAN BLOCK PAVING, PARK WALKWAYS, WATERFRONT EMBANKMENTS & BUILDING LOT DRESSING
+  drawUrbanBlockContextPass(ctx, grid, genre, layout.zoneAt, layout.parkBounds, layout.rng);
+  drawUrbanLotGroundPass(ctx, grid, scene.lots, genre, layout.rng);
 
   // 2. BUILDING CONNECTION PATHS (snapping pixel-exact to cardinal & diagonal corner sidewalks!)
   for (const sp of sprites) {
