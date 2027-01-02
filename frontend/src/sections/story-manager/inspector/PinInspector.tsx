@@ -160,6 +160,7 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
     const ops = parseSculptOps(map.attrs.sculpt_ops);
     return ops.length ? applySculptOps(base, ops) : base;
   }, [point.kind, map]);
+  const kind = MARKER_NAMES[point.kind];
   const mentionToken = markerMentionToken(entity.attrs.label || entity.name || kind, entity.id);
   const revealVal = entity.attrs.reveal_chapter || "";
   const revealNum = Number(revealVal);
@@ -170,7 +171,6 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
     : null;
   const frames = state ? readKeyframes(entity.attrs.keyframes) : [];
   const atKeyframe = frames.some(({ t }) => t === playhead);
-  const kind = MARKER_NAMES[point.kind];
 
   function save(patch: Record<string, string>) {
     if (saveTimerRef.current) {

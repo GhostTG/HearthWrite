@@ -91,7 +91,9 @@ function segmentCrosses(a: Point, b: Point, c: Point, d: Point): Point | null {
  */
 function resolveCityGeo(raw?: ParentGeoContext | Record<string, string>): ParentGeoContext | undefined {
   if (!raw) return undefined;
-  return "parentMapId" in raw ? raw : parseParentGeoContext(raw);
+  return typeof (raw as ParentGeoContext).parentMapId === "number"
+    ? (raw as ParentGeoContext)
+    : parseParentGeoContext(raw as Record<string, string>);
 }
 
 export function simulateCity(
