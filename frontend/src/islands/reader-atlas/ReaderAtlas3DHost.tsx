@@ -41,7 +41,7 @@ export function ReaderAtlas3DHost({
     <div className="hw-ra-3d-host">
       <ReaderAtlas3DBoundary onFallback={onReturn2D}>
         <Suspense fallback={<div className="hw-ra-skeleton" />}>
-          <LazyAtlas3DCanvas {...canvasProps} />
+          <LazyAtlas3DCanvas {...canvasProps} onReturn2D={onReturn2D} />
         </Suspense>
       </ReaderAtlas3DBoundary>
     </div>

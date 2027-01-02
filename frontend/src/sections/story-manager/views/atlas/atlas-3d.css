@@ -1,0 +1,195 @@
+/* Standalone Clay-token stylesheet for Atlas 3D viewport & HUD.
+ * Imported directly by Atlas3DCanvas.tsx so both Story Manager (.hw-desk)
+ * and Reader Atlas (.hw-ra-3d-host) render full-bleed with identical tokens. */
+
+.atlas-3d-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 260px;
+  overflow: hidden;
+  background: var(--well);
+  cursor: grab;
+  outline: none;
+  user-select: none;
+  touch-action: none;
+  font-family: var(--ui);
+}
+
+.atlas-3d-viewport:active {
+  cursor: grabbing;
+}
+
+.atlas-3d-gl,
+.atlas-3d-hud {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.atlas-3d-hud {
+  pointer-events: none;
+}
+
+.atlas-3d-loading,
+.atlas-3d-fallback {
+  display: grid;
+  place-items: center;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 260px;
+  color: var(--desk-muted, var(--muted));
+  font: 500 0.9rem/1.4 var(--ui);
+  background: var(--well);
+}
+
+.atlas-3d-context-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--well) 84%, transparent);
+  cursor: default;
+}
+
+.atlas-3d-context-card {
+  width: min(360px, 100%);
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--r-well);
+  background: var(--surface);
+  border: 1px solid var(--desk-line, var(--cline));
+  box-shadow: var(--raised);
+  color: var(--hw-rp-text, var(--text));
+  font-family: var(--ui);
+  text-align: center;
+}
+
+.atlas-3d-context-card p {
+  margin: 0;
+  color: var(--desk-muted, var(--muted));
+  font: 500 0.875rem/1.45 var(--ui);
+}
+
+.atlas-3d-context-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.atlas-3d-bottom-left {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: var(--r-well);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 1px solid var(--desk-line, var(--cline));
+  box-shadow: var(--raised);
+  color: var(--desk-muted, var(--muted));
+  font-size: 0.78rem;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.atlas-3d-bottom-left strong {
+  color: var(--hw-rp-text, var(--text));
+  font-weight: 650;
+}
+
+.atlas-3d-bottom-right {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.atlas-3d-viewport button.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hw-btn-gap, 6px);
+  height: var(--hw-btn-h-sm, 30px);
+  min-height: var(--hw-btn-h-sm, 30px);
+  padding: 0 var(--hw-btn-pad-x-sm, 10px);
+  border-radius: var(--hw-btn-radius, var(--radius));
+  border: var(--hw-btn-border-w, 1px) solid var(--hw-btn-border, var(--desk-line, var(--cline)));
+  background: var(--hw-btn-fill, var(--control));
+  box-shadow: var(--clay-press);
+  color: var(--hw-rp-text, var(--text));
+  font: 700 12px/1 var(--ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.atlas-3d-viewport button.btn:hover:not(:disabled) {
+  background: var(--hw-btn-hover, color-mix(in srgb, var(--control) 86%, var(--text)));
+}
+
+.atlas-3d-viewport button.btn:focus-visible {
+  outline: var(--hw-btn-focus-w, 2px) solid var(--clink);
+  outline-offset: 2px;
+}
+
+.atlas-3d-viewport button.btn.pri {
+  border-color: transparent;
+  background: var(--hw-btn-pri-fill, var(--pri-shine));
+  color: var(--hw-btn-pri-ink, var(--pri-ink));
+  box-shadow: var(--hw-btn-pri-shadow, var(--clay-press));
+}
+
+.atlas-3d-viewport button.btn.pri:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.atlas-3d-popover {
+  position: absolute;
+  right: 14px;
+  bottom: 56px;
+  z-index: 5;
+  width: 248px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  border-radius: var(--r-well);
+  background: var(--surface);
+  border: 1px solid var(--desk-line, var(--cline));
+  box-shadow: var(--raised), var(--recess);
+  cursor: default;
+}
+
+.atlas-3d-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 8px;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--desk-muted, var(--muted));
+}
+
+.atlas-3d-slider strong {
+  color: var(--hw-rp-text, var(--text));
+  font-weight: 600;
+}
+
+.atlas-3d-slider input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--cbtn);
+}

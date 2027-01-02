@@ -144,6 +144,7 @@ export function buildThreeWorld(
     forestMesh = new THREE.InstancedMesh(coneGeo, treeMat, treePositions.length);
     forestMesh.castShadow = true;
     forestMesh.receiveShadow = true;
+    disposables.push(forestMesh);
 
     const dummy = new THREE.Object3D();
     const colObj = new THREE.Color();

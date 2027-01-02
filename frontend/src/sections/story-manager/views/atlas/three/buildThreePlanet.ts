@@ -74,6 +74,7 @@ export function buildThreePlanet(
   };
   const distantSun = createCinematicStar(distantStarSpec, 0.078);
   distantSun.group.position.set(sim.starLimbSide * 3.5, 1.35, -3.2);
+  const distantSunDist = distantSun.group.position.length();
   group.add(distantSun.group);
   disposables.push(distantSun);
 
@@ -186,6 +187,7 @@ export function buildThreePlanet(
       if (liveSunDir) {
         planet.setSunDir(liveSunDir);
         for (const mn of moonNodes) mn.setSunDir(liveSunDir);
+        distantSun.group.position.copy(liveSunDir).multiplyScalar(distantSunDist);
       }
       planet.update(timeSec, 0.055);
       distantSun.update(timeSec);

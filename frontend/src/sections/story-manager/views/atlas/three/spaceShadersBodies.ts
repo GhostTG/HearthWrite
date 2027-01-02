@@ -31,6 +31,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
 
   const ringQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(ringTiltX, 0, ringTiltZ));
   const ringNormalLocal = new THREE.Vector3(0, 1, 0).applyQuaternion(ringQuat).normalize();
+  const spinAxisY = new THREE.Vector3(0, 1, 0);
 
   const sharedSunDir = sunDir.clone().normalize();
   const sharedSunPos = sunPos ? sunPos.clone() : new THREE.Vector3(0, 0, 0);
@@ -646,12 +647,18 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
       if (ringMat) ringMat.uniforms.uSunDir.value.copy(dir);
     },
     update: (timeSec: number, spinSpeed = 0.065) => {
+      const spinAngle = timeSec * spinSpeed;
       surfaceUniforms.uTime.value = timeSec;
-      planetMesh.rotation.y = timeSec * spinSpeed;
+      planetMesh.rotation.y = spinAngle;
+      if (hasRing) {
+        surfaceUniforms.uRingNormal.value
+          .copy(ringNormalLocal)
+          .applyAxisAngle(spinAxisY, -spinAngle);
+      }
       const cloudDrift = 0.22 + timeSec * 0.016;
       surfaceUniforms.uCloudRot.value = cloudDrift;
       if (cloudMesh && cloudMat) {
-        cloudMesh.rotation.y = timeSec * spinSpeed;
+        cloudMesh.rotation.y = spinAngle;
         cloudMat.uniforms.uCloudRot.value = cloudDrift;
       }
     },

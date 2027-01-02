@@ -1,4 +1,5 @@
-import { Atlas3DHud } from "./Atlas3DHud";
+import "./atlas-3d.css";
+import { Atlas3DContextOverlay, Atlas3DHud } from "./Atlas3DHud";
 import { ATLAS_PIN_COLORS } from "../../../../tokens/palettes/atlas";
 import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import * as THREE from "three";
@@ -32,12 +33,14 @@ function cameraDelta(a: Camera3D, b: Camera3D): number {
 }
 
 const Atlas3DCanvas = memo(function Atlas3DCanvas({
-  viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, pins, onSelectPin,
+  viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, pins, onSelectPin, onReturn2D,
 }: Atlas3DCanvasProps) {
+  const viewportRef = useRef<HTMLDivElement>(null);
   const glCanvasRef = useRef<HTMLCanvasElement>(null);
   const hudCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const [exaggeration, setExaggeration] = useState(1.1);
+  const [debouncedExaggeration, setDebouncedExaggeration] = useState(1.1);
   const [sunElevation, setSunElevation] = useState(32);
   const [sunAzimuth, setSunAzimuth] = useState(30);
   const [sunOverrideKey, setSunOverrideKey] = useState<string | null>(null);
@@ -49,7 +52,9 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
   const currentFlyKey = `${viewMode}:${preset}`;
   const flythroughActive = flythroughKey === currentFlyKey;
   const setFlythroughActive = (next: boolean) => setFlythroughKey(next ? currentFlyKey : null);
-  const [webglError, setWebglError] = useState(false);
+  const [webglError, setWebglError] = useState<null | "init" | "lost">(null);
+  const [rendererEpoch, setRendererEpoch] = useState(0);
+  const [sceneEpoch, setSceneEpoch] = useState(0);
   const [hudAngles, setHudAngles] = useState({ pitch: 42, yaw: 329 });
 
   const hazeRef = useRef(haze);
@@ -60,6 +65,9 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
   const camRef = useRef<Camera3D>(createDefaultCamera(viewMode, preset));
   const targetCamRef = useRef<Camera3D>(createDefaultCamera(viewMode, preset));
   const dragRef = useRef<{ mode: "orbit" | "pan"; x: number; y: number } | null>(null);
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchRef = useRef<{ dist: number; cx: number; cy: number } | null>(null);
+  const contextLostRef = useRef(false);
   const flyStartRef = useRef<number>(0);
   const projectedPinsRef = useRef<Array<{ id: number; x: number; y: number; r: number }>>([]);
   const worldResultRef = useRef<WorldSceneResult | null>(null);
@@ -110,7 +118,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     const tr = threeRef.current;
     const glCanvas = glCanvasRef.current;
     const hudCanvas = hudCanvasRef.current;
-    if (!tr || !glCanvas || !hudCanvas) return;
+    if (!tr || !glCanvas || !hudCanvas || contextLostRef.current) return;
     if (document.hidden) return;
 
     const { cssW, cssH, dpr } = sizeRef.current;
@@ -416,9 +424,14 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
         powerPreference: "high-performance",
       });
     } catch {
-      queueMicrotask(() => setWebglError(true));
+      contextLostRef.current = false;
+      queueMicrotask(() => setWebglError("init"));
       return;
     }
+
+    const initialLost = renderer.getContext().isContextLost();
+    contextLostRef.current = initialLost;
+    queueMicrotask(() => setWebglError(initialLost ? "lost" : null));
 
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.autoUpdate = false;
@@ -478,17 +491,38 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
 
     const onContextLost = (event: Event) => {
       event.preventDefault();
-      setWebglError(true);
+      contextLostRef.current = true;
+      if (rafIdRef.current) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = 0;
+      }
+      setWebglError("lost");
     };
     const onContextRestored = () => {
-      setWebglError(false);
+      const cur = threeRef.current;
+      if (!cur) return;
+      contextLostRef.current = false;
+      while (cur.contentRoot.children.length > 0) {
+        cur.contentRoot.remove(cur.contentRoot.children[0]);
+      }
+      if (worldResultRef.current) { worldResultRef.current.dispose(); worldResultRef.current = null; }
+      if (activeSceneRef.current) { activeSceneRef.current.dispose(); activeSceneRef.current = null; }
+      cur.bloom?.dispose();
+      cur.bloom = null;
+      cur.pbr.dispose();
+      cur.pbr = createAtlasPbrTextures();
+      cur.renderer.shadowMap.needsUpdate = true;
+      lastFovRef.current = -1;
+      lastAspectRef.current = -1;
+      setWebglError(null);
+      setSceneEpoch((n) => n + 1);
       scheduleFrame(true);
     };
     canvas.addEventListener("webglcontextlost", onContextLost);
     canvas.addEventListener("webglcontextrestored", onContextRestored);
 
     threeRef.current = { renderer, scene, camera, sunLight, hemiLight, pbr, contentRoot, bloom: null };
-    scheduleFrame(true);
+    if (!initialLost) scheduleFrame(true);
 
     return () => {
       if (rafIdRef.current) {
@@ -501,11 +535,11 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       if (worldResultRef.current) { worldResultRef.current.dispose(); worldResultRef.current = null; }
       if (activeSceneRef.current) { activeSceneRef.current.dispose(); activeSceneRef.current = null; }
       threeRef.current?.bloom?.dispose();
-      pbr.dispose();
+      threeRef.current?.pbr.dispose();
       renderer.dispose();
       threeRef.current = null;
     };
-  }, [scheduleFrame]);
+  }, [rendererEpoch, scheduleFrame]);
 
   // 2A. Lightweight haze slider update (no full scene rebuild!)
   useEffect(() => {
@@ -540,11 +574,18 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
   }, [pins, flythroughActive, scheduleFrame]);
 
   // 2. Rebuild active 3D scene whenever structural inputs change (dynamic-imported per preset)
-  const rebuildExaggeration = preset === "world" ? 0 : exaggeration;
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedExaggeration(exaggeration);
+    }, preset === "world" || preset === "planet" ? 0 : 180);
+    return () => window.clearTimeout(timer);
+  }, [preset, exaggeration]);
+
+  const rebuildExaggeration = preset === "world" || preset === "planet" ? 0 : debouncedExaggeration;
   useEffect(() => {
     const tr = threeRef.current;
     const hostCanvas = glCanvasRef.current;
-    if (!tr || !hostCanvas) return;
+    if (!tr || !hostCanvas || contextLostRef.current) return;
 
     let cancelled = false;
     const clearCurrent = () => {
@@ -931,21 +972,112 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     }
 
     return () => { cancelled = true; };
-  }, [viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, rebuildExaggeration, scheduleFrame]);
+  }, [viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, rebuildExaggeration, rendererEpoch, sceneEpoch, scheduleFrame]);
+
+  const readPinch = () => {
+    const pts = Array.from(activePointersRef.current.values());
+    if (pts.length < 2) return null;
+    const [a, b] = pts;
+    return {
+      dist: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
+      cx: (a.x + b.x) * 0.5,
+      cy: (a.y + b.y) * 0.5,
+    };
+  };
+
+  const onNativeWheel = useEffectEvent((e: WheelEvent) => {
+    if (e.deltaY === 0 || contextLostRef.current) return;
+    e.preventDefault();
+    setFlythroughKey(null);
+    const tgt = targetCamRef.current;
+    const minDist = viewMode === "street" ? 0.14 : 0.65;
+    const maxDist = viewMode === "street" ? 0.95 : 3.4;
+    tgt.distance = Math.max(minDist, Math.min(maxDist, tgt.distance * (1 + Math.sign(e.deltaY) * 0.10)));
+    scheduleFrame(true);
+  });
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const handler = (e: WheelEvent) => onNativeWheel(e);
+    el.addEventListener("wheel", handler, { passive: false });
+    return () => el.removeEventListener("wheel", handler);
+  }, []);
+
+  const handleRetryWebgl = useCallback(() => {
+    const cur = threeRef.current;
+    if (webglError === "lost" && cur) {
+      const gl = cur.renderer.getContext();
+      if (!gl.isContextLost()) {
+        contextLostRef.current = false;
+        cur.bloom?.dispose();
+        cur.bloom = null;
+        cur.pbr.dispose();
+        cur.pbr = createAtlasPbrTextures();
+        cur.renderer.shadowMap.needsUpdate = true;
+        lastFovRef.current = -1;
+        lastAspectRef.current = -1;
+        setWebglError(null);
+        setSceneEpoch((n) => n + 1);
+        scheduleFrame(true);
+        return;
+      }
+      try {
+        gl.getExtension("WEBGL_lose_context")?.restoreContext();
+      } catch { /* browser manages hardware context restore */ }
+      if (!gl.isContextLost()) return;
+    }
+    contextLostRef.current = false;
+    setWebglError(null);
+    setRendererEpoch((n) => n + 1);
+  }, [webglError, scheduleFrame]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const lx = e.clientX - rect.left;
-    const ly = e.clientY - rect.top;
-    const hit = projectedPinsRef.current.find((p) => Math.hypot(p.x - lx, p.y - ly) <= p.r);
-    if (hit) { onSelectPin(hit.id); return; }
-    setFlythroughActive(false);
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = { mode: e.button === 2 || e.shiftKey ? "pan" : "orbit", x: e.clientX, y: e.clientY };
+    if (webglError) return;
+    if ((e.target as HTMLElement | null)?.closest("button, input, .atlas-3d-popover, .atlas-3d-context-overlay")) return;
+    if (activePointersRef.current.size === 0) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const lx = e.clientX - rect.left;
+      const ly = e.clientY - rect.top;
+      const hit = projectedPinsRef.current.find((p) => Math.hypot(p.x - lx, p.y - ly) <= p.r);
+      if (hit) { onSelectPin(hit.id); return; }
+    }
+    setFlythroughKey(null);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ }
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointersRef.current.size >= 2) {
+      dragRef.current = null;
+      pinchRef.current = readPinch();
+    } else {
+      pinchRef.current = null;
+      dragRef.current = { mode: e.button === 2 || e.shiftKey ? "pan" : "orbit", x: e.clientX, y: e.clientY };
+    }
     scheduleFrame();
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (activePointersRef.current.size >= 2 && pinchRef.current) {
+      const next = readPinch();
+      if (next) {
+        const tgt = targetCamRef.current;
+        const minDist = viewMode === "street" ? 0.14 : 0.65;
+        const maxDist = viewMode === "street" ? 0.95 : 3.4;
+        tgt.distance = Math.max(minDist, Math.min(maxDist, tgt.distance * (pinchRef.current.dist / next.dist)));
+        const dx = next.cx - pinchRef.current.cx;
+        const dy = next.cy - pinchRef.current.cy;
+        const panScale = tgt.distance * 0.0014;
+        const cosY = Math.cos(tgt.yaw);
+        const sinY = Math.sin(tgt.yaw);
+        tgt.target[0] = Math.max(-0.95, Math.min(0.95, tgt.target[0] - (dx * cosY + dy * sinY) * panScale));
+        tgt.target[2] = Math.max(-0.62, Math.min(0.62, tgt.target[2] + (dx * sinY - dy * cosY) * panScale));
+        pinchRef.current = next;
+        scheduleFrame(true);
+      }
+      return;
+    }
     if (!dragRef.current) return;
     const dx = e.clientX - dragRef.current.x;
     const dy = e.clientY - dragRef.current.y;
@@ -954,8 +1086,9 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     const tgt = targetCamRef.current;
     if (dragRef.current.mode === "orbit") {
       tgt.yaw -= dx * 0.0065;
-      const minPitch = viewMode === "street" ? 0.06 : 0.22;
-      const maxPitch = viewMode === "street" ? 0.55 : 1.42;
+      const isSpacePreset = preset === "planet" || preset === "orbital";
+      const minPitch = isSpacePreset ? -1.48 : viewMode === "street" ? 0.06 : 0.22;
+      const maxPitch = isSpacePreset ? 1.48 : viewMode === "street" ? 0.55 : 1.42;
       tgt.pitch = Math.max(minPitch, Math.min(maxPitch, tgt.pitch + dy * 0.0055));
     } else {
       const panScale = tgt.distance * 0.0014;
@@ -968,21 +1101,21 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragRef.current) {
-      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+    const hadActive = activePointersRef.current.delete(e.pointerId) || dragRef.current !== null || pinchRef.current !== null;
+    if (!hadActive) return;
+    if (activePointersRef.current.size >= 2) {
+      pinchRef.current = readPinch();
       dragRef.current = null;
-      scheduleFrame();
+    } else if (activePointersRef.current.size === 1) {
+      pinchRef.current = null;
+      const remaining = activePointersRef.current.values().next().value;
+      dragRef.current = remaining ? { mode: "orbit", x: remaining.x, y: remaining.y } : null;
+    } else {
+      pinchRef.current = null;
+      dragRef.current = null;
     }
-  };
-
-  const onWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setFlythroughActive(false);
-    const tgt = targetCamRef.current;
-    const minDist = viewMode === "street" ? 0.14 : 0.65;
-    const maxDist = viewMode === "street" ? 0.95 : 3.4;
-    tgt.distance = Math.max(minDist, Math.min(maxDist, tgt.distance * (1 + Math.sign(e.deltaY) * 0.10)));
-    scheduleFrame(true);
+    scheduleFrame();
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -1003,16 +1136,9 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     heldKeysRef.current.clear();
   };
 
-  if (webglError) {
-    return (
-      <div className="atlas-3d-fallback">
-        <p>3D WebGL view is unavailable in this browser context.</p>
-      </div>
-    );
-  }
-
   return (
     <div
+      ref={viewportRef}
       className="atlas-3d-viewport"
       tabIndex={0}
       aria-label={viewMode === "street" ? "Street 3D map view" : "3D map view"}
@@ -1020,7 +1146,6 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onWheel={onWheel}
       onKeyDown={onKeyDown}
       onKeyUp={onKeyUp}
       onBlur={onBlur}
@@ -1029,33 +1154,41 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       <canvas ref={glCanvasRef} className="atlas-3d-gl" />
       <canvas ref={hudCanvasRef} className="atlas-3d-hud" />
 
-      <Atlas3DHud
-        viewMode={viewMode}
-        preset={preset}
-        hudAngles={hudAngles}
-        pinCount={pins.length}
-        flythroughActive={flythroughActive}
-        onToggleFlythrough={() => {
-          if (!flythroughActive) flyStartRef.current = performance.now();
-          setFlythroughActive(!flythroughActive);
-          scheduleFrame(true);
-        }}
-        controlsOpen={controlsOpen}
-        onToggleControls={() => setControlsOpen(!controlsOpen)}
-        onResetCamera={() => {
-          setFlythroughActive(false);
-          targetCamRef.current = createDefaultCamera(viewMode, preset);
-          scheduleFrame(true);
-        }}
-        exaggeration={exaggeration}
-        onExaggerationChange={setExaggeration}
-        sunElevation={sunElevation}
-        onSunElevationChange={(v) => { setSunElevation(v); if (preset === "planet") setSunOverrideKey(currentSunKey); }}
-        sunAzimuth={sunAzimuth}
-        onSunAzimuthChange={(v) => { setSunAzimuth(v); setSunOverrideKey(currentSunKey); }}
-        haze={haze}
-        onHazeChange={setHaze}
-      />
+      {webglError ? (
+        <Atlas3DContextOverlay
+          kind={webglError}
+          onRetry={handleRetryWebgl}
+          onReturn2D={onReturn2D}
+        />
+      ) : (
+        <Atlas3DHud
+          viewMode={viewMode}
+          preset={preset}
+          hudAngles={hudAngles}
+          pinCount={pins.length}
+          flythroughActive={flythroughActive}
+          onToggleFlythrough={() => {
+            if (!flythroughActive) flyStartRef.current = performance.now();
+            setFlythroughActive(!flythroughActive);
+            scheduleFrame(true);
+          }}
+          controlsOpen={controlsOpen}
+          onToggleControls={() => setControlsOpen(!controlsOpen)}
+          onResetCamera={() => {
+            setFlythroughActive(false);
+            targetCamRef.current = createDefaultCamera(viewMode, preset);
+            scheduleFrame(true);
+          }}
+          exaggeration={exaggeration}
+          onExaggerationChange={setExaggeration}
+          sunElevation={sunElevation}
+          onSunElevationChange={(v) => { setSunElevation(v); if (preset === "planet") setSunOverrideKey(currentSunKey); }}
+          sunAzimuth={sunAzimuth}
+          onSunAzimuthChange={(v) => { setSunAzimuth(v); setSunOverrideKey(currentSunKey); }}
+          haze={haze}
+          onHazeChange={setHaze}
+        />
+      )}
     </div>
   );
 });

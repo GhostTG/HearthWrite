@@ -165,6 +165,7 @@ export function createRichAsteroidBelt(
   disposables.push(baseGeo, mat);
 
   const inst = new THREE.InstancedMesh(baseGeo, mat, count);
+  disposables.push(inst);
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
   for (let i = 0; i < count; i++) {

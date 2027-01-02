@@ -123,6 +123,7 @@ export function buildThreeCave(
     const light = new THREE.PointLight(isCyan ? 0x56d4e6 : 0xff9438, 1.55, 0.95, 1.6);
     light.position.set(pt.x, 0.055 * hs, pt.z);
     group.add(light);
+    disposables.push(light);
     flickerLights.push({ light, base: 1.55, phase: c * 1.9 });
   }
 
@@ -134,6 +135,8 @@ export function buildThreeCave(
       }
     },
     dispose: () => {
+      for (const fl of flickerLights) group.remove(fl.light);
+      flickerLights.length = 0;
       for (const d of disposables) d.dispose();
     },
   };

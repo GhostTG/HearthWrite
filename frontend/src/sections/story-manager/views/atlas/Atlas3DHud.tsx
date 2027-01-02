@@ -82,31 +82,32 @@ export function Atlas3DHud({
           aria-label="3D Camera and Lighting"
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <label className="atlas-3d-slider">
-            <span>{preset === "world" ? "Vertical Relief" : "Extrusion Height"}</span>
-            <strong>{exaggeration.toFixed(1)}×</strong>
-            <input
-              type="range"
-              min={6}
-              max={24}
-              value={Math.round(exaggeration * 10)}
-              onChange={(e) => onExaggerationChange(Number(e.target.value) / 10)}
-            />
-          </label>
-          <label className="atlas-3d-slider">
-            <span>Sun Elevation</span>
-            <strong>{sunElevation}°</strong>
-            <input
-              type="range"
-              min={preset === "planet" ? -45 : 12}
-              max={75}
-              value={sunElevation}
-              onChange={(e) => {
-                onSunElevationChange(Number(e.target.value));
-                
-              }}
-            />
-          </label>
+          {preset !== "planet" ? (
+            <label className="atlas-3d-slider">
+              <span>{preset === "world" ? "Vertical Relief" : "Extrusion Height"}</span>
+              <strong>{exaggeration.toFixed(1)}×</strong>
+              <input
+                type="range"
+                min={6}
+                max={24}
+                value={Math.round(exaggeration * 10)}
+                onChange={(e) => onExaggerationChange(Number(e.target.value) / 10)}
+              />
+            </label>
+          ) : null}
+          {preset !== "orbital" ? (
+            <label className="atlas-3d-slider">
+              <span>Sun Elevation</span>
+              <strong>{sunElevation}°</strong>
+              <input
+                type="range"
+                min={preset === "planet" ? -45 : 12}
+                max={75}
+                value={sunElevation}
+                onChange={(e) => onSunElevationChange(Number(e.target.value))}
+              />
+            </label>
+          ) : null}
           {preset === "planet" ? (
             <label className="atlas-3d-slider">
               <span>Sun Azimuth</span>
@@ -116,27 +117,76 @@ export function Atlas3DHud({
                 min={-180}
                 max={180}
                 value={sunAzimuth}
-                onChange={(e) => {
-                  onSunAzimuthChange(Number(e.target.value));
-                  
-                }}
+                onChange={(e) => onSunAzimuthChange(Number(e.target.value))}
               />
             </label>
           ) : null}
-          <label className="atlas-3d-slider">
-            <span>Atmospheric Haze</span>
-            <strong>{Math.round(haze * 100)}%</strong>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round(haze * 100)}
-              onChange={(e) => onHazeChange(Number(e.target.value) / 100)}
-            />
-          </label>
+          {preset !== "orbital" && preset !== "planet" ? (
+            <label className="atlas-3d-slider">
+              <span>Atmospheric Haze</span>
+              <strong>{Math.round(haze * 100)}%</strong>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(haze * 100)}
+                onChange={(e) => onHazeChange(Number(e.target.value) / 100)}
+              />
+            </label>
+          ) : null}
         </div>
       ) : null}
     </>
+  );
+}
+
+export function Atlas3DContextOverlay({
+  kind,
+  onRetry,
+  onReturn2D,
+}: {
+  kind: "init" | "lost";
+  onRetry: () => void;
+  onReturn2D?: () => void;
+}) {
+  return (
+    <div
+      className="atlas-3d-context-overlay"
+      role="alert"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <div className="atlas-3d-context-card">
+        <p>
+          {kind === "lost"
+            ? "3D graphics context was interrupted."
+            : "3D WebGL view is unavailable in this browser context."}
+        </p>
+        <div className="atlas-3d-context-actions">
+          <button
+            type="button"
+            className="btn sm pri"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRetry();
+            }}
+          >
+            Retry
+          </button>
+          {onReturn2D ? (
+            <button
+              type="button"
+              className="btn sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                onReturn2D();
+              }}
+            >
+              Return to 2D
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -165,5 +215,6 @@ export type Atlas3DCanvasProps = {
   imageUrl?: string;
   pins: Atlas3DPin[];
   onSelectPin: (id: number) => void;
+  onReturn2D?: () => void;
 };
 

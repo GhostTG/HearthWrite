@@ -247,11 +247,17 @@ export function bakeDeepSpaceSkybox(
   const tempScene = new THREE.Scene();
   tempScene.add(skybox.mesh);
 
+  const isWebGL2 = renderer.capabilities.isWebGL2;
+  const gl = renderer.getContext();
+  const hasHalfFloat = isWebGL2
+    ? Boolean(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))
+    : Boolean(gl.getExtension("OES_texture_half_float"));
+
   const cubeRT = new THREE.WebGLCubeRenderTarget(resolution, {
     generateMipmaps: false,
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
-    type: THREE.HalfFloatType,
+    type: hasHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
   });
 
   const prevTarget = renderer.getRenderTarget();
