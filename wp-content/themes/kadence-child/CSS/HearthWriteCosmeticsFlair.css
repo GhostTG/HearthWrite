@@ -188,8 +188,13 @@
   background: linear-gradient(90deg, var(--hw-rk-acc), var(--hw-rk-acc2));
 }
 .hw-chapter-reader.hw-has-reader-kit .hw-rd-head {
-  border-bottom: 1px solid color-mix(in srgb, var(--hw-rk-border) 55%, var(--cline));
-  padding-bottom: 16px;
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.hw-chapter-reader.hw-has-reader-kit .hw-reader-chapter + .hw-reader-chapter {
+  border-top: 0;
+  padding-top: 28px;
 }
 .hw-chapter-reader.hw-has-reader-kit .hw-rd-kicker {
   color: var(--hw-rk-acc);
@@ -202,6 +207,10 @@
 .hw-chapter-reader.hw-has-reader-kit .hw-chapter-body > p:first-of-type::first-letter {
   color: var(--hw-rk-acc);
 }
+:is(html[data-theme="light"], html[data-hw-palette="light"]) .hw-chapter-reader.hw-has-reader-kit :is(.hw-rd-kicker, .hw-chapter-body > p:first-of-type::first-letter),
+.hw-chapter-reader.hw-has-reader-kit:is([data-hw-theme="light"], [data-hw-theme="sepia"]) :is(.hw-rd-kicker, .hw-chapter-body > p:first-of-type::first-letter) {
+  color: color-mix(in srgb, var(--hw-rk-acc) 52%, var(--text));
+}
 .hw-chapter-reader.hw-has-reader-kit .hw-chapter-body hr {
   border: 0;
   height: 1px;
@@ -213,31 +222,32 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  margin: 18px auto 22px;
+  gap: 14px;
+  margin: 22px auto 34px;
   width: 100%;
-  max-width: 520px;
+  max-width: min(680px, 100%);
 }
 .hw-rd-kit-divider__img {
   display: block;
-  width: 92%;
-  max-width: 460px;
+  width: 100%;
+  max-width: 620px;
   height: auto;
-  max-height: 44px;
+  max-height: 68px;
   object-fit: contain;
-  opacity: 0.92;
+  opacity: 1;
+  filter: drop-shadow(0 4px 16px color-mix(in srgb, var(--hw-rk-acc, var(--clink)) 24%, transparent));
 }
 .hw-rd-kit-divider__img.is-pixel {
   image-rendering: pixelated;
 }
 .hw-rd-kit-divider__rule {
   flex: 1 1 auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--hw-rk-border, var(--cline)), transparent);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--hw-rk-acc, var(--clink)), transparent);
 }
 .hw-rd-kit-divider__glyph {
   color: var(--hw-rk-acc, var(--clink));
-  font-size: 14px;
+  font-size: 18px;
   line-height: 1;
 }
 

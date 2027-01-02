@@ -1198,6 +1198,9 @@
     var iconComment = String(icons.comment || '💬');
     var readerRoot = document.querySelector(READER_ROOT_SEL);
     var storyTitle = readerRoot ? String(readerRoot.getAttribute('data-hw-story-title') || '') : '';
+    var rkDivider = (payload.reader_kit && payload.reader_kit.active && payload.reader_kit.divider_html)
+      ? String(payload.reader_kit.divider_html)
+      : '';
     return (
       '<header class="hw-rd-head">' +
       '<p class="hw-chapter-main__kicker hw-rd-kicker" data-hw-rd-kicker-story="' + escapeAttr(storyTitle) + '"></p>' +
@@ -1208,6 +1211,7 @@
       '<span>' + escapeHtml(publishDate) + '</span>' +
       '</p>' +
       '</header>' +
+      rkDivider +
       (payload.chapter_top_ad_html ? String(payload.chapter_top_ad_html) : '') +
       (payload.pre_note_html ? String(payload.pre_note_html) : '') +
       '<article class="hw-reader-chapter-body hw-chapter-body hw-reader-content" data-hw-reader-article></article>' +

@@ -350,7 +350,6 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 </div>
                 <?php echo hw_chapter_author_note_html($chapter_id, 'post'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php if (function_exists('hw_chapter_poll_html')) { echo hw_chapter_poll_html($chapter_id); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                <?php if ($rk_divider !== '') { echo $rk_divider; } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted cosmetic divider HTML ?>
                 <div class="hw-chapter-end-actions hw-rd-foot">
                     <span class="hw-chapter-main__meta-like-wrap">
                         <button type="button" class="hw-chapter-main__meta-like hw-chapter-like-button<?php echo $chapter_liked ? ' is-active' : ''; ?>" data-chapter-like-button data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" aria-pressed="<?php echo $chapter_liked ? 'true' : 'false'; ?>" title="<?php echo esc_attr__('Like chapter', 'default'); ?>" aria-label="<?php echo esc_attr__('Like chapter', 'default'); ?>">
