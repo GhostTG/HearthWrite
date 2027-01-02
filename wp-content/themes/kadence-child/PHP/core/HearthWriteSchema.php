@@ -37,7 +37,7 @@ if (!defined('HW_SCHEMA_VERSION')) {
      * table or index changes. The `schema_manifest` drift rule fails the build
      * if a module's own version constant moves without that happening.
      */
-    define('HW_SCHEMA_VERSION', 24);
+    define('HW_SCHEMA_VERSION', 25);
 }
 
 if (!defined('HW_SCHEMA_LOCK_NAME')) {
@@ -168,6 +168,7 @@ if (!function_exists('hw_schema_known_tables')) {
             'hw_story_art_tab',
             'hw_moderation_queue',
             'hw_moderation_audit',
+            'hw_moderation_appeals',
             'hw_story_recommendations',
             'hw_author_memberships',
             'hw_affiliate_links',
@@ -389,7 +390,7 @@ if (!function_exists('hw_schema_installers')) {
             'hw_profile_guestbook_install' => ['tables' => 1, 'lazy' => true, 'note' => 'profile hearth wall'],
             'hw_story_trust_ensure_reports_table' => ['tables' => 1, 'lazy' => false, 'note' => 'trust reports'],
             'hw_story_art_install' => ['tables' => 2, 'lazy' => false, 'note' => 'art submissions + public art tab'],
-            'hw_moderation_install' => ['tables' => 2, 'lazy' => false, 'note' => 'operator queue + moderation audit'],
+            'hw_moderation_install' => ['tables' => 3, 'lazy' => false, 'note' => 'operator queue + moderation audit + moderation appeals'],
             'hw_story_manager_install' => ['tables' => 3, 'lazy' => true, 'note' => 'story manager entities, notes, links'],
             'hw_story_recs_install' => ['tables' => 1, 'lazy' => false, 'note' => 'hearth recommendations and mutual author swaps'],
             'hw_author_memberships_install' => ['tables' => 1, 'lazy' => false, 'note' => 'author memberships (90/10 creator split)'],

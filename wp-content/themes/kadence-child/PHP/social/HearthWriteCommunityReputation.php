@@ -1,13 +1,17 @@
 <?php
 /**
- * Community reputation engine (Commons Trust).
+ * Community reputation engine (Commons Trust — D11 quality-only).
  *
- * Per-community score: topics, replies, **net** votes (ups − downs), reactions.
- * Profile total also folds in account age, Weekly Prompt participation, and
- * net votes on reviews / chapter comments (sitewide extras row).
+ * Per-community score: eligible-voter **net** votes (ups − downs, ×2) after
+ * account-age (≥7d), verified-email, non-self, and reciprocity damping checks.
+ * Raw volume weights (topics, replies, reactions) are 0 under D11.
+ * Profile total also folds in account age (max 36) and eligible-voter net votes
+ * on reviews (×2) and chapter comments (×2) via the sitewide `global` row.
+ * Isolated from gamification progression (never reads XP, badges, or streaks).
  *
  * @see docs/social-system.md
  * @see docs/progression-system.md
+ * @see docs/gamification.md
  */
 
 if (!defined('ABSPATH')) {
@@ -186,10 +190,18 @@ if (!function_exists('hw_community_scope_for_target')) {
 
 if (!function_exists('hw_community_score_from_parts')) {
     /**
-     * @param int $net_votes Ups minus downs (after trust policy); may be negative.
+     * D11 quality-only scope score: raw volume weights (topics, replies, reactions)
+     * are 0; only eligible-voter net votes (×2) contribute, clamped to 0..5000.
+     *
+     * @param int $topics         Raw topic count (weight 0 under D11; retained for signature compatibility).
+     * @param int $replies        Raw reply count (weight 0 under D11; retained for signature compatibility).
+     * @param int $net_votes      Eligible-voter ups minus downs (after trust policy); may be negative.
+     * @param int $react_received Raw reaction count (weight 0 under D11; retained for signature compatibility).
+     * @return int
      */
     function hw_community_score_from_parts($topics, $replies, $net_votes, $react_received) {
-        $rep = ((int) $topics * 8) + ((int) $replies * 3) + ((int) $net_votes * 2) + (int) $react_received;
+        unset($topics, $replies, $react_received);
+        $rep = ((int) $net_votes * 2);
         return max(0, min(5000, $rep));
     }
 }
@@ -200,9 +212,67 @@ if (!function_exists('hw_community_trust_policy_enabled')) {
     }
 }
 
+if (!function_exists('hw_community_trust_voter_is_eligible')) {
+    /**
+     * D11 voter eligibility gate for Commons Trust:
+     * - Registered user (not guest)
+     * - Not voting on own content
+     * - Account age ≥ 7 days (filterable via `hw_community_trust_voter_min_age_days`)
+     * - Verified email (explicit `hw_email_verified === '0'` is rejected; admins exempt)
+     *
+     * @param int $voter_user_id
+     * @param int $subject_user_id Optional content author user ID (excludes self-votes).
+     * @return bool
+     */
+    function hw_community_trust_voter_is_eligible($voter_user_id, $subject_user_id = 0) {
+        $voter_user_id = absint($voter_user_id);
+        $subject_user_id = absint($subject_user_id);
+        if ($voter_user_id <= 0) {
+            return false;
+        }
+        if ($subject_user_id > 0 && $voter_user_id === $subject_user_id) {
+            return false;
+        }
+
+        $min_days = max(0, (int) apply_filters('hw_community_trust_voter_min_age_days', 7, $voter_user_id));
+        $user = function_exists('get_userdata') ? get_userdata($voter_user_id) : null;
+        if (!$user || empty($user->user_registered)) {
+            return false;
+        }
+        $registered_ts = strtotime((string) $user->user_registered);
+        if (!$registered_ts) {
+            return false;
+        }
+        $day_seconds = defined('DAY_IN_SECONDS') ? DAY_IN_SECONDS : 86400;
+        if ($min_days > 0 && (time() - $registered_ts) < ($min_days * $day_seconds)) {
+            return false;
+        }
+
+        $is_admin = function_exists('user_can') && user_can($voter_user_id, 'manage_options');
+        if (!$is_admin) {
+            $verified_meta = function_exists('get_user_meta')
+                ? (string) get_user_meta($voter_user_id, 'hw_email_verified', true)
+                : '';
+            if ($verified_meta === '0') {
+                return false;
+            }
+            if (
+                $verified_meta !== '1'
+                && function_exists('hw_account_email_is_verified')
+                && !hw_account_email_is_verified($voter_user_id)
+            ) {
+                return false;
+            }
+        }
+
+        return (bool) apply_filters('hw_community_trust_voter_is_eligible', true, $voter_user_id, $subject_user_id);
+    }
+}
+
 if (!function_exists('hw_community_trust_vote_count_received')) {
     /**
-     * Votes on a user's community content (topics/replies), excluding self-votes when policy is on.
+     * Votes on a user's community content (topics/replies), counting only eligible
+     * voters (account ≥ 7 days, verified email, non-self) when trust policy is on.
      *
      * @param int $vote 1 upvote, -1 downvote
      */
@@ -222,8 +292,8 @@ if (!function_exists('hw_community_trust_vote_count_received')) {
             return 0;
         }
         if (hw_community_trust_policy_enabled()) {
-            return (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM %i v
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT v.user_id, COUNT(*) AS vote_cnt FROM %i v
                 INNER JOIN (
                     SELECT 'topic' AS target_type, id AS target_id, author_user_id
                       FROM %i
@@ -235,7 +305,8 @@ if (!function_exists('hw_community_trust_vote_count_received')) {
                      WHERE t.scope_type = %s AND t.scope_id = %d
                        AND r.status <> 'hidden' AND t.status <> 'hidden'
                 ) c ON c.target_type = v.target_type AND c.target_id = v.target_id
-                WHERE c.author_user_id = %d AND v.vote = %d AND v.user_id <> %d",
+                WHERE c.author_user_id = %d AND v.vote = %d AND v.user_id <> %d
+                GROUP BY v.user_id",
                 $votes_t,
                 $topics_t,
                 $scope_type,
@@ -247,7 +318,16 @@ if (!function_exists('hw_community_trust_vote_count_received')) {
                 $user_id,
                 $vote,
                 $user_id
-            ));
+            ), ARRAY_A);
+            $total = 0;
+            foreach ($rows ?: [] as $row) {
+                $voter_id = (int) ($row['user_id'] ?? 0);
+                if (!hw_community_trust_voter_is_eligible($voter_id, $user_id)) {
+                    continue;
+                }
+                $total += (int) ($row['vote_cnt'] ?? 0);
+            }
+            return $total;
         }
         return (int) $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(*) FROM %i v
@@ -319,8 +399,8 @@ if (!function_exists('hw_community_trust_reciprocal_upvote_pairs')) {
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $votes_t)) !== $votes_t) {
             return 0;
         }
-        return (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(DISTINCT v_in.user_id) FROM %i v_in
+        $voter_ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT v_in.user_id FROM %i v_in
             INNER JOIN (
                 SELECT 'topic' AS target_type, id AS target_id, author_user_id
                   FROM %i
@@ -369,6 +449,13 @@ if (!function_exists('hw_community_trust_reciprocal_upvote_pairs')) {
             $user_id,
             $user_id
         ));
+        $pairs = 0;
+        foreach ((array) $voter_ids as $voter_id) {
+            if (hw_community_trust_voter_is_eligible((int) $voter_id, $user_id)) {
+                $pairs++;
+            }
+        }
+        return $pairs;
     }
 }
 
@@ -433,11 +520,11 @@ if (!function_exists('hw_community_recalc_scope_reputation')) {
                         AND r.status<>'hidden' AND t.status<>'hidden'
                 ) x",
                 $topics_t,
-                $replies_t,
-                $topics_t,
                 $user_id,
                 $scope_type,
                 $scope_id,
+                $replies_t,
+                $topics_t,
                 $user_id,
                 $scope_type,
                 $scope_id
@@ -527,7 +614,7 @@ if (!function_exists('hw_community_trust_arena_participation_bonus')) {
 }
 
 if (!function_exists('hw_community_trust_review_net_votes')) {
-    /** Net helpful votes on the user's published reviews. */
+    /** Net helpful votes on the user's published reviews from D11-eligible voters. */
     function hw_community_trust_review_net_votes($user_id) {
         $user_id = (int) $user_id;
         if ($user_id <= 0 || !function_exists('hw_table_name')) {
@@ -538,37 +625,38 @@ if (!function_exists('hw_community_trust_review_net_votes')) {
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $reviews)) !== $reviews) {
             return 0;
         }
-        // Prefer denormalized counts on review rows when present.
-        $cols = $wpdb->get_col($wpdb->prepare('SHOW COLUMNS FROM %i', $reviews), 0);
-        $cols = is_array($cols) ? $cols : [];
-        if (in_array('upvote_count', $cols, true) && in_array('downvote_count', $cols, true)) {
-            return (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COALESCE(SUM(upvote_count),0) - COALESCE(SUM(downvote_count),0)
-                 FROM %i WHERE user_id=%d",
-                $reviews,
-                $user_id
-            ));
-        }
         $votes = hw_table_name('hw_review_votes');
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $votes)) !== $votes) {
             return 0;
         }
-        return (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM(v.vote_value),0)
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT v.user_id, COALESCE(SUM(v.vote_value), 0) AS net_vote
              FROM %i v
-             INNER JOIN %i r ON r.id = v.review_id OR r.review_id = v.review_id
-             WHERE r.user_id=%d
-               AND (v.user_id IS NULL OR v.user_id=0 OR v.user_id<>%d)",
+             INNER JOIN %i r ON (r.review_id = v.review_id OR (r.review_id = 0 AND r.id = v.review_id))
+             WHERE r.user_id = %d
+               AND v.user_id > 0
+               AND v.user_id <> %d
+             GROUP BY v.user_id",
             $votes,
             $reviews,
             $user_id,
             $user_id
-        ));
+        ), ARRAY_A);
+        $net = 0;
+        $enforce = hw_community_trust_policy_enabled();
+        foreach ($rows ?: [] as $row) {
+            $voter_id = (int) ($row['user_id'] ?? 0);
+            if ($enforce && !hw_community_trust_voter_is_eligible($voter_id, $user_id)) {
+                continue;
+            }
+            $net += (int) ($row['net_vote'] ?? 0);
+        }
+        return $net;
     }
 }
 
 if (!function_exists('hw_community_trust_chapter_comment_net_votes')) {
-    /** Net votes on the user's chapter discussion comments. */
+    /** Net votes on the user's chapter discussion comments from D11-eligible voters. */
     function hw_community_trust_chapter_comment_net_votes($user_id) {
         $user_id = (int) $user_id;
         if ($user_id <= 0 || !function_exists('hw_table_name')) {
@@ -579,13 +667,34 @@ if (!function_exists('hw_community_trust_chapter_comment_net_votes')) {
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $comments)) !== $comments) {
             return 0;
         }
-        return (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COALESCE(SUM(up_count),0) - COALESCE(SUM(down_count),0)
-             FROM %i
-             WHERE user_id=%d AND status IN ('visible','approved')",
+        $votes = hw_table_name('hw_chapter_comment_votes');
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $votes)) !== $votes) {
+            return 0;
+        }
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT v.user_id, COALESCE(SUM(v.vote), 0) AS net_vote
+             FROM %i v
+             INNER JOIN %i c ON c.id = v.comment_id
+             WHERE c.user_id = %d
+               AND c.status IN ('visible', 'approved')
+               AND v.user_id > 0
+               AND v.user_id <> %d
+             GROUP BY v.user_id",
+            $votes,
             $comments,
+            $user_id,
             $user_id
-        ));
+        ), ARRAY_A);
+        $net = 0;
+        $enforce = hw_community_trust_policy_enabled();
+        foreach ($rows ?: [] as $row) {
+            $voter_id = (int) ($row['user_id'] ?? 0);
+            if ($enforce && !hw_community_trust_voter_is_eligible($voter_id, $user_id)) {
+                continue;
+            }
+            $net += (int) ($row['net_vote'] ?? 0);
+        }
+        return $net;
     }
 }
 
@@ -706,9 +815,9 @@ if (!function_exists('hw_community_recalc_user_reputation')) {
                   WHERE r.author_user_id=%d
             ) s",
             $topics_t,
+            $user_id,
             $replies_t,
             $topics_t,
-            $user_id,
             $user_id
         ), ARRAY_A);
         foreach ($scopes ?: [] as $scope) {

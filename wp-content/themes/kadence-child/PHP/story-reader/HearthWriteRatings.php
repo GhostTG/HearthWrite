@@ -104,14 +104,23 @@ function hw_ratings_review_is_quarantined($review_id, $story_id = 0) {
     if ($review_id <= 0) {
         return false;
     }
+    if (function_exists('hw_review_get')) {
+        $row = hw_review_get($review_id);
+        if (is_array($row) && array_key_exists('discovery_quarantined', $row)) {
+            $col_flag = $row['discovery_quarantined'];
+            if ($col_flag === 1 || $col_flag === '1' || $col_flag === true || $col_flag === 'true') {
+                return true;
+            }
+        }
+    }
     if (function_exists('hw_review_is_store_handle') && hw_review_is_store_handle($review_id)) {
-        $flag = (string) hw_review_field($review_id, 'hw_calling_score_quarantined');
-        if ($flag === '1' || $flag === 'true') {
+        $flag = hw_review_field($review_id, 'hw_calling_score_quarantined');
+        if ($flag === 1 || $flag === '1' || $flag === true || $flag === 'true') {
             return true;
         }
     } else {
         $flag = get_post_meta($review_id, 'hw_calling_score_quarantined', true);
-        if ($flag === '1' || $flag === 1 || $flag === true) {
+        if ($flag === '1' || $flag === 1 || $flag === true || $flag === 'true') {
             return true;
         }
     }
@@ -133,8 +142,15 @@ function hw_ratings_mark_review_quarantined($story_id, $review_id) {
     if ($story_id <= 0 || $review_id <= 0) {
         return;
     }
-    if (!(function_exists('hw_review_is_store_handle') && hw_review_is_store_handle($review_id))) {
+    if (function_exists('hw_review_is_store_handle') && hw_review_is_store_handle($review_id)) {
+        if (function_exists('hw_review_store_set_quarantined')) {
+            hw_review_store_set_quarantined($review_id, true);
+        }
+    } else {
         update_post_meta($review_id, 'hw_calling_score_quarantined', '1');
+        if (function_exists('hw_review_store_set_quarantined') && isset($GLOBALS['wpdb']) && is_object($GLOBALS['wpdb'])) {
+            hw_review_store_set_quarantined($review_id, true);
+        }
     }
     $ids = get_post_meta($story_id, 'hw_rating_quarantined_review_ids', true);
     if (!is_array($ids)) {
@@ -557,6 +573,9 @@ function hw_ratings_sync_legacy_story_meta($story_id, $breakdown, $rating_count,
 
     $legacy_sum = 0.0;
     foreach (hw_ratings_story_review_ids($story_id) as $rid) {
+        if (hw_ratings_review_is_quarantined($rid, $story_id)) {
+            continue;
+        }
         $v = (float) hw_review_field($rid, 'interaction_rating_overall');
         if (function_exists('hw_is_valid_rating_value') ? hw_is_valid_rating_value($v) : $v > 0) {
             $legacy_sum += $v;
@@ -829,7 +848,7 @@ function hw_recalculate_reviewer_profile($user_id) {
     if ($helpfulness > 0.55) {
         $trust += min(0.15, ($helpfulness - 0.5) * 0.3);
     }
-    // Community reputation (topics/replies + received upvotes/reactions) boosts review weight.
+    // Commons Trust (D11 quality-only reputation) boosts review weight.
     $community_rep = (int) get_user_meta($user_id, 'hw_community_reputation', true);
     if ($community_rep >= 10) {
         $trust += min(0.20, log10(max(10, $community_rep)) * 0.06);
