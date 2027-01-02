@@ -397,6 +397,10 @@ if (!function_exists('hw_ad_render_audience_tab_panel')) {
             </div>
         </section>
         <?php
+        if (function_exists('hw_ad_deep_render_audience_slabs')) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- returns escaped HTML from internal deep analytics renderer.
+            echo hw_ad_deep_render_audience_slabs($story_id, $days);
+        }
         return (string) ob_get_clean();
     }
 }

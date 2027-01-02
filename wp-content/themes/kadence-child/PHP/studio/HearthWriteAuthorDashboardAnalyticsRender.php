@@ -14,6 +14,10 @@ $hw_ad_analytics_charts = __DIR__ . '/HearthWriteAuthorDashboardAnalyticsCharts.
 if (is_readable($hw_ad_analytics_charts)) {
     require_once $hw_ad_analytics_charts;
 }
+$hw_ad_deep_render = __DIR__ . '/HearthWriteAnalyticsDeepRender.php';
+if (is_readable($hw_ad_deep_render)) {
+    require_once $hw_ad_deep_render;
+}
 
 if (!function_exists('hw_ad_an_icon')) {
     function hw_ad_an_icon(string $name): void {
@@ -177,6 +181,10 @@ if (!function_exists('hw_ad_render_analytics_workspace_tab')) {
         } elseif ($tab === 'chapters') {
             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- returns escaped HTML from internal analytics renderer.
             echo hw_ad_render_analytics_chapters_ledger($ctx);
+            if (function_exists('hw_ad_deep_render_chapters_slabs')) {
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- returns escaped HTML from internal deep analytics renderer.
+                echo hw_ad_deep_render_chapters_slabs($story_id);
+            }
         } elseif ($tab === 'retention') {
             $chapter_numbers = function_exists('hw_ad_analytics_published_chapter_numbers')
                 ? hw_ad_analytics_published_chapter_numbers($story_id)
@@ -377,6 +385,12 @@ if (!function_exists('hw_ad_render_analytics_workspace_tab')) {
                     <?php endif; ?>
                 </div>
             </section>
+            <?php
+            if (function_exists('hw_ad_deep_render_retention_slabs')) {
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- returns escaped HTML from internal deep analytics renderer.
+                echo hw_ad_deep_render_retention_slabs($story_id, $days);
+            }
+            ?>
             <?php
         } elseif ($tab === 'reception') {
             $display = function_exists('hw_ratings_public_display') ? hw_ratings_public_display($story_id) : [];

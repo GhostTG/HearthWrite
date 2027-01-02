@@ -362,6 +362,7 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_track_chapter_open' => ['auth' => 'guest', 'limit' => 60],
             'hw_track_chapter_time' => ['auth' => 'guest', 'limit' => 120],
             'hw_track_scroll_milestone' => ['auth' => 'guest', 'limit' => 120],
+            'hw_track_chapter_dropoff' => ['mutating' => true, 'auth' => 'guest', 'nonce' => 'hw_story_nonce', 'limit' => 120, 'window' => 60],
 
             /* UI theme & cursor FX */
             'hw_ui_theme_save' => ['limit' => 30],
@@ -532,6 +533,17 @@ if (!function_exists('hw_ajax_registry_guard')) {
             $clay_tabs = dirname(__DIR__) . '/story-reader/HearthWriteStoryClayTabs.php';
             if (is_readable($clay_tabs)) {
                 require_once $clay_tabs;
+            }
+        }
+
+        // Lazily load Deep Analytics ingestion & conversion hooks on drop-off, completion, or follow AJAX.
+        if (
+            in_array($action, ['hw_track_chapter_dropoff', 'hw_complete_chapter', 'hw_track_scroll_milestone', 'hw_toggle_interaction', 'hw_set_reader_status'], true)
+            && !function_exists('hw_analytics_deep_install')
+        ) {
+            $deep_analytics = dirname(__DIR__) . '/studio/HearthWriteAnalyticsDeepData.php';
+            if (is_readable($deep_analytics)) {
+                require_once $deep_analytics;
             }
         }
     }

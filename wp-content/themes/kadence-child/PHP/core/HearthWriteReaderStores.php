@@ -210,6 +210,12 @@ if (!function_exists('hw_reader_keyed_stores')) {
                 'note' => 'First-touch attribution. The guest visit is the true origin, so it only lands when the user has none.',
             ],
 
+            'hw_tracking_session_attribution' => [
+                'resolver' => 'table',
+                'strategy' => 'reassign',
+                'note' => 'Keyed by session_id; reassigning reader_key preserves guest UTM/promo attribution through login.',
+            ],
+
             'hw_reader_geo_signals' => [
                 'resolver' => 'table',
                 'strategy' => 'upsert',
