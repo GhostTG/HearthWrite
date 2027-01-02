@@ -315,6 +315,7 @@ function hw_chapter_discussion_reader_fan_profile($story_id, $user_id, $reader_k
             'tier' => $new['slug'],
             'value' => null,
             'components' => [],
+            'founding_reader' => false,
         ];
     }
 
@@ -432,6 +433,7 @@ function hw_chapter_discussion_reader_fan_profile($story_id, $user_id, $reader_k
 
     $inactive = ($score <= 0 && $comments_posted <= 0 && $votes_cast <= 0 && $chapter_likes <= 0
         && $reviews <= 0 && $chapters_completed <= 0 && !$is_following && $community_replies <= 0);
+    $founding_reader = function_exists('hw_reader_is_founding_reader') ? hw_reader_is_founding_reader($story_id, $user_id, $reader_key) : false;
     if ($user_id <= 0 || $inactive) {
         return [
             'available' => false,
@@ -443,6 +445,7 @@ function hw_chapter_discussion_reader_fan_profile($story_id, $user_id, $reader_k
                 'progress_score' => $progress,
                 'patronage_score' => $patronage,
             ],
+            'founding_reader' => $founding_reader,
         ];
     }
 
@@ -457,6 +460,7 @@ function hw_chapter_discussion_reader_fan_profile($story_id, $user_id, $reader_k
             'progress_score' => $progress,
             'patronage_score' => $patronage,
         ],
+        'founding_reader' => $founding_reader,
     ];
 }
 
@@ -487,6 +491,7 @@ function hw_chapter_discussion_author_payload($story_id, $user_id, $reader_key, 
         'avatar' => $avatar ? esc_url_raw($avatar) : '',
         'fan_label' => (string) $fan['label'],
         'dedication_tier' => (string) ($fan['tier'] ?? 'new-reader'),
+        'founding_reader' => !empty($fan['founding_reader']),
         'fan_score' => $fan['value'],
         'fan_components' => $fan['components'],
         'time_ago' => $time_ago,
