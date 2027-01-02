@@ -31,15 +31,50 @@ type FillRectCall = {
   fillStyle: string;
 };
 
-const KIT_SPRITES: Record<string, PixelAtlasSpriteRect> = {
-  "f15-castle-wall-n": { slug: "f15-castle-wall-n", category: "heroes", shadowKind: "none", x: 2, y: 2361, w: 64, h: 64, anchorX: 0.5, anchorY: 0.5 },
-  "f15-castle-wall-s": { slug: "f15-castle-wall-s", category: "heroes", shadowKind: "none", x: 68, y: 2361, w: 64, h: 64, anchorX: 0.5, anchorY: 0.5 },
-  "f15-castle-wall-w": { slug: "f15-castle-wall-w", category: "heroes", shadowKind: "none", x: 134, y: 2361, w: 64, h: 64, anchorX: 0.5, anchorY: 0.5 },
-  "f15-castle-wall-e": { slug: "f15-castle-wall-e", category: "heroes", shadowKind: "none", x: 200, y: 2361, w: 64, h: 64, anchorX: 0.5, anchorY: 0.5 },
-  "f15-castle-corner-nw": { slug: "f15-castle-corner-nw", category: "heroes", shadowKind: "none", x: 266, y: 2361, w: 64, h: 104, anchorX: 0.5, anchorY: 1 },
-  "f15-castle-corner-ne": { slug: "f15-castle-corner-ne", category: "heroes", shadowKind: "none", x: 332, y: 2361, w: 64, h: 104, anchorX: 0.5, anchorY: 1 },
-  "f15-castle-corner-sw": { slug: "f15-castle-corner-sw", category: "heroes", shadowKind: "none", x: 398, y: 2361, w: 64, h: 104, anchorX: 0.5, anchorY: 1 },
-  "f15-castle-corner-se": { slug: "f15-castle-corner-se", category: "heroes", shadowKind: "none", x: 464, y: 2361, w: 64, h: 104, anchorX: 0.5, anchorY: 1 },
+function makeKitRects(prefix: string, y = 2361): Record<string, PixelAtlasSpriteRect> {
+  return {
+    [`${prefix}-wall-n`]: { slug: `${prefix}-wall-n`, category: "heroes", shadowKind: "none", x: 2, y, w: 64, h: 64, anchorX: 0.5, anchorY: 0.5 },
+    [`${prefix}-wall-s`]: { slug: `${prefix}-wall-s`, category: "heroes", shadowKind: "none", x: 68, y, w: 64, h: 64, anchorX: 0.5, anchorY: 0.5 },
+    [`${prefix}-wall-w`]: { slug: `${prefix}-wall-w`, category: "heroes", shadowKind: "none", x: 134, y, w: 64, h: 64, anchorX: 0.5, anchorY: 0.5 },
+    [`${prefix}-wall-e`]: { slug: `${prefix}-wall-e`, category: "heroes", shadowKind: "none", x: 200, y, w: 64, h: 64, anchorX: 0.5, anchorY: 0.5 },
+    [`${prefix}-corner-nw`]: { slug: `${prefix}-corner-nw`, category: "heroes", shadowKind: "none", x: 266, y, w: 64, h: 104, anchorX: 0.5, anchorY: 1 },
+    [`${prefix}-corner-ne`]: { slug: `${prefix}-corner-ne`, category: "heroes", shadowKind: "none", x: 332, y, w: 64, h: 104, anchorX: 0.5, anchorY: 1 },
+    [`${prefix}-corner-sw`]: { slug: `${prefix}-corner-sw`, category: "heroes", shadowKind: "none", x: 398, y, w: 64, h: 104, anchorX: 0.5, anchorY: 1 },
+    [`${prefix}-corner-se`]: { slug: `${prefix}-corner-se`, category: "heroes", shadowKind: "none", x: 464, y, w: 64, h: 104, anchorX: 0.5, anchorY: 1 },
+  };
+}
+
+const KIT_SPRITES = makeKitRects("f15-castle", 2361);
+const GENRE_KIT_SPRITES: Partial<Record<PixelAtlasGenre, Record<string, PixelAtlasSpriteRect>>> = {
+  fantasy: KIT_SPRITES,
+  historical: makeKitRects("h15-bastion", 3700),
+  scifi: makeKitRects("s15-energy", 3100),
+  postApoc: makeKitRects("p15-scrap", 3300),
+};
+
+const GENRE_GATE_SPRITES: Partial<Record<PixelAtlasGenre, Record<string, PixelAtlasSpriteRect>>> = {
+  historical: {
+    "14-gate-n": { slug: "14-gate-n", category: "heroes", shadowKind: "building", x: 508, y: 3656, w: 76, h: 44, anchorX: 0.5, anchorY: 0.85 },
+    "14-gate": { slug: "14-gate", category: "heroes", shadowKind: "building", x: 1446, y: 3652, w: 76, h: 44, anchorX: 0.5, anchorY: 0.85 },
+    "14-gate-w": { slug: "14-gate-w", category: "heroes", shadowKind: "building", x: 636, y: 616, w: 20, h: 89, anchorX: 0.5, anchorY: 0.85 },
+    "14-gate-e": { slug: "14-gate-e", category: "heroes", shadowKind: "building", x: 1510, y: 600, w: 20, h: 89, anchorX: 0.5, anchorY: 0.85 },
+  },
+  scifi: {
+    "13-airlock-gate-n": { slug: "13-airlock-gate-n", category: "heroes", shadowKind: "building", x: 1672, y: 2626, w: 124, h: 82, anchorX: 0.5, anchorY: 0.85 },
+    "13-airlock-gate": { slug: "13-airlock-gate", category: "heroes", shadowKind: "building", x: 1672, y: 2542, w: 124, h: 82, anchorX: 0.5, anchorY: 0.85 },
+    "13-airlock-gate-w": { slug: "13-airlock-gate-w", category: "heroes", shadowKind: "building", x: 262, y: 178, w: 48, h: 145, anchorX: 0.5, anchorY: 0.85 },
+    "13-airlock-gate-e": { slug: "13-airlock-gate-e", category: "heroes", shadowKind: "building", x: 1368, y: 172, w: 48, h: 145, anchorX: 0.5, anchorY: 0.85 },
+    "s117-laser-fence-gate-n": { slug: "s117-laser-fence-gate-n", category: "heroes", shadowKind: "building", x: 158, y: 2984, w: 97, h: 50, anchorX: 0.5, anchorY: 0.85 },
+    "s117-laser-fence-gate": { slug: "s117-laser-fence-gate", category: "heroes", shadowKind: "building", x: 58, y: 2984, w: 97, h: 50, anchorX: 0.5, anchorY: 0.85 },
+    "s117-laser-fence-gate-w": { slug: "s117-laser-fence-gate-w", category: "heroes", shadowKind: "building", x: 1054, y: 336, w: 20, h: 113, anchorX: 0.5, anchorY: 0.85 },
+    "s117-laser-fence-gate-e": { slug: "s117-laser-fence-gate-e", category: "heroes", shadowKind: "building", x: 1924, y: 644, w: 21, h: 113, anchorX: 0.5, anchorY: 0.85 },
+  },
+  postApoc: {
+    "p93-barbed-gatehouse-n": { slug: "p93-barbed-gatehouse-n", category: "heroes", shadowKind: "silhouette", x: 1066, y: 2638, w: 119, h: 76, anchorX: 0.5, anchorY: 0.85 },
+    "p93-barbed-gatehouse": { slug: "p93-barbed-gatehouse", category: "heroes", shadowKind: "silhouette", x: 764, y: 2376, w: 119, h: 86, anchorX: 0.5, anchorY: 0.85 },
+    "p93-barbed-gatehouse-w": { slug: "p93-barbed-gatehouse-w", category: "heroes", shadowKind: "silhouette", x: 560, y: 304, w: 56, h: 136, anchorX: 0.5, anchorY: 0.85 },
+    "p93-barbed-gatehouse-e": { slug: "p93-barbed-gatehouse-e", category: "heroes", shadowKind: "silhouette", x: 1110, y: 302, w: 56, h: 136, anchorX: 0.5, anchorY: 0.85 },
+  },
 };
 
 const BASE_SPRITES: Record<string, PixelAtlasSpriteRect> = {
@@ -54,6 +89,8 @@ const BASE_SPRITES: Record<string, PixelAtlasSpriteRect> = {
 
 const mockState = vi.hoisted(() => ({
   includeKit: true,
+  loadedGenres: new Set<PixelAtlasGenre>(["fantasy", "historical", "scifi", "postApoc"]),
+  omitSlugs: new Set<string>(),
   quality: "full" as "full" | "mobile",
   imgScale: 1,
   seq: 0,
@@ -66,10 +103,12 @@ vi.mock("./atlasPixelAtlasLoader", async (importOriginal) => {
   return {
     ...actual,
     ensureGenreLoaded: vi.fn((genre: PixelAtlasGenre) => {
-      if (genre !== "fantasy") return null;
-      const sprites = mockState.includeKit ? { ...BASE_SPRITES, ...KIT_SPRITES } : { ...BASE_SPRITES };
-      const bySlug = new Map<string, PixelAtlasSpriteRect>(Object.entries(sprites));
-      const manifestHeight = mockState.includeKit ? 2467 : 2361;
+      if (!mockState.loadedGenres.has(genre)) return null;
+      const base = genre === "fantasy" ? BASE_SPRITES : (GENRE_GATE_SPRITES[genre] ?? {});
+      const kit = mockState.includeKit ? (GENRE_KIT_SPRITES[genre] ?? {}) : {};
+      const entries = Object.entries({ ...base, ...kit }).filter(([slug]) => !mockState.omitSlugs.has(slug));
+      const bySlug = new Map<string, PixelAtlasSpriteRect>(entries);
+      const manifestHeight = genre === "fantasy" ? (mockState.includeKit ? 2467 : 2361) : 4096;
       const fakeImg = {
         naturalWidth: Math.round(4096 * mockState.imgScale),
         naturalHeight: Math.round(manifestHeight * mockState.imgScale),
@@ -79,7 +118,7 @@ vi.mock("./atlasPixelAtlasLoader", async (importOriginal) => {
         quality: mockState.quality,
         manifestWidth: 4096,
         manifestHeight,
-        pageFiles: ["fantasy_atlas.webp"],
+        pageFiles: [`${genre}_atlas.webp`],
         img: fakeImg,
         pages: [fakeImg],
         bySlug,
@@ -166,6 +205,8 @@ function makeFortressRing(c0: number, c1: number, r0: number, r1: number) {
 describe("renderAutoTiledWalls", () => {
   beforeEach(() => {
     mockState.includeKit = true;
+    mockState.loadedGenres = new Set<PixelAtlasGenre>(["fantasy", "historical", "scifi", "postApoc"]);
+    mockState.omitSlugs = new Set<string>();
     mockState.quality = "full";
     mockState.imgScale = 1;
     mockState.seq = 0;
@@ -360,14 +401,14 @@ describe("renderAutoTiledWalls", () => {
     expect(nw?.sh).toBeCloseTo(104 * scaleY, 4);
   });
 
-  it("preserves historical and postApoc wall rendering paths untouched", () => {
+  it("falls back cleanly to legacy wall tiles when a mock atlas omits the new modular wall kit slugs", () => {
+    mockState.includeKit = false;
     const grid = makeGrid();
     grid[2][2].wall = true;
     grid[2][3].wall = true;
     grid[3][2].wall = true;
 
-    const histCtx = makeMockCtx().ctx;
-    renderAutoTiledWalls(histCtx, grid, "historical");
+    renderAutoTiledWalls(makeMockCtx().ctx, grid, "historical");
     expect(mockState.tileCalls.map((t) => `${t.genre}:${t.slug}`)).toEqual([
       "historical:39-stonewall-c",
       "historical:32-castle-bastion",
@@ -377,14 +418,112 @@ describe("renderAutoTiledWalls", () => {
     expect(mockState.spriteCalls).toHaveLength(0);
 
     mockState.tileCalls = [];
-    const paCtx = makeMockCtx().ctx;
-    renderAutoTiledWalls(paCtx, grid, "postApoc");
+    renderAutoTiledWalls(makeMockCtx().ctx, grid, "scifi");
+    expect(mockState.tileCalls.map((t) => `${t.genre}:${t.slug}`)).toEqual([
+      "scifi:s45-energy-wall-h",
+      "scifi:s46-energy-wall-v",
+    ]);
+    expect(mockState.spriteCalls.map((s) => `${s.genre}:${s.slug}`)).toEqual(["scifi:s47-energy-pylon"]);
+
+    mockState.tileCalls = [];
+    mockState.spriteCalls = [];
+    renderAutoTiledWalls(makeMockCtx().ctx, grid, "postApoc");
     expect(mockState.tileCalls.map((t) => `${t.genre}:${t.slug}`)).toEqual([
       "postApoc:34-fence-v",
       "postApoc:33-fence-h",
       "postApoc:34-fence-v",
     ]);
     expect(mockState.spriteCalls).toHaveLength(0);
+  });
+
+  it("renders full 8-sprite modular walls, welded corners, and directional gates across historical, scifi, and postApoc", () => {
+    const cases: Array<{
+      genre: PixelAtlasGenre;
+      kitY: number;
+      expectedGates: string[];
+      belowGateOffset: number;
+    }> = [
+      {
+        genre: "historical",
+        kitY: 3700,
+        expectedGates: ["14-gate-n", "14-gate-w", "14-gate-e", "14-gate"],
+        belowGateOffset: 14,
+      },
+      {
+        genre: "scifi",
+        kitY: 3100,
+        expectedGates: ["13-airlock-gate-n", "13-airlock-gate-w", "13-airlock-gate-e", "13-airlock-gate"],
+        belowGateOffset: 19,
+      },
+      {
+        genre: "postApoc",
+        kitY: 3300,
+        expectedGates: [
+          "p93-barbed-gatehouse-n",
+          "p93-barbed-gatehouse-w",
+          "p93-barbed-gatehouse-e",
+          "p93-barbed-gatehouse",
+        ],
+        belowGateOffset: 17,
+      },
+    ];
+
+    for (const tc of cases) {
+      mockState.spriteCalls = [];
+      mockState.tileCalls = [];
+      const grid = makeFortressRing(2, 8, 2, 8);
+      grid[2][5].road = true;
+      grid[8][5].road = true;
+      grid[5][2].road = true;
+      grid[5][8].road = true;
+
+      const { ctx, drawCalls } = makeMockCtx();
+      renderAutoTiledWalls(ctx, grid, tc.genre);
+
+      // Zero legacy grid tiles (no 33-fence-h in postApoc, no 37-stonewall-h in scifi!)
+      expect(mockState.tileCalls).toHaveLength(0);
+      expect(mockState.spriteCalls.map((s) => s.slug)).toEqual(tc.expectedGates);
+
+      // All 4 straight wall directions (N/S/W/E @ 64x64)
+      expect(drawCalls.filter((d) => d.sx === 2 && d.sy === tc.kitY && d.sw === 64 && d.sh === 64)).toHaveLength(4);
+      expect(drawCalls.filter((d) => d.sx === 68 && d.sy === tc.kitY && d.sw === 64 && d.sh === 64)).toHaveLength(4);
+      expect(drawCalls.filter((d) => d.sx === 134 && d.sy >= tc.kitY && d.sw === 64)).toHaveLength(4);
+      expect(drawCalls.filter((d) => d.sx === 200 && d.sy >= tc.kitY && d.sw === 64)).toHaveLength(4);
+
+      // All 4 welded corner bastions (NW/NE/SW/SE @ 64x104 -> 32x52 ground-flush)
+      for (const [cx, dx, dy] of [
+        [266, 2 * TILE, 3 * TILE - 52],
+        [332, 8 * TILE, 3 * TILE - 52],
+        [398, 2 * TILE, 9 * TILE - 52],
+        [464, 8 * TILE, 9 * TILE - 52],
+      ]) {
+        const hit = drawCalls.find((d) => d.sx === cx && d.sy === tc.kitY && d.sw === 64 && d.sh === 104);
+        expect(hit).toMatchObject({ dx, dy, dw: TILE, dh: 52 });
+      }
+
+      // Vertical wall directly below W/E gate clips cleanly so the gate south facade stays unobstructed
+      const westBelow = drawCalls.find((d) => d.sx === 134 && d.dx === 2 * TILE && d.dy === 6 * TILE + tc.belowGateOffset);
+      const eastBelow = drawCalls.find((d) => d.sx === 200 && d.dx === 8 * TILE && d.dy === 6 * TILE + tc.belowGateOffset);
+      expect(westBelow).toBeDefined();
+      expect(eastBelow).toBeDefined();
+    }
+  });
+
+  it("falls back to s117-laser-fence-gate* in scifi when 13-airlock-gate* slugs are omitted", () => {
+    mockState.omitSlugs = new Set(["13-airlock-gate-n", "13-airlock-gate", "13-airlock-gate-w", "13-airlock-gate-e"]);
+    const grid = makeFortressRing(2, 8, 2, 8);
+    grid[2][5].road = true;
+    grid[8][5].road = true;
+    grid[5][2].road = true;
+    grid[5][8].road = true;
+
+    renderAutoTiledWalls(makeMockCtx().ctx, grid, "scifi");
+    expect(mockState.spriteCalls.map((s) => s.slug)).toEqual([
+      "s117-laser-fence-gate-n",
+      "s117-laser-fence-gate-w",
+      "s117-laser-fence-gate-e",
+      "s117-laser-fence-gate",
+    ]);
   });
 
   it("renders directional gatehouses where roads cross historical and postApoc walls instead of leaving raw gaps", () => {
