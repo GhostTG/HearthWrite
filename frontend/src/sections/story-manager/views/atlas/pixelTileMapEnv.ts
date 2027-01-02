@@ -3,6 +3,8 @@ import { H, W } from "./engine";
 import { createTier3Rng } from "./tier3Cartography";
 import { createPixelGroundPattern, drawBuildingTransitionDecals, drawCrispPixelRoadTile, drawPixelAtlasSprite, getPixelAtlasTileCanvas, quantizeCompassDir, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
 import { drawPixelDirtTrailTile, renderTerrainMicroDetails } from "./atlasTerrainPatterns";
+import { pushPixelLight } from "./atlasLighting2d";
+import type { WebGL2PointLight } from "./atlasWebGL2Lighting";
 import type { EnvironmentStyle } from "./environmentSim";
 import * as AT from "./pixelTileMapAutoTile";
 import * as PL from "./pixelTileMapPlacement";
@@ -197,6 +199,7 @@ export function renderPixelEnvironmentMap(
   genre: PixelAtlasGenre,
   style: EnvironmentStyle,
   seed: string,
+  outLights?: WebGL2PointLight[],
 ): boolean {
   // Let subterranean caverns use the specialized cavern SDF renderer
   if (style === "crystal_grotto" || style === "mine_network") return false;
@@ -761,6 +764,28 @@ export function renderPixelEnvironmentMap(
   sprites.sort((a, b) => a.y - b.y);
   for (const sp of sprites) {
     drawTrueScaleSprite(ctx, sp.genre, sp.slug, sp.x, sp.y, sp.scaleMul, sp.rotRad ?? 0, sp.flipX ?? false);
+  }
+
+  // Collect genuine campfire, shrine, beacon & trailhead lantern emitters for dynamic lighting
+  if (outLights) {
+    for (const sp of sprites) {
+      if (/(campfire|f37-camp)/.test(sp.slug)) {
+        pushPixelLight(outLights, { x: sp.x, y: sp.y, z: 36, radius: 152, color: [1.0, 0.54, 0.16], intensity: 1.2 }, 40);
+      } else if (/(shrine|ranger-tent)/.test(sp.slug)) {
+        pushPixelLight(outLights, { x: sp.x, y: sp.y, z: 40, radius: 128, color: [1.0, 0.72, 0.30], intensity: 0.96 }, 56);
+      } else if (/(standing-stones|stone-circle|hotspring|ruined-arch|obelisk)/.test(sp.slug)) {
+        pushPixelLight(outLights, { x: sp.x, y: sp.y, z: 44, radius: 124, color: [0.34, 0.88, 0.82], intensity: 0.92 }, 60);
+      } else if (/(outpost|bunker)/.test(sp.slug)) {
+        pushPixelLight(outLights, { x: sp.x, y: sp.y, z: 44, radius: 138, color: genre === "scifi" ? [0.24, 0.88, 1.0] : [1.0, 0.62, 0.24], intensity: 1.04 }, 60);
+      } else if (sp.slug.includes("mushroom-fairy-ring")) {
+        pushPixelLight(outLights, { x: sp.x, y: sp.y, z: 32, radius: 88, color: [0.54, 0.82, 1.0], intensity: 0.72 }, 72);
+      }
+    }
+    const bridgeColor: readonly [number, number, number] = genre === "scifi" ? [0.28, 0.86, 1.0] : [1.0, 0.70, 0.30];
+    pushPixelLight(outLights, { x: bridgeCol * TILE + TILE * 0.5, y: bridgeRow * TILE + TILE * 0.5, z: 42, radius: 112, color: bridgeColor, intensity: 0.82 }, 84);
+    if (focalC >= 0 && focalR >= 0) {
+      pushPixelLight(outLights, { x: focalC * TILE + TILE * 0.5, y: focalR * TILE + TILE * 0.5, z: 40, radius: 120, color: bridgeColor, intensity: 0.84 }, 64);
+    }
   }
   return true;
 }

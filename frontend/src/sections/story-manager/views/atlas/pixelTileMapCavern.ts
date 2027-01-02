@@ -1,5 +1,7 @@
 import { H, W } from "./engine";
 import { createTier3Rng } from "./tier3Cartography";
+import { pushPixelLight } from "./atlasLighting2d";
+import type { WebGL2PointLight } from "./atlasWebGL2Lighting";
 import {
   drawPixelAtlasSprite,
   getPixelAtlasTileCanvas,
@@ -174,6 +176,7 @@ export function renderPixelCavernMap(
   ctx: CanvasRenderingContext2D,
   style: EnvironmentStyle,
   seed: string,
+  outLights?: WebGL2PointLight[],
 ): boolean {
   const genre: PixelAtlasGenre = "cavern";
   // Wait for cavern atlas to load before taking over from SDF fallback
@@ -590,27 +593,100 @@ export function renderPixelCavernMap(
     drawTrueScaleSprite(ctx, genre, sp.slug, sp.x, sp.y, sp.scaleMul, sp.rotRad ?? 0, sp.flipX ?? false);
   }
 
-  // 7. SUBTLE ADDITIVE SUBTERRANEAN GLOW POOLS (keeps sprites crisp while giving atmospheric cave light!)
+  // 7. SUBTLE ADDITIVE SUBTERRANEAN GLOW POOLS (compact emissive core when dynamic lighting follows)
+  const coreScale = outLights ? 0.48 : 1.0;
   ctx.save();
   ctx.globalCompositeOperation = "screen";
   for (const sp of sprites) {
     if (!sp.glow) continue;
-    const g = ctx.createRadialGradient(sp.x, sp.y - 4, 2, sp.x, sp.y - 4, sp.glow.radius);
+    const rad = sp.glow.radius * coreScale;
+    const g = ctx.createRadialGradient(sp.x, sp.y - 4, 2, sp.x, sp.y - 4, rad);
     g.addColorStop(0, sp.glow.inner);
     g.addColorStop(1, sp.glow.color);
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(sp.x, sp.y - 4, sp.glow.radius, 0, Math.PI * 2);
+    ctx.arc(sp.x, sp.y - 4, rad, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
-  // Gentle edge vignette for subterranean cavern framing
-  const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.34, W * 0.5, H * 0.5, W * 0.66);
-  vig.addColorStop(0, "rgba(0, 0, 0, 0)");
-  vig.addColorStop(1, "rgba(6, 8, 14, 0.36)");
-  ctx.fillStyle = vig;
-  ctx.fillRect(0, 0, W, H);
+  // 8. COLLECT GENUINE CAVERN POINT-LIGHT EMITTERS (torches, crystals, biolum pools, magma)
+  if (outLights) {
+    const classifyCavernLight = (sp: CavernSprite): { color: readonly [number, number, number]; radius: number; intensity: number; priority: number } | null => {
+      const s = sp.slug;
+      if (/(forge-shrine|magma-vent)/.test(s)) {
+        return { color: [1.0, 0.38, 0.12], radius: 158, intensity: 1.28, priority: 0 };
+      }
+      if (/(campfire|cooking-fire)/.test(s)) {
+        return { color: [1.0, 0.54, 0.16], radius: 148, intensity: 1.22, priority: 0 };
+      }
+      if (/(crystal-lantern)/.test(s)) {
+        return { color: [0.40, 0.90, 1.0], radius: 112, intensity: 0.96, priority: 1 };
+      }
+      if (/(lantern-post|headframe|ore-crusher|turntable|winch)/.test(s)) {
+        return { color: [1.0, 0.70, 0.28], radius: 122, intensity: 0.96, priority: 1 };
+      }
+      if (/(amethyst|violet)/.test(s)) {
+        return { color: [0.76, 0.42, 1.0], radius: sp.scaleMul >= 1.2 ? 136 : 96, intensity: sp.scaleMul >= 1.2 ? 1.08 : 0.80, priority: sp.scaleMul >= 1.2 ? 1 : 2 };
+      }
+      if (/(ruby)/.test(s)) {
+        return { color: [1.0, 0.30, 0.22], radius: 98, intensity: 0.88, priority: 2 };
+      }
+      if (/(amber)/.test(s)) {
+        return { color: [1.0, 0.68, 0.22], radius: sp.scaleMul >= 1.2 ? 132 : 94, intensity: sp.scaleMul >= 1.2 ? 1.02 : 0.78, priority: sp.scaleMul >= 1.2 ? 1 : 2 };
+      }
+      if (/(crystal|biolum|mushroom|spore|lily-pool|lighthouse|shrine|geode|waterfall-pool)/.test(s)) {
+        return { color: [0.22, 0.90, 1.0], radius: sp.scaleMul >= 1.2 ? 142 : 98, intensity: sp.scaleMul >= 1.2 ? 1.10 : 0.80, priority: sp.scaleMul >= 1.2 ? 1 : 2 };
+      }
+      return null;
+    };
+
+    const emitterCandidates = sprites
+      .map((sp) => ({ sp, spec: classifyCavernLight(sp) }))
+      .filter((entry): entry is { sp: CavernSprite; spec: NonNullable<ReturnType<typeof classifyCavernLight>> } => entry.spec !== null)
+      .sort((a, b) => a.spec.priority - b.spec.priority);
+
+    for (const { sp, spec } of emitterCandidates) {
+      pushPixelLight(outLights, {
+        x: sp.x,
+        y: sp.y - 4,
+        z: 42,
+        radius: spec.radius,
+        color: spec.color,
+        intensity: spec.intensity,
+      }, 74);
+    }
+
+    // Add glowing river/pool emitters for bioluminescent water & magma flows
+    if (hasWater && (theme.waterSlug === "c22b-water-biolum" || theme.waterSlug === "c22c-magma-cave")) {
+      const waterTiles: Array<[number, number]> = [];
+      for (let r = 2; r < ROWS - 2; r++) {
+        for (let c = 2; c < COLS - 2; c++) {
+          if (grid[r][c].water) waterTiles.push([c, r]);
+        }
+      }
+      const isMagma = theme.waterSlug === "c22c-magma-cave";
+      const step = Math.max(1, Math.floor(waterTiles.length / 4));
+      for (let idx = Math.floor(step * 0.5); idx < waterTiles.length; idx += step) {
+        const [wc, wr] = waterTiles[idx];
+        pushPixelLight(outLights, {
+          x: wc * TILE + TILE * 0.5,
+          y: wr * TILE + TILE * 0.5,
+          z: 36,
+          radius: isMagma ? 148 : 132,
+          color: isMagma ? [1.0, 0.36, 0.10] : [0.18, 0.86, 0.98],
+          intensity: isMagma ? 1.15 : 0.90,
+        }, 92);
+      }
+    }
+  } else {
+    // Gentle edge vignette for standalone cavern rendering without external lighting pass
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.34, W * 0.5, H * 0.5, W * 0.66);
+    vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vig.addColorStop(1, "rgba(6, 8, 14, 0.36)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
 
   return true;
 }

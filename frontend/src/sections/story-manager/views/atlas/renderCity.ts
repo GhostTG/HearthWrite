@@ -1,8 +1,8 @@
 import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import { H, layer, W, type Scene } from "./engine";
 import { drawMapVignette } from "./atlas2dCraft";
-import { applyLightingPass2D } from "./atlasLighting2d";
-import { applyWebGL2LightingPass } from "./atlasWebGL2Lighting";
+import { applyLightingPass2D, applyPixelMapLighting } from "./atlasLighting2d";
+import { applyWebGL2LightingPass, type WebGL2PointLight } from "./atlasWebGL2Lighting";
 import { drawLevel4Atmosphere, getLevel4Pattern } from "./atlasLevel4Compositor";
 import { lightingMoodOf, worldSettingOf } from "./mapModel";
 import type { CityStyle } from "./presets";
@@ -41,21 +41,15 @@ function renderCityInner(scene: Scene): void {
   const pixelGenre: PixelAtlasGenre = settingToPixelGenre(scene.setting);
 
   // Use the grid-native v2 pixel-art urban generator whenever the genre atlas is loaded!
-  if (renderPixelCityMap(ctx, pixelGenre, cityStyle, seed)) {
+  const pixelCityLights: WebGL2PointLight[] = [];
+  if (renderPixelCityMap(ctx, pixelGenre, cityStyle, seed, pixelCityLights)) {
     if (scene.sculptOps?.length) {
       renderBuilderOps2D(ctx, "city", scene.sculptOps, null, {
         sceneCtx: { setting: scene.setting, lighting: scene.lighting, seed: scene.seed },
       });
     }
     if (!preview) {
-      // Keep pixel-art maps flat and even on day/golden (avoid radial dome/hill illusion);
-      // apply only a subtle uniform atmospheric tint for dusk/night moods.
-      if (mood === "dusk" || mood === "night") {
-        ctx.save();
-        ctx.fillStyle = mood === "night" ? "rgba(12, 18, 36, 0.34)" : "rgba(42, 24, 38, 0.18)";
-        ctx.fillRect(0, 0, W, H);
-        ctx.restore();
-      }
+      applyPixelMapLighting(ctx, W, H, mood, pixelCityLights);
       drawAtlasDegreeFrame(ctx, W, H);
     }
     return;

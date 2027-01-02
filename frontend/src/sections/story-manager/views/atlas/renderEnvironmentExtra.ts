@@ -2,7 +2,7 @@ import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import { H, W, type Scene } from "./engine";
 import { drawMapVignette } from "./atlas2dCraft";
 import { drawLevel4Atmosphere } from "./atlasLevel4Compositor";
-import { applyLightingPass2D, type PointLight2D } from "./atlasLighting2d";
+import { applyLightingPass2D, applyPixelMapLighting, type PointLight2D } from "./atlasLighting2d";
 import { applyWebGL2LightingPass, type ShadowSegment2D, type WebGL2PointLight } from "./atlasWebGL2Lighting";
 import { environmentStyleOf, simulateEnvironment } from "./environmentSim";
 import { lightingMoodOf, worldSettingOf } from "./mapModel";
@@ -28,9 +28,10 @@ export function renderEnvironment(scene: Scene): void {
   const pixelGenre = settingToPixelGenre(setting);
 
   // Use the grid-native v4.5 pixel-art generator BEFORE computing the 64,000-cell fallback SDF!
+  const pixelEnvLights: WebGL2PointLight[] = [];
   const renderedPixel = isSubterranean
-    ? renderPixelCavernMap(ctx, style, seed)
-    : renderPixelEnvironmentMap(ctx, pixelGenre, style, seed);
+    ? renderPixelCavernMap(ctx, style, seed, pixelEnvLights)
+    : renderPixelEnvironmentMap(ctx, pixelGenre, style, seed, pixelEnvLights);
   if (renderedPixel) {
     if (scene.sculptOps?.length) {
       renderBuilderOps2D(ctx, "dungeon", scene.sculptOps, null, {
@@ -38,13 +39,11 @@ export function renderEnvironment(scene: Scene): void {
       });
     }
     if (!preview) {
-      if (!isSubterranean && (mood === "dusk" || mood === "night")) {
-        ctx.save();
-        ctx.fillStyle = mood === "night" ? "rgba(12, 18, 36, 0.34)" : "rgba(42, 24, 38, 0.18)";
-        ctx.fillRect(0, 0, W, H);
-        ctx.restore();
-      }
+      applyPixelMapLighting(ctx, W, H, mood, pixelEnvLights, { isSubterranean });
       drawAtlasDegreeFrame(ctx, W, H);
+      if (isSubterranean) {
+        drawMapVignette(ctx, W, H, 0.24);
+      }
     }
     return;
   }
