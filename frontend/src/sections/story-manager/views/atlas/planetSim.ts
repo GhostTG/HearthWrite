@@ -5,7 +5,32 @@ import type { PlanetStyle } from "./presets";
    HearthWrite Shared Planetary Globe Simulation (1:1 Parity for 2D & 3D)
    Drives both renderPlanet (2D spherical raycast) and buildThreePlanet (3D)
    so continents, clouds, rings, moons, and orbital stations stay synced.
+   Deterministically exposes all 8 planetary archetypes:
+   terran, ecumenopolis, arid, oceanic, volcanic, ice, gas, rock.
 ============================================================================ */
+
+export type PlanetArchetype =
+  | "terran"
+  | "ecumenopolis"
+  | "arid"
+  | "oceanic"
+  | "volcanic"
+  | "ice"
+  | "gas"
+  | "rock";
+
+export const PLANET_ARCHETYPES: readonly PlanetArchetype[] = [
+  "terran",
+  "ecumenopolis",
+  "arid",
+  "oceanic",
+  "volcanic",
+  "ice",
+  "gas",
+  "rock",
+] as const;
+
+export type ExoticPlanetVariant = "volcanic" | "cryo" | "gas" | "rock";
 
 export type PlanetMoonSpec = {
   angle: number;
@@ -25,7 +50,8 @@ export type PlanetOrbitalStationSpec = {
 export type PlanetSimulation = {
   seed: string;
   style: PlanetStyle;
-  exoticVariant: "volcanic" | "cryo";
+  archetype: PlanetArchetype;
+  exoticVariant: ExoticPlanetVariant;
   axialTilt: number;
   lonOffset: number;
   cloudCoverage: number;
@@ -44,67 +70,156 @@ export type PlanetSimulation = {
   starLimbSide: -1 | 1;
 };
 
-export function simulatePlanet(seed: string, style: PlanetStyle = "terran"): PlanetSimulation {
-  const rand = random(`${seed}:planet-sim-v1:${style}`);
+const EXOTIC_ARCHETYPES: readonly PlanetArchetype[] = ["volcanic", "ice", "gas", "rock"];
+
+function hashSeedIndex(seed: string, mod: number): number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) % mod;
+}
+
+/**
+ * Deterministically resolve any PlanetStyle or direct archetype string to one
+ * of the 8 supported 3D planetary archetypes.
+ */
+export function resolvePlanetArchetype(
+  seed: string,
+  rawStyle: PlanetStyle | PlanetArchetype | "cryo" | string = "terran",
+): PlanetArchetype {
+  if (rawStyle === "cryo") return "ice";
+  if (
+    rawStyle === "terran" ||
+    rawStyle === "ecumenopolis" ||
+    rawStyle === "arid" ||
+    rawStyle === "oceanic" ||
+    rawStyle === "volcanic" ||
+    rawStyle === "ice" ||
+    rawStyle === "gas" ||
+    rawStyle === "rock"
+  ) {
+    return rawStyle;
+  }
+  if (rawStyle === "exotic") {
+    return EXOTIC_ARCHETYPES[hashSeedIndex(seed, EXOTIC_ARCHETYPES.length)];
+  }
+  return "terran";
+}
+
+function archetypeToStyle(archetype: PlanetArchetype): PlanetStyle {
+  if (
+    archetype === "terran" ||
+    archetype === "ecumenopolis" ||
+    archetype === "arid" ||
+    archetype === "oceanic"
+  ) {
+    return archetype;
+  }
+  return "exotic";
+}
+
+function archetypeToExoticVariant(archetype: PlanetArchetype): ExoticPlanetVariant {
+  if (archetype === "volcanic") return "volcanic";
+  if (archetype === "gas") return "gas";
+  if (archetype === "rock") return "rock";
+  return "cryo";
+}
+
+const ATMO_BY_ARCHETYPE: Record<PlanetArchetype, RGB> = {
+  terran:       [92, 178, 255],
+  ecumenopolis: [224, 156, 98],
+  arid:         [236, 162, 102],
+  oceanic:      [72, 206, 255],
+  volcanic:     [255, 112, 54],
+  ice:          [132, 224, 255],
+  gas:          [238, 186, 122],
+  rock:         [172, 158, 146],
+};
+
+const RING_BY_ARCHETYPE: Record<PlanetArchetype, RGB> = {
+  terran:       [194, 186, 170],
+  ecumenopolis: [164, 184, 206],
+  arid:         [212, 182, 144],
+  oceanic:      [168, 212, 232],
+  volcanic:     [184, 134, 108],
+  ice:          [178, 226, 246],
+  gas:          [232, 208, 172],
+  rock:         [166, 152, 138],
+};
+
+const CITY_LIGHT_BY_ARCHETYPE: Record<PlanetArchetype, RGB> = {
+  terran:       [255, 214, 138],
+  ecumenopolis: [255, 194, 108],
+  arid:         [255, 206, 132],
+  oceanic:      [255, 222, 152],
+  volcanic:     [255, 114, 42],
+  ice:          [116, 236, 255],
+  gas:          [255, 204, 128],
+  rock:         [232, 188, 124],
+};
+
+const CITY_DENSITY_BY_ARCHETYPE: Record<PlanetArchetype, number> = {
+  terran:       0.52,
+  ecumenopolis: 0.92,
+  arid:         0.26,
+  oceanic:      0.32,
+  volcanic:     0.45,
+  ice:          0.38,
+  gas:          0.0,
+  rock:         0.12,
+};
+
+const CLOUD_COVERAGE_BY_ARCHETYPE: Record<PlanetArchetype, number> = {
+  terran:       0.44,
+  ecumenopolis: 0.24,
+  arid:         0.16,
+  oceanic:      0.56,
+  volcanic:     0.24,
+  ice:          0.14,
+  gas:          0.0,
+  rock:         0.0,
+};
+
+const ATMO_STRENGTH_BY_ARCHETYPE: Record<PlanetArchetype, number> = {
+  terran:       0.92,
+  ecumenopolis: 0.88,
+  arid:         0.65,
+  oceanic:      0.95,
+  volcanic:     0.88,
+  ice:          0.82,
+  gas:          0.96,
+  rock:         0.26,
+};
+
+export function simulatePlanet(
+  seed: string,
+  rawStyle: PlanetStyle | PlanetArchetype | "cryo" | string = "terran",
+): PlanetSimulation {
+  const archetype = resolvePlanetArchetype(seed, rawStyle);
+  const style = archetypeToStyle(archetype);
+  const exoticVariant = archetypeToExoticVariant(archetype);
+  const rand = random(`${seed}:planet-sim-v1:${archetype}`);
   for (let i = 0; i < 6; i++) rand();
 
-  const exoticVariant: "volcanic" | "cryo" = rand() < 0.5 ? "volcanic" : "cryo";
   const axialTilt = (rand() - 0.5) * 0.36;
   const lonOffset = rand() * Math.PI * 2;
 
   const hasRing =
-    style === "ecumenopolis"
-      ? rand() < 0.65
-      : style === "exotic"
-        ? rand() < 0.45
-        : rand() < 0.28;
+    archetype === "gas"
+      ? rand() < 0.85
+      : archetype === "ecumenopolis"
+        ? rand() < 0.65
+        : archetype === "ice"
+          ? rand() < 0.48
+          : archetype === "volcanic"
+            ? rand() < 0.38
+            : archetype === "rock"
+              ? rand() < 0.16
+              : rand() < 0.28;
 
-  const atmoMap: Record<PlanetStyle, RGB> = {
-    terran:       [92, 178, 255],
-    ecumenopolis: [224, 156, 98],
-    arid:         [236, 162, 102],
-    oceanic:      [72, 206, 255],
-    exotic:       exoticVariant === "volcanic" ? [255, 112, 54] : [132, 224, 255],
-  };
-
-  const ringColorMap: Record<PlanetStyle, RGB> = {
-    terran:       [194, 186, 170],
-    ecumenopolis: [164, 184, 206],
-    arid:         [212, 182, 144],
-    oceanic:      [168, 212, 232],
-    exotic:       exoticVariant === "volcanic" ? [184, 134, 108] : [178, 226, 246],
-  };
-
-  const cityLightColor: RGB =
-    style === "ecumenopolis"
-      ? [255, 194, 108]
-      : style === "exotic"
-        ? (exoticVariant === "volcanic" ? [255, 114, 42] : [116, 236, 255])
-        : [255, 214, 138];
-
-  const cityDensity =
-    style === "ecumenopolis"
-      ? 0.92
-      : style === "terran"
-        ? 0.52
-        : style === "oceanic"
-          ? 0.32
-          : style === "arid"
-            ? 0.26
-            : 0.45;
-
-  const cloudCoverage =
-    style === "oceanic"
-      ? 0.56
-      : style === "terran"
-        ? 0.44
-        : style === "ecumenopolis"
-          ? 0.24
-          : style === "arid"
-            ? 0.16
-            : 0.22;
-
-  const moonCount = 1 + Math.floor(rand() * 3); // 1..3 moons
+  const moonCount = archetype === "gas" ? 2 + Math.floor(rand() * 2) : 1 + Math.floor(rand() * 3);
   const moons: PlanetMoonSpec[] = [];
   for (let m = 0; m < moonCount; m++) {
     const baseAngle = rand() * Math.PI * 2;
@@ -124,7 +239,8 @@ export function simulatePlanet(seed: string, style: PlanetStyle = "terran"): Pla
     });
   }
 
-  const stationCount = style === "ecumenopolis" ? 4 : style === "terran" || style === "oceanic" ? 3 : 2;
+  const stationCount =
+    archetype === "ecumenopolis" ? 4 : archetype === "terran" || archetype === "oceanic" ? 3 : 2;
   const stationKinds: readonly PlanetOrbitalStationSpec["kind"][] = ["station", "elevator", "relay", "ring_dock"];
   const stationLabels = ["HIGHPORT ALPHA", "TETHER ANCHOR", "RELAY-04", "ORBITAL YARD"];
   const stations: PlanetOrbitalStationSpec[] = [];
@@ -140,19 +256,20 @@ export function simulatePlanet(seed: string, style: PlanetStyle = "terran"): Pla
   return {
     seed,
     style,
+    archetype,
     exoticVariant,
     axialTilt,
     lonOffset,
-    cloudCoverage,
+    cloudCoverage: CLOUD_COVERAGE_BY_ARCHETYPE[archetype],
     hasRing,
     ringInnerMult: 1.32,
     ringOuterMult: 1.98 + rand() * 0.22,
     ringTilt: (rand() - 0.5) * 0.32 + 0.16,
-    ringColor: ringColorMap[style],
-    atmoColor: atmoMap[style],
-    atmoStrength: style === "arid" ? 0.65 : 0.92,
-    cityLightColor,
-    cityDensity,
+    ringColor: RING_BY_ARCHETYPE[archetype],
+    atmoColor: ATMO_BY_ARCHETYPE[archetype],
+    atmoStrength: ATMO_STRENGTH_BY_ARCHETYPE[archetype],
+    cityLightColor: CITY_LIGHT_BY_ARCHETYPE[archetype],
+    cityDensity: CITY_DENSITY_BY_ARCHETYPE[archetype],
     moons,
     stations,
     nebulaPaletteIndex: Math.floor(rand() * 4),

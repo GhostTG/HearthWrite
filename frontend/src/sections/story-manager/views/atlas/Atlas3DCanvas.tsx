@@ -1,12 +1,16 @@
 import "./atlas-3d.css";
 import { Atlas3DContextOverlay, Atlas3DHud } from "./Atlas3DHud";
-import { ATLAS_PIN_COLORS } from "../../../../tokens/palettes/atlas";
 import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import * as THREE from "three";
 import type { WorldClimate, WorldSeaLevel, WorldStyle } from "./presets";
 import {
   atlasPercentToWorld, cameraPosition, createDefaultCamera, interpolateFlythrough, type Camera3D,
 } from "./atlas3dMath";
+import {
+  atlasPercentToSphere,
+  PLANET_GLOBE_RADIUS,
+  renderAtlas3DOverlays,
+} from "./atlas3dOverlays";
 import {
   applyCameraWheelZoom,
   createAtlas3DPointerState,
@@ -26,9 +30,22 @@ import {
 import { createAtlasPbrTextures } from "./three/atlasPbrTextures";
 
 import type { Atlas3DCanvasProps } from "./Atlas3DHud";
-export type { Atlas3DPin, Atlas3DCanvasProps } from "./Atlas3DHud";
+export type {
+  Atlas3DCanvasProps,
+  Atlas3DLabel,
+  Atlas3DPin,
+  Atlas3DRegion,
+  Atlas3DRoute,
+} from "./Atlas3DHud";
 
 const CAM_EPS = 1e-4;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+  );
+}
 
 function cameraDelta(a: Camera3D, b: Camera3D): number {
   return (
@@ -43,7 +60,7 @@ function cameraDelta(a: Camera3D, b: Camera3D): number {
 }
 
 const Atlas3DCanvas = memo(function Atlas3DCanvas({
-  viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, pins, onSelectPin, onReturn2D,
+  viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, pins, routes, regions, labels, onSelectPin, onReturn2D,
 }: Atlas3DCanvasProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const glCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -58,6 +75,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
   const sunOverride = sunOverrideKey === currentSunKey;
   const [haze, setHaze] = useState(0.32);
   const [controlsOpen, setControlsOpen] = useState(false);
+  const [orbitsPlaying, setOrbitsPlaying] = useState(() => !prefersReducedMotion());
   const [flythroughKey, setFlythroughKey] = useState<string | null>(null);
   const currentFlyKey = preset;
   const flythroughActive = flythroughKey === currentFlyKey;
@@ -78,7 +96,8 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
   const contextLostRef = useRef(false);
   const flyStartRef = useRef<number>(0);
   const projectedPinsRef = useRef<ProjectedPinHit[]>([]);
-  const handlesRef = useRef<Atlas3DSceneHandles>({ world: null, active: null });
+  const handlesRef = useRef<Atlas3DSceneHandles>({ world: null, active: null, hasAnimatedOps: false });
+  const simTimeRef = useRef<number>(0);
 
   // On-demand rendering state & hoisted per-frame scratch objects
   const dirtyRef = useRef<boolean>(true);
@@ -135,14 +154,22 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     }
 
     const isSpace = preset === "orbital" || preset === "planet";
-    const isAnimated = isSpace || (flythroughActive && pins.length >= 2);
+    const orbitsActive = preset === "orbital" ? orbitsPlaying : true;
+    const isAnimated =
+      (preset === "planet" && !prefersReducedMotion()) ||
+      (preset === "orbital" && orbitsPlaying) ||
+      Boolean(handlesRef.current.hasAnimatedOps && orbitsActive) ||
+      (flythroughActive && pins.length >= 2);
 
     if (flythroughActive && pins.length >= 2) {
       const elapsed = (nowMs - flyStartRef.current) / 1000;
       const duration = Math.max(6, pins.length * 3.5);
       const progress = (elapsed % duration) / duration;
       const waypoints = pins.map((p) => ({
-        pos: atlasPercentToWorld(p.x, p.y, samplePinY(p.x, p.y)),
+        pos:
+          preset === "planet"
+            ? atlasPercentToSphere(p.x, p.y, PLANET_GLOBE_RADIUS + 0.02)
+            : atlasPercentToWorld(p.x, p.y, samplePinY(p.x, p.y)),
         label: p.name,
       }));
       const flyCam = interpolateFlythrough(waypoints, progress);
@@ -153,6 +180,9 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       ? Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMsRef.current) / 1000))
       : 1 / 60;
     lastFrameMsRef.current = nowMs;
+    if (orbitsActive) {
+      simTimeRef.current += dt;
+    }
 
     const cam = camRef.current;
     const tgt = targetCamRef.current;
@@ -233,7 +263,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
         tr.sunLight.position.set(Math.cos(sunRad) * 2.2, Math.sin(sunRad) * 2.4 + 0.4, -Math.cos(sunRad) * 1.6);
       }
 
-      const timeSec = nowMs * 0.001;
+      const timeSec = isSpace || handlesRef.current.hasAnimatedOps ? simTimeRef.current : nowMs * 0.001;
       handlesRef.current.world?.update(timeSec, exaggerationRef.current);
       handlesRef.current.active?.update?.(timeSec, tr.camera, liveSunDir);
 
@@ -254,87 +284,20 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     if (shouldRenderHud) {
       const hctx = hudCanvas.getContext("2d");
       if (hctx) {
-        hctx.clearRect(0, 0, cw, ch);
-        const v3 = projVecRef.current;
-        const proj = (x: number, y: number, z: number) => {
-          v3.set(x, y, z).project(tr.camera);
-          return {
-            x: (v3.x * 0.5 + 0.5) * cw,
-            y: (0.5 - v3.y * 0.5) * ch,
-            visible: v3.z >= -1 && v3.z <= 1 && v3.x >= -1.2 && v3.x <= 1.2 && v3.y >= -1.2 && v3.y <= 1.2,
-          };
-        };
-
-        if (pins.length >= 2) {
-          hctx.save();
-          hctx.strokeStyle = "rgba(205, 138, 110, 0.88)";
-          hctx.lineWidth = 2.4 * dpr;
-          hctx.setLineDash([8 * dpr, 6 * dpr]);
-          hctx.beginPath();
-          let started = false;
-          for (let s = 0; s < pins.length - 1; s++) {
-            const a = pins[s], b = pins[s + 1];
-            for (let step = 0; step <= 18; step++) {
-              const f = step / 18;
-              const px = a.x + (b.x - a.x) * f;
-              const py = a.y + (b.y - a.y) * f;
-              const elev = samplePinY(px, py) + 0.04 + Math.sin(f * Math.PI) * 0.11;
-              const [wx, wy, wz] = atlasPercentToWorld(px, py, elev);
-              const pt = proj(wx, wy, wz);
-              if (!pt.visible) { started = false; continue; }
-              if (!started) { hctx.moveTo(pt.x, pt.y); started = true; }
-              else hctx.lineTo(pt.x, pt.y);
-            }
-          }
-          hctx.stroke();
-          hctx.restore();
-        }
-
-        const hitList: ProjectedPinHit[] = [];
-        for (const pin of pins) {
-          const baseY = samplePinY(pin.x, pin.y);
-          const [bx, by, bz] = atlasPercentToWorld(pin.x, pin.y, baseY);
-          const baseP = proj(bx, by, bz);
-          const headP = proj(bx, by + 0.12, bz);
-          if (!headP.visible) continue;
-
-          if (baseP.visible) {
-            hctx.strokeStyle = "rgba(243, 232, 220, 0.65)";
-            hctx.lineWidth = 1.5 * dpr;
-            hctx.beginPath();
-            hctx.moveTo(baseP.x, baseP.y);
-            hctx.lineTo(headP.x, headP.y);
-            hctx.stroke();
-          }
-          const radius = (pin.selected ? 8 : 6.5) * dpr;
-          hctx.fillStyle = pin.selected ? ATLAS_PIN_COLORS.selected : ATLAS_PIN_COLORS.normal;
-          hctx.strokeStyle = ATLAS_PIN_COLORS.outline;
-          hctx.lineWidth = 2 * dpr;
-          hctx.beginPath();
-          hctx.arc(headP.x, headP.y, radius, 0, Math.PI * 2);
-          hctx.fill();
-          hctx.stroke();
-
-          hctx.font = `600 ${Math.round(13.5 * dpr)}px "Cormorant Garamond", Georgia, serif`;
-          const tw = hctx.measureText(pin.name).width;
-          const padX = 10 * dpr;
-          const pillH = 22 * dpr;
-          const pillY = headP.y - radius - pillH - 6 * dpr;
-          hctx.fillStyle = "rgba(29, 21, 17, 0.88)";
-          hctx.strokeStyle = pin.selected ? "rgba(205, 138, 110, 0.78)" : "rgba(196, 162, 128, 0.34)";
-          hctx.lineWidth = 1 * dpr;
-          hctx.beginPath();
-          hctx.roundRect(headP.x - tw / 2 - padX, pillY, tw + padX * 2, pillH, 6 * dpr);
-          hctx.fill();
-          hctx.stroke();
-          hctx.fillStyle = ATLAS_PIN_COLORS.outline;
-          hctx.textAlign = "center";
-          hctx.textBaseline = "middle";
-          hctx.fillText(pin.name, headP.x, pillY + pillH / 2);
-
-          hitList.push({ id: pin.id, x: headP.x / dpr, y: headP.y / dpr, r: 22 });
-        }
-        projectedPinsRef.current = hitList;
+        projectedPinsRef.current = renderAtlas3DOverlays({
+          hctx,
+          cw,
+          ch,
+          dpr,
+          preset,
+          camera: tr.camera,
+          projVec: projVecRef.current,
+          samplePinY,
+          pins,
+          routes,
+          regions,
+          labels,
+        });
       }
       hudDirtyRef.current = false;
     }
@@ -535,7 +498,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
 
   useEffect(() => {
     scheduleFrame(true);
-  }, [pins, flythroughActive, scheduleFrame]);
+  }, [pins, routes, regions, labels, flythroughActive, orbitsPlaying, scheduleFrame]);
 
   // 2. Rebuild active 3D scene whenever structural inputs change (debounced exaggeration on non-world presets)
   useEffect(() => {
@@ -672,6 +635,11 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
             if (!flythroughActive) flyStartRef.current = performance.now();
             setFlythroughActive(!flythroughActive);
             scheduleFrame(true);
+          }}
+          orbitsPlaying={orbitsPlaying}
+          onToggleOrbits={() => {
+            setOrbitsPlaying((prev) => !prev);
+            scheduleFrame();
           }}
           controlsOpen={controlsOpen}
           onToggleControls={() => setControlsOpen(!controlsOpen)}

@@ -109,11 +109,13 @@ const MAX_BLOOM_HEIGHT = 900;
 /**
  * Low-VRAM 3-mip selective HDR bloom + ACES filmic tone-mapping composer
  * for HearthWrite 3D Space presets (Solar System & Planetary Globe).
- * Caps internal FBO size (<=1440x900, 0 MSAA) and sanitizes NaN/Inf on every pass.
+ * Enables WebGL2 MSAA (samples: 4 on desktop, 0 on mobile/WebGL1) and
+ * sanitizes NaN/Inf on every pass.
  */
 export class SpaceBloomComposer {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly rtType: THREE.TextureDataType;
+  public readonly msaaSamples: number;
   private width = 0;
   private height = 0;
   private sceneRT: THREE.WebGLRenderTarget | null = null;
@@ -136,6 +138,15 @@ export class SpaceBloomComposer {
         ? Boolean(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))
         : Boolean(gl.getExtension("OES_texture_half_float"));
     this.rtType = hasHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    const isMobile =
+      typeof window !== "undefined" &&
+      (Boolean(window.matchMedia?.("(pointer: coarse)").matches) ||
+        Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 768);
+    const capSamples = (renderer.capabilities as { maxSamples?: number }).maxSamples;
+    const maxSamples = isWebGL2
+      ? Math.min(4, typeof capSamples === "number" && Number.isFinite(capSamples) ? capSamples : 4)
+      : 0;
+    this.msaaSamples = isWebGL2 && !isMobile && maxSamples > 0 ? maxSamples : 0;
 
     this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.quadGeo = new THREE.PlaneGeometry(2, 2);
@@ -214,12 +225,21 @@ export class SpaceBloomComposer {
       stencilBuffer: false,
     };
 
-    // samples: 0 keeps VRAM ~80% smaller (~18 MB vs ~180+ MB on HiDPI displays)
-    this.sceneRT = new THREE.WebGLRenderTarget(w, h, {
-      ...baseOpts,
-      depthBuffer: true,
-      samples: 0,
-    });
+    // Use WebGL2 MSAA (4x on desktop, 0 on mobile/WebGL1) so planet limbs, thin orbit rings,
+    // and jump gates render crisp without jaggies; fall back safely to 0 if unsupported.
+    try {
+      this.sceneRT = new THREE.WebGLRenderTarget(w, h, {
+        ...baseOpts,
+        depthBuffer: true,
+        samples: this.msaaSamples,
+      });
+    } catch {
+      this.sceneRT = new THREE.WebGLRenderTarget(w, h, {
+        ...baseOpts,
+        depthBuffer: true,
+        samples: 0,
+      });
+    }
 
     let mw = Math.max(2, w >> 1);
     let mh = Math.max(2, h >> 1);

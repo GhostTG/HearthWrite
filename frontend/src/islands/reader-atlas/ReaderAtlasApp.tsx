@@ -364,19 +364,6 @@ export function ReaderAtlasApp({ boot }: { boot: ReaderAtlasBootstrap }) {
     if (kindFilter === "all") return activeMap.markers;
     return activeMap.markers.filter((m) => m.kind === kindFilter || m.kind === "label");
   }, [activeMap, kindFilter]);
-  const pins3D = useMemo(
-    () =>
-      (activeMap?.markers ?? [])
-        .filter((m) => m.kind === "pin")
-        .map((m) => ({
-          id: m.id,
-          name: m.location?.name || m.name,
-          x: m.x,
-          y: m.y,
-          selected: selectedMarkerId === m.id,
-        })),
-    [activeMap, selectedMarkerId],
-  );
 
   const handleSelectMap = useCallback(
     (mapId: number) => {
@@ -623,6 +610,10 @@ export function ReaderAtlasApp({ boot }: { boot: ReaderAtlasBootstrap }) {
           {viewMode === "3d" && canUse3D ? (
             <ReaderAtlas3DHost
               onReturn2D={() => setViewMode("2d")}
+              visibleMarkers={visibleMarkers}
+              sketches={mapConfig.sketches}
+              layers={mapConfig.layers}
+              selectedMarkerId={selectedMarkerId}
               canvasProps={{
                 viewMode: "3d",
                 preset: mapConfig.preset,
@@ -637,7 +628,6 @@ export function ReaderAtlasApp({ boot }: { boot: ReaderAtlasBootstrap }) {
                 layers: mapConfig.layersJson,
                 features: mapConfig.featuresJson,
                 sculptOps: mapConfig.sculptOps,
-                pins: pins3D,
                 onSelectPin: (id) => setSelectedMarkerId(id),
               }}
             />

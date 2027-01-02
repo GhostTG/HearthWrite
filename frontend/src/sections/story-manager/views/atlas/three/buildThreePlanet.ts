@@ -2,10 +2,10 @@ import * as THREE from "three";
 import { random } from "../engine";
 import type { LightingMood, WorldSetting } from "../mapModel";
 import { simulatePlanet } from "../planetSim";
-import type { PlanetStyle } from "../presets";
 import type { SolarStarSpec } from "../solarSim";
 import type { ThreeSceneResult } from "./buildThreeCity";
 import {
+  bakeDeepSpaceSkybox,
   createCinematicStar,
   createCrateredMoon,
   createDeepSpaceSkybox,
@@ -14,8 +14,6 @@ import {
   createProceduralPlanet,
   type ProceduralPlanetKind,
 } from "./spaceShaders";
-
-const VALID_PLANET_STYLES = new Set<PlanetStyle>(["terran", "ecumenopolis", "arid", "oceanic", "exotic"]);
 
 function seedToFloat(seed: string): number {
   let h = 2166136261;
@@ -38,12 +36,9 @@ export function buildThreePlanet(
   rawStyle?: string,
   setting?: WorldSetting,
   lighting?: LightingMood,
+  renderer?: THREE.WebGLRenderer,
 ): ThreeSceneResult {
-  const style: PlanetStyle =
-    rawStyle && VALID_PLANET_STYLES.has(rawStyle as PlanetStyle)
-      ? (rawStyle as PlanetStyle)
-      : "terran";
-  const sim = simulatePlanet(seed, style);
+  const sim = simulatePlanet(seed, rawStyle || "terran");
   const rand = random(`${seed}:three-planet-v2`);
   const group = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
@@ -52,14 +47,18 @@ export function buildThreePlanet(
   const isFantasy = setting === "fantasy";
   const sunDir = defaultSunDirForMood(sim.starLimbSide, lighting);
 
-  // 1. Procedural 3D Nebula + Milky Way + Multi-Spectral Star Skybox
-  const skyPalette =
-    style === "exotic" && sim.exoticVariant === "volcanic"
-      ? 2
-      : sim.nebulaPaletteIndex;
-  const skybox = createDeepSpaceSkybox(skyPalette, seedNum);
-  group.add(skybox.mesh);
-  disposables.push(skybox);
+  // 1. Procedural 3D Deep-Space Nebula + Milky Way Skybox (baked once into cubemap when renderer available)
+  let background: THREE.CubeTexture | undefined;
+  const skyPalette = sim.archetype === "volcanic" ? 2 : sim.nebulaPaletteIndex;
+  if (renderer) {
+    const baked = bakeDeepSpaceSkybox(renderer, skyPalette, seedNum, 512);
+    background = baked.texture;
+    disposables.push(baked);
+  } else {
+    const skybox = createDeepSpaceSkybox(skyPalette, seedNum);
+    group.add(skybox.mesh);
+    disposables.push(skybox);
+  }
 
   // 2. Subtle Distant Parent Star Glare off the Sunlit Limb
   const distantStarSpec: SolarStarSpec = {
@@ -78,11 +77,8 @@ export function buildThreePlanet(
   group.add(distantSun.group);
   disposables.push(distantSun);
 
-  // 3. GPU Procedural Planet with Analytical Normals, Cloud Shadows, Night Lights & Shadowed Rings
-  const planetKind: ProceduralPlanetKind =
-    style === "exotic"
-      ? (sim.exoticVariant === "volcanic" ? "volcanic" : "ice")
-      : style;
+  // 3. GPU Procedural Planet with Smooth Tangent Normals, Rayleigh/Mie Atmosphere & Shadowed Rings
+  const planetKind: ProceduralPlanetKind = sim.archetype;
 
   const atmoColor = new THREE.Color(sim.atmoColor[0] / 255, sim.atmoColor[1] / 255, sim.atmoColor[2] / 255);
   const sunsetColor =
@@ -90,7 +86,11 @@ export function buildThreePlanet(
       ? new THREE.Color(0xff9c38)
       : planetKind === "ice"
         ? new THREE.Color(0x6ecbff)
-        : new THREE.Color(0xff6b2e);
+        : planetKind === "gas"
+          ? new THREE.Color(0xffa452)
+          : planetKind === "rock"
+            ? new THREE.Color(0xd68c5c)
+            : new THREE.Color(0xff6b2e);
   const ringTintA = new THREE.Color(sim.ringColor[0] / 255, sim.ringColor[1] / 255, sim.ringColor[2] / 255);
   const ringTintB = ringTintA.clone().multiplyScalar(0.56);
 
@@ -146,7 +146,7 @@ export function buildThreePlanet(
     });
   }
 
-  // 5. Fantasy Rotating Brass Celestial Astrolabe OR Sci-Fi 3D Orbital Stations + Space Elevator
+  // 5. Fantasy Rotating Brass Celestial Astrolabe OR Sci-Fi 3D Orbital Stations + Locked Space Elevator
   let astrolabe: ReturnType<typeof createFantasyAstrolabe> | null = null;
   const stationNodes: Array<{ group: THREE.Group; spin: number }> = [];
 
@@ -161,28 +161,39 @@ export function buildThreePlanet(
       const stBuilt = createOrbitalStation();
       const orbitDist = planetRadius * Math.min(1.62, st.orbitMult + 0.14);
       const sx = Math.cos(st.angle) * orbitDist;
-      const sy = (i % 2 === 0 ? 0.24 : -0.22);
+      const sy = i % 2 === 0 ? 0.18 : -0.22;
       const sz = Math.sin(st.angle) * orbitDist * 0.72 + 0.22;
-      stBuilt.group.position.set(sx, sy, sz);
-      stBuilt.group.rotation.set(0.32, -st.angle * 0.5, -0.22);
-      stBuilt.group.scale.setScalar(i === 0 ? 1.24 : 0.92);
-      group.add(stBuilt.group);
-      disposables.push(stBuilt);
-      stationNodes.push({ group: stBuilt.group, spin: 0.18 + i * 0.09 });
+      const isElevator = st.kind === "elevator" || i === 0;
 
-      if (st.kind === "elevator" || i === 0) {
+      if (isElevator) {
+        // Parent geostationary elevator tether + terminal to planetMesh so they spin locked to the surface!
         const endPt = new THREE.Vector3(sx, sy, sz);
         const startPt = endPt.clone().normalize().multiplyScalar(planetRadius * 0.996);
+        stBuilt.group.position.copy(endPt);
+        stBuilt.group.rotation.set(0.32, -st.angle * 0.5, -0.22);
+        stBuilt.group.scale.setScalar(i === 0 ? 1.24 : 0.92);
+        planet.planetMesh.add(stBuilt.group);
+
         const tetherGeo = new THREE.BufferGeometry().setFromPoints([startPt, endPt]);
-        const tetherMat = new THREE.LineBasicMaterial({ color: 0x7ad8ff, transparent: true, opacity: 0.52 });
-        group.add(new THREE.Line(tetherGeo, tetherMat));
-        disposables.push(tetherGeo, tetherMat);
+        const tetherMat = new THREE.LineBasicMaterial({ color: 0x7ad8ff, transparent: true, opacity: 0.56 });
+        const tetherLine = new THREE.Line(tetherGeo, tetherMat);
+        tetherLine.name = "space-elevator-tether";
+        planet.planetMesh.add(tetherLine);
+        disposables.push(stBuilt, tetherGeo, tetherMat);
+      } else {
+        stBuilt.group.position.set(sx, sy, sz);
+        stBuilt.group.rotation.set(0.32, -st.angle * 0.5, -0.22);
+        stBuilt.group.scale.setScalar(0.92);
+        group.add(stBuilt.group);
+        disposables.push(stBuilt);
       }
+      stationNodes.push({ group: stBuilt.group, spin: 0.18 + i * 0.09 });
     }
   }
 
   return {
     group,
+    background,
     update(timeSec: number, _camera?: THREE.Camera, liveSunDir?: THREE.Vector3) {
       if (liveSunDir) {
         planet.setSunDir(liveSunDir);

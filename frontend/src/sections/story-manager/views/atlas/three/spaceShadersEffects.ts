@@ -68,18 +68,14 @@ export function createCrateredMoon(
         vec3 p = normalize(vLocalPos);
         vec3 L = uUseSunPos > 0.5 ? normalize(uSunPos - vWorldPos) : normalize(uSunDir);
         float h0 = moonH(p);
-        vec3 dpdx = dFdx(p);
-        vec3 dpdy = dFdy(p);
-        float dhdx = dFdx(h0);
-        float dhdy = dFdy(h0);
-        vec3 r1 = cross(dpdy, p);
-        vec3 r2 = cross(p, dpdx);
-        float det = dot(dpdx, r1);
-        vec3 localN = p;
-        if (abs(det) > 1e-9) {
-          vec3 surfGrad = sign(det) * (dhdx * r1 + dhdy * r2);
-          localN = normalize(abs(det) * p - surfGrad * 0.08);
-        }
+        vec3 upRef = abs(p.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        vec3 T = normalize(cross(upRef, p));
+        vec3 B = cross(p, T);
+        float eps = 0.006;
+        float hT = moonH(normalize(p + T * eps));
+        float hB = moonH(normalize(p + B * eps));
+        vec2 grad = clamp(vec2((hT - h0) / eps, (hB - h0) / eps) * 0.075, vec2(-1.3), vec2(1.3));
+        vec3 localN = normalize(p - T * grad.x - B * grad.y);
         vec3 N = normalize(mat3(vMX, vMY, vMZ) * localN);
 
         float ndl = max(0.0, dot(N, L)) * smoothstep(-0.08, 0.18, dot(normalize(vWorldNormal), L));
@@ -514,10 +510,13 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
     vertexShader: /* glsl */ `
       varying vec3 vLocalPos;
       varying vec3 vWorldPos;
+      varying vec3 vWorldTangent;
       void main() {
         vLocalPos = position;
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorldPos = wp.xyz;
+        vec3 localTan = vec3(-position.z, 0.0, position.x);
+        vWorldTangent = normalize(mat3(modelMatrix) * localTan);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
@@ -527,6 +526,7 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
       uniform float uTime;
       varying vec3 vLocalPos;
       varying vec3 vWorldPos;
+      varying vec3 vWorldTangent;
       ${GLSL_NOISE}
 
       void main() {
@@ -543,7 +543,7 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
         float env = smoothstep(0.0, 0.07, t) * spow(1.0 - t, 1.55);
         float density = clamp((f1 * 0.55 + f2 * 0.65) * streaks * env, 0.0, 1.0);
 
-        vec3 tangentDir = normalize(vec3(-vLocalPos.z, 0.0, vLocalPos.x));
+        vec3 tangentDir = normalize(vWorldTangent);
         vec3 toCam = normalize(cameraPosition - vWorldPos);
         float doppler = clamp(dot(tangentDir, toCam) * 0.55 + 1.0, 0.52, 1.72);
 
@@ -564,7 +564,7 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
   group.add(new THREE.Mesh(diskGeo, diskMat));
   disposables.push(diskGeo, diskMat);
 
-  // Gravitationally Lensed Einstein Arch Billboard
+  // Gravitationally Lensed Einstein Arch Billboard (view-inclination & Doppler-azimuth aware)
   const lensGeo = new THREE.PlaneGeometry(1, 1);
   const lensMat = new THREE.ShaderMaterial({
     transparent: true,
@@ -573,8 +573,22 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
     uniforms: { uTime: { value: 4.2 } },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
+      varying float vCosInc;
+      varying vec2 vUp2D;
+      varying vec2 vRight2D;
       void main() {
         vUv = uv;
+        vec3 bhCenter = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        vec3 diskAxis = normalize(mat3(modelMatrix) * vec3(0.0, 1.0, 0.0));
+        vec3 toCam = normalize(cameraPosition - bhCenter);
+        vCosInc = dot(diskAxis, toCam);
+
+        vec3 axisView = normalize(mat3(viewMatrix) * diskAxis);
+        float projLen = length(axisView.xy);
+        vec2 up2D = projLen > 0.002 ? axisView.xy / projLen : vec2(0.0, 1.0);
+        vUp2D = up2D;
+        vRight2D = vec2(up2D.y, -up2D.x);
+
         vec4 mvCenter = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
         vec2 scale = vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
         mvCenter.xy += position.xy * scale;
@@ -584,6 +598,9 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
     fragmentShader: /* glsl */ `
       uniform float uTime;
       varying vec2 vUv;
+      varying float vCosInc;
+      varying vec2 vUp2D;
+      varying vec2 vRight2D;
       ${GLSL_NOISE}
 
       void main() {
@@ -594,19 +611,27 @@ export function createRelativisticBlackHole(radius: number): StarAssembly {
         float dr = r - ehR;
         if (dr < 0.002) discard;
 
-        float ang = atan(p.y, p.x);
+        float pUp = dot(p, vUp2D);
+        float pRight = dot(p, vRight2D);
+        float edgeFactor = smoothstep(0.92, 0.22, abs(vCosInc));
+        float topWeight = mix(0.56, 1.0, smoothstep(-0.35, 0.35, vCosInc));
+        float botWeight = mix(1.0, 0.56, smoothstep(-0.35, 0.35, vCosInc));
+
+        float ang = atan(pUp, pRight);
         float swirl = fbm3(vec3(cos(ang) * 3.5, sin(ang) * 3.5, r * 10.0 - uTime * 0.35)) * 0.5 + 0.5;
 
-        float upperArch = exp(-sq((r - (ehR + 0.068)) / 0.048)) * smoothstep(-0.12, 0.42, p.y / max(0.01, r));
-        float lowerArch = exp(-sq((r - (ehR + 0.052)) / 0.038)) * smoothstep(-0.08, 0.48, -p.y / max(0.01, r)) * 0.56;
+        float upperArch = exp(-sq((r - (ehR + 0.068)) / 0.048)) * smoothstep(-0.12, 0.42, pUp / max(0.01, r)) * topWeight * edgeFactor;
+        float lowerArch = exp(-sq((r - (ehR + 0.052)) / 0.038)) * smoothstep(-0.08, 0.48, -pUp / max(0.01, r)) * botWeight * edgeFactor;
+        float polarRing = exp(-sq((r - (ehR + 0.022)) / 0.026)) * (1.0 - edgeFactor) * 0.42;
         float photon = exp(-sq((r - (ehR + 0.006)) / 0.010)) * 1.9;
         float bloom = exp(-max(0.0, dr) * 5.8) * 0.34 * smoothstep(0.002, 0.025, dr);
 
-        float asym = 1.0 - p.x * 0.46;
+        // Matches diskMat Doppler beaming: approaching side (+vRight2D) is brighter from every orbit azimuth
+        float doppler = clamp(1.0 + (pRight / max(0.06, r)) * 0.48 * edgeFactor, 0.56, 1.58);
         vec3 col = vec3(3.2, 2.4, 1.45) * photon
-                 + mix(vec3(1.65, 0.52, 0.12), vec3(2.8, 1.75, 0.85), swirl) * (upperArch + lowerArch) * asym * 1.25
+                 + mix(vec3(1.65, 0.52, 0.12), vec3(2.8, 1.75, 0.85), swirl) * (upperArch + lowerArch + polarRing) * doppler * 1.25
                  + vec3(1.05, 0.36, 0.11) * bloom;
-        float alpha = clamp(photon * 0.72 + (upperArch + lowerArch) * 0.82 + bloom, 0.0, 1.0);
+        float alpha = clamp(photon * 0.72 + (upperArch + lowerArch + polarRing) * 0.82 + bloom, 0.0, 1.0);
         gl_FragColor = vec4(col, alpha);
       }
     `,

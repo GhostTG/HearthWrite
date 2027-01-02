@@ -10,6 +10,8 @@ export interface Atlas3DHudProps {
   pinCount: number;
   flythroughActive: boolean;
   onToggleFlythrough: () => void;
+  orbitsPlaying?: boolean;
+  onToggleOrbits?: () => void;
   controlsOpen: boolean;
   onToggleControls: () => void;
   onResetCamera: () => void;
@@ -25,6 +27,7 @@ export interface Atlas3DHudProps {
 
 export function Atlas3DHud({
   preset, hudAngles, pinCount, flythroughActive, onToggleFlythrough,
+  orbitsPlaying, onToggleOrbits,
   controlsOpen, onToggleControls, onResetCamera, exaggeration, onExaggerationChange,
   sunElevation, onSunElevationChange, sunAzimuth, onSunAzimuthChange, haze, onHazeChange,
 }: Atlas3DHudProps) {
@@ -37,6 +40,20 @@ export function Atlas3DHud({
       </div>
 
       <div className="atlas-3d-bottom-right">
+        {preset === "orbital" && onToggleOrbits ? (
+          <button
+            type="button"
+            className={`btn sm${orbitsPlaying ? " pri" : ""}`}
+            aria-pressed={Boolean(orbitsPlaying)}
+            aria-label={orbitsPlaying ? "Pause orbits" : "Play orbits"}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleOrbits();
+            }}
+          >
+            {orbitsPlaying ? "Pause Orbits" : "Play Orbits"}
+          </button>
+        ) : null}
         {pinCount >= 2 ? (
           <button
             type="button"
@@ -195,6 +212,35 @@ export type Atlas3DPin = {
   name: string;
   x: number; // [0..100]
   y: number; // [0..100]
+  color?: string;
+  selected?: boolean;
+};
+
+export type Atlas3DRoute = {
+  id: number;
+  name?: string;
+  points: Array<[number, number]>; // [0..100, 0..100]
+  color?: string;
+  lineStyle?: "solid" | "dashed" | "dotted";
+  selected?: boolean;
+};
+
+export type Atlas3DRegion = {
+  id: number;
+  name?: string;
+  points: Array<[number, number]>; // [0..100, 0..100]
+  color?: string;
+  selected?: boolean;
+};
+
+export type Atlas3DLabel = {
+  id: number;
+  text: string;
+  x: number; // [0..100]
+  y: number; // [0..100]
+  color?: string;
+  fontSize?: "sm" | "md" | "lg";
+  fontStyle?: "serif" | "italic" | "caps";
   selected?: boolean;
 };
 
@@ -214,6 +260,9 @@ export type Atlas3DCanvasProps = {
   sculptOps?: SculptOp[];
   imageUrl?: string;
   pins: Atlas3DPin[];
+  routes?: Atlas3DRoute[];
+  regions?: Atlas3DRegion[];
+  labels?: Atlas3DLabel[];
   onSelectPin: (id: number) => void;
   onReturn2D?: () => void;
 };

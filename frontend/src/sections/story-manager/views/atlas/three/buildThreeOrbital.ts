@@ -155,26 +155,46 @@ export function buildThreeOrbital(
     disposables.push(hz);
   }
 
-  // 4. GPU Procedural Planets, Shadowed Rings, Fading Orbital Trails & Cratered Moons
-  const planetAssemblies: Array<{ assembly: ProceduralPlanetAssembly; speed: number }> = [];
+  // 4. GPU Procedural Planets, Shadowed Rings, Live Fading Orbital Trails & Keplerian Moons
+  type OrbitalMoonNode = {
+    mesh: THREE.Mesh;
+    dist: number;
+    baseAngle: number;
+    orbitSpeed: number;
+    yOff: number;
+  };
+  type OrbitalPlanetNode = {
+    assembly: ProceduralPlanetAssembly;
+    orbitR: number;
+    baseAngle: number;
+    orbitSpeed: number;
+    spinSpeed: number;
+    trailUniform: { value: number };
+    moons: OrbitalMoonNode[];
+  };
+  const planetNodes: OrbitalPlanetNode[] = [];
   const trailTint = sim.isSingularity ? new THREE.Color(0xdc8c5e) : new THREE.Color(0xd8b27c);
   const sharedSunsetColor = new THREE.Color(0xff6b2e);
   const sharedMoonTint = new THREE.Color(0xc4bcb2);
   const fallbackSunDir = new THREE.Vector3(1, 0.2, 0).normalize();
+  const TAU = Math.PI * 2;
 
   for (const p of sim.planets) {
     const orbitR = minR + p.orbitFrac * (maxR - minR);
-    const ang = p.angle + sim.planeTilt;
+    const baseAngle = p.angle + sim.planeTilt;
+    // Kepler's 3rd Law: omega proportional to r^(-3/2)
+    const orbitSpeed = 0.055 / Math.pow(Math.max(0.22, orbitR), 1.5);
 
-    const trail = createFadingOrbitTrail(orbitR, ang, trailTint, 0.0018);
+    const trail = createFadingOrbitTrail(orbitR, baseAngle, trailTint, 0.0018);
     trail.mesh.position.y = starY;
     group.add(trail.mesh);
     disposables.push(trail);
+    const trailMat = trail.mesh.material as THREE.ShaderMaterial;
 
     const pRadius = p.radiusNorm * Math.min(1.32, s * 1.15);
     const pKind = mapSolarPlanetKind(p.kind, p.index, sim.isSingularity);
-    const px = Math.cos(ang) * orbitR;
-    const pz = Math.sin(ang) * orbitR;
+    const px = Math.cos(baseAngle) * orbitR;
+    const pz = Math.sin(baseAngle) * orbitR;
 
     const built = createProceduralPlanet({
       radius: pRadius,
@@ -195,8 +215,8 @@ export function buildThreeOrbital(
     built.root.position.set(px, starY, pz);
     group.add(built.root);
     disposables.push(built);
-    planetAssemblies.push({ assembly: built, speed: p.spinSpeed });
 
+    const moons: OrbitalMoonNode[] = [];
     for (const m of p.moons) {
       const mRadius = Math.max(0.006, pRadius * m.radiusMult * 1.05);
       const moon = createCrateredMoon(
@@ -207,10 +227,29 @@ export function buildThreeOrbital(
         (p.texSeed % 100) * 0.13 + m.angle,
       );
       const md = pRadius * m.distMult * 1.08;
-      moon.mesh.position.set(px + Math.cos(m.angle) * md, starY + pRadius * 0.24, pz + Math.sin(m.angle) * md);
+      const yOff = starY + pRadius * 0.24;
+      const mOrbitSpeed = 0.32 / Math.pow(Math.max(0.35, m.distMult * 0.5), 1.5);
+      moon.mesh.position.set(px + Math.cos(m.angle) * md, yOff, pz + Math.sin(m.angle) * md);
       group.add(moon.mesh);
       disposables.push(moon);
+      moons.push({
+        mesh: moon.mesh,
+        dist: md,
+        baseAngle: m.angle,
+        orbitSpeed: mOrbitSpeed,
+        yOff,
+      });
     }
+
+    planetNodes.push({
+      assembly: built,
+      orbitR,
+      baseAngle,
+      orbitSpeed,
+      spinSpeed: p.spinSpeed,
+      trailUniform: trailMat.uniforms.uAngle as { value: number },
+      moons,
+    });
   }
 
   // 5. Frontier Jump Gates (3D Portal Assemblies on Outer Sector Rim)
@@ -243,7 +282,18 @@ export function buildThreeOrbital(
     background,
     update: (timeSec: number) => {
       for (const body of animatedBodies) body.update(timeSec);
-      for (const pa of planetAssemblies) pa.assembly.update(timeSec, pa.speed);
+      for (const pn of planetNodes) {
+        const ang = pn.baseAngle + timeSec * pn.orbitSpeed;
+        const px = Math.cos(ang) * pn.orbitR;
+        const pz = Math.sin(ang) * pn.orbitR;
+        pn.assembly.root.position.set(px, starY, pz);
+        pn.trailUniform.value = ((ang % TAU) + TAU) % TAU;
+        pn.assembly.update(timeSec, pn.spinSpeed);
+        for (const mn of pn.moons) {
+          const mAng = mn.baseAngle + timeSec * mn.orbitSpeed;
+          mn.mesh.position.set(px + Math.cos(mAng) * mn.dist, mn.yOff, pz + Math.sin(mAng) * mn.dist);
+        }
+      }
       for (const jg of jumpGateGroups) jg.rotation.z = timeSec * 0.22;
       if (beltMesh) beltMesh.rotation.y = timeSec * 0.018;
     },

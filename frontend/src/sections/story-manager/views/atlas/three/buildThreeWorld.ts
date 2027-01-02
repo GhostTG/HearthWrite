@@ -9,6 +9,8 @@ export type WorldSceneResult = {
   heights: Float32Array;
   cols: number;
   rows: number;
+  sampleHeight: (u: number, v: number, exag: number) => number;
+  onExaggerationChange: (listener: (exag: number) => void) => void;
   update: (timeSec: number, exaggeration: number) => void;
   dispose: () => void;
 };
@@ -163,6 +165,15 @@ export function buildThreeWorld(
     group.add(forestMesh);
   }
 
+  const sampleHeight = (u: number, v: number, exag: number): number => {
+    const col = Math.min(sim.cols - 1, Math.max(0, Math.round(u * (sim.cols - 1))));
+    const row = Math.min(sim.rows - 1, Math.max(0, Math.round(v * (sim.rows - 1))));
+    const h = Math.max(0, smoothed[row * sim.cols + col] ?? 0);
+    const coastalEase = Math.min(1, h / 0.055);
+    return coastalEase * Math.pow(h, 1.12) * 0.14 * exag;
+  };
+
+  const exagListeners: Array<(exag: number) => void> = [];
   let lastExag = exaggeration;
   const update = (timeSec: number, nextExag: number) => {
     // Subtle ocean roughness shimmer
@@ -188,6 +199,8 @@ export function buildThreeWorld(
         }
         forestMesh.instanceMatrix.needsUpdate = true;
       }
+
+      for (const listener of exagListeners) listener(nextExag);
     }
   };
 
@@ -196,6 +209,10 @@ export function buildThreeWorld(
     heights: smoothed,
     cols: sim.cols,
     rows: sim.rows,
+    sampleHeight,
+    onExaggerationChange: (listener: (exag: number) => void) => {
+      exagListeners.push(listener);
+    },
     update,
     dispose: () => {
       for (const d of disposables) d.dispose();

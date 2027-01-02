@@ -32,6 +32,7 @@ export type ThreeRig = {
 export type Atlas3DSceneHandles = {
   world: WorldSceneResult | null;
   active: ThreeSceneResult | null;
+  hasAnimatedOps?: boolean;
 };
 
 export type Atlas3DSceneBuildParams = {
@@ -70,6 +71,7 @@ export function clearAtlas3DScene(tr: ThreeRig, handles: Atlas3DSceneHandles): v
     handles.active.dispose();
     handles.active = null;
   }
+  handles.hasAnimatedOps = false;
 }
 
 function buildBlankGroundPlane(albedoCanvas: HTMLCanvasElement): { mesh: THREE.Mesh; dispose: () => void } {
@@ -134,8 +136,14 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     if (sculptOps?.length && builderOpsMod) {
       const userBuilt = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr);
       res.group.add(userBuilt.group);
+      const origUpdate = res.update;
+      res.update = (timeSec, camera, sunDir) => {
+        origUpdate?.(timeSec, camera, sunDir);
+        userBuilt.update(timeSec);
+      };
       const origDispose = res.dispose;
       res.dispose = () => { origDispose(); userBuilt.dispose(); };
+      handles.hasAnimatedOps = userBuilt.hasAnimated;
     }
     handles.active = res;
     tr.contentRoot.add(res.group);
@@ -149,13 +157,19 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
       sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
     ]);
     if (isCancelled()) return;
-    const res = buildThreePlanet(seed, style, setting, lighting);
+    const res = buildThreePlanet(seed, style, setting, lighting, tr.renderer);
     if (res.background) tr.scene.background = res.background;
     if (sculptOps?.length && builderOpsMod) {
       const userBuilt = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr);
       res.group.add(userBuilt.group);
+      const origUpdate = res.update;
+      res.update = (timeSec, camera, sunDir) => {
+        origUpdate?.(timeSec, camera, sunDir);
+        userBuilt.update(timeSec);
+      };
       const origDispose = res.dispose;
       res.dispose = () => { origDispose(); userBuilt.dispose(); };
+      handles.hasAnimatedOps = userBuilt.hasAnimated;
     }
     handles.active = res;
     tr.contentRoot.add(res.group);
@@ -179,8 +193,14 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     if (sculptOps?.length && builderOpsMod) {
       const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
       res.group.add(extra.group);
+      const origUpdate = res.update;
+      res.update = (timeSec, camera, sunDir) => {
+        origUpdate?.(timeSec, camera, sunDir);
+        extra.update(timeSec);
+      };
       const orig = res.dispose;
       res.dispose = () => { orig(); extra.dispose(); };
+      handles.hasAnimatedOps = extra.hasAnimated;
     }
     handles.active = res;
     tr.contentRoot.add(res.group);
@@ -249,17 +269,25 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     const finalSim = sculptOps?.length ? applySculptOps(baseSim, sculptOps) : baseSim;
     const wr = buildThreeWorld(finalSim, off, seed, curExag, sculptOps);
     if (sculptOps?.length && builderOpsMod) {
-      const sampleWorldY = (u: number, v: number) => {
-        const col = Math.min(wr.cols - 1, Math.max(0, Math.round(u * (wr.cols - 1))));
-        const row = Math.min(wr.rows - 1, Math.max(0, Math.round(v * (wr.rows - 1))));
-        const h = Math.max(0, wr.heights[row * wr.cols + col] ?? 0);
-        const coastalEase = Math.min(1, h / 0.055);
-        return coastalEase * Math.pow(h, 1.12) * 0.14 * getExaggeration();
-      };
-      const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleWorldY);
+      const initialExag = getExaggeration();
+      const extra = builderOpsMod.buildBuilderOpsThree(
+        preset,
+        sculptOps,
+        tr.pbr,
+        (u, v) => wr.sampleHeight(u, v, initialExag),
+      );
       wr.group.add(extra.group);
+      wr.onExaggerationChange((nextExag) => {
+        extra.syncGroundY((u, v) => wr.sampleHeight(u, v, nextExag));
+      });
+      const origUpdate = wr.update;
+      wr.update = (timeSec, nextExag) => {
+        origUpdate(timeSec, nextExag);
+        extra.update(timeSec);
+      };
       const origDispose = wr.dispose;
       wr.dispose = () => { origDispose(); extra.dispose(); };
+      handles.hasAnimatedOps = extra.hasAnimated;
     }
     handles.world = wr;
     tr.contentRoot.add(wr.group);
@@ -276,7 +304,12 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
     const root = new THREE.Group();
     root.add(ground.mesh, extra.group);
-    handles.active = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
+    handles.active = {
+      group: root,
+      update: (timeSec) => extra.update(timeSec),
+      dispose: () => { ground.dispose(); extra.dispose(); },
+    };
+    handles.hasAnimatedOps = extra.hasAnimated;
     tr.contentRoot.add(root);
   } else if (preset === "floorplan") {
     const [
@@ -306,7 +339,12 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
       const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
       const root = new THREE.Group();
       root.add(ground.mesh, extra.group);
-      handles.active = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
+      handles.active = {
+        group: root,
+        update: (timeSec) => extra.update(timeSec),
+        dispose: () => { ground.dispose(); extra.dispose(); },
+      };
+      handles.hasAnimatedOps = extra.hasAnimated;
       tr.contentRoot.add(root);
     } else {
       const { buildThreeFloorplan } = await import("./three/buildThreeFloorplan");
@@ -315,8 +353,14 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
       if (sculptOps?.length && builderOpsMod) {
         const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
         res.group.add(extra.group);
+        const origUpdate = res.update;
+        res.update = (timeSec, camera, sunDir) => {
+          origUpdate?.(timeSec, camera, sunDir);
+          extra.update(timeSec);
+        };
         const orig = res.dispose;
         res.dispose = () => { orig(); extra.dispose(); };
+        handles.hasAnimatedOps = extra.hasAnimated;
       }
       handles.active = res;
       tr.contentRoot.add(res.group);
@@ -346,8 +390,14 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     if (sculptOps?.length && builderOpsMod) {
       const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
       res.group.add(extra.group);
+      const origUpdate = res.update;
+      res.update = (timeSec, camera, sunDir) => {
+        origUpdate?.(timeSec, camera, sunDir);
+        extra.update(timeSec);
+      };
       const orig = res.dispose;
       res.dispose = () => { orig(); extra.dispose(); };
+      handles.hasAnimatedOps = extra.hasAnimated;
     }
     handles.active = res;
     tr.contentRoot.add(res.group);

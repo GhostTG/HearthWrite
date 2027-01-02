@@ -136,6 +136,41 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
       }
       #endif
 
+      float planetHeight(vec3 p) {
+        vec3 sp = p + vec3(uSeed * 1.37, -uSeed * 0.83, uSeed * 0.59);
+        #if PLANET_KIND == 0 || PLANET_KIND == 7
+          vec2 warp2 = vec2(fbm2(sp * 1.55), fbm2(sp * 1.55 + vec3(5.2, 9.4, 2.7)));
+          vec3 warp = vec3(warp2.x, warp2.y, -warp2.x * 0.7 + warp2.y * 0.5);
+          float cont = fbm3(sp * 1.95 + warp * 0.48);
+          float ridges = ridged2(sp * 5.8 + warp * 0.35);
+          return cont + max(0.0, cont - 0.05) * ridges * 0.65;
+        #elif PLANET_KIND == 1
+          vec2 warp2 = vec2(fbm2(sp * 2.0), fbm2(sp * 2.0 + vec3(4.1, 7.7, 1.9)));
+          vec3 warp = vec3(warp2.x, warp2.y, -warp2.x * 0.6);
+          vec2 cell = fastCell3D(sp * 3.1 + warp * 0.55);
+          float seam = cell.y - cell.x;
+          float ridges = ridged2(sp * 5.0);
+          return ridges * 0.68 + smoothstep(0.0, 0.14, seam) * 0.42;
+        #elif PLANET_KIND == 2
+          float lat = p.y * 5.8 + fbm2(sp * 3.2) * 0.55;
+          return sin(lat * 2.4) * 0.35 + fbm2(vec3(p.x * 3.0, lat * 1.6, p.z * 3.0)) * 0.4;
+        #elif PLANET_KIND == 3
+          vec2 cell = fastCell3D(sp * 3.8 + fbm2(sp * 2.0) * 0.42);
+          return smoothstep(0.0, 0.14, cell.y - cell.x) * 0.6 + fbm2(sp * 4.8) * 0.35;
+        #elif PLANET_KIND == 6
+          float lon = atan(p.z, p.x);
+          float lat = asin(clamp(p.y, -1.0, 1.0));
+          float sector = smoothstep(0.08, 0.18, abs(sin(lon * 16.0))) * smoothstep(0.08, 0.18, abs(sin(lat * 14.0)));
+          float tier = floor((fbm2(sp * 3.2) * 0.5 + 0.5) * 4.0) / 4.0;
+          return tier * 0.55 + sector * 0.25;
+        #else
+          float base = fbm3(sp * 2.6) * 0.55 + ridged2(sp * 5.5) * 0.35;
+          vec2 v1 = fastCell3D(sp * 4.6);
+          float crater = smoothstep(0.0, 0.36, v1.x) - exp(-sq((v1.x - 0.38) / 0.06)) * 0.22;
+          return base + (crater - 0.5) * 0.42;
+        #endif
+      }
+
       void main() {
         vec3 p = normalize(vLocalPos);
         vec3 V = normalize(cameraPosition - vWorldPos);
@@ -150,11 +185,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
         float bumpAmt = 0.036;
 
         #if PLANET_KIND == 0 || PLANET_KIND == 7
-          vec2 warp2 = vec2(fbm2(sp * 1.55), fbm2(sp * 1.55 + vec3(5.2, 9.4, 2.7)));
-          vec3 warp = vec3(warp2.x, warp2.y, -warp2.x * 0.7 + warp2.y * 0.5);
-          float cont = fbm3(sp * 1.95 + warp * 0.48);
-          float ridges = ridged2(sp * 5.8 + warp * 0.35);
-          h0 = cont + max(0.0, cont - 0.05) * ridges * 0.65;
+          h0 = planetHeight(p);
           float seaLevel = PLANET_KIND == 7 ? 0.28 : 0.02;
           isOcean = h0 < seaLevel;
           bumpAmt = isOcean ? 0.003 : 0.036;
@@ -167,8 +198,7 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
           h0 = ridges * 0.68 + smoothstep(0.0, 0.14, seam) * 0.42;
           bumpAmt = 0.072;
         #elif PLANET_KIND == 2
-          float lat = p.y * 5.8 + fbm2(sp * 3.2) * 0.55;
-          h0 = sin(lat * 2.4) * 0.35 + fbm2(vec3(p.x * 3.0, lat * 1.6, p.z * 3.0)) * 0.4;
+          h0 = planetHeight(p);
           bumpAmt = 0.014;
         #elif PLANET_KIND == 3
           vec2 cell = fastCell3D(sp * 3.8 + fbm2(sp * 2.0) * 0.42);
@@ -177,30 +207,24 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
         #elif PLANET_KIND == 6
           float lon = atan(p.z, p.x);
           float lat = asin(clamp(p.y, -1.0, 1.0));
-          float sector = step(0.14, abs(sin(lon * 16.0))) * step(0.14, abs(sin(lat * 14.0)));
-          float tier = floor((fbm2(sp * 3.2) * 0.5 + 0.5) * 4.0) / 4.0;
-          h0 = tier * 0.55 + sector * 0.25;
-          bumpAmt = 0.052;
+          h0 = planetHeight(p);
+          bumpAmt = 0.048;
         #else
-          float base = fbm3(sp * 2.6) * 0.55 + ridged2(sp * 5.5) * 0.35;
-          vec2 v1 = fastCell3D(sp * 4.6);
-          float crater = smoothstep(0.0, 0.36, v1.x) - exp(-sq((v1.x - 0.38) / 0.06)) * 0.22;
-          h0 = base + (crater - 0.5) * 0.42;
+          h0 = planetHeight(p);
           bumpAmt = 0.036;
         #endif
 
-        // Single-tap Mikkelsen surface-gradient bump mapping in unit-sphere space (3x faster compile & GPU FPS)
-        vec3 dpdx = dFdx(p);
-        vec3 dpdy = dFdy(p);
-        float dhdx = dFdx(h0);
-        float dhdy = dFdy(h0);
-        vec3 r1 = cross(dpdy, p);
-        vec3 r2 = cross(p, dpdx);
-        float det = dot(dpdx, r1);
+        // Smooth 3-tap finite-difference tangent-space normal (eliminates 2x2 quad aliasing)
         vec3 localN = p;
-        if (abs(det) > 1e-9) {
-          vec3 surfGrad = sign(det) * (dhdx * r1 + dhdy * r2);
-          localN = normalize(abs(det) * p - surfGrad * bumpAmt);
+        if (bumpAmt > 0.004) {
+          vec3 upRef = abs(p.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+          vec3 T = normalize(cross(upRef, p));
+          vec3 B = cross(p, T);
+          float eps = PLANET_KIND == 6 ? 0.0034 : 0.0052;
+          float hT = planetHeight(normalize(p + T * eps));
+          float hB = planetHeight(normalize(p + B * eps));
+          vec2 grad = clamp(vec2((hT - h0) / eps, (hB - h0) / eps) * bumpAmt, vec2(-1.35), vec2(1.35));
+          localN = normalize(p - T * grad.x - B * grad.y);
         }
         vec3 N = normalize(rotM * localN);
 
@@ -296,11 +320,18 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
           albedo = mix(ochre, cream, smoothstep(0.2, 0.85, b1));
           albedo = mix(albedo, rust, smoothstep(0.55, 0.95, b2) * 0.65);
           albedo = mix(albedo, slate, smoothstep(0.65, 0.96, absLat) * 0.72);
-          vec3 stormPos = normalize(vec3(0.76, -0.28, 0.58));
+          float stormLon = fract(uSeed * 0.6180339 + 0.17) * 6.2831853;
+          float stormLat = (fract(uSeed * 0.381966 + 0.29) - 0.5) * 0.72;
+          float cLat = cos(stormLat);
+          vec3 stormPos = normalize(vec3(cos(stormLon) * cLat, sin(stormLat), sin(stormLon) * cLat));
+          vec3 stormTan = normalize(vec3(-sin(stormLon), 0.0, cos(stormLon)));
+          vec3 stormBit = normalize(cross(stormPos, stormTan));
           vec3 sd = p - stormPos;
-          float stormDist = length(vec2(dot(sd, normalize(vec3(-0.58, 0.0, 0.76))) * 0.62, sd.y * 1.35));
+          float sU = dot(sd, stormTan);
+          float sV = dot(sd, stormBit);
+          float stormDist = length(vec2(sU * 0.62, sV * 1.35));
           float stormMask = smoothstep(0.22, 0.04, stormDist);
-          float swirl = sin(stormDist * 45.0 + atan(sd.y, sd.x) * 2.0) * 0.5 + 0.5;
+          float swirl = sin(stormDist * 45.0 + atan(sV, sU) * 2.0) * 0.5 + 0.5;
           albedo = mix(albedo, mix(vec3(0.72, 0.24, 0.13), vec3(0.95, 0.68, 0.46), swirl), stormMask * 0.88);
           roughness = 0.78;
         #elif PLANET_KIND == 3
@@ -377,10 +408,16 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
         #endif
 
         float ndv = max(0.0, dot(geomN, V));
-        float fresnel = spow(1.0 - ndv, 3.1);
-        float litRim = smoothstep(-0.32, 0.52, ndlGeom);
-        vec3 atmoTint = mix(uAtmoCol, uSunsetCol, twilight * 0.65);
-        vec3 atmoRim = atmoTint * fresnel * litRim * (PLANET_KIND == 1 ? 1.35 : 1.15);
+        float cosTheta = dot(-V, L);
+        float phaseR = 0.75 * (1.0 + cosTheta * cosTheta);
+        float mieDenom = max(0.10, 1.0 + 0.5184 - 1.44 * cosTheta);
+        float phaseM = min(2.4, 0.0383 / pow(mieDenom, 1.5));
+        float fresnel = spow(1.0 - ndv, 3.2);
+        float litRim = smoothstep(-0.26, 0.46, ndlGeom);
+        float termHalo = exp(-sq((ndlGeom + 0.03) / 0.23)) * smoothstep(-0.30, -0.02, ndlGeom);
+        vec3 rayleighRim = mix(uAtmoCol, uSunsetCol, twilight * 0.52) * phaseR * fresnel * litRim;
+        vec3 mieRim = mix(uSunsetCol, vec3(1.0, 0.82, 0.54), 0.42) * (phaseM * 0.36 + termHalo * 0.48) * spow(1.0 - ndv, 4.4) * smoothstep(-0.30, 0.15, ndlGeom);
+        vec3 atmoRim = (rayleighRim * 0.96 + mieRim * 0.72) * (PLANET_KIND == 1 ? 1.32 : 1.12);
 
         gl_FragColor = vec4(ambient + direct + specular + atmoRim + emissive, 1.0);
       }
@@ -533,13 +570,30 @@ export function createProceduralPlanet(opts: ProceduralPlanetOptions): Procedura
         vec3 N = normalize(vWorldNormal);
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 L = uUseSunPos > 0.5 ? normalize(uSunPos - vWorldPos) : normalize(uSunDir);
-        float rim = pow(clamp(dot(-N, V), 1e-4, 1.0), 3.6);
+        float limb = clamp(dot(-N, V), 0.0, 1.0);
+        float rayleighDepth = pow(max(limb, 1e-4), 3.0);
+        float mieDepth = pow(max(limb, 1e-4), 5.2);
+
         float ndl = dot(N, L);
-        float sunMask = smoothstep(-0.35, 0.52, ndl);
-        float twiD = (ndl + 0.06) / 0.28;
-        float twi = exp(-twiD * twiD);
-        vec3 col = mix(uAtmoCol, uSunsetCol, twi * 0.58);
-        gl_FragColor = vec4(col * uIntensity * 1.45, rim * sunMask * 0.92);
+        float dayMask = smoothstep(-0.26, 0.44, ndl);
+        float nightCutoff = smoothstep(-0.32, -0.02, ndl);
+        float twiD = (ndl + 0.04) / 0.24;
+        float terminator = exp(-twiD * twiD);
+
+        float cosTheta = dot(-V, L);
+        float phaseR = 0.75 * (1.0 + cosTheta * cosTheta);
+        float g = 0.72;
+        float g2 = g * g;
+        float mieDenom = max(0.08, 1.0 + g2 - 2.0 * g * cosTheta);
+        float phaseM = min(3.2, (1.0 - g2) / (12.56637 * pow(mieDenom, 1.5)));
+
+        vec3 rayleigh = mix(uAtmoCol, uSunsetCol, terminator * 0.52) * phaseR * rayleighDepth * dayMask;
+        vec3 mieTint = mix(uSunsetCol, vec3(1.0, 0.84, 0.56), 0.45);
+        vec3 mie = mieTint * (phaseM * 0.46 + terminator * 0.44) * mieDepth * nightCutoff;
+
+        vec3 col = (rayleigh * 1.24 + mie * 1.05) * uIntensity;
+        float alpha = clamp((rayleighDepth * dayMask * 0.92 + mieDepth * (terminator * 0.65 + phaseM * 0.18) * nightCutoff), 0.0, 1.0);
+        gl_FragColor = vec4(col, alpha);
       }
     `,
   });
