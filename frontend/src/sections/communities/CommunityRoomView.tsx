@@ -1,6 +1,10 @@
+import { useState } from "react";
 import { SocialSideNav } from "../../components/SocialSideNav";
 import type { TaggedStoryOption } from "../../components/StoryTagPicker";
-import type { WpCommunitiesBootstrap } from "../../islands/communities/bootstrap";
+import {
+  isCommunitiesV2Enabled,
+  type WpCommunitiesBootstrap,
+} from "../../islands/communities/bootstrap";
 import type {
   CommunityDTO,
   CommunityRoomPayload,
@@ -19,9 +23,12 @@ import {
 import { RoomDiscussionTab } from "./RoomDiscussionTab";
 import { RoomEventsTab } from "./RoomEventsTab";
 import { RoomPromptsTab } from "./RoomPromptsTab";
+import { RoomReadingClubsTab } from "./RoomReadingClubsTab";
 import { RoomRightRail } from "./RoomRightRail";
+import { RoomSprintsPanel } from "./RoomSprintsPanel";
 import "./communities-browse.css";
 import "./communities-room.css";
+import "./communities-expansion.css";
 
 type CommunityRoomViewProps = {
   boot: WpCommunitiesBootstrap;
@@ -108,6 +115,13 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
     showToast,
   } = props;
   const c = room.community;
+  const showV2 = isCommunitiesV2Enabled(boot);
+  const [clubsActiveForId, setClubsActiveForId] = useState<number | null>(null);
+  const clubsTabActive = showV2 && clubsActiveForId === c.id;
+  const handleRoomTab = (tab: RoomTab) => {
+    setClubsActiveForId(null);
+    onRoomTab(tab);
+  };
   const tabs = (["discussion", "prompts", "events"] as RoomTab[]).filter((tab) =>
     (room.tabs || ["discussion", "prompts", "events"]).includes(tab),
   );
@@ -254,38 +268,63 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
             <div className="m2f-mid h-room-stream">
               <div className="h-room-stream-head">
                 <div className="h-room-stream-tabs" role="tablist" aria-label="Room sections">
-                  {tabs.map((tab) => (
+                  {tabs.map((tab) => {
+                    const active = !clubsTabActive && roomTab === tab;
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        className={active ? "h-room-stream-tab is-active" : "h-room-stream-tab"}
+                        aria-selected={active}
+                        onClick={() => handleRoomTab(tab)}
+                      >
+                        <span>{TAB_LABELS[tab]}</span>
+                        <b>{tabCount[tab].toLocaleString()}</b>
+                      </button>
+                    );
+                  })}
+                  {showV2 ? (
                     <button
-                      key={tab}
+                      key="clubs"
                       type="button"
                       role="tab"
-                      className={roomTab === tab ? "h-room-stream-tab is-active" : "h-room-stream-tab"}
-                      aria-selected={roomTab === tab}
-                      onClick={() => onRoomTab(tab)}
+                      className={clubsTabActive ? "h-room-stream-tab is-active" : "h-room-stream-tab"}
+                      aria-selected={clubsTabActive}
+                      onClick={() => setClubsActiveForId(c.id)}
                     >
-                      <span>{TAB_LABELS[tab]}</span>
-                      <b>{tabCount[tab].toLocaleString()}</b>
+                      <span>Reading Clubs</span>
                     </button>
-                  ))}
+                  ) : null}
                 </div>
-                <div className="lib-seg" role="group" aria-label="Sort threads">
-                  {(["hot", "new"] as const).map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={threadSort === value ? "on" : undefined}
-                      aria-pressed={threadSort === value}
-                      onClick={() => onThreadSort(value)}
-                    >
-                      {value === "hot" ? "Hot" : "New"}
-                    </button>
-                  ))}
-                </div>
+                {!clubsTabActive ? (
+                  <div className="lib-seg" role="group" aria-label="Sort threads">
+                    {(["hot", "new"] as const).map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={threadSort === value ? "on" : undefined}
+                        aria-pressed={threadSort === value}
+                        onClick={() => onThreadSort(value)}
+                      >
+                        {value === "hot" ? "Hot" : "New"}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
 
               <div className="h-room-stream-content">
+          {clubsTabActive ? (
+            <RoomReadingClubsTab
+              boot={boot}
+              community={c}
+              canManageEvents={!!room.permissions?.manage_events}
+              showToast={showToast}
+            />
+          ) : null}
 
-          {roomTab === "discussion" ? (
+          {!clubsTabActive && roomTab === "discussion" ? (
             <RoomDiscussionTab
               restUrl={boot.restUrl}
               community={c}
@@ -315,7 +354,7 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
             />
           ) : null}
 
-          {roomTab === "prompts" ? (
+          {!clubsTabActive && roomTab === "prompts" ? (
             <RoomPromptsTab
               room={room}
               prompts={prompts}
@@ -331,30 +370,61 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
             />
           ) : null}
 
-              {roomTab === "events" ? (
+              {!clubsTabActive && roomTab === "events" ? (
                 <RoomEventsTab room={room} events={events} canManage={canManage} onManage={onManage} />
               ) : null}
               </div>
             </div>
 
-            <RoomRightRail
-              boot={boot}
-              room={room}
-              community={c}
-              tabs={tabs}
-              rules={rules}
-              openPrompts={openPrompts}
-              scheduled={scheduled}
-              promptCount={promptCount}
-              eventCount={eventCount}
-              currentUserId={currentUserId}
-              loggedIn={loggedIn}
-              loginUrl={loginUrl}
-              busyId={busyId}
-              onRoomTab={onRoomTab}
-              onPromptRespondId={onPromptRespondId}
-              showToast={showToast}
-            />
+            {showV2 ? (
+              <div className="h-room-rail-stack">
+                <RoomSprintsPanel
+                  boot={boot}
+                  community={c}
+                  loggedIn={loggedIn}
+                  loginUrl={loginUrl}
+                  currentUserId={currentUserId}
+                  showToast={showToast}
+                />
+                <RoomRightRail
+                  boot={boot}
+                  room={room}
+                  community={c}
+                  tabs={tabs}
+                  rules={rules}
+                  openPrompts={openPrompts}
+                  scheduled={scheduled}
+                  promptCount={promptCount}
+                  eventCount={eventCount}
+                  currentUserId={currentUserId}
+                  loggedIn={loggedIn}
+                  loginUrl={loginUrl}
+                  busyId={busyId}
+                  onRoomTab={handleRoomTab}
+                  onPromptRespondId={onPromptRespondId}
+                  showToast={showToast}
+                />
+              </div>
+            ) : (
+              <RoomRightRail
+                boot={boot}
+                room={room}
+                community={c}
+                tabs={tabs}
+                rules={rules}
+                openPrompts={openPrompts}
+                scheduled={scheduled}
+                promptCount={promptCount}
+                eventCount={eventCount}
+                currentUserId={currentUserId}
+                loggedIn={loggedIn}
+                loginUrl={loginUrl}
+                busyId={busyId}
+                onRoomTab={onRoomTab}
+                onPromptRespondId={onPromptRespondId}
+                showToast={showToast}
+              />
+            )}
           </div>
         </div>
       </div>
