@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { StoryManagerBoot } from "../../../islands/story-manager/bootstrap";
 import { Inspector } from "../../../shared/h3/Inspector";
 import { TextAreaField } from "../../../shared/h3/FieldSet";
+import { postManager } from "../api";
+import { DeskContext } from "../deskContext";
 import { chapterStatusLabel, linkedTo } from "../format";
 import type { ChapterMetaExtras, ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
+import { BetaRedlinePanel, type BetaRedlineApplyPayload } from "./BetaRedlinePanel";
 import { ChapterNotes } from "./ChapterNotes";
 import { LinkPicker, LinkRows, type LinkRow } from "./LinkRows";
 
@@ -25,6 +29,9 @@ export type ChapterInspectorProps = {
   onOpen: (kind: string, id: number) => void;
   onLink: (fromKind: string, fromId: number, toKind: string, toId: number, role: string) => void;
   onUnlink: (id: number) => void;
+  boot?: StoryManagerBoot;
+  storyId?: number;
+  onApplySuggestion?: (payload: BetaRedlineApplyPayload) => void;
 };
 
 function whenLabel(entity: EntityRow | undefined) {
@@ -65,6 +72,79 @@ function MetaArea({
   return <TextAreaField bare={bare} label={label} value={text} onChange={edit} />;
 }
 
+function ArcRecapField({
+  boot,
+  storyId,
+  chapterId,
+  arcId,
+  initialValue,
+}: {
+  boot: StoryManagerBoot | null;
+  storyId: number;
+  chapterId: number;
+  arcId: number;
+  initialValue: string;
+}) {
+  const [text, setText] = useState(initialValue);
+  const [status, setStatus] = useState("");
+  const savedRef = useRef(initialValue);
+  const dirtyRef = useRef(false);
+  const clearTimer = useRef(0);
+
+  useEffect(() => {
+    if (!dirtyRef.current && initialValue !== savedRef.current) {
+      savedRef.current = initialValue;
+      setText(initialValue);
+    }
+  }, [initialValue]);
+
+  useEffect(() => () => window.clearTimeout(clearTimer.current), []);
+
+  async function saveRecap() {
+    if (!boot || !storyId || !chapterId) return;
+    const trimmed = text.trim();
+    if (trimmed === savedRef.current.trim()) return;
+    setStatus("Saving…");
+    window.clearTimeout(clearTimer.current);
+    try {
+      await postManager(boot, "hw_arc_recap_save", {
+        story_id: String(storyId),
+        chapter_id: String(chapterId),
+        arc_id: String(arcId || 0),
+        recap: trimmed,
+      });
+      savedRef.current = trimmed;
+      dirtyRef.current = false;
+      setStatus("Saved");
+      clearTimer.current = window.setTimeout(() => setStatus(""), 2500);
+    } catch {
+      setStatus("Not saved");
+    }
+  }
+
+  return (
+    <div className="hw-sm-recap-wrap">
+      <div className="field">
+        <textarea
+          aria-label="Arc / Chapter Recap"
+          rows={3}
+          value={text}
+          onChange={(event) => {
+            dirtyRef.current = true;
+            setText(event.target.value);
+          }}
+          onBlur={() => void saveRecap()}
+        />
+      </div>
+      {status ? (
+        <p className="hw-sm-recap-status" role="status">
+          {status}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function ChapterInspector({
   storyTitle,
   storyBadge,
@@ -82,7 +162,29 @@ export function ChapterInspector({
   onOpen,
   onLink,
   onUnlink,
+  boot: propBoot,
+  storyId: propStoryId,
+  onApplySuggestion,
 }: ChapterInspectorProps) {
+  const desk = useContext(DeskContext);
+  const boot = propBoot ?? desk?.boot ?? null;
+  const storyId = propStoryId ?? desk?.boot.storyId ?? desk?.payload.story.id ?? 0;
+  const [redlineCount, setRedlineCount] = useState(0);
+  const [loadedRecap, setLoadedRecap] = useState<{ chapterId: number; value: string } | null>(null);
+  const chapterId = chapter?.id ?? 0;
+  const handleRecapLoaded = useCallback(
+    (recap: string) => {
+      if (!chapterId) return;
+      setLoadedRecap({ chapterId, value: recap });
+    },
+    [chapterId],
+  );
+  const chapterRecapSeed = chapter
+    ? (chapter as ChapterRow & { recap?: string; arc_recap?: string }).recap ||
+      (chapter as ChapterRow & { arc_recap?: string }).arc_recap ||
+      (loadedRecap?.chapterId === chapter.id ? loadedRecap.value : "")
+    : "";
+
   const pair = useRef({
     summary: chapter?.summary || "",
     purpose: chapter?.purpose || "",
@@ -168,6 +270,36 @@ export function ChapterInspector({
       badge={chapterStatusLabel(chapter.status)}
       sections={[
         { id: "summary", title: "Summary", children: <MetaArea key={`${chapter.id}-summary`} label="Summary" value={chapter.summary || ""} onCommit={(next) => commit("summary", next)} /> },
+        {
+          id: "recap",
+          title: "Arc / Chapter Recap",
+          children: (
+            <ArcRecapField
+              key={`${chapter.id}-recap`}
+              boot={boot}
+              storyId={storyId}
+              chapterId={chapter.id}
+              arcId={chapter.arc_id || 0}
+              initialValue={chapterRecapSeed}
+            />
+          ),
+        },
+        {
+          id: "beta-redlines",
+          title: "Beta redlines",
+          count: redlineCount || undefined,
+          children: (
+            <BetaRedlinePanel
+              key={`${chapter.id}-redlines`}
+              boot={boot}
+              storyId={storyId}
+              chapterId={chapter.id}
+              onApplySuggestion={onApplySuggestion}
+              onOpenCountChange={setRedlineCount}
+              onRecapLoaded={handleRecapLoaded}
+            />
+          ),
+        },
         { id: "notes", title: "Notes", children: notesBlock },
         {
           id: "events",
