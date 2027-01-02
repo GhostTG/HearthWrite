@@ -3,17 +3,27 @@ import { Atlas3DContextOverlay, Atlas3DHud } from "./Atlas3DHud";
 import { ATLAS_PIN_COLORS } from "../../../../tokens/palettes/atlas";
 import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import * as THREE from "three";
-import { color, H, readPalette, W, type Scene } from "./engine";
-import { readFeatures, readLayers, type CityStyle, type WorldClimate, type WorldSeaLevel, type WorldStyle } from "./presets";
-import { hasBlankOp } from "./worldSculpt";
-import type { FloorplanStyle } from "./floorplanSim";
+import type { WorldClimate, WorldSeaLevel, WorldStyle } from "./presets";
 import {
   atlasPercentToWorld, cameraPosition, createDefaultCamera, interpolateFlythrough, type Camera3D,
 } from "./atlas3dMath";
-import { createAtlasPbrTextures, type PbrTextureSet } from "./three/atlasPbrTextures";
-import type { WorldSceneResult } from "./three/buildThreeWorld";
-import type { ThreeSceneResult } from "./three/buildThreeCity";
-import type { SpaceBloomComposer } from "./three/spaceBloom";
+import {
+  applyCameraWheelZoom,
+  createAtlas3DPointerState,
+  handleAtlasPointerDown,
+  handleAtlasPointerMove,
+  handleAtlasPointerUp,
+  stepKeyboardCameraPan,
+  type Atlas3DPointerState,
+  type ProjectedPinHit,
+} from "./atlas3dInput";
+import {
+  clearAtlas3DScene,
+  rebuildAtlas3DScene,
+  type Atlas3DSceneHandles,
+  type ThreeRig,
+} from "./atlas3dScene";
+import { createAtlasPbrTextures } from "./three/atlasPbrTextures";
 
 import type { Atlas3DCanvasProps } from "./Atlas3DHud";
 export type { Atlas3DPin, Atlas3DCanvasProps } from "./Atlas3DHud";
@@ -64,14 +74,11 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
 
   const camRef = useRef<Camera3D>(createDefaultCamera(viewMode, preset));
   const targetCamRef = useRef<Camera3D>(createDefaultCamera(viewMode, preset));
-  const dragRef = useRef<{ mode: "orbit" | "pan"; x: number; y: number } | null>(null);
-  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
-  const pinchRef = useRef<{ dist: number; cx: number; cy: number } | null>(null);
+  const pointerStateRef = useRef<Atlas3DPointerState>(createAtlas3DPointerState());
   const contextLostRef = useRef(false);
   const flyStartRef = useRef<number>(0);
-  const projectedPinsRef = useRef<Array<{ id: number; x: number; y: number; r: number }>>([]);
-  const worldResultRef = useRef<WorldSceneResult | null>(null);
-  const activeSceneRef = useRef<ThreeSceneResult | null>(null);
+  const projectedPinsRef = useRef<ProjectedPinHit[]>([]);
+  const handlesRef = useRef<Atlas3DSceneHandles>({ world: null, active: null });
 
   // On-demand rendering state & hoisted per-frame scratch objects
   const dirtyRef = useRef<boolean>(true);
@@ -83,22 +90,12 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
   const lastAspectRef = useRef<number>(-1);
   const liveSunDirRef = useRef<THREE.Vector3>(new THREE.Vector3());
   const projVecRef = useRef<THREE.Vector3>(new THREE.Vector3());
-
-  const threeRef = useRef<{
-    renderer: THREE.WebGLRenderer;
-    scene: THREE.Scene;
-    camera: THREE.PerspectiveCamera;
-    sunLight: THREE.DirectionalLight;
-    hemiLight: THREE.HemisphereLight;
-    pbr: PbrTextureSet;
-    contentRoot: THREE.Group;
-    bloom: SpaceBloomComposer | null;
-  } | null>(null);
+  const threeRef = useRef<ThreeRig | null>(null);
   const heldKeysRef = useRef<Set<string>>(new Set());
   const lastFrameMsRef = useRef<number>(0);
 
   const samplePinY = useCallback((px: number, py: number): number => {
-    const wr = worldResultRef.current;
+    const wr = handlesRef.current.world;
     if (preset === "world" && wr) {
       const col = Math.min(wr.cols - 1, Math.max(0, Math.round((px / 100) * (wr.cols - 1))));
       const row = Math.min(wr.rows - 1, Math.max(0, Math.round((py / 100) * (wr.rows - 1))));
@@ -112,7 +109,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     return 0.015;
   }, [preset, exaggeration]);
 
-  // 3. On-demand Three.js + aligned 2D Pin/Arc HUD render callback
+  // On-demand Three.js + aligned 2D Pin/Arc HUD render callback
   const renderFrame = useEffectEvent((nowMs: number) => {
     rafIdRef.current = 0;
     const tr = threeRef.current;
@@ -159,30 +156,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
 
     const cam = camRef.current;
     const tgt = targetCamRef.current;
-
-    // Continuous 60fps WASD / Arrow camera pan (zero OS key-repeat delay, controlled speed)
-    const keys = heldKeysRef.current;
-    let moveF = 0;
-    let moveR = 0;
-    if (keys.has("w") || keys.has("arrowup")) moveF += 1;
-    if (keys.has("s") || keys.has("arrowdown")) moveF -= 1;
-    if (keys.has("d") || keys.has("arrowright")) moveR += 1;
-    if (keys.has("a") || keys.has("arrowleft")) moveR -= 1;
-    const hasKeyMove = moveF !== 0 || moveR !== 0;
-    if (hasKeyMove) {
-      const len = Math.hypot(moveF, moveR);
-      moveF /= len;
-      moveR /= len;
-      const baseSpeed = viewMode === "street" ? 0.22 : 0.36;
-      const distScale = Math.max(0.35, Math.min(1.35, tgt.distance / 1.5));
-      const delta = baseSpeed * distScale * dt;
-      const fwdX = -Math.sin(tgt.yaw);
-      const fwdZ = -Math.cos(tgt.yaw);
-      const rightX = Math.cos(tgt.yaw);
-      const rightZ = -Math.sin(tgt.yaw);
-      tgt.target[0] = Math.max(-0.95, Math.min(0.95, tgt.target[0] + (fwdX * moveF + rightX * moveR) * delta));
-      tgt.target[2] = Math.max(-0.62, Math.min(0.62, tgt.target[2] + (fwdZ * moveF + rightZ * moveR) * delta));
-    }
+    const hasKeyMove = stepKeyboardCameraPan(tgt, heldKeysRef.current, viewMode, dt);
 
     const deltaBefore = cameraDelta(cam, tgt);
     let camMoved = hasKeyMove;
@@ -243,7 +217,6 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       tr.camera.lookAt(cam.target[0], cam.target[1], cam.target[2]);
       tr.camera.updateMatrixWorld();
 
-      // Update directional sun position & animated scene elements
       const sunRad = (sunElevation * Math.PI) / 180;
       const azRad = (sunAzimuth * Math.PI) / 180;
       let liveSunDir: THREE.Vector3 | undefined;
@@ -261,8 +234,8 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       }
 
       const timeSec = nowMs * 0.001;
-      worldResultRef.current?.update(timeSec, exaggerationRef.current);
-      activeSceneRef.current?.update?.(timeSec, tr.camera, liveSunDir);
+      handlesRef.current.world?.update(timeSec, exaggerationRef.current);
+      handlesRef.current.active?.update?.(timeSec, tr.camera, liveSunDir);
 
       if (isSpace && tr.bloom) {
         tr.bloom.resize(cw, ch);
@@ -278,7 +251,6 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       dirtyRef.current = false;
     }
 
-    // Aligned 2D Pin & Story Journey Arc HUD Overlay (redrawn only when camera, resize, or pins changed)
     if (shouldRenderHud) {
       const hctx = hudCanvas.getContext("2d");
       if (hctx) {
@@ -318,7 +290,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
           hctx.restore();
         }
 
-        const hitList: Array<{ id: number; x: number; y: number; r: number }> = [];
+        const hitList: ProjectedPinHit[] = [];
         for (const pin of pins) {
           const baseY = samplePinY(pin.x, pin.y);
           const [bx, by, bz] = atlasPercentToWorld(pin.x, pin.y, baseY);
@@ -410,10 +382,11 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     scheduleFrame(true);
   }, [viewMode, preset, scheduleFrame]);
 
-  // 1. Initialize Three.js WebGLRenderer, shadow map, ACES Filmic, PBR textures & ResizeObserver once
+  // 1. Initialize Three.js WebGLRenderer, shadow map, ACES Filmic, PBR textures & ResizeObserver
   useEffect(() => {
     const canvas = glCanvasRef.current;
     if (!canvas) return;
+    const handles = handlesRef.current;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -446,7 +419,6 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     scene.fog = new THREE.FogExp2(0x131d26, 0.14);
 
     const camera = new THREE.PerspectiveCamera(42, 16 / 10, 0.02, 36);
-
     const hemiLight = new THREE.HemisphereLight(0xf6dfc6, 0x2a2420, 0.72);
     scene.add(hemiLight);
 
@@ -472,11 +444,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       const nextW = Math.max(0, Math.round(w));
       const nextH = Math.max(0, Math.round(h));
       const nextDpr = Math.min(1.5, window.devicePixelRatio || 1);
-      if (
-        sizeRef.current.cssW !== nextW ||
-        sizeRef.current.cssH !== nextH ||
-        sizeRef.current.dpr !== nextDpr
-      ) {
+      if (sizeRef.current.cssW !== nextW || sizeRef.current.cssH !== nextH || sizeRef.current.dpr !== nextDpr) {
         sizeRef.current = { cssW: nextW, cssH: nextH, dpr: nextDpr };
         scheduleFrame(true);
       }
@@ -484,8 +452,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     updateSize(canvas.clientWidth, canvas.clientHeight);
     const ro = new ResizeObserver((entries) => {
       const entry = entries[0];
-      if (!entry) return;
-      updateSize(entry.contentRect.width, entry.contentRect.height);
+      if (entry) updateSize(entry.contentRect.width, entry.contentRect.height);
     });
     ro.observe(canvas);
 
@@ -502,11 +469,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       const cur = threeRef.current;
       if (!cur) return;
       contextLostRef.current = false;
-      while (cur.contentRoot.children.length > 0) {
-        cur.contentRoot.remove(cur.contentRoot.children[0]);
-      }
-      if (worldResultRef.current) { worldResultRef.current.dispose(); worldResultRef.current = null; }
-      if (activeSceneRef.current) { activeSceneRef.current.dispose(); activeSceneRef.current = null; }
+      clearAtlas3DScene(cur, handles);
       cur.bloom?.dispose();
       cur.bloom = null;
       cur.pbr.dispose();
@@ -532,16 +495,17 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       ro.disconnect();
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);
-      if (worldResultRef.current) { worldResultRef.current.dispose(); worldResultRef.current = null; }
-      if (activeSceneRef.current) { activeSceneRef.current.dispose(); activeSceneRef.current = null; }
-      threeRef.current?.bloom?.dispose();
-      threeRef.current?.pbr.dispose();
+      if (threeRef.current) {
+        clearAtlas3DScene(threeRef.current, handles);
+        threeRef.current.bloom?.dispose();
+        threeRef.current.pbr.dispose();
+      }
       renderer.dispose();
       threeRef.current = null;
     };
   }, [rendererEpoch, scheduleFrame]);
 
-  // 2A. Lightweight haze slider update (no full scene rebuild!)
+  // 2A. Lightweight haze slider update (no full scene rebuild)
   useEffect(() => {
     const tr = threeRef.current;
     if (!tr) return;
@@ -551,16 +515,16 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     scheduleFrame();
   }, [haze, scheduleFrame]);
 
-  // 2B. Lightweight world exaggeration update (no full scene rebuild!)
+  // 2B. Lightweight world exaggeration update (no full scene rebuild)
   useEffect(() => {
-    if (preset === "world" && worldResultRef.current && threeRef.current) {
-      worldResultRef.current.update(performance.now() * 0.001, exaggeration);
+    if (preset === "world" && handlesRef.current.world && threeRef.current) {
+      handlesRef.current.world.update(performance.now() * 0.001, exaggeration);
       threeRef.current.renderer.shadowMap.needsUpdate = true;
       scheduleFrame(true);
     }
   }, [preset, exaggeration, scheduleFrame]);
 
-  // 2C. Sun & pins & flythrough updates mark dirty (and shadowMap dirty for sun changes)
+  // 2C. Sun & pins & flythrough updates mark dirty
   useEffect(() => {
     const tr = threeRef.current;
     if (tr && preset !== "orbital" && preset !== "planet") {
@@ -573,7 +537,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     scheduleFrame(true);
   }, [pins, flythroughActive, scheduleFrame]);
 
-  // 2. Rebuild active 3D scene whenever structural inputs change (dynamic-imported per preset)
+  // 2. Rebuild active 3D scene whenever structural inputs change (debounced exaggeration on non-world presets)
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedExaggeration(exaggeration);
@@ -588,377 +552,19 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     if (!tr || !hostCanvas || contextLostRef.current) return;
 
     let cancelled = false;
-    const clearCurrent = () => {
-      while (tr.contentRoot.children.length > 0) {
-        tr.contentRoot.remove(tr.contentRoot.children[0]);
-      }
-      if (worldResultRef.current) { worldResultRef.current.dispose(); worldResultRef.current = null; }
-      if (activeSceneRef.current) { activeSceneRef.current.dispose(); activeSceneRef.current = null; }
-    };
+    const runBuild = () => rebuildAtlas3DScene({
+      tr,
+      hostCanvas,
+      handles: handlesRef.current,
+      isCancelled: () => cancelled || !threeRef.current,
+      getSize: () => sizeRef.current,
+      getExaggeration: () => exaggerationRef.current,
+      getHaze: () => hazeRef.current,
+      scheduleFrame,
+      viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl,
+    });
 
-    const rebuild = async () => {
-      if (cancelled || !threeRef.current) return;
-      clearCurrent();
-
-      const isWorld = preset === "world";
-      const isOrbital = preset === "orbital";
-      const isPlanet = preset === "planet";
-      const isSpace = isOrbital || isPlanet;
-      const curExag = exaggerationRef.current;
-      const curHaze = hazeRef.current;
-
-      tr.renderer.shadowMap.enabled = !isSpace;
-      if (!isSpace && tr.bloom) {
-        tr.bloom.dispose();
-        tr.bloom = null;
-      }
-      if (isSpace && !tr.bloom) {
-        const { SpaceBloomComposer } = await import("./three/spaceBloom");
-        if (cancelled || !threeRef.current) return;
-        const { cssW, cssH, dpr } = sizeRef.current;
-        tr.bloom = new SpaceBloomComposer(
-          tr.renderer,
-          Math.max(1, Math.round(cssW * dpr)),
-          Math.max(1, Math.round(cssH * dpr)),
-        );
-      }
-
-      const bgHex = isSpace ? 0x03050a : isWorld ? 0x111d28 : 0x161210;
-      tr.scene.background = new THREE.Color(bgHex);
-      tr.scene.fog = isSpace ? null : new THREE.FogExp2(bgHex, 0.14 * (0.4 + curHaze));
-      tr.sunLight.visible = !isOrbital;
-      tr.sunLight.intensity = isPlanet ? 3.2 : preset === "city" ? 2.25 : 1.95;
-      tr.hemiLight.intensity = isSpace ? 0.12 : preset === "city" ? 1.12 : preset === "floorplan" ? 0.64 : 0.84;
-
-      if (isOrbital) {
-        const [{ buildThreeOrbital }, builderOpsMod] = await Promise.all([
-          import("./three/buildThreeOrbital"),
-          sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
-        ]);
-        if (cancelled || !threeRef.current) return;
-        const res = buildThreeOrbital(seed, style, curExag, tr.renderer);
-        if (res.background) tr.scene.background = res.background;
-        if (sculptOps?.length && builderOpsMod) {
-          const userBuilt = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr);
-          res.group.add(userBuilt.group);
-          const origDispose = res.dispose;
-          res.dispose = () => { origDispose(); userBuilt.dispose(); };
-        }
-        activeSceneRef.current = res;
-        tr.contentRoot.add(res.group);
-        scheduleFrame(true);
-        return;
-      }
-
-      if (isPlanet) {
-        const [{ buildThreePlanet }, builderOpsMod] = await Promise.all([
-          import("./three/buildThreePlanet"),
-          sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
-        ]);
-        if (cancelled || !threeRef.current) return;
-        const res = buildThreePlanet(seed, style, setting, lighting);
-        if (res.background) tr.scene.background = res.background;
-        if (sculptOps?.length && builderOpsMod) {
-          const userBuilt = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr);
-          res.group.add(userBuilt.group);
-          const origDispose = res.dispose;
-          res.dispose = () => { origDispose(); userBuilt.dispose(); };
-        }
-        activeSceneRef.current = res;
-        tr.contentRoot.add(res.group);
-        scheduleFrame(true);
-        return;
-      }
-
-      const is25D = viewMode === "2.5d";
-      const isBlank = hasBlankOp(sculptOps);
-
-      // Skip creating & rendering full 2D canvas when native 3D city ignores it
-      if (preset === "city" && !is25D && !isBlank) {
-        const [{ simulateCity }, { buildThreeCity }, builderOpsMod] = await Promise.all([
-          import("./citySim"),
-          import("./three/buildThreeCity"),
-          sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
-        ]);
-        if (cancelled || !threeRef.current) return;
-        const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
-        const dummyCanvas = document.createElement("canvas");
-        const res = buildThreeCity(sim, dummyCanvas, tr.pbr, curExag, sculptOps);
-        if (sculptOps?.length && builderOpsMod) {
-          const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
-          res.group.add(extra.group);
-          const orig = res.dispose;
-          res.dispose = () => { orig(); extra.dispose(); };
-        }
-        activeSceneRef.current = res;
-        tr.contentRoot.add(res.group);
-        tr.renderer.shadowMap.needsUpdate = true;
-        scheduleFrame(true);
-        return;
-      }
-
-      // Render offscreen 2D canvas for albedo/ground texture
-      const off = document.createElement("canvas");
-      off.width = W;
-      off.height = H;
-      const ctx = off.getContext("2d");
-      const sampler = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-      if (!ctx || !sampler) return;
-
-      const palette = readPalette(sampler, hostCanvas);
-      const scene2d: Scene = {
-        ctx,
-        palette,
-        seed,
-        style,
-        setting,
-        lighting,
-        theme,
-        climate,
-        seaLevel,
-        floor: floor ?? 0,
-        layers: readLayers(layers, preset),
-        features: readFeatures(features),
-        sculptOps,
-        preview: false,
-        albedo3D: !is25D,
-        // Preserve full illustrated 2D furniture & lighting in 2.5D mode; skip only for full 3D boxes
-        interactive: !is25D && (preset === "world" || preset === "floorplan"),
-      };
-      ctx.fillStyle = color(palette.ground);
-      ctx.fillRect(0, 0, W, H);
-
-      const buildBlankGroundPlane = (albedoCanvas: HTMLCanvasElement): { mesh: THREE.Mesh; dispose: () => void } => {
-        const tex = new THREE.CanvasTexture(albedoCanvas);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 4;
-        const geo = new THREE.PlaneGeometry(2.0, 1.25);
-        geo.rotateX(-Math.PI / 2);
-        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.02 });
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.y = 0;
-        mesh.receiveShadow = true;
-        return { mesh, dispose: () => { geo.dispose(); mat.dispose(); tex.dispose(); } };
-      };
-
-      if (preset === "world") {
-        const [
-          { renderWorld },
-          { renderBuilderOps2D },
-          { getCachedHiResWorld },
-          { simulateWorld },
-          { applySculptOps },
-          { buildThreeWorld },
-          builderOpsMod,
-        ] = await Promise.all([
-          import("./renderWorld"),
-          import("./atlasBuilderOps"),
-          import("./worldWorkerClient"),
-          import("./worldSim"),
-          import("./worldSculpt"),
-          import("./three/buildThreeWorld"),
-          sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
-        ]);
-        if (cancelled || !threeRef.current) return;
-
-        const ws = (style || "continents") as WorldStyle;
-        const wc = (climate || "temperate") as WorldClimate;
-        const wsl = (seaLevel || "balanced") as WorldSeaLevel;
-        const cached = getCachedHiResWorld(seed, ws, wc, wsl);
-        renderWorld(scene2d, cached);
-        renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-        const baseSim = cached ?? simulateWorld(seed, ws, 320, 200, W, H, wc, wsl);
-        const finalSim = sculptOps?.length ? applySculptOps(baseSim, sculptOps) : baseSim;
-        const wr = buildThreeWorld(finalSim, off, seed, curExag, sculptOps);
-        if (sculptOps?.length && builderOpsMod) {
-          const sampleWorldY = (u: number, v: number) => {
-            const col = Math.min(wr.cols - 1, Math.max(0, Math.round(u * (wr.cols - 1))));
-            const row = Math.min(wr.rows - 1, Math.max(0, Math.round(v * (wr.rows - 1))));
-            const h = Math.max(0, wr.heights[row * wr.cols + col] ?? 0);
-            const coastalEase = Math.min(1, h / 0.055);
-            return coastalEase * Math.pow(h, 1.12) * 0.14 * exaggerationRef.current;
-          };
-          const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleWorldY);
-          wr.group.add(extra.group);
-          const origDispose = wr.dispose;
-          wr.dispose = () => { origDispose(); extra.dispose(); };
-        }
-        worldResultRef.current = wr;
-        tr.contentRoot.add(wr.group);
-      } else if (preset === "city") {
-        // Only reached for isBlank or is25D
-        const [{ renderBlankBase2D, renderBuilderOps2D }, { simulateCity }] = await Promise.all([
-          import("./atlasBuilderOps"),
-          import("./citySim"),
-        ]);
-        if (cancelled || !threeRef.current) return;
-        const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
-        if (isBlank) {
-          const { buildBuilderOpsThree } = await import("./three/buildThreeBuilderOps");
-          if (cancelled || !threeRef.current) return;
-          renderBlankBase2D(ctx, preset);
-          renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-          const ground = buildBlankGroundPlane(off);
-          const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
-          const root = new THREE.Group();
-          root.add(ground.mesh, extra.group);
-          activeSceneRef.current = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
-          tr.contentRoot.add(root);
-        } else {
-          const [{ renderCity }, { buildIllustrated25D }] = await Promise.all([
-            import("./renderCity"),
-            import("./three/buildIllustrated25D"),
-          ]);
-          if (cancelled || !threeRef.current) return;
-          renderCity(scene2d);
-          renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-          const res = buildIllustrated25D({
-            preset: "city",
-            illustratedCanvas: off,
-            setting,
-            lighting,
-            exaggeration: curExag,
-            citySim: sim,
-          });
-          activeSceneRef.current = res;
-          tr.contentRoot.add(res.group);
-        }
-      } else if (preset === "floorplan") {
-        const [
-          { renderBlankBase2D, renderBuilderOps2D },
-          { simulateFloorplan },
-          renderFpMod,
-          builderOpsMod,
-        ] = await Promise.all([
-          import("./atlasBuilderOps"),
-          import("./floorplanSim"),
-          isBlank ? Promise.resolve(null) : import("./renderFloorplan"),
-          sculptOps?.length || isBlank ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
-        ]);
-        if (cancelled || !threeRef.current) return;
-
-        if (isBlank) {
-          renderBlankBase2D(ctx, preset);
-          renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-        } else {
-          renderFpMod?.renderFloorplan(scene2d);
-          renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-        }
-        const layout = simulateFloorplan(seed, (style || "tavern") as FloorplanStyle, floor ?? 0);
-        const sampleFlat = () => 0;
-        if (isBlank && builderOpsMod) {
-          const ground = buildBlankGroundPlane(off);
-          const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
-          const root = new THREE.Group();
-          root.add(ground.mesh, extra.group);
-          activeSceneRef.current = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
-          tr.contentRoot.add(root);
-        } else if (is25D) {
-          const { buildIllustrated25D } = await import("./three/buildIllustrated25D");
-          if (cancelled || !threeRef.current) return;
-          const res = buildIllustrated25D({
-            preset: "floorplan",
-            illustratedCanvas: off,
-            setting,
-            lighting,
-            exaggeration: curExag,
-            fpLayout: layout,
-          });
-          activeSceneRef.current = res;
-          tr.contentRoot.add(res.group);
-        } else {
-          const { buildThreeFloorplan } = await import("./three/buildThreeFloorplan");
-          if (cancelled || !threeRef.current) return;
-          const res = buildThreeFloorplan(layout, off, tr.pbr, curExag, sculptOps);
-          if (sculptOps?.length && builderOpsMod) {
-            const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
-            res.group.add(extra.group);
-            const orig = res.dispose;
-            res.dispose = () => { orig(); extra.dispose(); };
-          }
-          activeSceneRef.current = res;
-          tr.contentRoot.add(res.group);
-        }
-      } else if (preset === "dungeon") {
-        const [
-          { renderBlankBase2D, renderBuilderOps2D },
-          { environmentStyleOf, simulateEnvironment },
-          renderEnvMod,
-          builderOpsMod,
-        ] = await Promise.all([
-          import("./atlasBuilderOps"),
-          import("./environmentSim"),
-          isBlank ? Promise.resolve(null) : import("./renderEnvironment"),
-          sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
-        ]);
-        if (cancelled || !threeRef.current) return;
-
-        const envStyle = environmentStyleOf(style);
-        const envSim = simulateEnvironment(seed, envStyle, setting ?? "fantasy", false);
-        if (isBlank) {
-          renderBlankBase2D(ctx, preset);
-        } else {
-          renderEnvMod?.renderEnvironment(scene2d);
-        }
-        renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-
-        let res: ThreeSceneResult;
-        if (is25D) {
-          const { buildIllustrated25D } = await import("./three/buildIllustrated25D");
-          if (cancelled || !threeRef.current) return;
-          res = buildIllustrated25D({
-            preset: "dungeon",
-            illustratedCanvas: off,
-            setting,
-            lighting,
-            exaggeration: curExag,
-            envSim,
-          });
-        } else {
-          const { buildThreeCave } = await import("./three/buildThreeCave");
-          if (cancelled || !threeRef.current) return;
-          res = buildThreeCave(seed, off, tr.pbr, curExag);
-        }
-        if (sculptOps?.length && builderOpsMod) {
-          const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
-          res.group.add(extra.group);
-          const orig = res.dispose;
-          res.dispose = () => { orig(); extra.dispose(); };
-        }
-        activeSceneRef.current = res;
-        tr.contentRoot.add(res.group);
-      } else {
-        // Fallback 3D shadowed plane for uploaded image / sketch
-        const tex = new THREE.CanvasTexture(off);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        const geo = new THREE.PlaneGeometry(2.0, 1.25);
-        geo.rotateX(-Math.PI / 2);
-        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.84 });
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.receiveShadow = true;
-        const grp = new THREE.Group();
-        grp.add(mesh);
-        activeSceneRef.current = { group: grp, dispose: () => { tex.dispose(); geo.dispose(); mat.dispose(); } };
-        tr.contentRoot.add(grp);
-
-        if (preset === "image" && imageUrl) {
-          const img = new Image();
-          img.crossOrigin = "anonymous";
-          img.onload = () => {
-            if (cancelled) return;
-            ctx.drawImage(img, 0, 0, W, H);
-            tex.needsUpdate = true;
-            scheduleFrame();
-          };
-          img.src = imageUrl;
-        }
-      }
-
-      tr.renderer.shadowMap.needsUpdate = true;
-      scheduleFrame(true);
-    };
-
-    void rebuild();
+    void runBuild();
     if (preset === "world") {
       const ws = (style || "continents") as WorldStyle;
       const wc = (climate || "temperate") as WorldClimate;
@@ -966,7 +572,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       void import("./worldWorkerClient").then(({ getCachedHiResWorld, requestHiResWorld }) => {
         if (cancelled || getCachedHiResWorld(seed, ws, wc, wsl)) return;
         void requestHiResWorld(seed, ws, wc, wsl).then((sim) => {
-          if (!cancelled && sim) void rebuild();
+          if (!cancelled && sim) void runBuild();
         });
       });
     }
@@ -974,25 +580,11 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     return () => { cancelled = true; };
   }, [viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, rebuildExaggeration, rendererEpoch, sceneEpoch, scheduleFrame]);
 
-  const readPinch = () => {
-    const pts = Array.from(activePointersRef.current.values());
-    if (pts.length < 2) return null;
-    const [a, b] = pts;
-    return {
-      dist: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
-      cx: (a.x + b.x) * 0.5,
-      cy: (a.y + b.y) * 0.5,
-    };
-  };
-
   const onNativeWheel = useEffectEvent((e: WheelEvent) => {
     if (e.deltaY === 0 || contextLostRef.current) return;
     e.preventDefault();
     setFlythroughKey(null);
-    const tgt = targetCamRef.current;
-    const minDist = viewMode === "street" ? 0.14 : 0.65;
-    const maxDist = viewMode === "street" ? 0.95 : 3.4;
-    tgt.distance = Math.max(minDist, Math.min(maxDist, tgt.distance * (1 + Math.sign(e.deltaY) * 0.10)));
+    applyCameraWheelZoom(targetCamRef.current, e.deltaY, viewMode);
     scheduleFrame(true);
   });
 
@@ -1010,6 +602,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       const gl = cur.renderer.getContext();
       if (!gl.isContextLost()) {
         contextLostRef.current = false;
+        clearAtlas3DScene(cur, handlesRef.current);
         cur.bloom?.dispose();
         cur.bloom = null;
         cur.pbr.dispose();
@@ -1022,101 +615,13 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
         scheduleFrame(true);
         return;
       }
-      try {
-        gl.getExtension("WEBGL_lose_context")?.restoreContext();
-      } catch { /* browser manages hardware context restore */ }
+      try { gl.getExtension("WEBGL_lose_context")?.restoreContext(); } catch { /* noop */ }
       if (!gl.isContextLost()) return;
     }
     contextLostRef.current = false;
     setWebglError(null);
     setRendererEpoch((n) => n + 1);
   }, [webglError, scheduleFrame]);
-
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (webglError) return;
-    if ((e.target as HTMLElement | null)?.closest("button, input, .atlas-3d-popover, .atlas-3d-context-overlay")) return;
-    if (activePointersRef.current.size === 0) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const lx = e.clientX - rect.left;
-      const ly = e.clientY - rect.top;
-      const hit = projectedPinsRef.current.find((p) => Math.hypot(p.x - lx, p.y - ly) <= p.r);
-      if (hit) { onSelectPin(hit.id); return; }
-    }
-    setFlythroughKey(null);
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* noop */ }
-    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (activePointersRef.current.size >= 2) {
-      dragRef.current = null;
-      pinchRef.current = readPinch();
-    } else {
-      pinchRef.current = null;
-      dragRef.current = { mode: e.button === 2 || e.shiftKey ? "pan" : "orbit", x: e.clientX, y: e.clientY };
-    }
-    scheduleFrame();
-  };
-
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (activePointersRef.current.has(e.pointerId)) {
-      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    }
-    if (activePointersRef.current.size >= 2 && pinchRef.current) {
-      const next = readPinch();
-      if (next) {
-        const tgt = targetCamRef.current;
-        const minDist = viewMode === "street" ? 0.14 : 0.65;
-        const maxDist = viewMode === "street" ? 0.95 : 3.4;
-        tgt.distance = Math.max(minDist, Math.min(maxDist, tgt.distance * (pinchRef.current.dist / next.dist)));
-        const dx = next.cx - pinchRef.current.cx;
-        const dy = next.cy - pinchRef.current.cy;
-        const panScale = tgt.distance * 0.0014;
-        const cosY = Math.cos(tgt.yaw);
-        const sinY = Math.sin(tgt.yaw);
-        tgt.target[0] = Math.max(-0.95, Math.min(0.95, tgt.target[0] - (dx * cosY + dy * sinY) * panScale));
-        tgt.target[2] = Math.max(-0.62, Math.min(0.62, tgt.target[2] + (dx * sinY - dy * cosY) * panScale));
-        pinchRef.current = next;
-        scheduleFrame(true);
-      }
-      return;
-    }
-    if (!dragRef.current) return;
-    const dx = e.clientX - dragRef.current.x;
-    const dy = e.clientY - dragRef.current.y;
-    dragRef.current.x = e.clientX;
-    dragRef.current.y = e.clientY;
-    const tgt = targetCamRef.current;
-    if (dragRef.current.mode === "orbit") {
-      tgt.yaw -= dx * 0.0065;
-      const isSpacePreset = preset === "planet" || preset === "orbital";
-      const minPitch = isSpacePreset ? -1.48 : viewMode === "street" ? 0.06 : 0.22;
-      const maxPitch = isSpacePreset ? 1.48 : viewMode === "street" ? 0.55 : 1.42;
-      tgt.pitch = Math.max(minPitch, Math.min(maxPitch, tgt.pitch + dy * 0.0055));
-    } else {
-      const panScale = tgt.distance * 0.0014;
-      const cosY = Math.cos(tgt.yaw);
-      const sinY = Math.sin(tgt.yaw);
-      tgt.target[0] = Math.max(-0.95, Math.min(0.95, tgt.target[0] - (dx * cosY + dy * sinY) * panScale));
-      tgt.target[2] = Math.max(-0.62, Math.min(0.62, tgt.target[2] + (dx * sinY - dy * cosY) * panScale));
-    }
-    scheduleFrame(true);
-  };
-
-  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
-    const hadActive = activePointersRef.current.delete(e.pointerId) || dragRef.current !== null || pinchRef.current !== null;
-    if (!hadActive) return;
-    if (activePointersRef.current.size >= 2) {
-      pinchRef.current = readPinch();
-      dragRef.current = null;
-    } else if (activePointersRef.current.size === 1) {
-      pinchRef.current = null;
-      const remaining = activePointersRef.current.values().next().value;
-      dragRef.current = remaining ? { mode: "orbit", x: remaining.x, y: remaining.y } : null;
-    } else {
-      pinchRef.current = null;
-      dragRef.current = null;
-    }
-    scheduleFrame();
-  };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const k = e.key.toLowerCase();
@@ -1128,27 +633,23 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     }
   };
 
-  const onKeyUp = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    heldKeysRef.current.delete(e.key.toLowerCase());
-  };
-
-  const onBlur = () => {
-    heldKeysRef.current.clear();
-  };
-
   return (
     <div
       ref={viewportRef}
       className="atlas-3d-viewport"
       tabIndex={0}
       aria-label={viewMode === "street" ? "Street 3D map view" : "3D map view"}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerDown={(e) => handleAtlasPointerDown(
+        e, pointerStateRef.current, projectedPinsRef.current, onSelectPin, () => setFlythroughKey(null), scheduleFrame, Boolean(webglError),
+      )}
+      onPointerMove={(e) => handleAtlasPointerMove(
+        e, pointerStateRef.current, targetCamRef.current, viewMode, preset, scheduleFrame,
+      )}
+      onPointerUp={(e) => handleAtlasPointerUp(e, pointerStateRef.current, scheduleFrame)}
+      onPointerCancel={(e) => handleAtlasPointerUp(e, pointerStateRef.current, scheduleFrame)}
       onKeyDown={onKeyDown}
-      onKeyUp={onKeyUp}
-      onBlur={onBlur}
+      onKeyUp={(e) => heldKeysRef.current.delete(e.key.toLowerCase())}
+      onBlur={() => heldKeysRef.current.clear()}
       onContextMenu={(e) => e.preventDefault()}
     >
       <canvas ref={glCanvasRef} className="atlas-3d-gl" />
