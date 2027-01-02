@@ -42,7 +42,7 @@ function renderCityInner(scene: Scene): void {
 
   // Use the grid-native v2 pixel-art urban generator whenever the genre atlas is loaded!
   const pixelCityLights: WebGL2PointLight[] = [];
-  if (renderPixelCityMap(ctx, pixelGenre, cityStyle, seed, pixelCityLights)) {
+  if (renderPixelCityMap(ctx, pixelGenre, cityStyle, seed, pixelCityLights, scene.sculptOps)) {
     if (scene.sculptOps?.length) {
       renderBuilderOps2D(ctx, "city", scene.sculptOps, null, {
         sceneCtx: { setting: scene.setting, lighting: scene.lighting, seed: scene.seed },

@@ -26,14 +26,14 @@ import {
   packIdForPreset,
   type AtlasEntitlements,
 } from "./atlasPacks";
-import { lightingMoodOf, worldSettingOf } from "./mapModel";
+import { lightingMoodOf, parseParentGeoContext, sampleParentGeoAttrs, suggestChildStyle, worldSettingOf } from "./mapModel";
 import {
   newSeed, PRESETS, presetOf, readFeatures, readLayers, styleOf, stylesForPreset,
   worldClimateOf, worldSeaLevelOf, worldThemeOf,
   type AtlasBase, type Preset,
 } from "./presets";
 import { roundAxis, timelineEvents } from "../storyMapMarkers";
-import { characterTrail, onionSkin, resolveMarkerAtTime, type TemporalDraft } from "./temporal";
+import { centroidOfPoints, characterTrail, onionSkin, resolveMarkerAtTime, type TemporalDraft } from "./temporal";
 import { TemporalBar } from "./TemporalBar";
 
 import { type Geometry, type Tool } from "./atlasSurfaceTypes";
@@ -470,8 +470,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 
   const workerBaseSimRef = useRef<{ key: string; sim: WorldSimulation } | null>(null);
   const liveWorldSimCacheRef = useRef<{ key: string; sim: WorldSimulation } | null>(null);
+  const [workerWorldSim, setWorkerWorldSim] = useState<{ key: string; sim: WorldSimulation } | null>(null);
 
-  // Offload terrain simulation onto worldWorker.ts whenever a World map is open (zero main-thread stall).
   useEffect(() => {
     if (preset !== "world") return;
     const ws = (mapStyle || "continents") as WorldStyle;
@@ -479,16 +479,22 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     const cached = getCachedWorldSim(seed, ws, worldClimate, worldSeaLevel);
     if (cached) {
       workerBaseSimRef.current = { key: baseKey, sim: cached };
+      queueMicrotask(() => setWorkerWorldSim((p) => (p?.key === baseKey && p.sim === cached ? p : { key: baseKey, sim: cached })));
       return;
     }
     let cancelled = false;
     void requestWorldSim(seed, ws, worldClimate, worldSeaLevel).then((sim) => {
-      if (!cancelled && sim) {
-        workerBaseSimRef.current = { key: baseKey, sim };
-      }
+      if (!cancelled && sim) { workerBaseSimRef.current = { key: baseKey, sim }; setWorkerWorldSim({ key: baseKey, sim }); }
     });
     return () => { cancelled = true; };
   }, [preset, seed, mapStyle, worldClimate, worldSeaLevel]);
+
+  const worldSimKey = `${seed}|${mapStyle || "continents"}|${worldClimate}|${worldSeaLevel}`;
+  const liveWorldSim = useMemo(() => (
+    preset === "world" && workerWorldSim?.key === worldSimKey
+      ? (sculptOps.length ? applySculptOps(workerWorldSim.sim, sculptOps) : workerWorldSim.sim)
+      : null
+  ), [preset, workerWorldSim, worldSimKey, sculptOps]);
 
   function getCachedLiveWorldSim(): WorldSimulation | null {
     const ws = (mapStyle || "continents") as WorldStyle;
@@ -778,6 +784,13 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     }
     const childSetting = isSettingUnlocked(activeEntitlements, mapSetting) ? mapSetting : "fantasy";
     const presetLabel = PRESETS.find((p) => p.id === nextPreset)?.name || "Submap";
+    let parentSim = preset === "world" ? getCachedLiveWorldSim() : null;
+    if (preset === "world" && !parentSim) {
+      const base = await requestWorldSim(seed, (mapStyle || "continents") as WorldStyle, worldClimate, worldSeaLevel);
+      if (base) parentSim = sculptOpsRef.current.length ? applySculptOps(base, sculptOpsRef.current) : base;
+    }
+    const geoAttrs = sampleParentGeoAttrs(map, xPct, yPct, parentSim);
+    const suggestedStyle = suggestChildStyle(nextPreset, parseParentGeoContext(geoAttrs));
     await persist(async () => {
       const portalPin = await desk.saveEntity({
         entity_type: "map_marker", parent_id: map.id, name: presetLabel, summary: "",
@@ -787,7 +800,10 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
       if (nextPreset === "image") { desk.patch({ atlasDraft: { parentId: map.id, portalId: portalPin.id } }); return; }
       const childMap = await desk.saveEntity({
         entity_type: "map", parent_id: map.id, media_id: 0, name: presetLabel,
-        attrs: { base: "sketch", preset: nextPreset, map_setting: childSetting, seed: newSeed(), temporal_enabled: "0", portal_id: String(portalPin.id) },
+        attrs: {
+          base: "sketch", preset: nextPreset, seed: newSeed(), temporal_enabled: "0", portal_id: String(portalPin.id),
+          ...geoAttrs, ...(suggestedStyle ? { map_style: suggestedStyle } : {}), map_setting: childSetting,
+        },
       }, false);
       if (childMap) { desk.patch({ atlasDraft: null }); desk.openRecord("map", childMap.id, childMap); }
     });
@@ -846,7 +862,45 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     start(event);
   }
 
+  const temporalVertexRef = useRef<{ pointerId: number; marker: EntityRow; points: MapPoint[]; idx: number; moved: boolean } | null>(null);
+  function commitTemporalRegion(marker: EntityRow, points: MapPoint[]) {
+    const [x, y] = centroidOfPoints(points);
+    onDraft((p) => ({ id: marker.id, frame: { ...(p?.id === marker.id && p.frame.t === playhead ? p.frame : {}), t: playhead, x, y, points } }));
+  }
+  function onTemporalStartVertex(event: React.PointerEvent, marker: EntityRow, idx: number) {
+    if (!temporal) { startVertex(event, marker, idx); return; }
+    const pt = markers.find(({ row }) => row.id === marker.id)?.point;
+    if (!event.isPrimary || event.button !== 0 || saving.current || tool !== "select" || pt?.kind !== "region") return;
+    event.stopPropagation(); setPlaying(false); viewport.current?.setPointerCapture(event.pointerId);
+    temporalVertexRef.current = { pointerId: event.pointerId, marker, points: pt.points, idx, moved: false };
+  }
+  function onTemporalInsertVertex(event: React.PointerEvent, marker: EntityRow, afterIndex: number, midPoint: MapPoint) {
+    if (!temporal) { insertVertex(event, marker, afterIndex, midPoint); return; }
+    const pt = markers.find(({ row }) => row.id === marker.id)?.point;
+    if (!event.isPrimary || event.button !== 0 || saving.current || tool !== "select" || pt?.kind !== "region" || pt.points.length >= 200) return;
+    event.stopPropagation(); setPlaying(false);
+    const points = [...pt.points.slice(0, afterIndex + 1), midPoint, ...pt.points.slice(afterIndex + 1)];
+    const [x, y] = centroidOfPoints(points);
+    viewport.current?.setPointerCapture(event.pointerId); setLive({ id: marker.id, geometry: { x, y, points } });
+    temporalVertexRef.current = { pointerId: event.pointerId, marker, points, idx: afterIndex + 1, moved: true };
+  }
+  function onTemporalRemoveVertex(marker: EntityRow, idx: number) {
+    if (!temporal) { removeVertex(marker, idx); return; }
+    const pt = markers.find(({ row }) => row.id === marker.id)?.point;
+    if (pt?.kind === "region" && pt.points.length > 3) commitTemporalRegion(marker, pt.points.filter((_, i) => i !== idx));
+  }
+
   function onViewportPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const tv = temporalVertexRef.current;
+    if (tv && tv.pointerId === event.pointerId) {
+      const norm = mapNormCoords(event);
+      if (norm) {
+        const pt: MapPoint = [Math.round(norm.x * 1000) / 10, Math.round(norm.y * 1000) / 10];
+        tv.points = tv.points.map((p, i) => (i === tv.idx ? pt : p)); tv.moved = true;
+        const [x, y] = centroidOfPoints(tv.points); setLive({ id: tv.marker.id, geometry: { x, y, points: tv.points } });
+      }
+      return;
+    }
     if (pinchActiveRef.current || readerPreview || (event.pointerType === "touch" && tool === "select" && !sculptMode)) {
       frame.onPointerMove(event);
       return;
@@ -869,6 +923,12 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
   }
 
   function onViewportPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    const tv = temporalVertexRef.current;
+    if (tv && tv.pointerId === event.pointerId) {
+      temporalVertexRef.current = null; setLive(null);
+      if (tv.moved && event.type !== "pointercancel" && event.type !== "lostpointercapture") commitTemporalRegion(tv.marker, tv.points);
+      return;
+    }
     if (event.pointerType === "touch") {
       activeTouchesRef.current.delete(event.pointerId);
       if (pinchActiveRef.current || readerPreview || (tool === "select" && !sculptMode)) {
@@ -991,16 +1051,8 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
 
   const visible = useCallback((id: keyof typeof layers) => layers[id].visible && layers[id].opacity > 0, [layers]);
   const pins3D = useMemo(
-    () =>
-      markers
-        .filter((m) => m.shown && m.point.kind === "pin")
-        .map((m) => ({
-          id: m.row.id,
-          name: m.name,
-          x: m.point.x,
-          y: m.point.y,
-          selected: desk.entityId === m.row.id,
-        })),
+    () => markers.filter((m) => m.shown && m.point.kind === "pin")
+      .map((m) => ({ id: m.row.id, name: m.name, x: m.point.x, y: m.point.y, selected: desk.entityId === m.row.id })),
     [markers, desk.entityId],
   );
   const onSelectPin3D = useCallback((id: number) => {
@@ -1008,36 +1060,15 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
     desk.openRecord("map_marker", id);
   }, [temporal, desk]);
 
-  const panelHandlersRef = useRef({
-    pickEditMode, pickBrushDef, resetDraft, deleteOpById, updateSelectedOp,
-    duplicateSelectedOp, undoSculpt, redoSculpt, startBlankMap, resetSculpt, selectedOpId,
-  });
-  panelHandlersRef.current = {
-    pickEditMode, pickBrushDef, resetDraft, deleteOpById, updateSelectedOp,
-    duplicateSelectedOp, undoSculpt, redoSculpt, startBlankMap, resetSculpt, selectedOpId,
-  };
-  const onSelectEditModeCb = useCallback((m: EditMode) => {
-    setPanelsOpen(true);
-    panelHandlersRef.current.pickEditMode(m);
-  }, []);
-  const onSelectAtlasToolCb = useCallback((t: Tool) => {
-    setActiveToolKind("atlas");
-    setPreviewOp(null);
-    setHoveredOpId(null);
-    setTool(t);
-    panelHandlersRef.current.resetDraft();
-  }, []);
-  const onPickBrushCb = useCallback((def: BuilderToolDef) => {
-    setSelectedVariantIdx(0);
-    panelHandlersRef.current.pickBrushDef(def);
-  }, []);
+  const panelHandlersRef = useRef({ pickEditMode, pickBrushDef, resetDraft, deleteOpById, updateSelectedOp, duplicateSelectedOp, undoSculpt, redoSculpt, startBlankMap, resetSculpt, selectedOpId });
+  panelHandlersRef.current = { pickEditMode, pickBrushDef, resetDraft, deleteOpById, updateSelectedOp, duplicateSelectedOp, undoSculpt, redoSculpt, startBlankMap, resetSculpt, selectedOpId };
+  const onSelectEditModeCb = useCallback((m: EditMode) => { setPanelsOpen(true); panelHandlersRef.current.pickEditMode(m); }, []);
+  const onSelectAtlasToolCb = useCallback((t: Tool) => { setActiveToolKind("atlas"); setPreviewOp(null); setHoveredOpId(null); setTool(t); panelHandlersRef.current.resetDraft(); }, []);
+  const onPickBrushCb = useCallback((def: BuilderToolDef) => { setSelectedVariantIdx(0); panelHandlersRef.current.pickBrushDef(def); }, []);
   const onDeleteOpCb = useCallback((id: string) => panelHandlersRef.current.deleteOpById(id), []);
   const onUpdateSelectedCb = useCallback((patch: Partial<SculptOp>) => panelHandlersRef.current.updateSelectedOp(patch), []);
   const onDuplicateSelectedCb = useCallback(() => panelHandlersRef.current.duplicateSelectedOp(), []);
-  const onDeleteSelectedCb = useCallback(() => {
-    const id = panelHandlersRef.current.selectedOpId;
-    if (id) panelHandlersRef.current.deleteOpById(id);
-  }, []);
+  const onDeleteSelectedCb = useCallback(() => { const id = panelHandlersRef.current.selectedOpId; if (id) panelHandlersRef.current.deleteOpById(id); }, []);
   const onUndoCb = useCallback(() => panelHandlersRef.current.undoSculpt(), []);
   const onRedoCb = useCallback(() => panelHandlersRef.current.redoSculpt(), []);
   const onStartBlankCb = useCallback(() => panelHandlersRef.current.startBlankMap(), []);
@@ -1169,30 +1200,18 @@ export function AtlasSurface({ map, maps, playhead, playbackEpoch, onPlayhead, t
                 {preset !== "image" ? <AtlasCanvas preset={preset} seed={seed} style={mapStyle} setting={mapSetting} lighting={lightingMood} theme={worldTheme} climate={worldClimate} seaLevel={worldSeaLevel} scaleKm={mapWidthKm} floor={Number(map.attrs.floor || 0)} layers={map.attrs.layers} features={map.attrs.features} sculptOps={canvasOps} selectedOpId={selectedOpId} hoveredOpId={hoveredOpId} previewOp={previewOp} zoomScale={frame.scale} interactive={isSculpting} /> : null}
                 <AtlasMarks preset={preset} layers={layers} visible={visible} ghosts={ghosts} markers={markers} live={live} tool={tool} temporal={temporal}
                   pathTool={pathTool} preview={preview} vertices={vertices} sketches={sketches} trail={trail} trailNumbers={trailNumbers}
-                  mapWidthKm={mapWidthKm} start={start} startVertex={startVertex} insertVertex={insertVertex} removeVertex={removeVertex} finish={finish} />
+                  mapWidthKm={mapWidthKm} worldSim={liveWorldSim} isSpaceMap={mapSetting === "scifi" || preset === "orbital" || preset === "planet"}
+                  start={start} startVertex={onTemporalStartVertex} insertVertex={onTemporalInsertVertex} removeVertex={onTemporalRemoveVertex} finish={finish} />
               </div>
             </div>
             {submapMenu ? (
-              <div
-                className="atlas-submap-menu"
-                role="menu"
-                aria-label="Add submap here"
-                style={{ left: `${submapMenu.left}px`, top: `${submapMenu.top}px` }}
-                onPointerDown={(e) => e.stopPropagation()}
-              >
+              <div className="atlas-submap-menu" role="menu" aria-label="Add submap here" style={{ left: `${submapMenu.left}px`, top: `${submapMenu.top}px` }} onPointerDown={(e) => e.stopPropagation()}>
                 <div className="atlas-submap-menu__head">Add submap here</div>
                 {PRESETS.map(({ id, name }) => {
                   const locked = !isPresetUnlocked(entitlements, id);
                   return (
-                    <button
-                      key={id}
-                      type="button"
-                      role="menuitem"
-                      disabled={busy}
-                      onClick={() => void createSubmapAt(id, submapMenu.xPct, submapMenu.yPct)}
-                    >
-                      <span>{name}</span>
-                      {locked ? <span className="hw-atlas-lock-badge">500 EMB</span> : null}
+                    <button key={id} type="button" role="menuitem" disabled={busy} onClick={() => void createSubmapAt(id, submapMenu.xPct, submapMenu.yPct)}>
+                      <span>{name}</span>{locked ? <span className="hw-atlas-lock-badge">500 EMB</span> : null}
                     </button>
                   );
                 })}

@@ -7,7 +7,7 @@ import {
 } from "./atlasPixelAtlasLoader";
 export { createPixelGroundPattern } from "./atlasTerrainPatterns";
 
-const TILE_CANVAS_CACHE_MAX = 256;
+const TILE_CANVAS_CACHE_MAX = 512;
 const TILE_CANVAS_CACHE = new Map<string, HTMLCanvasElement>();
 
 function getLruTileCanvas(key: string): HTMLCanvasElement | undefined {
@@ -140,6 +140,7 @@ function renderCrispPixelRoadTileToCtx(
   size: number,
   mask: number,
   isPlaza: boolean,
+  variant = 0,
 ): void {
   const hasN = (mask & 1) !== 0;
   const hasE = (mask & 2) !== 0;
@@ -147,6 +148,7 @@ function renderCrispPixelRoadTileToCtx(
   const hasW = (mask & 8) !== 0;
   const st = getGenreRoadPalette(genre);
   const swSpec = getGenreSidewalkSpec(genre);
+  const vSalt = (variant & 3) * 37;
   // Widen roads slightly (`m = 1`, 5px apparent sidewalk apron on each terrain-facing edge)
   const m = isPlaza ? 0 : 1;
   const swW = isPlaza ? 0 : 5;
@@ -174,16 +176,15 @@ function renderCrispPixelRoadTileToCtx(
   ctx.fillStyle = st.base;
   ctx.fillRect(x, y, size, size);
 
-  // 2) Tactile genre-authentic road & plaza surfacing
+  // 2) Tactile genre-authentic road & plaza surfacing (world-hashed across 4 variants)
   if (genre === "fantasy" || genre === "historical" || genre === "interiors" || genre === "dungeon" || genre === "cavern") {
-    // Hand-fitted irregular cobblestones / setts with mortar, sunlit bevels, and subtle worn wheel tracks
     const bh = genre === "historical" ? 5 : 6;
     const bw = genre === "historical" ? 7 : 8;
     for (let ry = 0; ry < size; ry += bh) {
       const rowIdx = Math.floor((y + ry) / bh);
-      const xOff = (rowIdx & 1) * (bw >> 1);
+      const xOff = ((rowIdx + (variant & 1)) & 1) * (bw >> 1);
       for (let rx = -xOff; rx < size; rx += bw) {
-        const h = tileHash(Math.floor((x + rx) / bw), rowIdx, 41);
+        const h = tileHash(Math.floor((x + rx) / bw) + variant * 5, rowIdx + variant * 3, 41 + vSalt);
         const wJitter = ((h & 3) === 0 ? -1 : (h & 3) === 3 ? 1 : 0);
         const bx = Math.max(0, rx);
         const ex = Math.min(size, rx + bw + wJitter);
@@ -195,23 +196,19 @@ function renderCrispPixelRoadTileToCtx(
         ctx.fillStyle = tone < 3 ? st.base : tone < 6 ? st.alt : st.curb;
         ctx.fillRect(x + bx, y + by, ex - bx, ey - by);
 
-        // Top-left sunlit bevel highlight on each stone
         ctx.fillStyle = genre === "historical" ? "rgba(235, 240, 248, 0.14)" : "rgba(255, 248, 228, 0.16)";
         ctx.fillRect(x + bx, y + by, Math.max(1, ex - bx - 1), 1);
 
-        // Recessed mortar joint on bottom & right
         ctx.fillStyle = st.mortar;
         ctx.fillRect(x + bx, y + ey - 1, ex - bx, 1);
         ctx.fillRect(x + ex - 1, y + by, 1, ey - by);
 
-        // Occasional tiny moss fleck in mortar on fantasy streets
         if (genre === "fantasy" && ((h >>> 6) & 15) === 0) {
           ctx.fillStyle = "rgba(74, 110, 54, 0.42)";
           ctx.fillRect(x + bx, y + ey - 1, 2, 1);
         }
       }
     }
-    // Subtle lighter worn wagon-rut track down center of straight runs
     if (!isPlaza && (horiz || vert)) {
       ctx.fillStyle = "rgba(255, 246, 224, 0.08)";
       if (horiz) {
@@ -223,16 +220,14 @@ function renderCrispPixelRoadTileToCtx(
       }
     }
     if (isPlaza) {
-      // Subtle inlaid stone border accent on courtyard plazas
       ctx.strokeStyle = "rgba(255, 248, 228, 0.14)";
       ctx.lineWidth = 1;
       ctx.strokeRect(x + 2.5, y + 2.5, size - 5, size - 5);
     }
   } else if (genre === "contemporary") {
-    // Tactile aggregate tarmac grain (2px subtle speckles + tire-wear wheel tracks + tar seams)
     for (let ry = 0; ry < size; ry += 2) {
       for (let rx = 0; rx < size; rx += 2) {
-        const h = tileHash((x + rx) >> 1, (y + ry) >> 1, 83) & 15;
+        const h = tileHash(((x + rx) >> 1) + variant * 13, ((y + ry) >> 1) + variant * 19, 83 + vSalt) & 15;
         if (h < 4) {
           ctx.fillStyle = st.alt;
           ctx.fillRect(x + rx, y + ry, 2, 2);
@@ -245,7 +240,6 @@ function renderCrispPixelRoadTileToCtx(
         }
       }
     }
-    // Subtle darker twin tire-wear paths on straight asphalt runs
     if (!isPlaza && (horiz || vert)) {
       ctx.fillStyle = "rgba(20, 24, 30, 0.18)";
       if (horiz) {
@@ -256,14 +250,14 @@ function renderCrispPixelRoadTileToCtx(
         ctx.fillRect(x + size - 12, y, 3, size);
       }
     }
-    // Occasional hairline asphalt tar seam
-    const seamH = tileHash(Math.floor(x / size), Math.floor(y / size), 127) & 7;
+    const seamH = tileHash(Math.floor(x / size) + variant * 7, Math.floor(y / size) + variant * 11, 127 + vSalt) & 7;
     if (!isPlaza && seamH === 0) {
       ctx.fillStyle = "rgba(24, 28, 34, 0.45)";
-      ctx.fillRect(x + 6, y + 14, 10, 1);
-      ctx.fillRect(x + 15, y + 15, 7, 1);
+      const sx = x + 6 + (variant & 3);
+      const sy = y + 12 + ((variant * 3) & 5);
+      ctx.fillRect(sx, sy, 10, 1);
+      ctx.fillRect(sx + 9, sy + 1, 7, 1);
     }
-    // Crisp dashed lane markings on straight runs + subtle crosswalk stripes at 3/4-way junctions
     if (!isPlaza && st.lane) {
       if (horiz) {
         ctx.fillStyle = st.lane;
@@ -282,22 +276,19 @@ function renderCrispPixelRoadTileToCtx(
       }
     }
   } else if (genre === "scifi") {
-    // Interlocking brushed-alloy deck plates with panel seams, bevels, rivets & glowing lane strips
     const half = size >> 1;
     for (let qy = 0; qy < 2; qy++) {
       for (let qx = 0; qx < 2; qx++) {
         const px = x + qx * half;
         const py = y + qy * half;
-        const h = tileHash((x >> 4) + qx, (y >> 4) + qy, 151) & 3;
+        const h = tileHash((x >> 4) + qx + variant * 3, (y >> 4) + qy + variant * 5, 151 + vSalt) & 3;
         ctx.fillStyle = h === 0 ? st.alt : st.base;
         ctx.fillRect(px, py, half, half);
-        // Subtle top/left metallic highlight & bottom/right recessed seam
         ctx.fillStyle = "rgba(196, 228, 246, 0.12)";
         ctx.fillRect(px + 1, py + 1, half - 2, 1);
         ctx.fillStyle = st.mortar;
         ctx.fillRect(px, py + half - 1, half, 1);
         ctx.fillRect(px + half - 1, py, 1, half);
-        // Corner rivets
         ctx.fillStyle = "rgba(164, 198, 218, 0.34)";
         ctx.fillRect(px + 2, py + 2, 1, 1);
         ctx.fillRect(px + half - 3, py + half - 3, 1, 1);
@@ -317,10 +308,9 @@ function renderCrispPixelRoadTileToCtx(
       }
     }
   } else {
-    // Post-apoc fractured concrete/asphalt with gravel dust, branching cracks & verge weeds
     for (let ry = 0; ry < size; ry += 2) {
       for (let rx = 0; rx < size; rx += 2) {
-        const h = tileHash((x + rx) >> 1, (y + ry) >> 1, 193) & 15;
+        const h = tileHash(((x + rx) >> 1) + variant * 11, ((y + ry) >> 1) + variant * 17, 193 + vSalt) & 15;
         if (h < 5) {
           ctx.fillStyle = st.alt;
           ctx.fillRect(x + rx, y + ry, 2, 2);
@@ -330,8 +320,7 @@ function renderCrispPixelRoadTileToCtx(
         }
       }
     }
-    // Weathered slab joints & jagged cracks
-    const th = tileHash(Math.floor(x / size), Math.floor(y / size), 211);
+    const th = tileHash(Math.floor(x / size) + variant * 5, Math.floor(y / size) + variant * 9, 211 + vSalt);
     ctx.fillStyle = st.mortar;
     ctx.fillRect(x + m + 2, y + (size >> 1), size - m * 2 - 4, 1);
     ctx.fillRect(x + (size >> 1), y + m + 2, 1, size - m * 2 - 4);
@@ -340,48 +329,43 @@ function renderCrispPixelRoadTileToCtx(
     ctx.fillRect(cx, cy, 5, 1);
     ctx.fillRect(cx + 4, cy + 1, 4, 1);
     ctx.fillRect(cx + 7, cy + 2, 3, 1);
-    // Occasional scrub weed sprouting in broken road verge
     if (((th >>> 6) & 3) === 0) {
       ctx.fillStyle = "rgba(88, 102, 54, 0.65)";
-      ctx.fillRect(x + m + 2, y + m + 2, 3, 2);
+      ctx.fillRect(x + m + 2 + (variant & 1) * 3, y + m + 2, 3, 2);
     }
   }
 
-  // 3) Apparent 5px textured sidewalks (flagstone / concrete / alloy) + inner curb + 1px outer verge border
+  // 3) Apparent 5px textured sidewalks + non-overlapping corner aprons (zero cross-drawn curb lines!)
   if (!isPlaza) {
     const drawHSidewalk = (cx: number, cy: number, cw: number, topSide: boolean) => {
-      // Base sidewalk band
+      if (cw <= 0) return;
       ctx.fillStyle = swSpec.base;
       ctx.fillRect(cx, cy, cw, swW);
-      // Alternating slab tone + expansion/flagstone joints at exact `swSpec.slabW` spacing
       const step = swSpec.slabW;
       for (let gx = Math.floor(cx / step) * step; gx < cx + cw; gx += step) {
         const sx = Math.max(cx, gx);
         const ex = Math.min(cx + cw, gx + step);
         if (ex - sx < 1) continue;
-        const h = tileHash(Math.floor(gx / step), topSide ? 1 : 2, 97) & 3;
+        const h = tileHash(Math.floor(gx / step) + variant * 3, topSide ? 1 : 2, 97 + vSalt) & 3;
         if (h === 0) {
           ctx.fillStyle = swSpec.alt;
           ctx.fillRect(sx, cy + 1, ex - sx, swW - 2);
         }
-        // Slab joint tick
-        if (gx >= cx && gx < cx + cw) {
+        if (gx > cx && gx < cx + cw) {
           ctx.fillStyle = swSpec.mortar;
           ctx.fillRect(gx, cy + (topSide ? 1 : 0), 1, swW - 1);
         }
       }
-      // Subtle top sunlit bevel on sidewalk surface
       ctx.fillStyle = swSpec.hi;
-      ctx.fillRect(cx, topSide ? cy + 1 : cy + 1, cw, 1);
-      // Inner curb line separating sidewalk from roadway
+      ctx.fillRect(cx, cy + 1, cw, 1);
       ctx.fillStyle = st.mortar;
       ctx.fillRect(cx, topSide ? cy + swW - 1 : cy, cw, 1);
-      // Crisp 1px outer grass-facing verge border (cleanly bridged by building curb-cuts!)
       ctx.fillStyle = swSpec.border;
       ctx.fillRect(cx, topSide ? cy : cy + swW - 1, cw, 1);
     };
 
     const drawVSidewalk = (cx: number, cy: number, ch: number, leftSide: boolean) => {
+      if (ch <= 0) return;
       ctx.fillStyle = swSpec.base;
       ctx.fillRect(cx, cy, swW, ch);
       const step = swSpec.slabW;
@@ -389,50 +373,71 @@ function renderCrispPixelRoadTileToCtx(
         const sy = Math.max(cy, gy);
         const ey = Math.min(cy + ch, gy + step);
         if (ey - sy < 1) continue;
-        const h = tileHash(leftSide ? 3 : 4, Math.floor(gy / step), 103) & 3;
+        const h = tileHash(leftSide ? 3 : 4, Math.floor(gy / step) + variant * 3, 103 + vSalt) & 3;
         if (h === 0) {
           ctx.fillStyle = swSpec.alt;
           ctx.fillRect(cx + 1, sy, swW - 2, ey - sy);
         }
-        if (gy >= cy && gy < cy + ch) {
+        if (gy > cy && gy < cy + ch) {
           ctx.fillStyle = swSpec.mortar;
           ctx.fillRect(cx + (leftSide ? 1 : 0), gy, swW - 1, 1);
         }
       }
       ctx.fillStyle = swSpec.hi;
-      ctx.fillRect(leftSide ? cx + 1 : cx + 1, cy, 1, ch);
-      // Inner curb line
+      ctx.fillRect(cx + 1, cy, 1, ch);
       ctx.fillStyle = st.mortar;
       ctx.fillRect(leftSide ? cx + swW - 1 : cx, cy, 1, ch);
-      // Outer grass-facing verge border
       ctx.fillStyle = swSpec.border;
       ctx.fillRect(leftSide ? cx : cx + swW - 1, cy, 1, ch);
     };
 
-    if (!hasN) {
-      drawHSidewalk(x + hLeft, y + m, hRight - hLeft, true);
-    } else {
-      if (hasW) drawHSidewalk(x, y + m, m + swW, true);
-      if (hasE) drawHSidewalk(x + size - m - swW, y + m, m + swW, true);
-    }
-    if (!hasS) {
-      drawHSidewalk(x + hLeft, y + size - m - swW, hRight - hLeft, false);
-    } else {
-      if (hasW) drawHSidewalk(x, y + size - m - swW, m + swW, false);
-      if (hasE) drawHSidewalk(x + size - m - swW, y + size - m - swW, m + swW, false);
-    }
-    if (!hasW) {
-      drawVSidewalk(x + m, y + vTop, vBot - vTop, true);
-    } else {
-      if (hasN) drawVSidewalk(x + m, y, m + swW, true);
-      if (hasS) drawVSidewalk(x + m, y + size - m - swW, m + swW, true);
-    }
-    if (!hasE) {
-      drawVSidewalk(x + size - m - swW, y + vTop, vBot - vTop, false);
-    } else {
-      if (hasN) drawVSidewalk(x + size - m - swW, y, m + swW, false);
-      if (hasS) drawVSidewalk(x + size - m - swW, y + size - m - swW, m + swW, false);
-    }
+    // Clean corner apron renderer: draws outer bend corners and inner intersection aprons ONCE with zero cross-curb overdraw
+    const drawCornerApron = (topSide: boolean, leftSide: boolean, isInner: boolean) => {
+      const box = isInner ? m + swW : swW;
+      const cx = leftSide ? (isInner ? x : x + m) : x + size - box - (isInner ? 0 : m);
+      const cy = topSide ? (isInner ? y : y + m) : y + size - box - (isInner ? 0 : m);
+      ctx.fillStyle = swSpec.base;
+      ctx.fillRect(cx, cy, box, box);
+      ctx.fillStyle = swSpec.hi;
+      ctx.fillRect(cx + 1, cy + 1, Math.max(1, box - 2), 1);
+      if (isInner) {
+        // Road-facing L-curb strictly along the two inner roadway edges
+        ctx.fillStyle = st.mortar;
+        ctx.fillRect(cx, topSide ? cy + box - 1 : cy, box, 1);
+        ctx.fillRect(leftSide ? cx + box - 1 : cx, cy, 1, box);
+        // Outer grass-facing verge stubs along the clipped 1px exterior corner
+        ctx.fillStyle = swSpec.border;
+        ctx.fillRect(leftSide ? cx : cx + box - m - 1, topSide ? cy + m : cy + box - m - 1, m + 1, 1);
+        ctx.fillRect(leftSide ? cx + m : cx + box - m - 1, topSide ? cy : cy + box - m - 1, 1, m + 1);
+      } else {
+        // Outer bend/dead-end corner: outer verge border on exterior L-edges, single 1px inner curb dot
+        ctx.fillStyle = swSpec.border;
+        ctx.fillRect(cx, topSide ? cy : cy + box - 1, box, 1);
+        ctx.fillRect(leftSide ? cx : cx + box - 1, cy, 1, box);
+        ctx.fillStyle = st.mortar;
+        ctx.fillRect(leftSide ? cx + box - 1 : cx, topSide ? cy + box - 1 : cy, 1, 1);
+      }
+    };
+
+    const hSpanStart = x + (hasW ? 0 : m + swW);
+    const hSpanEnd = x + (hasE ? size : size - m - swW);
+    const vSpanStart = y + (hasN ? 0 : m + swW);
+    const vSpanEnd = y + (hasS ? size : size - m - swW);
+
+    if (!hasN) drawHSidewalk(hSpanStart, y + m, hSpanEnd - hSpanStart, true);
+    if (!hasS) drawHSidewalk(hSpanStart, y + size - m - swW, hSpanEnd - hSpanStart, false);
+    if (!hasW) drawVSidewalk(x + m, vSpanStart, vSpanEnd - vSpanStart, true);
+    if (!hasE) drawVSidewalk(x + size - m - swW, vSpanStart, vSpanEnd - vSpanStart, false);
+
+    // 4 corners: draw outer bend apron when both adjacent arms absent; inner intersection apron when both present
+    if (!hasN && !hasW) drawCornerApron(true, true, false);
+    else if (hasN && hasW) drawCornerApron(true, true, true);
+    if (!hasN && !hasE) drawCornerApron(true, false, false);
+    else if (hasN && hasE) drawCornerApron(true, false, true);
+    if (!hasS && !hasW) drawCornerApron(false, true, false);
+    else if (hasS && hasW) drawCornerApron(false, true, true);
+    if (!hasS && !hasE) drawCornerApron(false, false, false);
+    else if (hasS && hasE) drawCornerApron(false, false, true);
   }
   ctx.restore();
 }
@@ -440,8 +445,8 @@ function renderCrispPixelRoadTileToCtx(
 /**
  * Draws a richly textured, Moire-free native pixel-art road or plaza tile at
  * exact `(x, y, size)` for any 4-bit cardinal mask (`N=1, E=2, S=4, W=8`).
- * Pre-bakes and LRU-caches tile canvases keyed by `(genre, mask, isPlaza, size)`
- * to avoid tens of thousands of per-map `fillRect` calls.
+ * Pre-bakes and LRU-caches 4 world-hashed variants `(col ^ row) & 3` per mask
+ * to eliminate repeating 32px stamp patterns while keeping rendering fast.
  */
 export function drawCrispPixelRoadTile(
   ctx: CanvasRenderingContext2D,
@@ -452,8 +457,9 @@ export function drawCrispPixelRoadTile(
   mask: number,
   isPlaza = false,
 ): void {
+  const variant = size > 0 ? ((Math.floor(x / size) ^ Math.floor(y / size)) & 3) : 0;
   if (typeof document !== "undefined" && size > 0) {
-    const key = `road:${genre}:${mask}:${isPlaza ? 1 : 0}:${size}`;
+    const key = `road:${genre}:${mask}:${isPlaza ? 1 : 0}:${size}:v${variant}`;
     let tile = getLruTileCanvas(key);
     if (!tile) {
       const c = document.createElement("canvas");
@@ -461,7 +467,7 @@ export function drawCrispPixelRoadTile(
       c.height = size;
       const tctx = c.getContext("2d");
       if (tctx) {
-        renderCrispPixelRoadTileToCtx(tctx, genre, 0, 0, size, mask, isPlaza);
+        renderCrispPixelRoadTileToCtx(tctx, genre, 0, 0, size, mask, isPlaza, variant);
         setLruTileCanvas(key, c);
         tile = c;
       }
@@ -474,7 +480,7 @@ export function drawCrispPixelRoadTile(
       return;
     }
   }
-  renderCrispPixelRoadTileToCtx(ctx, genre, x, y, size, mask, isPlaza);
+  renderCrispPixelRoadTileToCtx(ctx, genre, x, y, size, mask, isPlaza, variant);
 }
 
 function getCtxDeviceScale(ctx: CanvasRenderingContext2D): number {

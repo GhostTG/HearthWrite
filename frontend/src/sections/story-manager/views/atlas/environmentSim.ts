@@ -1,5 +1,5 @@
 import { H, noise2D, random, W, type Point } from "./engine";
-import type { WorldSetting } from "./mapModel";
+import { parseParentGeoContext, type ParentGeoContext, type WorldSetting } from "./mapModel";
 
 /* ============================================================================
    HearthWrite Environment Map Simulation (Shared Data for 2D, 2.5D, 3D)
@@ -82,6 +82,7 @@ export type EnvironmentSimulation = {
   paths: EnvPath[];
   riverPoints: Point[];
   riverWidth: number;
+  parentGeo?: ParentGeoContext;
   props: EnvProp[];
   lights: EnvLight[];
   /** Coarse elevation / cavity SDF grid for 2D shading & 2.5D/3D mesh continuity */
@@ -134,12 +135,19 @@ function buildNaturalPathPoints(
   return pts;
 }
 
+function resolveEnvGeo(raw?: ParentGeoContext | Record<string, string>): ParentGeoContext | undefined {
+  if (!raw) return undefined;
+  return "parentMapId" in raw ? raw : parseParentGeoContext(raw);
+}
+
 export function simulateEnvironment(
   seed: string,
   style: EnvironmentStyle = "crystal_grotto",
   setting: WorldSetting = "fantasy",
   preview = false,
+  parentGeoInput?: ParentGeoContext | Record<string, string>,
 ): EnvironmentSimulation {
+  const parentGeo = resolveEnvGeo(parentGeoInput);
   const rand = random(`${seed}:env-v5:${style}:${setting}`);
   for (let i = 0; i < 8; i++) rand();
   const warpN = noise2D(`${seed}:env-warp:${style}`);
@@ -154,8 +162,15 @@ export function simulateEnvironment(
   const archetype = Math.floor(rand() * 4) as 0 | 1 | 2 | 3;
   const flipSide = rand() < 0.5;
 
+  const parentCoast = Boolean(parentGeo?.hasCoast) && !isSubterranean;
+  const parentRiver = Boolean(parentGeo?.hasRiver);
+  const parentArid = parentGeo?.parentClimate === "arid" || parentGeo?.parentBiome === "desert" || parentGeo?.parentBiome === "badlands";
+  const parentCold = parentGeo?.parentClimate === "cold" || parentGeo?.parentBiome === "glacier" || parentGeo?.parentBiome === "tundra";
+  const parentLush = parentGeo?.parentClimate === "tropical" || parentGeo?.parentBiome === "rainforest" || parentGeo?.parentBiome === "forest" || parentGeo?.parentBiome === "marsh";
+  const parentElev = parentGeo?.parentElevation;
+
   // 1. Generate River / Coastline / Waterway FIRST so chambers, paths, and bridges respect it
-  const hasRiver =
+  const baseHasRiver =
     (style === "crystal_grotto" && archetype < 3) ||
     (style === "forest_glade" && archetype < 3) ||
     style === "coastline" ||
@@ -164,10 +179,12 @@ export function simulateEnvironment(
     (style === "industrial" && archetype < 2) ||
     (style === "mountain_pass" && archetype === 0) ||
     (style === "mine_network" && archetype === 2);
+  const hasRiver = parentCoast || parentRiver || (parentArid && style !== "coastline" && style !== "desert_oasis" ? false : baseHasRiver);
 
   const riverPoints: Point[] = [];
+  const effectiveCoast = style === "coastline" || parentCoast;
   const riverWidth =
-    style === "coastline"
+    effectiveCoast
       ? 124 + rand() * 32
       : style === "crystal_grotto"
         ? 54 + rand() * 20
@@ -179,20 +196,20 @@ export function simulateEnvironment(
 
   if (hasRiver) {
     const horizontal =
-      (style === "coastline" && archetype < 2) ||
+      (effectiveCoast && archetype < 2) ||
       (style === "crystal_grotto" && archetype === 1) ||
       (style === "forest_glade" && archetype === 2) ||
       (style === "battlefield" && archetype === 2) ||
       (style === "industrial" && archetype === 1);
 
     const phase = rand() * Math.PI * 2;
-    const waveAmp = style === "coastline" ? 44 : 50 + rand() * 28;
+    const waveAmp = effectiveCoast ? 44 : 50 + rand() * 28;
     if (horizontal) {
       const startY =
-        style === "coastline"
+        effectiveCoast
           ? H * (flipSide ? 0.22 + (rand() - 0.5) * 0.06 : 0.78 + (rand() - 0.5) * 0.06)
           : H * (0.32 + rand() * 0.36);
-      const driftY = style === "coastline" ? (rand() - 0.5) * 44 : (rand() - 0.5) * H * 0.30;
+      const driftY = effectiveCoast ? (rand() - 0.5) * 44 : (rand() - 0.5) * H * 0.30;
       for (let s = 0; s <= 28; s++) {
         const t = s / 28;
         const x = -24 + t * (W + 48);
@@ -201,10 +218,10 @@ export function simulateEnvironment(
       }
     } else {
       const startX =
-        style === "coastline"
+        effectiveCoast
           ? W * (flipSide ? 0.16 : 0.84)
           : W * (0.28 + rand() * 0.44);
-      const driftX = style === "coastline" ? (rand() - 0.5) * 56 : (rand() - 0.5) * W * 0.34;
+      const driftX = effectiveCoast ? (rand() - 0.5) * 56 : (rand() - 0.5) * W * 0.34;
       for (let s = 0; s <= 28; s++) {
         const t = s / 28;
         const x = startX + driftX * t + Math.sin(t * Math.PI * 1.9 + phase) * waveAmp;
@@ -503,14 +520,15 @@ export function simulateEnvironment(
   const sdf = new Float32Array(cols * rows);
   const waterDist = new Float32Array(cols * rows);
 
+  const warpScale = parentElev !== undefined ? 0.85 + parentElev * 0.55 : 1;
   for (let r = 0; r < rows; r++) {
     const wy = (r / rows) * H;
     for (let c = 0; c < cols; c++) {
       const wx = (c / cols) * W;
       const k = r * cols + c;
 
-      const jx = warpN(wx * 0.011 + 1.3, wy * 0.011 + 2.7, 3) * 26 + detailN(wx * 0.04, wy * 0.04, 2) * 7;
-      const jy = warpN(wx * 0.011 + 5.1, wy * 0.011 + 1.9, 3) * 26 + detailN(wx * 0.04 + 3, wy * 0.04 + 2, 2) * 7;
+      const jx = (warpN(wx * 0.011 + 1.3, wy * 0.011 + 2.7, 3) * 26 + detailN(wx * 0.04, wy * 0.04, 2) * 7) * warpScale;
+      const jy = (warpN(wx * 0.011 + 5.1, wy * 0.011 + 1.9, 3) * 26 + detailN(wx * 0.04 + 3, wy * 0.04 + 2, 2) * 7) * warpScale;
       const px = wx + jx;
       const py = wy + jy;
 
@@ -633,7 +651,14 @@ export function simulateEnvironment(
     }
   }
 
-  const scatterCount = style === "crystal_grotto" ? 46 : isSubterranean ? 34 : style === "forest_glade" ? 135 : 76;
+  const baseScatter = style === "crystal_grotto" ? 46 : isSubterranean ? 34 : style === "forest_glade" ? 135 : 76;
+  const scatterCount = isSubterranean
+    ? baseScatter
+    : parentLush
+      ? Math.round(baseScatter * 1.2)
+      : parentArid || parentCold
+        ? Math.round(baseScatter * 0.72)
+        : baseScatter;
   for (let i = 0; i < scatterCount; i++) {
     let x = 28 + rand() * (W - 56);
     let y = 28 + rand() * (H - 56);
@@ -685,11 +710,12 @@ export function simulateEnvironment(
         if (!nearCenter) {
           let kind: EnvProp["kind"];
           const roll = rand();
-          if (style === "mountain_pass" && roll < 0.14) kind = "geyser";
-          else if (style === "mountain_pass" && roll < 0.24) kind = "cairn";
-          else if (style === "forest_glade" && roll < 0.12) kind = "stump";
-          else if (style === "forest_glade" && roll < 0.2) kind = "mushroom_ring";
-          else if (style === "desert_oasis" || style === "mountain_pass") kind = roll < 0.66 ? "boulder" : "tree";
+          const highElev = (parentElev ?? 0) >= 0.55;
+          if ((style === "mountain_pass" || highElev) && roll < 0.14) kind = "geyser";
+          else if ((style === "mountain_pass" || highElev || parentCold) && roll < 0.28) kind = "cairn";
+          else if ((style === "forest_glade" || parentLush) && roll < 0.12) kind = "stump";
+          else if ((style === "forest_glade" || parentLush) && roll < 0.2) kind = "mushroom_ring";
+          else if (style === "desert_oasis" || style === "mountain_pass" || parentArid || parentCold || highElev) kind = roll < 0.72 ? "boulder" : "tree";
           else kind = roll < 0.78 ? "tree" : "boulder";
 
           // Authentic scale per prop kind (lush varied canopies, realistically proportioned stumps & boulders)
@@ -725,6 +751,7 @@ export function simulateEnvironment(
     paths,
     riverPoints,
     riverWidth,
+    ...(parentGeo ? { parentGeo } : {}),
     props,
     lights,
     cols,

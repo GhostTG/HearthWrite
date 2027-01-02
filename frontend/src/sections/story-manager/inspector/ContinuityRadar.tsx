@@ -28,7 +28,7 @@ export function ContinuityRadar({ entities, links, onJump }: {
                   <span>{finding.detail}</span>
                 </button>
               ),
-              kind: finding.severity === "warn" ? "Warning" : "Info",
+              kind: finding.kind === "travel" ? "Travel" : finding.severity === "warn" ? "Warning" : "Info",
             }))} />
           </div>
       </details>

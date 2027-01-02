@@ -2,7 +2,11 @@ import { useDesk } from "../deskContext";
 import type { EntityRow, StoryLink } from "../types";
 import { mapMarkerAttrs, markerPoint, parseSketch } from "../views/mapMarkers";
 import { pinsForLocation, placedLocation, storyMaps } from "../views/mapLinks";
+import { AtlasCanvas } from "../views/atlas/AtlasCanvas";
+import { lightingMoodOf, worldSettingOf } from "../views/atlas/mapModel";
+import { presetOf, styleOf, worldClimateOf, worldSeaLevelOf, worldThemeOf } from "../views/atlas/presets";
 import { resolveMarkerAtTime } from "../views/atlas/temporal";
+import { parseSculptOps } from "../views/atlas/worldSculpt";
 import { roundAxis, type MarkerDraft } from "../views/storyMapMarkers";
 import "./live-atlas.css";
 
@@ -39,6 +43,11 @@ export function ShowOnMap({
   const shape = state ? (state.visible ? state : null) : pin && map ? markerPoint(pin) : null;
   const active = draft.kind === "span" ? at >= draft.axis_start && at <= draft.axis_end : Math.round(at) === Math.round(draft.axis_start);
 
+  const mapPreset = map ? presetOf(map.attrs) : "sketch";
+  const mapSculptOps = map?.attrs.sculpt_ops ? parseSculptOps(map.attrs.sculpt_ops) : undefined;
+  const mapImageUrl = map ? (map.media_url || map.attrs.image_url || "") : "";
+  const mapWidthKm = map ? Math.max(1, Number(map.attrs.scale_km || map.attrs.width_km || 1000) || 1000) : 1000;
+
   async function show() {
     if (pin) {
       desk.goMode("map", { entityId: pin.id, railTab: "codex" });
@@ -71,14 +80,75 @@ export function ShowOnMap({
     <div className="hw-sm-live-atlas">
       <div className="field">
         <span>Live Atlas State at T{roundAxis(at)}</span>
-        {shape && pin && (
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`${pin.name} on ${map?.name}`} style={{ opacity: active && visible ? 1 : 0.65 }}>
-            {parseSketch(map?.attrs.sketch).map((item, i) => item.type === "label" ? null
-              : <polyline key={i} fill={item.type === "polygon" ? "var(--control)" : "none"} stroke="var(--cline)" points={item.points.join(" ")} />)}
-            {shape.kind === "region" && shape.points.length > 2
-              ? <polygon points={shape.points.join(" ")} fill="var(--bad)" fillOpacity={0.2} stroke="var(--bad)" strokeDasharray="2 1" />
-              : <ellipse cx={shape.x} cy={shape.y} rx={2.5} ry={5} fill="var(--gold)" stroke="var(--well)" />}
-          </svg>
+        {shape && pin && map && (
+          <div
+            style={{
+              position: "relative",
+              width: "100%",
+              height: "112px",
+              overflow: "hidden",
+              borderRadius: "var(--r-md)",
+              border: "1px solid var(--cline)",
+              background: "var(--well)",
+              opacity: active && visible ? 1 : 0.65,
+            }}
+          >
+            {mapPreset === "image" && mapImageUrl ? (
+              <img
+                src={mapImageUrl}
+                alt=""
+                draggable={false}
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
+            ) : mapPreset !== "sketch" ? (
+              <div style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
+                <AtlasCanvas
+                  preset={mapPreset}
+                  seed={map.attrs.seed || String(map.id)}
+                  style={styleOf(map.attrs.map_style, mapPreset)}
+                  setting={worldSettingOf(map.attrs.map_setting)}
+                  lighting={lightingMoodOf(map.attrs.map_lighting || (mapPreset === "dungeon" ? "night" : "day"))}
+                  theme={worldThemeOf(map.attrs.map_theme)}
+                  climate={worldClimateOf(map.attrs.climate)}
+                  seaLevel={worldSeaLevelOf(map.attrs.sea_level)}
+                  scaleKm={mapWidthKm}
+                  floor={Number(map.attrs.floor || 0)}
+                  layers={map.attrs.layers}
+                  features={map.attrs.features}
+                  sculptOps={mapSculptOps}
+                  preview
+                />
+              </div>
+            ) : null}
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label={`${pin.name} on ${map.name}`}
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                border: 0,
+                background: mapPreset === "sketch" ? undefined : "transparent",
+                pointerEvents: "none",
+              }}
+            >
+              {mapPreset === "sketch" ? parseSketch(map.attrs.sketch).map((item, i) => item.type === "label" ? null
+                : <polyline key={i} fill={item.type === "polygon" ? "var(--control)" : "none"} stroke="var(--cline)" points={item.points.join(" ")} />) : null}
+              {shape.kind === "region" && shape.points.length > 2
+                ? <polygon points={shape.points.join(" ")} fill="var(--bad)" fillOpacity={0.28} stroke="var(--bad)" strokeWidth={1.2} strokeDasharray="2 1" />
+                : shape.kind === "route" && shape.points.length >= 2
+                  ? <polyline points={shape.points.join(" ")} fill="none" stroke="var(--gold)" strokeWidth={1.6} strokeDasharray="3 2" />
+                  : (
+                    <g>
+                      <ellipse cx={shape.x} cy={shape.y} rx={4.5} ry={7.5} fill="var(--gold)" fillOpacity={0.25} />
+                      <ellipse cx={shape.x} cy={shape.y} rx={2.5} ry={4.5} fill="var(--gold)" stroke="var(--well)" strokeWidth={1.1} />
+                    </g>
+                  )}
+            </svg>
+          </div>
         )}
       </div>
       <button type="button" className="toggle" aria-pressed={visible} onClick={() => onToggle(!visible)}>

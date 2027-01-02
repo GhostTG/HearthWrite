@@ -1,13 +1,13 @@
 import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import { H, W, type RGB, type Scene } from "./engine";
 import type { WorldClimate, WorldSeaLevel, WorldStyle, WorldTheme } from "./presets";
-import { blur2D, sampleContinuousBiomeColor } from "./worldClimate";
+import { sampleContinuousBiomeColor } from "./worldClimate";
 import { BIOME_COLORS, simulateWorld, type WorldSimulation } from "./worldSim";
-import { applySculptOps } from "./worldSculpt";
+import { applySculptOpsPooled, createSculptScratchPool, type SculptDirtyRect } from "./worldSculpt";
 import { drawBiomeDetailStamps, drawCartoStamp, stampPaletteForTheme } from "./worldStamps";
 import { drawMapVignette, drawOrnateCompassRose, drawRhumbLines } from "./atlas2dCraft";
 import { drawAtlasDegreeFrame } from "./tier3Cartography";
-import { NIGHT_BIOME_WASH, PARCHMENT_BIOME_WASH, POLITICAL_REALM_FILLS, drawMountainRange, drawParchmentRhumbLines, drawWoodlandCanopies } from "./renderWorld";
+import { NIGHT_BIOME_WASH, PARCHMENT_BIOME_WASH, POLITICAL_REALM_FILLS, drawMountainRange, drawWoodlandCanopies } from "./renderWorld";
 
 let pooledRasterCanvas: HTMLCanvasElement | null = null;
 let pooledRasterCtx: CanvasRenderingContext2D | null = null;
@@ -20,6 +20,29 @@ let pooledLocalR: Float32Array | null = null;
 let pooledLocalG: Float32Array | null = null;
 let pooledLocalB: Float32Array | null = null;
 let pooledLandW: Float32Array | null = null;
+let pooledBlurTmp: Float32Array | null = null;
+let pooledBlurR: Float32Array | null = null;
+let pooledBlurG: Float32Array | null = null;
+let pooledBlurB: Float32Array | null = null;
+let pooledBlurW: Float32Array | null = null;
+
+const pooledSculpt = createSculptScratchPool();
+
+let ecotoneValid = false;
+let ecotoneBaseSim: WorldSimulation | null = null;
+let ecotoneTheme: WorldTheme = "biome";
+let ecotoneCols = 0;
+let ecotoneRows = 0;
+let ecotoneHadSculpt = false;
+
+let cachedReliefCanvas: HTMLCanvasElement | null = null;
+let cachedReliefCtx: CanvasRenderingContext2D | null = null;
+let cachedReliefFullKey = "";
+let cachedReliefBaseKey = "";
+
+let cachedChromeCanvas: HTMLCanvasElement | null = null;
+let cachedChromeCtx: CanvasRenderingContext2D | null = null;
+let cachedChromeKey = "";
 
 function getPooledWorldRaster(cols: number, rows: number) {
   if (!pooledRasterCanvas) {
@@ -38,19 +61,117 @@ function getPooledWorldRaster(cols: number, rows: number) {
 }
 
 function getPooledEcotoneBuffers(count: number) {
-  if (pooledBufCount !== count || !pooledLocalR || !pooledLocalG || !pooledLocalB || !pooledLandW) {
+  if (
+    pooledBufCount !== count ||
+    !pooledLocalR ||
+    !pooledLocalG ||
+    !pooledLocalB ||
+    !pooledLandW ||
+    !pooledBlurTmp ||
+    !pooledBlurR ||
+    !pooledBlurG ||
+    !pooledBlurB ||
+    !pooledBlurW
+  ) {
     pooledLocalR = new Float32Array(count);
     pooledLocalG = new Float32Array(count);
     pooledLocalB = new Float32Array(count);
     pooledLandW = new Float32Array(count);
+    pooledBlurTmp = new Float32Array(count);
+    pooledBlurR = new Float32Array(count);
+    pooledBlurG = new Float32Array(count);
+    pooledBlurB = new Float32Array(count);
+    pooledBlurW = new Float32Array(count);
     pooledBufCount = count;
+    ecotoneValid = false;
   }
   return {
     localR: pooledLocalR,
     localG: pooledLocalG,
     localB: pooledLocalB,
     landW: pooledLandW,
+    blurTmp: pooledBlurTmp,
+    blurR: pooledBlurR,
+    blurG: pooledBlurG,
+    blurB: pooledBlurB,
+    blurW: pooledBlurW,
   };
+}
+
+/** Zero-allocation separable box blur restricted to an output bounding box [x0..x1, y0..y1]. */
+function blur2DInto(
+  src: Float32Array,
+  dst: Float32Array,
+  tmp: Float32Array,
+  cols: number,
+  rows: number,
+  radius: number,
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+): void {
+  if (radius <= 0) {
+    for (let j = y0; j <= y1; j++) {
+      const rowOff = j * cols;
+      for (let i = x0; i <= x1; i++) dst[rowOff + i] = src[rowOff + i];
+    }
+    return;
+  }
+  const invSpan = 1 / (radius * 2 + 1);
+  const hy0 = Math.max(0, y0 - radius);
+  const hy1 = Math.min(rows - 1, y1 + radius);
+
+  // Horizontal pass into pooled tmp for rows needed by vertical pass
+  for (let j = hy0; j <= hy1; j++) {
+    const rowOff = j * cols;
+    let sum = 0;
+    for (let k = x0 - radius; k <= x0 + radius; k++) {
+      const ci = k < 0 ? 0 : k >= cols ? cols - 1 : k;
+      sum += src[rowOff + ci];
+    }
+    for (let i = x0; i <= x1; i++) {
+      tmp[rowOff + i] = sum * invSpan;
+      const addIdx = i + radius + 1 < cols ? i + radius + 1 : cols - 1;
+      const subIdx = i - radius > 0 ? i - radius : 0;
+      sum += src[rowOff + addIdx] - src[rowOff + subIdx];
+    }
+  }
+
+  // Vertical pass into dst strictly within [x0..x1, y0..y1]
+  for (let i = x0; i <= x1; i++) {
+    let sum = 0;
+    for (let k = y0 - radius; k <= y0 + radius; k++) {
+      const cj = k < 0 ? 0 : k >= rows ? rows - 1 : k;
+      sum += tmp[cj * cols + i];
+    }
+    for (let j = y0; j <= y1; j++) {
+      dst[j * cols + i] = sum * invSpan;
+      const addIdx = j + radius + 1 < rows ? j + radius + 1 : rows - 1;
+      const subIdx = j - radius > 0 ? j - radius : 0;
+      sum += tmp[addIdx * cols + i] - tmp[subIdx * cols + i];
+    }
+  }
+}
+
+function getOverlayCanvas(kind: "relief" | "chrome"): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
+  if (typeof document === "undefined") return null;
+  if (kind === "relief") {
+    if (!cachedReliefCanvas) {
+      cachedReliefCanvas = document.createElement("canvas");
+      cachedReliefCanvas.width = W;
+      cachedReliefCanvas.height = H;
+      cachedReliefCtx = cachedReliefCanvas.getContext("2d");
+    }
+    return cachedReliefCtx ? { canvas: cachedReliefCanvas, ctx: cachedReliefCtx } : null;
+  }
+  if (!cachedChromeCanvas) {
+    cachedChromeCanvas = document.createElement("canvas");
+    cachedChromeCanvas.width = W;
+    cachedChromeCanvas.height = H;
+    cachedChromeCtx = cachedChromeCanvas.getContext("2d");
+  }
+  return cachedChromeCtx ? { canvas: cachedChromeCanvas, ctx: cachedChromeCtx } : null;
 }
 
 export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
@@ -80,7 +201,18 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
     );
   const cols = baseSim.cols;
   const rows = baseSim.rows;
-  const sim = sculptOps && sculptOps.length ? applySculptOps(baseSim, sculptOps) : baseSim;
+  const hasOps = Boolean(sculptOps && sculptOps.length);
+  let sim: WorldSimulation = baseSim;
+  let sculptDirty: SculptDirtyRect | null = null;
+  if (hasOps && sculptOps) {
+    const res = applySculptOpsPooled(baseSim, sculptOps, pooledSculpt);
+    sim = res.sim;
+    sculptDirty = res.dirty;
+  } else {
+    pooledSculpt.appliedBase = null;
+    pooledSculpt.appliedOps = [];
+    pooledSculpt.sim = null;
+  }
   const { heights, biome, temp, moisture, realms, seaDist, riverMask, lakeMask, riparian } = sim;
   const count = cols * rows;
 
@@ -127,54 +259,82 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
 
   const ringScale = cols / 960;
 
-  // Precompute continuous Whittaker land albedo + land-masked spatial ecotone feathering
-  // so biome transitions look painterly, geographic, and seamless (never discrete polygon steps,
-  // while still honoring manual Biome Brush / Raise Land edits cleanly without ocean bleed!).
-  const { localR, localG, localB, landW } = getPooledEcotoneBuffers(count);
+  // Precompute continuous Whittaker land albedo + pooled land-masked spatial ecotone feathering
+  // localized strictly to the dirty brush bounding box when sculpting (0 MB/frame GC!).
+  const { localR, localG, localB, landW, blurTmp, blurR, blurG, blurB, blurW } = getPooledEcotoneBuffers(count);
   const invColsM1 = 1 / Math.max(1, cols - 1);
   const invRowsM1 = 1 / Math.max(1, rows - 1);
   const hasSculptDiff = sim !== baseSim;
-
-  for (let k = 0; k < count; k++) {
-    const h = heights[k];
-    if (h < 0) {
-      localR[k] = 0;
-      localG[k] = 0;
-      localB[k] = 0;
-      landW[k] = 0;
-      continue;
-    }
-    const col = k % cols;
-    const row = (k / cols) | 0;
-    const nx = col * invColsM1;
-    const ny = row * invRowsM1;
-
-    // Subtle multi-frequency ecotone dither so vegetation boundaries feather organically
-    const ecoWave =
-      Math.sin(nx * 46 + ny * 31 + 1.3) * 0.020 +
-      Math.cos(nx * 88 - ny * 74 + 2.9) * 0.014;
-
-    const userOverrodeBiome = hasSculptDiff && (biome[k] !== baseSim.biome[k] || baseSim.heights[k] < 0);
-    const c: RGB = userOverrodeBiome
-      ? (biomePalette[biome[k]] ?? biomePalette[6])
-      : sampleContinuousBiomeColor(
-          h,
-          Math.max(0, Math.min(1, temp[k] + ecoWave * 0.65)),
-          Math.max(0, Math.min(1, moisture[k] + ecoWave)),
-          biomePalette,
-        );
-
-    localR[k] = c[0];
-    localG[k] = c[1];
-    localB[k] = c[2];
-    landW[k] = 1;
-  }
-
   const ecotoneRad = Math.max(2, Math.round(cols / 84));
-  const blurR = blur2D(localR, cols, rows, ecotoneRad);
-  const blurG = blur2D(localG, cols, rows, ecotoneRad);
-  const blurB = blur2D(localB, cols, rows, ecotoneRad);
-  const blurW = blur2D(landW, cols, rows, ecotoneRad);
+
+  const canReuseEcotone =
+    ecotoneValid &&
+    ecotoneBaseSim === baseSim &&
+    ecotoneTheme === worldTheme &&
+    ecotoneCols === cols &&
+    ecotoneRows === rows &&
+    (hasSculptDiff || !ecotoneHadSculpt);
+
+  const needsFullEcotone = !canReuseEcotone || (sculptDirty !== null && sculptDirty.full);
+
+  if (needsFullEcotone || sculptDirty !== null) {
+    const ux0 = needsFullEcotone ? 0 : Math.max(0, sculptDirty!.minX);
+    const ux1 = needsFullEcotone ? cols - 1 : Math.min(cols - 1, sculptDirty!.maxX);
+    const uy0 = needsFullEcotone ? 0 : Math.max(0, sculptDirty!.minY);
+    const uy1 = needsFullEcotone ? rows - 1 : Math.min(rows - 1, sculptDirty!.maxY);
+
+    for (let row = uy0; row <= uy1; row++) {
+      const ny = row * invRowsM1;
+      const rowOff = row * cols;
+      for (let col = ux0; col <= ux1; col++) {
+        const k = rowOff + col;
+        const h = heights[k];
+        if (h < 0) {
+          localR[k] = 0;
+          localG[k] = 0;
+          localB[k] = 0;
+          landW[k] = 0;
+          continue;
+        }
+        const nx = col * invColsM1;
+        const ecoWave =
+          Math.sin(nx * 46 + ny * 31 + 1.3) * 0.020 +
+          Math.cos(nx * 88 - ny * 74 + 2.9) * 0.014;
+
+        const userOverrodeBiome = hasSculptDiff && (biome[k] !== baseSim.biome[k] || baseSim.heights[k] < 0);
+        const c: RGB = userOverrodeBiome
+          ? (biomePalette[biome[k]] ?? biomePalette[6])
+          : sampleContinuousBiomeColor(
+              h,
+              Math.max(0, Math.min(1, temp[k] + ecoWave * 0.65)),
+              Math.max(0, Math.min(1, moisture[k] + ecoWave)),
+              biomePalette,
+            );
+
+        localR[k] = c[0];
+        localG[k] = c[1];
+        localB[k] = c[2];
+        landW[k] = 1;
+      }
+    }
+
+    const bx0 = needsFullEcotone ? 0 : Math.max(0, ux0 - ecotoneRad);
+    const bx1 = needsFullEcotone ? cols - 1 : Math.min(cols - 1, ux1 + ecotoneRad);
+    const by0 = needsFullEcotone ? 0 : Math.max(0, uy0 - ecotoneRad);
+    const by1 = needsFullEcotone ? rows - 1 : Math.min(rows - 1, uy1 + ecotoneRad);
+
+    blur2DInto(localR, blurR, blurTmp, cols, rows, ecotoneRad, bx0, bx1, by0, by1);
+    blur2DInto(localG, blurG, blurTmp, cols, rows, ecotoneRad, bx0, bx1, by0, by1);
+    blur2DInto(localB, blurB, blurTmp, cols, rows, ecotoneRad, bx0, bx1, by0, by1);
+    blur2DInto(landW, blurW, blurTmp, cols, rows, ecotoneRad, bx0, bx1, by0, by1);
+
+    ecotoneValid = true;
+    ecotoneBaseSim = baseSim;
+    ecotoneTheme = worldTheme;
+    ecotoneCols = cols;
+    ecotoneRows = rows;
+    ecotoneHadSculpt = hasSculptDiff;
+  }
 
   const elevAt = (k: number) =>
     showRivers ? heights[k] - riparian[k] * 0.048 - riverMask[k] * 0.075 : heights[k];
@@ -343,7 +503,8 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
         const lDepth = lakeMask[k];
         const lakeEdge =
           lakeMask[left] <= 0.08 || lakeMask[right] <= 0.08 || lakeMask[top] <= 0.08 || lakeMask[bottom] <= 0.08;
-        if (lakeEdge) {
+        const riverBreach = showRivers && riverMask[k] >= 0.42;
+        if (lakeEdge && !riverBreach) {
           const lt = 0.52 * water;
           lr += (coastR - lr) * lt;
           lg += (coastG - lg) * lt;
@@ -361,8 +522,8 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
         }
       }
 
-      // Carved river water blended directly into the shaded riverbank
-      if (showRivers && riverMask[k] > 0.01) {
+      // Carved river water blended directly into shaded riverbanks (skip drawing dark bank inside open lakes)
+      if (showRivers && riverMask[k] > 0.01 && lakeMask[k] <= 0.08) {
         const w = riverMask[k];
         if (w < 0.42) {
           const rt = w * 0.62;
@@ -441,86 +602,118 @@ export function renderWorld(scene: Scene, simOverride?: WorldSimulation) {
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(raster, 0, 0, W, H);
 
-  if ((parchment || isNight) && !preview && water > 0) {
-    drawParchmentRhumbLines(ctx, sim, seed, water);
-  }
+  // Cached lightweight relief & political feature overlay: rebuilt when idle and blitted during
+  // interactive drags/sculpting so mountains, forests, and capitals never pop off on drag start.
+  if (!preview && !scene.albedo3D) {
+    const reliefBaseKey = `${seed}|${worldStyle}|${worldTheme}|${worldClimate}|${worldSeaLevel}|${showRelief ? 1 : 0}|${base.toFixed(2)}|${political.toFixed(2)}`;
+    const lastOp = sculptOps?.length ? sculptOps[sculptOps.length - 1] : null;
+    const sculptSig = lastOp ? `${sculptOps!.length}:${lastOp.id ?? ""}:${lastOp.x}:${lastOp.y}` : "0";
+    const reliefFullKey = `${reliefBaseKey}|${cols}x${rows}|${sculptSig}`;
+    const reliefLayer = getOverlayCanvas("relief");
 
-  // Continental-scale hand-inked woodland canopies, biome detail stamps & 3-tier cordillera ranges
-  if (showRelief && !preview && !scene.interactive) {
-    drawWoodlandCanopies(ctx, sim, seed, parchment || isPoliticalTheme, base);
-    drawBiomeDetailStamps(ctx, sim, seed, worldTheme, base);
-    drawMountainRange(ctx, sim, seed, parchment || isPoliticalTheme, base);
-  }
-
-  // Natural overland trade corridors & unlabeled capital emblems in Political Atlas / Borders mode
-  if (political > 0 && !preview && !scene.interactive) {
-    ctx.save();
-    ctx.globalAlpha *= political;
-    if (sim.tradeRoutes?.length) {
-      ctx.strokeStyle = isNight ? "rgba(214, 178, 132, 0.42)" : "rgba(68, 44, 28, 0.42)";
-      ctx.lineWidth = 1.05;
-      ctx.setLineDash([3.5, 3.5]);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      for (const route of sim.tradeRoutes) {
-        if (route.length < 2) continue;
-        ctx.beginPath();
-        ctx.moveTo(route[0][0], route[0][1]);
-        for (let r = 1; r < route.length; r++) {
-          ctx.lineTo(route[r][0], route[r][1]);
+    if (reliefLayer && !scene.interactive && cachedReliefFullKey !== reliefFullKey) {
+      const rCtx = reliefLayer.ctx;
+      rCtx.clearRect(0, 0, W, H);
+      if (showRelief) {
+        drawWoodlandCanopies(rCtx, sim, seed, parchment || isPoliticalTheme, base);
+        drawBiomeDetailStamps(rCtx, sim, seed, worldTheme, base);
+        drawMountainRange(rCtx, sim, seed, parchment || isPoliticalTheme, base);
+      }
+      if (political > 0) {
+        rCtx.save();
+        rCtx.globalAlpha *= political;
+        if (sim.tradeRoutes?.length) {
+          rCtx.strokeStyle = isNight ? "rgba(214, 178, 132, 0.42)" : "rgba(68, 44, 28, 0.42)";
+          rCtx.lineWidth = 1.05;
+          rCtx.setLineDash([3.5, 3.5]);
+          rCtx.lineCap = "round";
+          rCtx.lineJoin = "round";
+          for (const route of sim.tradeRoutes) {
+            if (route.length < 2) continue;
+            rCtx.beginPath();
+            rCtx.moveTo(route[0][0], route[0][1]);
+            for (let r = 1; r < route.length; r++) {
+              rCtx.lineTo(route[r][0], route[r][1]);
+            }
+            rCtx.stroke();
+          }
+          rCtx.setLineDash([]);
         }
-        ctx.stroke();
+        if (sim.capitals?.length) {
+          const capFill = isNight ? AP.c464 : AP.c465;
+          const capStroke = isNight ? AP.c466 : AP.c467;
+          const capRing = isNight ? "rgba(205, 138, 110, 0.72)" : "rgba(184, 92, 58, 0.65)";
+          for (const cap of sim.capitals) {
+            const cx = cap.x * W;
+            const cy = cap.y * H;
+            rCtx.fillStyle = capRing;
+            rCtx.beginPath();
+            rCtx.arc(cx, cy, 5.2, 0, Math.PI * 2);
+            rCtx.fill();
+            rCtx.fillStyle = capFill;
+            rCtx.strokeStyle = capStroke;
+            rCtx.lineWidth = 1.1;
+            rCtx.beginPath();
+            rCtx.arc(cx, cy, 3.0, 0, Math.PI * 2);
+            rCtx.fill();
+            rCtx.stroke();
+          }
+        }
+        rCtx.restore();
       }
-      ctx.setLineDash([]);
+      cachedReliefFullKey = reliefFullKey;
+      cachedReliefBaseKey = reliefBaseKey;
     }
-    if (sim.capitals?.length) {
-      const capFill = isNight ? AP.c464 : AP.c465;
-      const capStroke = isNight ? AP.c466 : AP.c467;
-      const capRing = isNight ? "rgba(205, 138, 110, 0.72)" : "rgba(184, 92, 58, 0.65)";
-      for (const cap of sim.capitals) {
-        const cx = cap.x * W;
-        const cy = cap.y * H;
-        ctx.fillStyle = capRing;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 5.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = capFill;
-        ctx.strokeStyle = capStroke;
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 3.0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
 
-  // Author-placed vector stamps (from Stamp Brush — 2D only; 3D renders real Three.js meshes!)
-  if (sculptOps && sculptOps.length && !preview && !scene.albedo3D) {
-    const stampOps = sculptOps
-      .filter((op) => op.k === "stamp" && op.st)
-      .sort((a, b) => a.y - b.y);
-    if (stampOps.length) {
-      const stampPal = stampPaletteForTheme(worldTheme);
-      for (const op of stampOps) {
-        if (!op.st) continue;
-        drawCartoStamp(ctx, op.st, op.x * W, op.y * H, Math.max(0.55, op.r * 22), stampPal);
+    if (reliefLayer && cachedReliefBaseKey === reliefBaseKey) {
+      ctx.drawImage(reliefLayer.canvas, 0, 0, W, H);
+    }
+
+    // Author-placed vector stamps (from Stamp Brush — 2D only; 3D renders real Three.js meshes!)
+    if (sculptOps && sculptOps.length) {
+      const stampOps = sculptOps
+        .filter((op) => op.k === "stamp" && op.st)
+        .sort((a, b) => a.y - b.y);
+      if (stampOps.length) {
+        const stampPal = stampPaletteForTheme(worldTheme);
+        for (const op of stampOps) {
+          if (!op.st) continue;
+          drawCartoStamp(ctx, op.st, op.x * W, op.y * H, Math.max(0.55, op.r * 22), stampPal);
+        }
       }
     }
-  }
 
-  if (!preview && !scene.interactive) {
-    drawRhumbLines(ctx, 88, H - 82, W * 1.15, parchment ? 0.08 : 0.06, parchment ? "92, 68, 42" : "218, 178, 126");
-    drawOrnateCompassRose(
-      ctx,
-      88,
-      H - 82,
-      30,
-      parchment ? "rgba(74, 52, 32, 0.82)" : "rgba(218, 178, 126, 0.78)",
-      "rgba(184, 92, 58, 0.92)",
-    );
-    drawAtlasDegreeFrame(ctx, W, H);
-    drawMapVignette(ctx, W, H, parchment ? 0.24 : 0.22);
+    // Single unified cartographic compass + rhumb network + degree frame + vignette
+    // (eliminates duplicate overlapping rhumb starbursts in parchment/night modes)
+    const chromeKey = `${parchment ? 1 : 0}|${isNight ? 1 : 0}|${water > 0 ? 1 : 0}`;
+    const chromeLayer = getOverlayCanvas("chrome");
+    if (chromeLayer && !scene.interactive && cachedChromeKey !== chromeKey) {
+      const cCtx = chromeLayer.ctx;
+      cCtx.clearRect(0, 0, W, H);
+      if (water > 0) {
+        drawRhumbLines(
+          cCtx,
+          88,
+          H - 82,
+          W * 1.15,
+          parchment ? 0.10 : isNight ? 0.08 : 0.06,
+          parchment ? "92, 68, 42" : isNight ? "205, 138, 110" : "218, 178, 126",
+        );
+      }
+      drawOrnateCompassRose(
+        cCtx,
+        88,
+        H - 82,
+        30,
+        parchment ? "rgba(74, 52, 32, 0.82)" : "rgba(218, 178, 126, 0.78)",
+        "rgba(184, 92, 58, 0.92)",
+      );
+      drawAtlasDegreeFrame(cCtx, W, H);
+      drawMapVignette(cCtx, W, H, parchment ? 0.24 : 0.22);
+      cachedChromeKey = chromeKey;
+    }
+    if (chromeLayer && cachedChromeKey === chromeKey) {
+      ctx.drawImage(chromeLayer.canvas, 0, 0, W, H);
+    }
   }
 }

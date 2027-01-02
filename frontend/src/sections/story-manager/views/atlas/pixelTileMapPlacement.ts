@@ -10,13 +10,16 @@ export function pickFrontingCompassDir(
   genre: PixelAtlasGenre,
   slug: string,
   rng: () => number,
+  assumeDirectional = false,
 ): PixelAtlasCompassDir | null {
   const { hasS, hasE, hasW, hasN } = frontage;
   if (!hasS && !hasE && !hasW && !hasN) return null;
-  if (hasS && hasE && hasAtlasSprite(genre, `${slug}-se`) && rng() < 0.42) return "se";
-  if (hasS && hasW && hasAtlasSprite(genre, `${slug}-sw`) && rng() < 0.42) return "sw";
-  if (hasN && hasE && hasAtlasSprite(genre, `${slug}-ne`) && rng() < 0.42) return "ne";
-  if (hasN && hasW && hasAtlasSprite(genre, `${slug}-nw`) && rng() < 0.42) return "nw";
+  if (!assumeDirectional) {
+    if (hasS && hasE && hasAtlasSprite(genre, `${slug}-se`) && rng() < 0.42) return "se";
+    if (hasS && hasW && hasAtlasSprite(genre, `${slug}-sw`) && rng() < 0.42) return "sw";
+    if (hasN && hasE && hasAtlasSprite(genre, `${slug}-ne`) && rng() < 0.42) return "ne";
+    if (hasN && hasW && hasAtlasSprite(genre, `${slug}-nw`) && rng() < 0.42) return "nw";
+  }
   if (hasS) return "s";
   if (hasE) return "e";
   if (hasW) return "w";
@@ -459,8 +462,49 @@ export function carveRoadLine(grid: TileCell[][], c1: number, r1: number, c2: nu
 }
 
 /**
- * Generates and renders a complete, cohesive, grid-aligned v2 pixel-art City map
- * with real urban design (auto-tiled road network, zoned blocks, strict road-frontage
- * buildings, vehicles on roads, genre-authentic civic plazas & parks).
- * Returns `false` if the target pixel atlas is still loading so caller can fall back.
+ * Carves a 4-connected stepped diagonal or meandering road between `(c1, r1)` and `(c2, r2)`,
+ * alternating C and R steps (with optional organic waypoint wobble) so avenues never look
+ * like harsh 90-degree L-bends. Returns the ordered grid polyline.
  */
+export function carveSteppedRoad(
+  grid: TileCell[][],
+  c1: number,
+  r1: number,
+  c2: number,
+  r2: number,
+  skipWater = false,
+): Array<[number, number]> {
+  const pts: Array<[number, number]> = [];
+  let c = Math.max(0, Math.min(COLS - 1, Math.round(c1)));
+  let r = Math.max(0, Math.min(ROWS - 1, Math.round(r1)));
+  const tc = Math.max(0, Math.min(COLS - 1, Math.round(c2)));
+  const tr = Math.max(0, Math.min(ROWS - 1, Math.round(r2)));
+  const mark = (cc: number, rr: number) => {
+    if (!inBounds(cc, rr)) return;
+    if (skipWater && grid[rr][cc].water) return;
+    grid[rr][cc].road = true;
+    pts.push([cc, rr]);
+  };
+  mark(c, r);
+  const dcTotal = Math.abs(tc - c);
+  const drTotal = Math.abs(tr - r);
+  const sc = tc >= c ? 1 : -1;
+  const sr = tr >= r ? 1 : -1;
+  let err = dcTotal - drTotal;
+  let guard = (COLS + ROWS) * 2;
+  while ((c !== tc || r !== tr) && guard-- > 0) {
+    if (c === tc) {
+      r += sr;
+    } else if (r === tr) {
+      c += sc;
+    } else if (err >= 0) {
+      c += sc;
+      err -= drTotal;
+    } else {
+      r += sr;
+      err += dcTotal;
+    }
+    mark(c, r);
+  }
+  return pts;
+}

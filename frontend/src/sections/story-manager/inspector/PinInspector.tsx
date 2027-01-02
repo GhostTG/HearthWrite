@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Field, SwatchField, TextAreaField, TextField, ToggleField } from "../../../shared/h3/FieldSet";
 import { Inspector } from "../../../shared/h3/Inspector";
 import { flattenChapters, linkedTo } from "../format";
@@ -11,7 +11,11 @@ import {
 import { PinGlyph } from "../views/atlas/atlasSurfaceShared";
 import { LinkRows } from "./LinkRows";
 import { axisValue, MAX_KEYFRAMES, readKeyframes, resolveMarkerAtTime, type Keyframe, type TemporalDraft } from "../views/atlas/temporal";
-import { parsePinPresets, routeDistanceKm, travelEstimates, validHexColor } from "../views/atlas/atlasMeasure";
+import { parsePinPresets, routeTravelSummary, validHexColor } from "../views/atlas/atlasMeasure";
+import { flattenStoryChapters, markerMentionToken } from "../views/atlas/atlasReaderPreview";
+import { presetOf, styleOf, worldClimateOf, worldSeaLevelOf, type WorldStyle } from "../views/atlas/presets";
+import { applySculptOps, parseSculptOps } from "../views/atlas/worldSculpt";
+import { getCachedWorldSim } from "../views/atlas/worldWorkerClient";
 import { ColorWheelPicker } from "../views/atlas/ColorWheelPicker";
 import { tick } from "../views/chronology";
 
@@ -114,8 +118,10 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
   const [end, setEnd] = useState(entity.attrs.lifespan_end || "");
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [copiedMention, setCopiedMention] = useState(false);
   const [draftRotation, setDraftRotation] = useState<number | null>(null);
   const [draftCurve, setDraftCurve] = useState<number | null>(null);
+  const orderedChapters = useMemo(() => flattenStoryChapters(tree), [tree]);
   const entityRef = useRef(entity);
   const deskRef = useRef(desk);
   const pendingPatchRef = useRef<Record<string, string> | null>(null);
@@ -142,6 +148,22 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
   useEffect(() => () => flushDebouncedSave(), [flushDebouncedSave]);
 
   const map = currentMap(entities, desk.entityId, desk.atlasMapId);
+  const routeSim = useMemo(() => {
+    if (point.kind !== "route" || !map || presetOf(map.attrs) !== "world") return null;
+    const base = getCachedWorldSim(
+      map.attrs.seed || String(map.id),
+      styleOf(map.attrs.map_style, "world") as WorldStyle,
+      worldClimateOf(map.attrs.climate),
+      worldSeaLevelOf(map.attrs.sea_level),
+    );
+    if (!base) return null;
+    const ops = parseSculptOps(map.attrs.sculpt_ops);
+    return ops.length ? applySculptOps(base, ops) : base;
+  }, [point.kind, map]);
+  const mentionToken = markerMentionToken(entity.attrs.label || entity.name || kind, entity.id);
+  const revealVal = entity.attrs.reveal_chapter || "";
+  const revealNum = Number(revealVal);
+  const hasCustomReveal = Boolean(revealVal && Number.isFinite(revealNum) && revealNum > 0 && !orderedChapters.some((ch) => ch.order === Math.trunc(revealNum)));
   const draft = temporalDraft?.id === entity.id && temporalDraft.frame.t === playhead ? temporalDraft : null;
   const state = playhead !== undefined && !desk.atlasDraft && map?.id === entity.parent_id && map.attrs.temporal_enabled === "1"
     ? resolveMarkerAtTime(entity, playhead, true, draft?.frame)
@@ -195,8 +217,16 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
         desk.fail(new Error(`A marker can have up to ${MAX_KEYFRAMES} keyframes.`));
         return;
       }
-      const { x, y, swatch, label, hidden } = state;
-      next.push({ t: playhead, x, y, swatch, label, hidden });
+      const { x, y, swatch, label, hidden, points } = state;
+      next.push({
+        t: playhead,
+        x,
+        y,
+        swatch,
+        label,
+        hidden,
+        ...(point.kind === "region" && points.length >= 3 ? { points } : {}),
+      });
     }
     void saveTemporal({ keyframes: JSON.stringify(next.sort((a, b) => a.t - b.t)) }, true);
   }
@@ -358,6 +388,41 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
           </select>
         </label>
       ) : null}
+      <label className="field">
+        <span>Reveal at chapter</span>
+        <select
+          aria-label="Reveal at chapter"
+          value={revealVal}
+          onChange={(event) => save({ reveal_chapter: event.target.value })}
+        >
+          <option value="">Always visible</option>
+          {orderedChapters.map((ch) => (
+            <option key={ch.id} value={String(ch.order)}>Ch. {ch.order} — {ch.title}</option>
+          ))}
+          {hasCustomReveal ? <option value={revealVal}>Ch. {Math.trunc(revealNum)}</option> : null}
+        </select>
+      </label>
+      <div className="field">
+        <span>Chapter mention</span>
+        <div className="atlas-prop-row" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <code style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "0.75rem", padding: "4px 6px", borderRadius: "var(--r-sm)", background: "var(--well)", border: "1px solid var(--cline)" }}>
+            {mentionToken}
+          </code>
+          <button
+            type="button"
+            className="hw-sm-btn"
+            aria-label="Copy chapter mention"
+            onClick={() => {
+              void navigator.clipboard?.writeText(mentionToken).then(() => {
+                setCopiedMention(true);
+                window.setTimeout(() => setCopiedMention(false), 1400);
+              }).catch(() => undefined);
+            }}
+          >
+            {copiedMention ? "Copied" : "Copy"}
+          </button>
+        </div>
+      </div>
       {point.kind === "pin" ? (
         <div className="field">
           <span>Icon</span>
@@ -395,14 +460,22 @@ export function PinInspector({ entity, playhead, temporalDraft, onDraft }: {
         />
       </div>
       {point.kind === "route" ? (() => {
-        const km = routeDistanceKm(point.points, Number(map?.attrs.scale_km || map?.attrs.width_km || 1000) || 1000);
-        const est = travelEstimates(km);
+        const widthKm = Number(map?.attrs.scale_km || map?.attrs.width_km || 1000) || 1000;
+        const est = routeTravelSummary(point.points, widthKm, routeSim);
+        const isSpace = map?.attrs.map_setting === "scifi" || map?.attrs.preset === "orbital" || map?.attrs.preset === "planet";
         return (
           <>
             <div className="field atlas-measure-box">
               <span>Distance &amp; travel</span>
-              <strong>{km.toLocaleString()} km</strong>
-              <small>Foot {est.footDays}d · Horse {est.horseDays}d · Ship {est.shipDays}d</small>
+              <strong>{est.distanceKm.toLocaleString()} km</strong>
+              <small>
+                Foot {est.footDays}d · Horse {est.horseDays}d · Ship {est.shipDays}d
+                {isSpace ? ` · FTL ${est.ftlHours}h` : ""}
+              </small>
+              {est.terrainSampled ? (
+                <small>Mtn {est.mountainPct}% · Forest {est.forestPct}% · Water {est.waterPct}%</small>
+              ) : null}
+              {est.warning ? <small style={{ color: "var(--bad)" }}>{est.warning}</small> : null}
             </div>
             <div className="field">
               <span>Path</span>

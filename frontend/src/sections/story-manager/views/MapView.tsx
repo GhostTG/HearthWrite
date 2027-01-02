@@ -17,8 +17,17 @@ import {
   STARTER_WORLD_TEMPLATES,
   type StarterWorldTemplate,
 } from "./atlas/atlasTemplates";
-import { WORLD_SETTINGS, worldSettingOf, type WorldSetting } from "./atlas/mapModel";
-import { newSeed, PRESETS, type Preset } from "./atlas/presets";
+import {
+  parseParentGeoContext,
+  sampleParentGeoAttrs,
+  suggestChildStyle,
+  WORLD_SETTINGS,
+  worldSettingOf,
+  type WorldSetting,
+} from "./atlas/mapModel";
+import { newSeed, PRESETS, presetOf, styleOf, worldClimateOf, worldSeaLevelOf, type Preset, type WorldStyle } from "./atlas/presets";
+import { applySculptOps, parseSculptOps } from "./atlas/worldSculpt";
+import { getCachedWorldSim, requestWorldSim } from "./atlas/worldWorkerClient";
 import { currentMap, storyMaps } from "./mapLinks";
 import { mapMarkerAttrs } from "./mapMarkers";
 import "./map-surface.css";
@@ -55,13 +64,29 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
       const data = file ? await postManager(desk.boot, "hw_story_manager_media_upload", { file, size: "large" }) : null;
       const mediaId = Number(data?.media_id || 0);
       if (file && !mediaId) throw new Error("Image upload did not return an attachment.");
-      const inheritedAttrs: Record<string, string> = parentMap
-        ? {
-            parent_geo_id: String(parentMap.id),
-            ...(parentMap.attrs.climate ? { climate: parentMap.attrs.climate } : {}),
-            ...(parentMap.attrs.sea_level ? { sea_level: parentMap.attrs.sea_level } : {}),
+      let inheritedAttrs: Record<string, string> = {};
+      if (parentMap) {
+        const portalPin = draft?.portalId
+          ? desk.payload.entities.find((e) => e.id === draft.portalId && e.entity_type === "map_marker")
+          : undefined;
+        const xPct = Number(portalPin?.attrs.x ?? 50);
+        const yPct = Number(portalPin?.attrs.y ?? 50);
+        let parentSim = null;
+        if (presetOf(parentMap.attrs) === "world") {
+          const ws = styleOf(parentMap.attrs.map_style, "world") as WorldStyle;
+          const wc = worldClimateOf(parentMap.attrs.climate);
+          const wsl = worldSeaLevelOf(parentMap.attrs.sea_level);
+          const pSeed = parentMap.attrs.seed || String(parentMap.id);
+          const base = getCachedWorldSim(pSeed, ws, wc, wsl) ?? (await requestWorldSim(pSeed, ws, wc, wsl));
+          if (base) {
+            const ops = parseSculptOps(parentMap.attrs.sculpt_ops);
+            parentSim = ops.length ? applySculptOps(base, ops) : base;
           }
-        : {};
+        }
+        inheritedAttrs = sampleParentGeoAttrs(parentMap, Number.isFinite(xPct) ? xPct : 50, Number.isFinite(yPct) ? yPct : 50, parentSim);
+        const suggestedStyle = suggestChildStyle(preset, parseParentGeoContext(inheritedAttrs));
+        if (suggestedStyle) inheritedAttrs.map_style = suggestedStyle;
+      }
       const saved = await desk.saveEntity({
         entity_type: "map",
         parent_id: draft?.parentId,
@@ -70,11 +95,11 @@ export function MapView(temporal: Omit<ComponentProps<typeof AtlasSurface>, "map
         attrs: {
           base: preset === "image" ? "image" : "sketch",
           preset,
-          map_setting: setting,
           map_lighting: preset === "dungeon" ? "night" : "day",
           seed: newSeed(),
           temporal_enabled: "0",
           ...inheritedAttrs,
+          map_setting: setting,
           ...(draft?.portalId ? { portal_id: String(draft.portalId) } : {}),
           ...(data ? { image_url: String(data.media_url || ""), w: String(data.width || ""), h: String(data.height || "") } : {}),
         },
