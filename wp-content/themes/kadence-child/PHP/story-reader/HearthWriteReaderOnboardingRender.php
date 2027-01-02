@@ -88,7 +88,9 @@ if (!function_exists('hw_reader_onboarding_render')) {
      * @return string
      */
     function hw_reader_onboarding_render(int $user_id, int $step): string {
-        $step = max(1, min(4, $step));
+        $v2_halls = function_exists('hw_reader_onboarding_communities_v2_enabled') && hw_reader_onboarding_communities_v2_enabled();
+        $total_steps = $v2_halls ? 5 : 4;
+        $step = max(1, min($total_steps, $step));
         $tiles = hw_reader_onboarding_genre_tiles();
         if (!$tiles) {
             return '';
@@ -107,12 +109,7 @@ if (!function_exists('hw_reader_onboarding_render')) {
         $tags = hw_reader_onboarding_tags();
         $reader_key = 'user_' . $user_id;
         $shelf_counts = hw_reader_onboarding_shelf_counts($reader_key);
-        $shelf_labels = [
-            'want_to_read' => __('Want to Read', 'default'),
-            'currently_reading' => __('Reading', 'default'),
-            'completed' => __('Finished', 'default'),
-            'on_hold' => __('On hold', 'default'),
-        ];
+        $shelf_labels = ['want_to_read' => __('Want to Read', 'default'), 'currently_reading' => __('Reading', 'default'), 'completed' => __('Finished', 'default'), 'on_hold' => __('On hold', 'default')];
         $following = function_exists('hw_social_follow_list') ? hw_social_follow_list($user_id, 'following', 1, 8) : [];
         if (!is_array($following)) {
             $following = [];
@@ -183,18 +180,17 @@ if (!function_exists('hw_reader_onboarding_render')) {
                 }
             }
         }
-        $step_labels = [
-            1 => __('Genres', 'default'),
-            2 => __('Writers', 'default'),
-            3 => __('Tags', 'default'),
-            4 => __('Library', 'default'),
-        ];
+        $step_labels = [1 => __('Genres', 'default'), 2 => __('Writers', 'default'), 3 => __('Tags', 'default'), 4 => __('Library', 'default')];
         $step_subtitles = [
             1 => __('Choose up to three worlds to shape your home shelf and recommendations.', 'default'),
             2 => __('Follow storytellers whose serials catch your eye to keep up with new chapters.', 'default'),
             3 => __('Browse how stories are tagged across HearthWrite and set your reading comfort.', 'default'),
             4 => __('Add your first stories to Want to Read, then head straight into your Library.', 'default'),
         ];
+        if ($v2_halls) {
+            $step_labels[5] = __('Join a hall', 'default');
+            $step_subtitles[5] = __('Meet fellow readers and writers in halls matched to your genres.', 'default');
+        }
         $mature_notes = [
             'hide' => __('Mature-rated stories stay out of your shelves and Explore.', 'default'),
             'blur' => __('Mature stories appear with blurred covers until you open them.', 'default'),
@@ -246,7 +242,7 @@ if (!function_exists('hw_reader_onboarding_render')) {
                 data-step-sub-1="<?php echo esc_attr($step_subtitles[1]); ?>"
                 data-step-sub-2="<?php echo esc_attr($step_subtitles[2]); ?>"
                 data-step-sub-3="<?php echo esc_attr($step_subtitles[3]); ?>"
-                data-step-sub-4="<?php echo esc_attr($step_subtitles[4]); ?>"
+                data-step-sub-4="<?php echo esc_attr($step_subtitles[4]); ?>"<?php echo $v2_halls ? ' data-step-sub-5="' . esc_attr($step_subtitles[5]) . '"' : ''; ?>
                 data-mature-note-hide="<?php echo esc_attr($mature_notes['hide']); ?>"
                 data-mature-note-blur="<?php echo esc_attr($mature_notes['blur']); ?>"
                 data-mature-note-show="<?php echo esc_attr($mature_notes['show']); ?>"
@@ -267,7 +263,7 @@ if (!function_exists('hw_reader_onboarding_render')) {
                     </div>
                     <nav class="m2o-steps m2o-steps--rail" data-hw-reader-onboard-steps aria-label="<?php esc_attr_e('Reader onboarding steps', 'default'); ?>">
                         <div class="m2o-rail-track" aria-hidden="true">
-                            <span class="m2o-rail-fill" data-hw-reader-progress style="width: <?php echo esc_attr((string) (int) round(($step / 4) * 100)); ?>%"></span>
+                            <span class="m2o-rail-fill" data-hw-reader-progress style="width: <?php echo esc_attr((string) (int) round(($step / $total_steps) * 100)); ?>%"></span>
                         </div>
                         <ol>
                             <?php foreach ($step_labels as $index => $label) :
@@ -292,7 +288,7 @@ if (!function_exists('hw_reader_onboarding_render')) {
                                     /* translators: 1: current step number, 2: total steps. */
                                     __('Step <b>%1$d</b> of %2$d', 'default'),
                                     $step,
-                                    4
+                                    $total_steps
                                 ),
                                 ['b' => []]
                             );
@@ -836,6 +832,7 @@ if (!function_exists('hw_reader_onboarding_render')) {
                         </aside>
                     </div>
                 </div>
+                <?php echo ($v2_halls && function_exists('hw_reader_onboarding_step5_html')) ? hw_reader_onboarding_step5_html($user_id, $step, $library_url, $explore_url, $skip_url, $ajax, $nonce) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             </div>
         </main>
         <?php

@@ -247,7 +247,9 @@ if (!function_exists('kchw_hw_php_manifest')) {
             'HearthWriteSocialPosts.php' => 'social/HearthWriteSocialPosts.php',
             'HearthWriteSocialPromptsEvents.php' => 'social/HearthWriteSocialPromptsEvents.php',
             'HearthWriteSocialReact.php' => 'social/HearthWriteSocialReact.php',
+            'HearthWriteSocialReadingClubs.php' => 'social/HearthWriteSocialReadingClubs.php',
             'HearthWriteSocialSchema.php' => 'social/HearthWriteSocialSchema.php',
+            'HearthWriteSocialSprints.php' => 'social/HearthWriteSocialSprints.php',
             'HearthWriteSuggestions.php' => 'social/HearthWriteSuggestions.php',
             'HearthWriteSuggestionsApi.php' => 'social/HearthWriteSuggestionsApi.php',
 

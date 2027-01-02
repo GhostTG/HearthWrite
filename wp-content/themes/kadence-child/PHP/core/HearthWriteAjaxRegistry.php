@@ -462,6 +462,15 @@ if (!function_exists('hw_ajax_action_registry')) {
             'hw_public_shelves_for_story' => ['mutating' => false, 'auth' => 'guest', 'nonce' => 'hw_story_nonce', 'limit' => 120, 'window' => 60],
             'hw_save_taste_neighbors_pref' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 3600],
             'hw_author_milestone_thank_you' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 5, 'window' => 3600],
+
+            /* Wave 5A: Dark-Launched Communities v2 — Reading Clubs & Hearth Sprints */
+            'hw_community_club_list' => ['mutating' => false, 'auth' => 'guest', 'nonce' => 'hw_story_nonce', 'limit' => 120, 'window' => 60],
+            'hw_community_club_save' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 20, 'window' => 3600],
+            'hw_community_club_checkpoint_save' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 40, 'window' => 3600],
+            'hw_community_sprint_list' => ['mutating' => false, 'auth' => 'guest', 'nonce' => 'hw_story_nonce', 'limit' => 120, 'window' => 60],
+            'hw_community_sprint_start' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 15, 'window' => 3600],
+            'hw_community_sprint_join' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 60, 'window' => 60],
+            'hw_community_sprint_log' => ['mutating' => true, 'auth' => 'login', 'nonce' => 'hw_story_nonce', 'limit' => 60, 'window' => 60],
         ];
 
         /**
@@ -623,6 +632,28 @@ if (!function_exists('hw_ajax_registry_guard')) {
             $early_readers = dirname(__DIR__) . '/story-reader/HearthWriteEarlyReaders.php';
             if (is_readable($early_readers)) {
                 require_once $early_readers;
+            }
+        }
+
+        // Lazily load Wave 5A Communities v2 Reading Clubs handlers.
+        if (
+            in_array($action, ['hw_community_club_list', 'hw_community_club_save', 'hw_community_club_checkpoint_save'], true)
+            && !function_exists('hw_social_reading_clubs_install')
+        ) {
+            $reading_clubs = dirname(__DIR__) . '/social/HearthWriteSocialReadingClubs.php';
+            if (is_readable($reading_clubs)) {
+                require_once $reading_clubs;
+            }
+        }
+
+        // Lazily load Wave 5A Communities v2 Hearth Sprints handlers.
+        if (
+            in_array($action, ['hw_community_sprint_list', 'hw_community_sprint_start', 'hw_community_sprint_join', 'hw_community_sprint_log'], true)
+            && !function_exists('hw_social_sprints_install')
+        ) {
+            $sprints = dirname(__DIR__) . '/social/HearthWriteSocialSprints.php';
+            if (is_readable($sprints)) {
+                require_once $sprints;
             }
         }
     }

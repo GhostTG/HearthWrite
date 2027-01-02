@@ -649,3 +649,142 @@ if (!function_exists('hw_reader_onboarding_shelf_counts')) {
         return $counts;
     }
 }
+
+if (!function_exists('hw_reader_onboarding_communities_v2_enabled')) {
+    function hw_reader_onboarding_communities_v2_enabled(): bool {
+        if (!function_exists('hw_communities_v2_expansion_enabled')) {
+            $react = dirname(__DIR__) . '/social/HearthWriteSocialReact.php';
+            if (is_readable($react)) require_once $react;
+        }
+        return function_exists('hw_communities_v2_expansion_enabled') && hw_communities_v2_expansion_enabled();
+    }
+}
+
+if (!function_exists('hw_reader_onboarding_matched_communities')) {
+    /**
+     * Dark-launched matchmaker: returns active communities matching hw_reader_genre_prefs,
+     * preferring recent activity and open prompts. Always returns [] when flag is OFF.
+     *
+     * @return list<array{id:int,slug:string,name:string,description:string,category_key:string,member_count:int,open_prompts:int,last_active_at:string,genre_matched:bool,joined:bool,url:string}>
+     */
+    function hw_reader_onboarding_matched_communities(int $user_id, int $limit = 3): array {
+        if (!hw_reader_onboarding_communities_v2_enabled()) return [];
+        $limit = max(1, min(10, absint($limit)));
+        global $wpdb;
+        if (!isset($wpdb) || !is_object($wpdb)) return [];
+
+        $prefix = isset($wpdb->prefix) ? (string) $wpdb->prefix : 'wp_';
+        $tbl = function_exists('hw_social_v2_table') ? (string) hw_social_v2_table('hw_communities') : ($prefix . 'hw_communities');
+        $exists = function_exists('hw_table_exists') ? (bool) hw_table_exists($tbl) : ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tbl)) === $tbl);
+        if (!$exists) return [];
+
+        $raw_prefs = function_exists('hw_profile_reader_genre_prefs')
+            ? hw_profile_reader_genre_prefs($user_id)
+            : (function_exists('get_user_meta') ? get_user_meta($user_id, 'hw_reader_genre_prefs', true) : []);
+        $prefs = [];
+        foreach ((is_array($raw_prefs) ? $raw_prefs : []) as $slug) {
+            $k = sanitize_key((string) $slug);
+            if ($k !== '') {
+                $prefs[$k] = true;
+                if ($k === 'sci-fi') $prefs['science-fiction'] = true;
+                if ($k === 'science-fiction') $prefs['sci-fi'] = true;
+            }
+        }
+        $pref_keys = array_keys($prefs);
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows = (array) $wpdb->get_results($wpdb->prepare(
+            "SELECT id, slug, name, description, category_key, member_count, settings, updated_at FROM %i WHERE status = 'active' ORDER BY member_count DESC, updated_at DESC LIMIT 50",
+            $tbl
+        ), ARRAY_A);
+        if ($rows === []) return [];
+
+        $ids = array_values(array_filter(array_map(static fn($r) => absint($r['id'] ?? 0), $rows)));
+        $open_prompts = [];
+        $last_active = [];
+        $joined = [];
+        if ($ids !== []) {
+            $ph = implode(',', array_fill(0, count($ids), '%d'));
+            $has_tbl = static fn(string $t): bool => (function_exists('hw_table_exists') && hw_table_exists($t)) || $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t;
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+            if ($has_tbl($prefix . 'hw_community_prompts')) {
+                foreach ((array) $wpdb->get_results($wpdb->prepare("SELECT community_id, COUNT(*) AS n FROM %i WHERE community_id IN ({$ph}) AND status = 'open' GROUP BY community_id", array_merge([$prefix . 'hw_community_prompts'], $ids)), ARRAY_A) as $pr) {
+                    $open_prompts[absint($pr['community_id'] ?? 0)] = absint($pr['n'] ?? 0);
+                }
+            }
+            if ($has_tbl($prefix . 'hw_social_posts')) {
+                foreach ((array) $wpdb->get_results($wpdb->prepare("SELECT community_id, MAX(created_at) AS last_at FROM %i WHERE community_id IN ({$ph}) AND status = 'visible' GROUP BY community_id", array_merge([$prefix . 'hw_social_posts'], $ids)), ARRAY_A) as $ar) {
+                    $last_active[absint($ar['community_id'] ?? 0)] = (string) ($ar['last_at'] ?? '');
+                }
+            }
+            if ($user_id > 0 && $has_tbl($prefix . 'hw_community_memberships')) {
+                foreach ((array) $wpdb->get_col($wpdb->prepare("SELECT community_id FROM %i WHERE user_id = %d AND status = 'active' AND community_id IN ({$ph})", array_merge([$prefix . 'hw_community_memberships', $user_id], $ids))) as $jid) {
+                    $joined[absint($jid)] = true;
+                }
+            }
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+        }
+
+        $now_ts = function_exists('current_time') ? (int) current_time('timestamp') : time();
+        $scored = [];
+        foreach ($rows as $row) {
+            $cid = absint($row['id'] ?? 0);
+            if ($cid <= 0) continue;
+            $slug = sanitize_title((string) ($row['slug'] ?? ''));
+            $settings = json_decode((string) ($row['settings'] ?? ''), true);
+            if (!is_array($settings)) $settings = [];
+            $haystack = strtolower($slug . ' ' . (string) ($row['name'] ?? '') . ' ' . (string) ($row['category_key'] ?? '') . ' ' . (string) ($settings['genre_slug'] ?? ''));
+            $genre_matched = false;
+            foreach ($pref_keys as $pk) {
+                if (str_contains($haystack, $pk) || str_contains($haystack, str_replace('-', ' ', $pk))) {
+                    $genre_matched = true;
+                    break;
+                }
+            }
+            $prompts_n = (int) ($open_prompts[$cid] ?? 0);
+            $last_at = (string) ($last_active[$cid] ?? '');
+            $last_ts = $last_at !== '' ? (int) strtotime($last_at) : 0;
+            $score = ($genre_matched ? 100 : 0) + min(30, $prompts_n * 10)
+                + ($last_ts > 0 ? (($now_ts - $last_ts) <= 2592000 ? 25 : 10) : 0) + min(20, absint($row['member_count'] ?? 0));
+            $scored[] = ['score' => $score, 'item' => [
+                'id' => $cid, 'slug' => $slug, 'name' => (string) ($row['name'] ?? ''),
+                'description' => wp_trim_words(wp_strip_all_tags((string) ($row['description'] ?? '')), 18, '…'),
+                'category_key' => sanitize_key((string) ($row['category_key'] ?? '')),
+                'member_count' => absint($row['member_count'] ?? 0), 'open_prompts' => $prompts_n,
+                'last_active_at' => $last_at, 'genre_matched' => $genre_matched, 'joined' => !empty($joined[$cid]),
+                'url' => home_url('/communities/?hw_community=' . rawurlencode($slug)),
+            ]];
+        }
+        usort($scored, static fn(array $a, array $b): int => ($b['score'] <=> $a['score']) ?: ($b['item']['member_count'] <=> $a['item']['member_count']));
+        return array_map(static fn(array $e): array => $e['item'], array_slice($scored, 0, $limit));
+    }
+}
+
+if (!function_exists('hw_reader_onboarding_step5_html')) {
+    /** Optional dark-launched Step 5 ("Join a hall") markup; empty string when flag is OFF. */
+    function hw_reader_onboarding_step5_html(int $user_id, int $step, string $library_url, string $explore_url, string $skip_url, string $ajax, string $nonce): string {
+        if (!hw_reader_onboarding_communities_v2_enabled()) return '';
+        $halls = hw_reader_onboarding_matched_communities($user_id, 3);
+        $html = '<div class="m2o-stage" data-hw-reader-onboard-step="5"' . ($step === 5 ? '' : ' hidden') . '><div class="m2o-cols"><section class="lib-slab m2o-main">'
+            . '<header class="csh"><h2 class="cst" tabindex="-1">' . esc_html__('Join a hall', 'default') . '</h2>'
+            . '<div class="cshr"><a class="cbtn sm" href="' . esc_url($skip_url) . '">' . esc_html__('Skip for now', 'default') . '</a></div></header>';
+        if ($halls !== []) {
+            $html .= '<div class="m2o-writer-grid" data-hw-onboard-halls>';
+            foreach ($halls as $hall) {
+                $is_joined = !empty($hall['joined']);
+                $cid = (int) $hall['id'];
+                $html .= '<article class="md-well m2o-writer-card' . ($is_joined ? ' is-followed' : '') . '" data-hw-onboard-hall="' . esc_attr((string) $cid) . '">'
+                    . '<div class="m2o-writer-info"><div class="m2o-writer-head"><div class="m2o-writer-id"><b>' . esc_html($hall['name']) . '</b>'
+                    . '<span class="m2o-writer-meta">' . esc_html(sprintf(__('%s members', 'default'), number_format_i18n($hall['member_count']))) . '</span></div>'
+                    . '<button type="button" class="cbtn sm' . ($is_joined ? ' is-active' : '') . '" data-hw-onboard-community-join data-ajax-action="hw_social_community_join" data-community-id="' . esc_attr((string) $cid) . '" data-ajax-url="' . esc_url($ajax) . '" data-nonce="' . esc_attr($nonce) . '" aria-pressed="' . ($is_joined ? 'true' : 'false') . '"' . ($is_joined ? ' disabled' : '') . '>' . esc_html($is_joined ? __('Joined', 'default') : __('Join', 'default')) . '</button></div>'
+                    . ($hall['description'] !== '' ? '<p class="m2o-writer-bio">' . esc_html($hall['description']) . '</p>' : '') . '</div></article>';
+            }
+            $html .= '</div>';
+        } else {
+            $html .= '<p class="m2o-empty">' . esc_html__('Explore community halls once you enter your Library.', 'default') . '</p>';
+        }
+        return $html . '<div class="m2o-bar m2o-bar--finale"><button type="button" class="cbtn" data-hw-reader-step-back>' . esc_html__('Back', 'default') . '</button>'
+            . '<div class="m2o-finale-cta-group"><a class="cbtn" href="' . esc_url($explore_url) . '">' . esc_html__('Browse Explore', 'default') . '</a>'
+            . '<a class="cbtn pri" href="' . esc_url($library_url) . '">' . esc_html__('Enter Your Library', 'default') . '</a></div></div></section></div></div>';
+    }
+}

@@ -62,6 +62,25 @@ if (!function_exists('hw_notifications_react_enabled')) {
     }
 }
 
+if (!function_exists('hw_communities_v2_expansion_enabled')) {
+    /**
+     * Master dark-launch rollout gate for Communities v2 expansion
+     * (Reading Clubs, Hearth Sprints, Onboarding Community Matchmaker).
+     * Defaults OFF (`false`); admins can QA-preview with `?hw_comm_v2=1`.
+     */
+    function hw_communities_v2_expansion_enabled(): bool {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin-only QA preview query flag.
+        if (function_exists('current_user_can') && current_user_can('manage_options') && isset($_GET['hw_comm_v2'])) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin-only QA preview query flag.
+            return sanitize_text_field(wp_unslash((string) $_GET['hw_comm_v2'])) === '1';
+        }
+        if (defined('HW_COMMUNITIES_V2_EXPANSION')) {
+            return (bool) HW_COMMUNITIES_V2_EXPANSION;
+        }
+        return (bool) apply_filters('hw_communities_v2_expansion_enabled', false);
+    }
+}
+
 if (!function_exists('hw_social_boot_common')) {
     /** @return array<string,mixed> */
     function hw_social_boot_common() {
@@ -82,6 +101,9 @@ if (!function_exists('hw_social_boot_common')) {
             'feedUrl' => function_exists('hw_feed_page_url') ? hw_feed_page_url() : home_url('/social/'),
             'messagesUrl' => home_url('/messages/'),
             'notificationsUrl' => home_url('/notifications/'),
+            'features' => [
+                'communitiesV2' => hw_communities_v2_expansion_enabled(),
+            ],
         ];
     }
 }
