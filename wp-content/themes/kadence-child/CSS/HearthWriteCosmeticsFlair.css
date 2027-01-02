@@ -194,8 +194,10 @@
 .hw-chapter-reader.hw-has-reader-kit .hw-rd-kicker {
   color: var(--hw-rk-acc);
 }
-.hw-chapter-reader.hw-has-reader-kit .hw-reader-chapter {
-  background-image: linear-gradient(180deg, color-mix(in srgb, var(--hw-rk-acc) 5%, transparent) 0%, transparent 180px);
+.hw-chapter-reader.hw-rd.hw-has-reader-kit {
+  background:
+    radial-gradient(ellipse 68% 360px at 50% 0%, color-mix(in srgb, var(--hw-rk-acc) 10%, transparent), transparent 72%),
+    var(--room);
 }
 .hw-chapter-reader.hw-has-reader-kit .hw-chapter-body > p:first-of-type::first-letter {
   color: var(--hw-rk-acc);

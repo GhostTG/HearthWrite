@@ -2066,8 +2066,7 @@
     var disc = section.matches && section.matches('[data-reader-discussion]')
       ? section
       : section.querySelector('[data-reader-discussion]');
-    var chapter = section.closest ? section.closest('[data-hw-stream-chapter]') : null;
-    if (!chapter && section.matches && section.matches('[data-hw-stream-chapter]')) chapter = section;
+    var chapter = resolveStreamChapterFromNode(section);
     var list = disc ? disc.querySelector('[data-discussion-comments]') : null;
     var n = list ? list.querySelectorAll('.hw-discussion-comment').length : 0;
     if (!n && chapter) {
@@ -2481,7 +2480,10 @@
       c.remove();
     });
     if (!comments.length) {
-      if (!list.querySelector('.hw-chapter-discussion-empty')) {
+      var existingEmpty = list.querySelector('.hw-chapter-discussion-empty');
+      if (existingEmpty) {
+        existingEmpty.textContent = 'No comments yet.';
+      } else {
         var empty = document.createElement('div');
         empty.className = 'hw-chapter-discussion-empty';
         empty.textContent = 'No comments yet.';
@@ -2541,7 +2543,7 @@
       if (!res || !res.success || !res.data || !Array.isArray(res.data.comments)) return;
       var sortVal = String((section.querySelector('[data-discussion-sort]') || {}).value || 'newest');
       renderThreadedCommentsIntoList(list, res.data.comments, sortVal);
-      var chapter = section.closest('[data-hw-stream-chapter]');
+      var chapter = resolveStreamChapterFromNode(section);
       if (chapter && Array.isArray(res.data.comments)) {
         chapter._hwCommentsCache = res.data.comments.slice();
         chapter.setAttribute('data-comment-count', String(res.data.comments.length));
@@ -2753,7 +2755,7 @@
     if (!persisted) item.setAttribute('data-comment-local-only', '1');
     appendCommentNodeToDiscussion(section, item, data);
     updateDiscussionCommentCount(section);
-    var chapterWrapLocal = section.closest('[data-hw-stream-chapter]');
+    var chapterWrapLocal = resolveStreamChapterFromNode(section);
     if (chapterWrapLocal) {
       if (Array.isArray(chapterWrapLocal._hwCommentsCache)) {
         chapterWrapLocal._hwCommentsCache.push(data);
@@ -2978,7 +2980,7 @@
     if (jumpParaBtn) {
       event.preventDefault();
       var targetIdx = Number(jumpParaBtn.getAttribute('data-jump-para'));
-      var chWrapJump = jumpParaBtn.closest('[data-hw-stream-chapter]');
+      var chWrapJump = resolveStreamChapterFromNode(jumpParaBtn);
       if (chWrapJump && Number.isFinite(targetIdx) && targetIdx >= 0) {
         var targetP = chWrapJump.querySelector('[data-hw-reader-article] [data-hw-para-idx="' + String(targetIdx) + '"]');
         if (targetP) {
@@ -3739,14 +3741,42 @@
         updateDiscussionCommentCount(disc);
       }
       return chapterSection._hwCommentsCache;
+    }).catch(function () {
+      chapterSection._hwCommentsCache = [];
+      return [];
     });
+  }
+
+  function resolveStreamChapterFromNode(node) {
+    if (!node) return null;
+    if (node.matches && node.matches('[data-hw-stream-chapter]')) return node;
+    var direct = node.closest ? node.closest('[data-hw-stream-chapter]') : null;
+    if (direct) return direct;
+    var box = (node.matches && node.matches('.hw-para-thread-box'))
+      ? node
+      : (node.closest ? node.closest('.hw-para-thread-box') : null);
+    if (box) {
+      if (box._hwChapterSection && box._hwChapterSection.isConnected) return box._hwChapterSection;
+      var cid = String(box.getAttribute('data-chapter-id') || '');
+      if (cid) return document.querySelector('[data-hw-stream-chapter][data-chapter-id="' + cid + '"]');
+    }
+    return null;
+  }
+
+  function findOpenParagraphBox(chapterSection, paraIdx) {
+    if (!chapterSection) return null;
+    var cid = String(chapterSection.getAttribute('data-chapter-id') || '');
+    var sel = '.hw-para-thread-box';
+    if (cid) sel += '[data-chapter-id="' + cid + '"]';
+    if (paraIdx != null) sel += '[data-para-box-idx="' + String(paraIdx) + '"]';
+    return chapterSection.querySelector(sel) || document.querySelector(sel);
   }
 
   function closeAllParagraphBoxes(exceptBox) {
     document.querySelectorAll('.hw-para-thread-box').forEach(function (box) {
       if (exceptBox && box === exceptBox) return;
       var prevIdx = box.getAttribute('data-para-box-idx');
-      var ch = box.closest('[data-hw-stream-chapter]');
+      var ch = resolveStreamChapterFromNode(box);
       if (ch && prevIdx != null) {
         var p = ch.querySelector('[data-hw-para-idx="' + prevIdx + '"]');
         if (p) p.classList.remove('is-para-open');
@@ -3786,7 +3816,7 @@
 
   function refreshOpenParagraphBox(chapterSection) {
     if (!chapterSection) return;
-    var box = chapterSection.querySelector('.hw-para-thread-box');
+    var box = findOpenParagraphBox(chapterSection);
     if (!box) return;
     var idx = Number(box.getAttribute('data-para-box-idx'));
     if (Number.isFinite(idx) && idx >= 0) {
@@ -3803,7 +3833,7 @@
 
   function openParagraphThreadBox(chapterSection, pEl, paraIdx) {
     if (isDistractionFreeActive() || document.body.classList.contains('hw-distraction-free')) return;
-    var existing = chapterSection.querySelector('.hw-para-thread-box[data-para-box-idx="' + String(paraIdx) + '"]');
+    var existing = findOpenParagraphBox(chapterSection, paraIdx);
     if (existing) {
       closeAllParagraphBoxes();
       return;
@@ -3845,8 +3875,11 @@
         '</div>' +
       '</form>';
 
+    box._hwChapterSection = chapterSection;
     if (window.innerWidth >= 1024) {
-      chapterSection.appendChild(box);
+      // Mount outside .hw-reader-stream (whose filter: brightness(...) traps position: fixed)
+      var readerHost = chapterSection.closest('.hw-chapter-reader') || document.body;
+      readerHost.appendChild(box);
     } else {
       pEl.insertAdjacentElement('afterend', box);
     }
@@ -4055,7 +4088,7 @@
     if (!paraForm) return;
     ev.preventDefault();
     var box = paraForm.closest('.hw-para-thread-box');
-    var chSection = paraForm.closest('[data-hw-stream-chapter]');
+    var chSection = resolveStreamChapterFromNode(box || paraForm);
     var ta = paraForm.querySelector('textarea[name="para_comment"]');
     var content = ta && ta.value ? ta.value.trim() : '';
     var paraIdx = Number(paraForm.getAttribute('data-para-idx'));
