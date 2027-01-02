@@ -1,10 +1,10 @@
-import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import type { PixelAtlasCompassDir, PixelAtlasGenre } from "./atlasPixelAtlasLoader";
 import * as AT from "./pixelTileMapAutoTile";
-const { TILE, COLS, ROWS, SPRITE_SCALE, BIT_N, BIT_E, BIT_S, BIT_W, COMPASS_TO_RAD, hasAtlasSprite, makeGrid, inBounds, drawGridTile, drawTrueScaleSprite, mask4, renderAutoTiledWater, renderAutoTiledCliffs, renderAutoTiledRoadsAndBridges, renderAutoTiledWalls, canPlaceFootprint, markFootprint, frontingRoadMask, RADIAL_BUILDING_SLUGS, buildingSupportsDir } = AT;
-type TileCell = AT.TileCell; type RoadFrontage = AT.RoadFrontage;
-void AP; void TILE; void COLS; void ROWS; void SPRITE_SCALE; void BIT_N; void BIT_E; void BIT_S; void BIT_W; void COMPASS_TO_RAD; void hasAtlasSprite; void makeGrid; void inBounds; void drawGridTile; void drawTrueScaleSprite; void mask4; void renderAutoTiledWater; void renderAutoTiledCliffs; void renderAutoTiledRoadsAndBridges; void renderAutoTiledWalls; void canPlaceFootprint; void markFootprint; void frontingRoadMask; void RADIAL_BUILDING_SLUGS; void buildingSupportsDir;
+const { TILE, COLS, ROWS, inBounds, buildingSupportsDir } = AT;
+type TileCell = AT.TileCell;
+type RoadFrontage = AT.RoadFrontage;
 
+/** Strictly cardinal road frontage picker (bans awkward 45-degree diagonal rotations on orthogonal grid blocks). */
 export function pickFrontingCompassDir(
   frontage: RoadFrontage,
   genre: PixelAtlasGenre,
@@ -12,19 +12,16 @@ export function pickFrontingCompassDir(
   rng: () => number,
   assumeDirectional = false,
 ): PixelAtlasCompassDir | null {
-  const { hasS, hasE, hasW, hasN } = frontage;
-  if (!hasS && !hasE && !hasW && !hasN) return null;
-  if (!assumeDirectional) {
-    if (hasS && hasE && hasAtlasSprite(genre, `${slug}-se`) && rng() < 0.42) return "se";
-    if (hasS && hasW && hasAtlasSprite(genre, `${slug}-sw`) && rng() < 0.42) return "sw";
-    if (hasN && hasE && hasAtlasSprite(genre, `${slug}-ne`) && rng() < 0.42) return "ne";
-    if (hasN && hasW && hasAtlasSprite(genre, `${slug}-nw`) && rng() < 0.42) return "nw";
-  }
-  if (hasS) return "s";
-  if (hasE) return "e";
-  if (hasW) return "w";
-  if (hasN) return "n";
-  return null;
+  const dirs: PixelAtlasCompassDir[] = [];
+  if (frontage.hasS) dirs.push("s");
+  if (frontage.hasE) dirs.push("e");
+  if (frontage.hasW) dirs.push("w");
+  if (frontage.hasN) dirs.push("n");
+  if (dirs.length === 0) return null;
+  const supported = dirs.filter((d) => buildingSupportsDir(genre, slug, d, assumeDirectional));
+  const pool = supported.length > 0 ? supported : dirs;
+  if (pool.includes("s") && (pool.length === 1 || rng() < 0.58)) return "s";
+  return pool[Math.floor(rng() * pool.length)];
 }
 
 export type BuildingSpec = {
@@ -167,7 +164,6 @@ export const GENRE_URBAN_KITS: Record<PixelAtlasGenre, GenreUrbanKit> = {
       "01-sedan", "02-pickup", "03-bus", "04-truck",
       "m105-delivery-van", "m106-garbage-truck", "m107-express-bus", "m108-semi-tractor",
       "m109-tow-truck", "m110-limousine", "m111-motorcycle", "m112-rv-camper", "m113-school-bus",
-      "m32-police-h", "m35-taxi-h", "m33-ambulance-h", "m34-firetruck-h", "m37-suv-h", "m39-sports-coupe-h", "m36-box-truck-h",
     ],
     parkProps: ["m123-modern-fountain", "m95-skate-park", "m64-park-gazebo", "m63-playground", "m124-outdoor-cafe-deck", "m125-picnic-table", "m131-concrete-plaza-planter", "15-bench", "44-bush"],
     curbProp: "47-lamp-post",
@@ -231,8 +227,7 @@ export const GENRE_URBAN_KITS: Record<PixelAtlasGenre, GenreUrbanKit> = {
     plazaCorner: "s126-med-pod-kiosk",
     vehicles: [
       "02-rover", "03-hovercar", "04-hauler",
-      "s106-hover-apc", "s107-spider-walker", "s108-science-rover", "s109-maglev-train", "s123-fuel-tanker",
-      "s35-speeder-h", "s34-hover-tank", "s76-cargo-crawler", "s33-heavy-mech", "s37-hover-drone",
+      "s106-hover-apc", "s108-science-rover", "s123-fuel-tanker",
     ],
     parkProps: ["s113-holo-statue", "s118-alien-monolith", "s131-xenobotany-pod", "s128-gravity-well", "s65-alien-obelisk", "s78-alien-crystals", "s63-alien-flora", "s54-holo-billboard", "15-crystals"],
     curbProp: "s66-scifi-lamp",
@@ -297,9 +292,7 @@ export const GENRE_URBAN_KITS: Record<PixelAtlasGenre, GenreUrbanKit> = {
     plazaCenter: "h102-war-memorial",
     plazaCorner: "h104-cobble-kiosk",
     vehicles: [
-      "03-carriage",
-      "h95-steam-omnibus", "h96-milk-float", "h97-horse-tram", "h98-steam-roller",
-      "h36-steam-tram-h", "h37-hansom-cab-h", "h38-stagecoach-h", "h39-coal-wagon-h", "h40-steam-tractor-h",
+      "03-carriage", "h95-steam-omnibus", "h96-milk-float", "h97-horse-tram", "h98-steam-roller",
     ],
     parkProps: ["h100-victorian-bandstand", "h102-war-memorial", "h103-public-pump", "h105-street-clock", "h119-statue-plinth", "h34-bandstand", "h55-iron-bench", "h57-clock-pillar", "h56-pillar-mailbox", "44-bush"],
     curbProp: "h66-gas-streetlamp",
@@ -358,153 +351,433 @@ export const GENRE_URBAN_KITS: Record<PixelAtlasGenre, GenreUrbanKit> = {
     plazaCenter: "p108-burn-barrel-camp",
     plazaCorner: "p106-tire-wall",
     vehicles: [
-      "01-wreck", "02-buggy", "03-bus", "04-tank",
+      "02-buggy", "03-bus", "04-tank",
       "p96-armored-convoy-truck", "p97-spiked-muscle-car", "p98-half-track", "p99-salvage-tow", "p100-rust-schoolbus",
-      "p52-war-rig-h", "p54-interceptor-h", "p56-dune-buggy-h", "p58-armored-bus-h", "p60-moto-trike-h",
     ],
     parkProps: ["p108-burn-barrel-camp", "p114-scorched-crater", "p115-bone-totem", "p112-toxic-vat", "p64-scrap-pile", "p65-rad-barrels", "p66-dead-tree", "p67-billboard-ruin", "p68-water-cistern", "p70-spike-trap", "16-tires"],
     curbProp: "p72-street-lamp-bent",
     trees: ["p113-mutated-tree", "p66-dead-tree", "42-dead-tree", "40-oak-tree"],
   },
   interiors: {
-    allowMedievalWalls: false,
-    allowPiers: false,
-    downtown: [],
-    commercial: [],
-    residential: [],
-    industrial: [],
-    plazaCenter: "17-stone-hearth",
-    plazaCorner: null,
-    vehicles: [],
-    parkProps: [],
-    curbProp: "47-lamp-post",
-    trees: ["40-oak-tree"],
+    allowMedievalWalls: false, allowPiers: false, downtown: [], commercial: [], residential: [], industrial: [],
+    plazaCenter: "17-stone-hearth", plazaCorner: null, vehicles: [], parkProps: [], curbProp: "47-lamp-post", trees: ["40-oak-tree"],
   },
   dungeon: {
-    allowMedievalWalls: false,
-    allowPiers: false,
+    allowMedievalWalls: false, allowPiers: false,
     downtown: [
-      { slug: "d45-boss-altar-arcane", tw: 2, th: 2, scaleMul: 1.1 },
-      { slug: "d124-boss-portal-altar", tw: 2, th: 2, scaleMul: 1.16 },
-      { slug: "d61-bone-throne", tw: 2, th: 2, scaleMul: 1.08 },
-      { slug: "d99-ritual-pentagram-dais", tw: 2, th: 2, scaleMul: 1.1 },
+      { slug: "d45-boss-altar-arcane", tw: 2, th: 2, scaleMul: 1.1 }, { slug: "d124-boss-portal-altar", tw: 2, th: 2, scaleMul: 1.16 },
+      { slug: "d61-bone-throne", tw: 2, th: 2, scaleMul: 1.08 }, { slug: "d99-ritual-pentagram-dais", tw: 2, th: 2, scaleMul: 1.1 },
     ],
     commercial: [
-      { slug: "d42-sarcophagus-closed", tw: 1, th: 1, scaleMul: 0.9 },
-      { slug: "d68-necromancer-desk", tw: 1, th: 1, scaleMul: 0.92 },
-      { slug: "d67-alchemical-still", tw: 1, th: 1, scaleMul: 0.92 },
-      { slug: "d73-lava-forge", tw: 2, th: 2, scaleMul: 1.05 },
+      { slug: "d42-sarcophagus-closed", tw: 1, th: 1, scaleMul: 0.9 }, { slug: "d68-necromancer-desk", tw: 1, th: 1, scaleMul: 0.92 },
+      { slug: "d67-alchemical-still", tw: 1, th: 1, scaleMul: 0.92 }, { slug: "d73-lava-forge", tw: 2, th: 2, scaleMul: 1.05 },
     ],
     residential: [
-      { slug: "d59-statue-gargoyle", tw: 1, th: 1, scaleMul: 0.95 },
-      { slug: "d64-demon-statue", tw: 1, th: 1, scaleMul: 0.95 },
-      { slug: "d65-knight-statue", tw: 1, th: 1, scaleMul: 0.95 },
-      { slug: "d77-oak-coffin-closed", tw: 1, th: 1, scaleMul: 0.88 },
+      { slug: "d59-statue-gargoyle", tw: 1, th: 1, scaleMul: 0.95 }, { slug: "d64-demon-statue", tw: 1, th: 1, scaleMul: 0.95 },
+      { slug: "d65-knight-statue", tw: 1, th: 1, scaleMul: 0.95 }, { slug: "d77-oak-coffin-closed", tw: 1, th: 1, scaleMul: 0.88 },
     ],
     industrial: [
-      { slug: "d58-crates-barrels", tw: 1, th: 1, scaleMul: 0.85 },
-      { slug: "d75-dwarven-anvil", tw: 1, th: 1, scaleMul: 0.9 },
-      { slug: "d86-weapon-rack-polearms", tw: 1, th: 1, scaleMul: 0.88 },
-      { slug: "d102-treasure-vault-pile", tw: 1, th: 1, scaleMul: 0.92 },
+      { slug: "d58-crates-barrels", tw: 1, th: 1, scaleMul: 0.85 }, { slug: "d75-dwarven-anvil", tw: 1, th: 1, scaleMul: 0.9 },
+      { slug: "d86-weapon-rack-polearms", tw: 1, th: 1, scaleMul: 0.88 }, { slug: "d102-treasure-vault-pile", tw: 1, th: 1, scaleMul: 0.92 },
     ],
-    plazaCenter: "d99-ritual-pentagram-dais",
-    plazaCorner: "d63-summoning-brazier",
-    vehicles: ["d52-minecart-h"],
+    plazaCenter: "d99-ritual-pentagram-dais", plazaCorner: "d63-summoning-brazier", vehicles: ["d52-minecart-h"],
     parkProps: ["d36-crystal-cyan", "d37-mushroom-giant-teal", "d70-runic-obelisk", "d110-arcane-crystal-pylon"],
-    curbProp: "d118-soul-lantern-post",
-    trees: ["d39-stalagmite-lg", "d100-obsidian-pillar-runed"],
+    curbProp: "d118-soul-lantern-post", trees: ["d39-stalagmite-lg", "d100-obsidian-pillar-runed"],
   },
   cavern: {
-    allowMedievalWalls: false,
-    allowPiers: false,
+    allowMedievalWalls: false, allowPiers: false,
     downtown: [
-      { slug: "c53-cave-shrine", tw: 1, th: 1, scaleMul: 1.0 },
-      { slug: "c104-dwarf-forge-shrine", tw: 2, th: 2, scaleMul: 1.12 },
-      { slug: "c106-cave-altar-crystal", tw: 2, th: 2, scaleMul: 1.08 },
-      { slug: "c112-subterranean-lighthouse", tw: 1, th: 2, scaleMul: 1.15 },
+      { slug: "c53-cave-shrine", tw: 1, th: 1, scaleMul: 1.0 }, { slug: "c104-dwarf-forge-shrine", tw: 2, th: 2, scaleMul: 1.12 },
+      { slug: "c106-cave-altar-crystal", tw: 2, th: 2, scaleMul: 1.08 }, { slug: "c112-subterranean-lighthouse", tw: 1, th: 2, scaleMul: 1.15 },
     ],
     commercial: [
-      { slug: "c47-explorer-tent-tan", tw: 1, th: 1, scaleMul: 0.95 },
-      { slug: "c81-miner-camp", tw: 2, th: 2, scaleMul: 1.05 },
+      { slug: "c47-explorer-tent-tan", tw: 1, th: 1, scaleMul: 0.95 }, { slug: "c81-miner-camp", tw: 2, th: 2, scaleMul: 1.05 },
       { slug: "c101-miner-workbench", tw: 1, th: 1, scaleMul: 0.92 },
     ],
-    residential: [
-      { slug: "c47b-explorer-tent-blue", tw: 1, th: 1, scaleMul: 0.95 },
-      { slug: "c81-miner-camp", tw: 2, th: 2, scaleMul: 1.0 },
-    ],
+    residential: [{ slug: "c47b-explorer-tent-blue", tw: 1, th: 1, scaleMul: 0.95 }, { slug: "c81-miner-camp", tw: 2, th: 2, scaleMul: 1.0 }],
     industrial: [
-      { slug: "c50-mining-crates", tw: 1, th: 1, scaleMul: 0.9 },
-      { slug: "c75-mine-headframe", tw: 2, th: 2, scaleMul: 1.15 },
-      { slug: "c76-ore-crusher", tw: 2, th: 2, scaleMul: 1.08 },
-      { slug: "c77-mine-winch", tw: 1, th: 1, scaleMul: 0.96 },
+      { slug: "c50-mining-crates", tw: 1, th: 1, scaleMul: 0.9 }, { slug: "c75-mine-headframe", tw: 2, th: 2, scaleMul: 1.15 },
+      { slug: "c76-ore-crusher", tw: 2, th: 2, scaleMul: 1.08 }, { slug: "c77-mine-winch", tw: 1, th: 1, scaleMul: 0.96 },
     ],
-    plazaCenter: "c82-cooking-fire",
-    plazaCorner: "c86-crystal-lantern-post",
+    plazaCenter: "c82-cooking-fire", plazaCorner: "c86-crystal-lantern-post",
     vehicles: ["c49-minecart-ore", "c107-minecart-explosives", "c110-crystal-cart-hauler"],
     parkProps: ["c55-giant-crystal-spire-cyan", "c61-biolum-tree-teal", "c63-giant-spore-cap", "c37-crystal-cyan", "c38-ore-gold", "c44-mushroom-teal"],
-    curbProp: "c86-crystal-lantern-post",
-    trees: ["c61-biolum-tree-teal", "c62-biolum-tree-violet", "c55-giant-crystal-spire-cyan", "c39-stalagmite-lg"],
+    curbProp: "c86-crystal-lantern-post", trees: ["c61-biolum-tree-teal", "c62-biolum-tree-violet", "c55-giant-crystal-spire-cyan", "c39-stalagmite-lg"],
   },
 };
 
 export function carveRoadLine(grid: TileCell[][], c1: number, r1: number, c2: number, r2: number): void {
-  let c = c1;
-  let r = r1;
-  while (c !== c2) {
-    if (inBounds(c, r)) grid[r][c].road = true;
-    c += c2 > c ? 1 : -1;
-  }
-  while (r !== r2) {
-    if (inBounds(c, r)) grid[r][c].road = true;
-    r += r2 > r ? 1 : -1;
-  }
+  let c = c1, r = r1;
+  while (c !== c2) { if (inBounds(c, r)) grid[r][c].road = true; c += c2 > c ? 1 : -1; }
+  while (r !== r2) { if (inBounds(c, r)) grid[r][c].road = true; r += r2 > r ? 1 : -1; }
   if (inBounds(c2, r2)) grid[r2][c2].road = true;
 }
 
-/**
- * Carves a 4-connected stepped diagonal or meandering road between `(c1, r1)` and `(c2, r2)`,
- * alternating C and R steps (with optional organic waypoint wobble) so avenues never look
- * like harsh 90-degree L-bends. Returns the ordered grid polyline.
- */
+/** Carves a 4-connected stepped diagonal or meandering road between `(c1, r1)` and `(c2, r2)`. */
 export function carveSteppedRoad(
-  grid: TileCell[][],
-  c1: number,
-  r1: number,
-  c2: number,
-  r2: number,
-  skipWater = false,
+  grid: TileCell[][], c1: number, r1: number, c2: number, r2: number, skipWater = false,
 ): Array<[number, number]> {
   const pts: Array<[number, number]> = [];
-  let c = Math.max(0, Math.min(COLS - 1, Math.round(c1)));
-  let r = Math.max(0, Math.min(ROWS - 1, Math.round(r1)));
-  const tc = Math.max(0, Math.min(COLS - 1, Math.round(c2)));
-  const tr = Math.max(0, Math.min(ROWS - 1, Math.round(r2)));
+  let c = Math.max(0, Math.min(COLS - 1, Math.round(c1))), r = Math.max(0, Math.min(ROWS - 1, Math.round(r1)));
+  const tc = Math.max(0, Math.min(COLS - 1, Math.round(c2))), tr = Math.max(0, Math.min(ROWS - 1, Math.round(r2)));
   const mark = (cc: number, rr: number) => {
-    if (!inBounds(cc, rr)) return;
-    if (skipWater && grid[rr][cc].water) return;
+    if (!inBounds(cc, rr) || (skipWater && grid[rr][cc].water)) return;
     grid[rr][cc].road = true;
     pts.push([cc, rr]);
   };
   mark(c, r);
-  const dcTotal = Math.abs(tc - c);
-  const drTotal = Math.abs(tr - r);
-  const sc = tc >= c ? 1 : -1;
-  const sr = tr >= r ? 1 : -1;
-  let err = dcTotal - drTotal;
-  let guard = (COLS + ROWS) * 2;
+  const dcTotal = Math.abs(tc - c), drTotal = Math.abs(tr - r);
+  const sc = tc >= c ? 1 : -1, sr = tr >= r ? 1 : -1;
+  let err = dcTotal - drTotal, guard = (COLS + ROWS) * 2;
   while ((c !== tc || r !== tr) && guard-- > 0) {
-    if (c === tc) {
-      r += sr;
-    } else if (r === tr) {
-      c += sc;
-    } else if (err >= 0) {
-      c += sc;
-      err -= drTotal;
-    } else {
-      r += sr;
-      err += dcTotal;
-    }
+    if (c === tc) r += sr;
+    else if (r === tr) c += sc;
+    else if (err >= 0) { c += sc; err -= drTotal; }
+    else { r += sr; err += dcTotal; }
     mark(c, r);
   }
   return pts;
+}
+
+/** Normalizes vehicle sprite scale so all cars, vans, trucks, and buses sit at ~0.55-0.75 of road lane width. */
+export function getVehicleScaleMul(slug: string): number {
+  if (/(motorcycle|trike)/.test(slug)) return 0.3;
+  if (/(sedan|hovercar|rover|milk-float|market-cart|buggy|muscle-car|minecart)/.test(slug)) return 0.36;
+  if (/(pickup|delivery-van|tow-truck|carriage|wagon|apc|tank|half-track)/.test(slug)) return 0.41;
+  return 0.47;
+}
+
+/** Spatial anti-repetition grid preventing identical building slugs within Chebyshev distance `<= radius`. */
+export type PlacedSlugGrid = Array<Array<string | null>>;
+
+export function createPlacedSlugGrid(): PlacedSlugGrid {
+  return Array.from({ length: ROWS }, () => new Array<string | null>(COLS).fill(null));
+}
+
+export function normalizeBaseBuildingSlug(slug: string): string {
+  return slug.replace(/-(s|se|e|ne|n|nw|w|sw)$/i, "");
+}
+
+export function hasSlugNearby(
+  slugGrid: PlacedSlugGrid, c: number, r: number, tw: number, th: number, slug: string, radius = 3,
+): boolean {
+  const base = normalizeBaseBuildingSlug(slug);
+  const r0 = Math.max(0, r - radius);
+  const r1 = Math.min(ROWS - 1, r + th - 1 + radius);
+  const c0 = Math.max(0, c - radius);
+  const c1 = Math.min(COLS - 1, c + tw - 1 + radius);
+  for (let rr = r0; rr <= r1; rr++) {
+    for (let cc = c0; cc <= c1; cc++) {
+      if (slugGrid[rr][cc] === base) return true;
+    }
+  }
+  return false;
+}
+
+export function markPlacedSlug(slugGrid: PlacedSlugGrid, c: number, r: number, tw: number, th: number, slug: string): void {
+  const base = normalizeBaseBuildingSlug(slug);
+  for (let dr = 0; dr < th; dr++) {
+    for (let dc = 0; dc < tw; dc++) {
+      if (inBounds(c + dc, r + dr)) slugGrid[r + dr][c + dc] = base;
+    }
+  }
+}
+
+export type UrbanLotDescriptor = {
+  slug: string;
+  x: number;
+  y: number;
+  lotC?: number;
+  lotR?: number;
+  tw?: number;
+  th?: number;
+  facingDir?: PixelAtlasCompassDir;
+  zone?: "downtown" | "commercial" | "residential" | "industrial" | "suburb";
+};
+
+function lotHash(a: number, b: number, salt: number): number {
+  let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(salt, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/**
+ * Renders urban block paving, formal park walkways, suburban turf refinement, and stone/concrete
+ * waterfront embankment promenades so city interiors never read as bare neon-green grass carpets.
+ */
+export function drawUrbanBlockContextPass(
+  ctx: CanvasRenderingContext2D,
+  grid: TileCell[][],
+  genre: PixelAtlasGenre,
+  zoneAt: (c: number, r: number) => "downtown" | "commercial" | "residential" | "industrial" | "suburb",
+  parkBounds: { c0: number; c1: number; r0: number; r1: number } | null,
+  rng: () => number,
+): void {
+  const midParkC = parkBounds ? Math.floor((parkBounds.c0 + parkBounds.c1) * 0.5) : -1;
+  const midParkR = parkBounds ? Math.floor((parkBounds.r0 + parkBounds.r1) * 0.5) : -1;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = grid[r][c];
+      if (cell.water || cell.road || cell.plaza || cell.wall) continue;
+      const x = c * TILE;
+      const y = r * TILE;
+      const wN = inBounds(c, r - 1) && grid[r - 1][c].water;
+      const wS = inBounds(c, r + 1) && grid[r + 1][c].water;
+      const wE = inBounds(c + 1, r) && grid[r][c + 1].water;
+      const wW = inBounds(c - 1, r) && grid[r][c - 1].water;
+      const adjWater = wN || wS || wE || wW;
+
+      // 1. Stone / concrete waterfront quay embankment promenade on banks bordering water
+      if (adjWater && !cell.farm) {
+        const quayBase = genre === "scifi" ? "#304050" : genre === "postApoc" ? "#6d665c" : genre === "contemporary" ? "#a2a9b2" : "#968d7d";
+        const quayAlt = genre === "scifi" ? "#3a4d60" : genre === "postApoc" ? "#5d574e" : genre === "contemporary" ? "#959ca6" : "#887f70";
+        const quayLine = genre === "scifi" ? "#202b36" : genre === "contemporary" ? "#6d747e" : "#5c554a";
+        ctx.fillStyle = quayBase;
+        ctx.fillRect(x, y, TILE, TILE);
+        for (let py = 0; py < TILE; py += 8) {
+          for (let px = 0; px < TILE; px += 8) {
+            if (((lotHash(c * 4 + (px >> 3), r * 4 + (py >> 3), 17) + Math.floor(rng() * 0)) & 3) === 0) {
+              ctx.fillStyle = quayAlt;
+              ctx.fillRect(x + px, y + py, 7, 7);
+            }
+            ctx.fillStyle = quayLine;
+            ctx.fillRect(x + px, y + py + 7, 8, 1);
+            ctx.fillRect(x + px + 7, y + py, 1, 8);
+          }
+        }
+        // Crisp seawall coping lip + bollards along every water-facing edge
+        const coping = genre === "scifi" ? "#4ae2f4" : genre === "contemporary" ? "#cbd1d9" : "#b2a999";
+        const lip = genre === "scifi" ? "#1d4f62" : "#4a4e56";
+        if (wN) { ctx.fillStyle = lip; ctx.fillRect(x, y, TILE, 3); ctx.fillStyle = coping; ctx.fillRect(x, y + 1, TILE, 1); }
+        if (wS) { ctx.fillStyle = lip; ctx.fillRect(x, y + TILE - 3, TILE, 3); ctx.fillStyle = coping; ctx.fillRect(x, y + TILE - 2, TILE, 1); }
+        if (wW) { ctx.fillStyle = lip; ctx.fillRect(x, y, 3, TILE); ctx.fillStyle = coping; ctx.fillRect(x + 1, y, 1, TILE); }
+        if (wE) { ctx.fillStyle = lip; ctx.fillRect(x + TILE - 3, y, 3, TILE); ctx.fillStyle = coping; ctx.fillRect(x + TILE - 2, y, 1, TILE); }
+        ctx.fillStyle = "#3c424b";
+        if (wE) ctx.fillRect(x + TILE - 5, y + 14, 2, 2);
+        else if (wW) ctx.fillRect(x + 3, y + 14, 2, 2);
+        else if (wS) ctx.fillRect(x + 14, y + TILE - 5, 2, 2);
+        else if (wN) ctx.fillRect(x + 14, y + 3, 2, 2);
+        continue;
+      }
+
+      // 2. Formal city park turf, perimeter curb & cross-axis park walkways
+      if (cell.park) {
+        ctx.fillStyle = genre === "scifi" ? "rgba(38, 72, 70, 0.36)" : "rgba(56, 84, 44, 0.24)";
+        ctx.fillRect(x, y, TILE, TILE);
+        const pathCol = genre === "contemporary" ? "#bcb8ac" : genre === "scifi" ? "#46586a" : "#b2a486";
+        const pathEdge = genre === "scifi" ? "#2a3846" : "#7e7664";
+        if (c === midParkC) {
+          ctx.fillStyle = pathEdge; ctx.fillRect(x + 11, y, 10, TILE);
+          ctx.fillStyle = pathCol; ctx.fillRect(x + 12, y, 8, TILE);
+        }
+        if (r === midParkR) {
+          ctx.fillStyle = pathEdge; ctx.fillRect(x, y + 11, TILE, 10);
+          ctx.fillStyle = pathCol; ctx.fillRect(x, y + 12, TILE, 8);
+        }
+        // Subtle park bench marks along paths
+        if ((c === midParkC && r !== midParkR) || (r === midParkR && c !== midParkC)) {
+          ctx.fillStyle = "#6e4e34";
+          ctx.fillRect(x + 7, y + 14, 3, 5);
+        }
+        continue;
+      }
+
+      if (cell.farm) continue;
+      const zone = zoneAt(c, r);
+      const isDense = zone === "downtown" || zone === "commercial" || zone === "industrial";
+      if (isDense) {
+        if (genre === "contemporary") {
+          ctx.fillStyle = zone === "industrial" ? "#7e848c" : "#8d949e";
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.fillStyle = "#767d87";
+          for (let gy = 0; gy < TILE; gy += 8) ctx.fillRect(x, y + gy + 7, TILE, 1);
+          for (let gx = 0; gx < TILE; gx += 8) ctx.fillRect(x + gx + 7, y, 1, TILE);
+          if (!cell.occupied && (lotHash(c, r, 31) & 3) === 0) {
+            // Subtle sidewalk planter box on open urban plaza corner
+            ctx.fillStyle = "#b5bcc5"; ctx.fillRect(x + 10, y + 10, 12, 12);
+            ctx.fillStyle = "#486d37"; ctx.fillRect(x + 12, y + 12, 8, 8);
+            ctx.fillStyle = "#65914b"; ctx.fillRect(x + 13, y + 13, 5, 5);
+          }
+        } else if (genre === "scifi") {
+          ctx.fillStyle = "#293543"; ctx.fillRect(x, y, TILE, TILE);
+          ctx.fillStyle = "#324152";
+          for (let py = 0; py < TILE; py += 8) {
+            for (let px = 0; px < TILE; px += 8) ctx.fillRect(x + px + 1, y + py + 1, 6, 6);
+          }
+          if ((lotHash(c, r, 41) & 7) === 0) { ctx.fillStyle = "rgba(72, 224, 242, 0.45)"; ctx.fillRect(x + 15, y + 15, 2, 2); }
+        } else if (genre === "historical") {
+          ctx.fillStyle = "#8a8376"; ctx.fillRect(x, y, TILE, TILE);
+          ctx.fillStyle = "#625c52";
+          for (let gy = 0; gy < TILE; gy += 6) ctx.fillRect(x, y + gy + 5, TILE, 1);
+          for (let gx = 0; gx < TILE; gx += 8) ctx.fillRect(x + gx + 7, y, 1, TILE);
+        } else if (genre === "postApoc") {
+          ctx.fillStyle = "#665f56"; ctx.fillRect(x, y, TILE, TILE);
+          ctx.fillStyle = "#4b453e";
+          ctx.fillRect(x + 4, y + 12, 11, 1); ctx.fillRect(x + 14, y + 13, 8, 1);
+        } else if (genre === "fantasy") {
+          ctx.fillStyle = "rgba(148, 132, 102, 0.72)"; ctx.fillRect(x, y, TILE, TILE);
+          ctx.fillStyle = "rgba(92, 82, 62, 0.35)";
+          for (let gy = 0; gy < TILE; gy += 8) ctx.fillRect(x, y + gy + 7, TILE, 1);
+        }
+      } else if (genre === "contemporary" || genre === "historical") {
+        // Soften bright base grass into natural, muted residential/suburban turf with subtle tuft variation
+        ctx.fillStyle = "rgba(62, 82, 48, 0.24)";
+        ctx.fillRect(x, y, TILE, TILE);
+        const h = lotHash(c, r, 53);
+        ctx.fillStyle = "rgba(92, 118, 62, 0.32)";
+        ctx.fillRect(x + 4 + (h & 7), y + 6 + ((h >>> 3) & 7), 3, 2);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * Draws genre-authentic lot dressing (sidewalk aprons, cardinal driveways, parking bays, lawns/hedges,
+ * stone courtyards, village yards, sci-fi alloy pads, or cracked post-apoc tarmac) beneath every placed building.
+ */
+export function drawUrbanLotGroundPass(
+  ctx: CanvasRenderingContext2D,
+  grid: TileCell[][],
+  buildings: readonly UrbanLotDescriptor[],
+  genre: PixelAtlasGenre,
+  rng: () => number,
+): void {
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  for (const b of buildings) {
+    const tw = b.tw ?? 2;
+    const th = b.th ?? 2;
+    const lotC = b.lotC ?? Math.max(0, Math.min(COLS - tw, Math.floor(b.x / TILE - tw * 0.5)));
+    const lotR = b.lotR ?? Math.max(0, Math.min(ROWS - th, Math.floor(b.y / TILE - th * 0.5)));
+    const fDir = b.facingDir ?? "s";
+    const isCommercial =
+      b.zone === "downtown" || b.zone === "commercial" || b.zone === "industrial" ||
+      /(diner|cafe|office|supermarket|mall|warehouse|hospital|hotel|garage|bank|pharmacy|station|cinema|shop|market|tavern|factory|foundry|hangar|reactor|outpost)/.test(b.slug);
+
+    // Compute lot bounds + 3px apron, clamped cleanly away from water/road/wall tiles
+    const canPad = (cc: number, rr: number) => inBounds(cc, rr) && !grid[rr][cc].water && !grid[rr][cc].road && !grid[rr][cc].wall;
+    const padL = canPad(lotC - 1, lotR) ? 3 : 0;
+    const padR = canPad(lotC + tw, lotR) ? 3 : 0;
+    const padT = canPad(lotC, lotR - 1) ? 3 : 0;
+    const padB = canPad(lotC, lotR + th) ? 3 : 0;
+    const lx = lotC * TILE - padL;
+    const ly = lotR * TILE - padT;
+    const lw = tw * TILE + padL + padR;
+    const lh = th * TILE + padT + padB;
+    const h = lotHash(lotC, lotR, Math.floor(rng() * 17) + b.slug.length);
+
+    if (genre === "contemporary") {
+      // Concrete sidewalk border apron
+      ctx.fillStyle = "#6e7580"; ctx.fillRect(lx, ly, lw, lh);
+      ctx.fillStyle = "#b0b7c0"; ctx.fillRect(lx + 1, ly + 1, lw - 2, lh - 2);
+      ctx.fillStyle = "#8d949e";
+      for (let gx = lx + 8; gx < lx + lw - 2; gx += 8) ctx.fillRect(gx, ly + 1, 1, lh - 2);
+      if (isCommercial) {
+        // Asphalt parking lot pad with crisp white parking bay stall lines!
+        ctx.fillStyle = "#454c56";
+        ctx.fillRect(lx + 4, ly + 4, lw - 8, lh - 8);
+        ctx.fillStyle = "rgba(236, 240, 246, 0.78)";
+        const bayHoriz = fDir === "n" || fDir === "s";
+        if (bayHoriz) {
+          const bayY = fDir === "s" ? ly + 6 : ly + lh - 14;
+          for (let px = lx + 9; px < lx + lw - 9; px += 9) ctx.fillRect(px, bayY, 1, 8);
+          ctx.fillRect(lx + 8, bayY, lw - 16, 1);
+        } else {
+          const bayX = fDir === "e" ? lx + 6 : lx + lw - 14;
+          for (let py = ly + 9; py < ly + lh - 9; py += 9) ctx.fillRect(bayX, py, 8, 1);
+          ctx.fillRect(bayX, ly + 8, 1, lh - 16);
+        }
+      } else {
+        // Neat trimmed striped residential lawn + patio slab + perimeter hedge border
+        ctx.fillStyle = "#688848";
+        ctx.fillRect(lx + 3, ly + 3, lw - 6, lh - 6);
+        ctx.fillStyle = "#739451";
+        for (let sy = ly + 4; sy < ly + lh - 4; sy += 6) ctx.fillRect(lx + 4, sy, lw - 8, 3);
+        ctx.fillStyle = "#bcc2ca";
+        ctx.fillRect(lx + lw - 18, ly + 5, 12, 10);
+        // Dark-green trimmed hedges along non-street lot edges
+        ctx.fillStyle = "#355327";
+        if (fDir !== "n") ctx.fillRect(lx + 2, ly + 2, lw - 4, 3);
+        if (fDir !== "s") ctx.fillRect(lx + 2, ly + lh - 5, lw - 4, 3);
+        if (fDir !== "w") ctx.fillRect(lx + 2, ly + 2, 3, lh - 4);
+        if (fDir !== "e") ctx.fillRect(lx + lw - 5, ly + 2, 3, lh - 4);
+        ctx.fillStyle = "#527c3d";
+        if (fDir !== "n") ctx.fillRect(lx + 3, ly + 2, lw - 6, 1);
+      }
+      // Straight cardinal paved driveway connecting lot cleanly to fronting street curb
+      const cx = Math.round(lx + lw * 0.5);
+      const cy = Math.round(ly + lh * 0.5);
+      ctx.fillStyle = "#9ea5af";
+      if (fDir === "s") ctx.fillRect(cx - 6, ly + lh - 12, 12, 14);
+      else if (fDir === "n") ctx.fillRect(cx - 6, ly - 2, 12, 14);
+      else if (fDir === "e") ctx.fillRect(lx + lw - 12, cy - 6, 14, 12);
+      else if (fDir === "w") ctx.fillRect(lx - 2, cy - 6, 14, 12);
+    } else if (genre === "historical") {
+      // Worn stone-flagged courtyard + cobble carriage yard + walled garden border
+      ctx.fillStyle = "#5b554b"; ctx.fillRect(lx, ly, lw, lh);
+      ctx.fillStyle = "#928a7c"; ctx.fillRect(lx + 1, ly + 1, lw - 2, lh - 2);
+      for (let py = ly + 2; py < ly + lh - 2; py += 6) {
+        const stag = ((py / 6) & 1) * 4;
+        for (let px = lx + 2 - stag; px < lx + lw - 2; px += 8) {
+          const sx = Math.max(lx + 2, px);
+          const ex = Math.min(lx + lw - 2, px + 7);
+          if (ex <= sx) continue;
+          ctx.fillStyle = ((px + py + h) & 4) === 0 ? "#827a6d" : "#978f81";
+          ctx.fillRect(sx, py, ex - sx, 5);
+          ctx.fillStyle = "#5f594e"; ctx.fillRect(sx, py + 5, ex - sx, 1);
+        }
+      }
+      if (!isCommercial) {
+        ctx.fillStyle = "#4d6b3b";
+        ctx.fillRect(lx + 4, ly + 4, Math.min(18, lw - 8), 10);
+      }
+    } else if (genre === "fantasy") {
+      // Warm packed-earth & flagstone village yard + timber fence & garden plot
+      ctx.fillStyle = "#7a6648"; ctx.fillRect(lx + 1, ly + 1, lw - 2, lh - 2);
+      ctx.fillStyle = "#988260"; ctx.fillRect(lx + 2, ly + 2, lw - 4, lh - 4);
+      ctx.fillStyle = "#b09d7c";
+      for (let i = 0; i < 6; i++) {
+        const px = lx + 6 + ((h + i * 17) % Math.max(8, lw - 14));
+        const py = ly + 6 + ((h + i * 23) % Math.max(8, lh - 14));
+        ctx.fillRect(px, py, 5, 4);
+      }
+      if (!isCommercial) {
+        ctx.fillStyle = "#62462b";
+        if (fDir !== "n") ctx.fillRect(lx + 2, ly + 2, lw - 4, 2);
+        if (fDir !== "w") ctx.fillRect(lx + 2, ly + 2, 2, lh - 4);
+        ctx.fillStyle = "#584228";
+        ctx.fillRect(lx + 6, ly + 6, 14, 9);
+        ctx.fillStyle = "#5e8c42";
+        ctx.fillRect(lx + 8, ly + 8, 10, 2);
+        ctx.fillRect(lx + 8, ly + 12, 10, 2);
+      }
+    } else if (genre === "scifi") {
+      // Chamfered brushed-alloy foundation pad + glowing cyan perimeter trim strips
+      ctx.fillStyle = "#1d2733"; ctx.fillRect(lx + 2, ly, lw - 4, lh); ctx.fillRect(lx, ly + 2, lw, lh - 4);
+      ctx.fillStyle = "#334455"; ctx.fillRect(lx + 2, ly + 2, lw - 4, lh - 4);
+      ctx.fillStyle = "#263340";
+      for (let gx = lx + 10; gx < lx + lw - 4; gx += 10) ctx.fillRect(gx, ly + 3, 1, lh - 6);
+      for (let gy = ly + 10; gy < ly + lh - 4; gy += 10) ctx.fillRect(lx + 3, gy, lw - 6, 1);
+      ctx.fillStyle = "rgba(72, 224, 242, 0.58)";
+      ctx.fillRect(lx + 4, ly + 2, lw - 8, 1);
+      ctx.fillRect(lx + 4, ly + lh - 3, lw - 8, 1);
+      ctx.fillRect(lx + 2, ly + 4, 1, lh - 8);
+      ctx.fillRect(lx + lw - 3, ly + 4, 1, lh - 8);
+    } else if (genre === "postApoc") {
+      // Cracked concrete slab pad, gravel scrap yard & oil-stained tarmac patches
+      ctx.fillStyle = "#48423a"; ctx.fillRect(lx, ly, lw, lh);
+      ctx.fillStyle = "#746d63"; ctx.fillRect(lx + 2, ly + 2, lw - 4, lh - 4);
+      ctx.fillStyle = "#3c3630";
+      ctx.fillRect(lx + 6, ly + 8, Math.min(18, lw - 12), 1);
+      ctx.fillRect(lx + 14, ly + 9, 10, 1);
+      ctx.fillStyle = "rgba(22, 18, 16, 0.38)";
+      ctx.fillRect(lx + 6, ly + lh - 14, 14, 9);
+      ctx.fillStyle = "#8a5a3a";
+      ctx.fillRect(lx + lw - 12, ly + 6, 6, 4);
+    }
+  }
+  ctx.restore();
 }

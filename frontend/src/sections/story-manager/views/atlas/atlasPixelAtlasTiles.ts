@@ -68,51 +68,18 @@ export type SidewalkSlabSpec = {
 export function getGenreSidewalkSpec(genre: PixelAtlasGenre): SidewalkSlabSpec {
   const st = getGenreRoadPalette(genre);
   if (genre === "contemporary") {
-    return {
-      slabW: 8,
-      slabH: 6,
-      stagger: false,
-      base: st.curb,
-      alt: "rgba(154, 160, 168, 1)",
-      hi: "rgba(206, 212, 220, 0.55)",
-      mortar: st.mortar,
-      border: st.curbDark,
-    };
+    return { slabW: 8, slabH: 6, stagger: false, base: st.curb, alt: "rgba(154, 160, 168, 1)", hi: "rgba(206, 212, 220, 0.55)", mortar: st.mortar, border: st.curbDark };
   }
   if (genre === "scifi") {
-    return {
-      slabW: 8,
-      slabH: 6,
-      stagger: false,
-      base: st.curb,
-      alt: st.alt,
-      hi: "rgba(196, 232, 248, 0.35)",
-      mortar: st.mortar,
-      border: st.curbDark,
-    };
+    return { slabW: 8, slabH: 6, stagger: false, base: st.curb, alt: st.alt, hi: "rgba(196, 232, 248, 0.35)", mortar: st.mortar, border: st.curbDark };
   }
   if (genre === "postApoc") {
-    return {
-      slabW: 8,
-      slabH: 6,
-      stagger: true,
-      base: st.curb,
-      alt: st.alt,
-      hi: "rgba(186, 174, 152, 0.25)",
-      mortar: st.mortar,
-      border: st.curbDark,
-    };
+    return { slabW: 8, slabH: 6, stagger: true, base: st.curb, alt: st.alt, hi: "rgba(186, 174, 152, 0.25)", mortar: st.mortar, border: st.curbDark };
   }
-  // Fantasy / Historical / Interiors / Dungeon / Cavern: fitted flagstone sidewalk slabs
   return {
-    slabW: 7,
-    slabH: 5,
-    stagger: true,
-    base: st.curb,
-    alt: st.base,
+    slabW: 7, slabH: 5, stagger: true, base: st.curb, alt: st.base,
     hi: genre === "historical" ? "rgba(235, 240, 248, 0.22)" : "rgba(255, 248, 228, 0.24)",
-    mortar: st.mortar,
-    border: st.curbDark,
+    mortar: st.mortar, border: st.curbDark,
   };
 }
 
@@ -550,15 +517,7 @@ export function getPixelAtlasTileCanvas(
   return c;
 }
 
-/**
- * Returns a crisp native pixel-art Sci-Fi metallic starship deck plate pattern
- * or reinforced Bunker concrete floor pattern (zero medieval flagstones in spaceships!).
- */
-export function createPixelInteriorTechPattern(
-  ctx: CanvasRenderingContext2D,
-  variant: "starship" | "bunker",
-  tileSize = 32,
-): CanvasPattern | null {
+export function createPixelInteriorTechPattern(ctx: CanvasRenderingContext2D, variant: "starship" | "bunker", tileSize = 32): CanvasPattern | null {
   if (typeof document === "undefined") return null;
   const key = `techfloor:${variant}:${tileSize}`;
   let c = getLruTileCanvas(key);
@@ -569,31 +528,17 @@ export function createPixelInteriorTechPattern(
     const g = c.getContext("2d");
     if (!g) return null;
     if (variant === "starship") {
-      g.fillStyle = AP.c138;
-      g.fillRect(0, 0, tileSize, tileSize);
-      g.fillStyle = AP.c139;
-      g.fillRect(2, 2, tileSize - 4, tileSize - 4);
-      g.fillStyle = AP.c140;
-      g.fillRect(0, tileSize - 2, tileSize, 2);
-      g.fillRect(tileSize - 2, 0, 2, tileSize);
-      g.fillStyle = AP.c141;
-      g.fillRect(2, Math.floor(tileSize * 0.5), tileSize - 4, 2);
+      g.fillStyle = AP.c138; g.fillRect(0, 0, tileSize, tileSize);
+      g.fillStyle = AP.c139; g.fillRect(2, 2, tileSize - 4, tileSize - 4);
+      g.fillStyle = AP.c140; g.fillRect(0, tileSize - 2, tileSize, 2); g.fillRect(tileSize - 2, 0, 2, tileSize);
+      g.fillStyle = AP.c141; g.fillRect(2, Math.floor(tileSize * 0.5), tileSize - 4, 2);
       g.fillStyle = AP.c142;
-      g.fillRect(4, 4, 2, 2);
-      g.fillRect(tileSize - 6, 4, 2, 2);
-      g.fillRect(4, tileSize - 6, 2, 2);
-      g.fillRect(tileSize - 6, tileSize - 6, 2, 2);
+      g.fillRect(4, 4, 2, 2); g.fillRect(tileSize - 6, 4, 2, 2); g.fillRect(4, tileSize - 6, 2, 2); g.fillRect(tileSize - 6, tileSize - 6, 2, 2);
     } else {
-      g.fillStyle = AP.c143;
-      g.fillRect(0, 0, tileSize, tileSize);
-      g.fillStyle = AP.c144;
-      g.fillRect(1, 1, tileSize - 3, tileSize - 3);
-      g.fillStyle = AP.c145;
-      g.fillRect(0, tileSize - 2, tileSize, 2);
-      g.fillRect(tileSize - 2, 0, 2, tileSize);
-      g.fillStyle = AP.c146;
-      g.fillRect(3, 3, 2, 2);
-      g.fillRect(tileSize - 6, tileSize - 6, 2, 2);
+      g.fillStyle = AP.c143; g.fillRect(0, 0, tileSize, tileSize);
+      g.fillStyle = AP.c144; g.fillRect(1, 1, tileSize - 3, tileSize - 3);
+      g.fillStyle = AP.c145; g.fillRect(0, tileSize - 2, tileSize, 2); g.fillRect(tileSize - 2, 0, 2, tileSize);
+      g.fillStyle = AP.c146; g.fillRect(3, 3, 2, 2); g.fillRect(tileSize - 6, tileSize - 6, 2, 2);
     }
     setLruTileCanvas(key, c);
   }
@@ -601,96 +546,46 @@ export function createPixelInteriorTechPattern(
 }
 
 /** Returns a crisp pixel-art CanvasPattern backed by a v2 atlas tile sprite. */
-export function createPixelAtlasPattern(
-  ctx: CanvasRenderingContext2D,
-  genre: PixelAtlasGenre,
-  slug: string,
-  tileSize = 40,
-): CanvasPattern | null {
+export function createPixelAtlasPattern(ctx: CanvasRenderingContext2D, genre: PixelAtlasGenre, slug: string, tileSize = 40): CanvasPattern | null {
   const tile = getPixelAtlasTileCanvas(genre, slug, tileSize);
   if (!tile) return null;
   const pattern = ctx.createPattern(tile, "repeat");
-  if (
-    pattern &&
-    (tile.width !== tileSize || tile.height !== tileSize) &&
-    typeof pattern.setTransform === "function"
-  ) {
-    pattern.setTransform({
-      a: tileSize / tile.width,
-      b: 0,
-      c: 0,
-      d: tileSize / tile.height,
-      e: 0,
-      f: 0,
-    });
+  if (pattern && (tile.width !== tileSize || tile.height !== tileSize) && typeof pattern.setTransform === "function") {
+    pattern.setTransform({ a: tileSize / tile.width, b: 0, c: 0, d: tileSize / tile.height, e: 0, f: 0 });
   }
   return pattern;
 }
 
-/**
- * Stamps a repeatable pixel sprite (such as `23-road-h` or `37-stonewall-h`)
- * seamlessly along a straight segment from `(x1, y1)` to `(x2, y2)`.
- */
-export function drawPixelTiledSegment(
-  ctx: CanvasRenderingContext2D,
-  genre: PixelAtlasGenre,
-  slug: string,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  thickness: number,
-): boolean {
+/** Stamps a repeatable pixel sprite seamlessly along a straight segment from `(x1, y1)` to `(x2, y2)`. */
+export function drawPixelTiledSegment(ctx: CanvasRenderingContext2D, genre: PixelAtlasGenre, slug: string, x1: number, y1: number, x2: number, y2: number, thickness: number): boolean {
   const atlas = ensureGenreLoaded(genre);
   if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
   const rect = atlas.bySlug.get(slug);
   if (!rect) return false;
   const pageImg = atlas.pages[rect.page ?? 0] ?? atlas.img;
   if (!pageImg) return false;
-
   const dx = x2 - x1;
   const dy = y2 - y1;
   const len = Math.hypot(dx, dy);
   if (len < 2) return true;
-  const ang = Math.atan2(dy, dx);
-  const step = Math.max(12, thickness);
-  const count = Math.max(1, Math.ceil(len / step));
+  const count = Math.max(1, Math.ceil(len / Math.max(12, thickness)));
   const segLen = len / count;
-
   const src = resolveSpriteSourceRect(atlas, rect, pageImg);
   const effectiveScale = (thickness / Math.max(1, src.sh)) * getCtxDeviceScale(ctx);
   ctx.save();
   ctx.translate(x1, y1);
-  ctx.rotate(ang);
+  ctx.rotate(Math.atan2(dy, dx));
   ctx.imageSmoothingEnabled = atlas.quality === "mobile" || effectiveScale < CRISP_PIXEL_SCALE_THRESHOLD;
   if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = "high";
   for (let i = 0; i < count; i++) {
-    ctx.drawImage(
-      pageImg,
-      src.sx,
-      src.sy,
-      src.sw,
-      src.sh,
-      Math.floor(i * segLen) - 1,
-      Math.round(-thickness * 0.5),
-      Math.ceil(segLen) + 2,
-      Math.round(thickness),
-    );
+    ctx.drawImage(pageImg, src.sx, src.sy, src.sw, src.sh, Math.floor(i * segLen) - 1, Math.round(-thickness * 0.5), Math.ceil(segLen) + 2, Math.round(thickness));
   }
   ctx.restore();
   return true;
 }
 
-/**
- * Draws a crisp v2 pixel-art road polyline using the genre's `23-road-h` tile
- * along every segment plus `30-road-x` at polyline vertices/joints.
- */
-export function drawPixelRoadPolyline(
-  ctx: CanvasRenderingContext2D,
-  genre: PixelAtlasGenre,
-  pts: ReadonlyArray<readonly [number, number]>,
-  width: number,
-): boolean {
+/** Draws a crisp v2 pixel-art road polyline using `23-road-h` segments plus `30-road-x` joints. */
+export function drawPixelRoadPolyline(ctx: CanvasRenderingContext2D, genre: PixelAtlasGenre, pts: ReadonlyArray<readonly [number, number]>, width: number): boolean {
   const atlas = ensureGenreLoaded(genre);
   if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
   if (pts.length < 2) return true;
@@ -708,36 +603,15 @@ export function drawPixelRoadPolyline(
     ctx.imageSmoothingEnabled = atlas.quality === "mobile" || effectiveScale < CRISP_PIXEL_SCALE_THRESHOLD;
     if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = "high";
     for (let i = 1; i < pts.length - 1; i++) {
-      ctx.drawImage(
-        pageImg,
-        jSrc.sx,
-        jSrc.sy,
-        jSrc.sw,
-        jSrc.sh,
-        Math.round(pts[i][0] - tileW * 0.5),
-        Math.round(pts[i][1] - tileW * 0.5),
-        tileW,
-        tileW,
-      );
+      ctx.drawImage(pageImg, jSrc.sx, jSrc.sy, jSrc.sw, jSrc.sh, Math.round(pts[i][0] - tileW * 0.5), Math.round(pts[i][1] - tileW * 0.5), tileW, tileW);
     }
     ctx.restore();
   }
   return true;
 }
 
-/**
- * Draws a 3-piece pixel-art bridge (`20-bridge-v-top` / `21-bridge-v-span` /
- * `22-bridge-v-bot`) oriented along any river crossing.
- */
-export function drawPixelBridge(
-  ctx: CanvasRenderingContext2D,
-  genre: PixelAtlasGenre,
-  cx: number,
-  cy: number,
-  span: number,
-  width: number,
-  angle: number,
-): boolean {
+/** Draws a 3-piece pixel-art bridge oriented along any river crossing. */
+export function drawPixelBridge(ctx: CanvasRenderingContext2D, genre: PixelAtlasGenre, cx: number, cy: number, span: number, width: number, angle: number): boolean {
   const atlas = ensureGenreLoaded(genre);
   if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
   const topR = atlas.bySlug.get("20-bridge-v-top");
@@ -746,16 +620,13 @@ export function drawPixelBridge(
   if (!topR || !midR || !botR) return false;
   const pageImg = atlas.pages[topR.page ?? 0] ?? atlas.img;
   if (!pageImg) return false;
-
   const w = Math.max(24, Math.round(width * 1.45));
   const totalLen = Math.max(42, Math.round(span));
   const endLen = Math.min(w, Math.round(totalLen * 0.32));
   const midLen = Math.max(8, totalLen - endLen * 2);
-
   const topSrc = resolveSpriteSourceRect(atlas, topR, pageImg);
   const midSrc = resolveSpriteSourceRect(atlas, midR, pageImg);
   const botSrc = resolveSpriteSourceRect(atlas, botR, pageImg);
-
   const effectiveScale = (w / Math.max(1, topSrc.sw)) * getCtxDeviceScale(ctx);
   ctx.save();
   ctx.translate(cx, cy);
@@ -769,4 +640,101 @@ export function drawPixelBridge(
   ctx.drawImage(pageImg, botSrc.sx, botSrc.sy, botSrc.sw, botSrc.sh, x0, y0 + endLen + midLen, w, endLen);
   ctx.restore();
   return true;
+}
+
+/**
+ * Draws a crisp, native pixel-art genre-authentic bridge tile over water:
+ * contemporary = dark asphalt deck + dashed yellow centerline + concrete railings;
+ * scifi = titanium alloy deck + glowing cyan guardrails;
+ * postApoc = riveted rusted steel plates + salvaged timber planks;
+ * fantasy / historical = arched dressed-stone masonry bridge with parapets & piers.
+ */
+export function drawGenreBridgeTile(
+  ctx: CanvasRenderingContext2D, genre: PixelAtlasGenre, x: number, y: number,
+  size: number, horiz: boolean, isStart: boolean, isEnd: boolean,
+): void {
+  const half = size * 0.5;
+  const st = getGenreRoadPalette(genre);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(x + half, y + half);
+  if (horiz) ctx.rotate(-Math.PI * 0.5);
+  const bx = -half;
+  const by = -half;
+  ctx.fillStyle = "rgba(8, 16, 26, 0.34)";
+  ctx.fillRect(bx + size - 2, by, 2, size);
+  if (genre === "contemporary") {
+    ctx.fillStyle = "#3c434d"; ctx.fillRect(bx + 1, by, size - 2, size);
+    ctx.fillStyle = st.base; ctx.fillRect(bx + 6, by, size - 12, size);
+    ctx.fillStyle = st.alt;
+    for (let gy = 2; gy < size; gy += 6) {
+      ctx.fillRect(bx + 8, by + gy, 2, 2);
+      ctx.fillRect(bx + size - 10, by + gy + 2, 2, 2);
+    }
+    ctx.fillStyle = st.lane ?? "#e6b83a";
+    ctx.fillRect(-1, by + 3, 2, 8); ctx.fillRect(-1, by + 19, 2, 8);
+    for (const sideX of [bx + 1, bx + size - 6]) {
+      ctx.fillStyle = "#b8c0ca"; ctx.fillRect(sideX, by, 5, size);
+      ctx.fillStyle = "#dce2ea"; ctx.fillRect(sideX + 1, by, 1, size);
+      ctx.fillStyle = "#565e69";
+      for (let py = 3; py < size; py += 8) ctx.fillRect(sideX, by + py, 2, 2);
+    }
+    ctx.fillStyle = "#48505a";
+    ctx.fillRect(bx + 1, by, 1, size); ctx.fillRect(bx + size - 2, by, 1, size);
+    ctx.fillRect(bx + 5, by, 1, size); ctx.fillRect(bx + size - 6, by, 1, size);
+    ctx.fillStyle = "#2b313a";
+    if (isStart) ctx.fillRect(bx + 5, by, size - 10, 2);
+    if (isEnd) ctx.fillRect(bx + 5, by + size - 2, size - 10, 2);
+  } else if (genre === "scifi") {
+    ctx.fillStyle = "#202b38"; ctx.fillRect(bx + 1, by, size - 2, size);
+    ctx.fillStyle = st.base; ctx.fillRect(bx + 5, by, size - 10, size);
+    for (let gy = 0; gy < size; gy += 8) {
+      ctx.fillStyle = st.alt; ctx.fillRect(bx + 6, by + gy + 1, size - 12, 6);
+      ctx.fillStyle = st.mortar; ctx.fillRect(bx + 5, by + gy + 7, size - 10, 1);
+    }
+    ctx.fillStyle = "#195c72"; ctx.fillRect(bx + 2, by, 3, size); ctx.fillRect(bx + size - 5, by, 3, size);
+    ctx.fillStyle = "#4ce8f8";
+    ctx.fillRect(bx + 3, by, 1, size); ctx.fillRect(bx + size - 4, by, 1, size);
+    ctx.fillRect(-1, by + 4, 2, 7); ctx.fillRect(-1, by + 20, 2, 7);
+    ctx.fillStyle = "#7a98b0";
+    if (isStart) ctx.fillRect(bx + 2, by, size - 4, 2);
+    if (isEnd) ctx.fillRect(bx + 2, by + size - 2, size - 4, 2);
+  } else if (genre === "postApoc") {
+    ctx.fillStyle = "#3c3229"; ctx.fillRect(bx + 1, by, size - 2, size);
+    ctx.fillStyle = "#5d5044"; ctx.fillRect(bx + 5, by, size - 10, size);
+    for (let py = 0; py < size; py += 4) {
+      ctx.fillStyle = ((py >> 2) & 1) === 1 ? "#876946" : "#68584a";
+      ctx.fillRect(bx + 6, by + py, size - 12, 3);
+      ctx.fillStyle = "#2f261e";
+      ctx.fillRect(bx + 6, by + py + 3, size - 12, 1);
+      ctx.fillRect(bx + 7, by + py + 1, 1, 1); ctx.fillRect(bx + size - 8, by + py + 1, 1, 1);
+    }
+    ctx.fillStyle = "#755a44"; ctx.fillRect(bx + 2, by, 3, size); ctx.fillRect(bx + size - 5, by, 3, size);
+    ctx.fillStyle = "#2c231c";
+    for (let py = 2; py < size; py += 6) { ctx.fillRect(bx + 2, by + py, 3, 1); ctx.fillRect(bx + size - 5, by + py, 3, 1); }
+  } else {
+    ctx.fillStyle = st.curbDark; ctx.fillRect(bx + 1, by, size - 2, size);
+    ctx.fillStyle = st.base; ctx.fillRect(bx + 6, by, size - 12, size);
+    for (let py = 0; py < size; py += 5) {
+      const off = ((py / 5) & 1) * 4;
+      for (let px = 6 - off; px < size - 6; px += 8) {
+        const sx = Math.max(6, px);
+        const ex = Math.min(size - 6, px + 7);
+        if (ex <= sx) continue;
+        ctx.fillStyle = ((px + py) & 4) === 0 ? st.alt : st.base;
+        ctx.fillRect(bx + sx, by + py, ex - sx, 4);
+        ctx.fillStyle = st.mortar;
+        ctx.fillRect(bx + sx, by + py + 4, ex - sx, 1);
+      }
+    }
+    for (const sideX of [bx + 1, bx + size - 6]) {
+      ctx.fillStyle = st.curb; ctx.fillRect(sideX, by, 5, size);
+      ctx.fillStyle = "rgba(255, 248, 228, 0.24)"; ctx.fillRect(sideX + 1, by, 1, size);
+      ctx.fillStyle = st.mortar;
+      for (let py = 7; py < size; py += 8) ctx.fillRect(sideX, by + py, 5, 1);
+      if (isStart) { ctx.fillStyle = st.curbDark; ctx.fillRect(sideX - 1, by, 7, 4); ctx.fillStyle = st.curb; ctx.fillRect(sideX, by + 1, 5, 2); }
+      if (isEnd) { ctx.fillStyle = st.curbDark; ctx.fillRect(sideX - 1, by + size - 4, 7, 4); ctx.fillStyle = st.curb; ctx.fillRect(sideX, by + size - 3, 5, 2); }
+    }
+  }
+  ctx.restore();
 }

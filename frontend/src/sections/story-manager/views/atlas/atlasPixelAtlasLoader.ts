@@ -600,11 +600,11 @@ function getHalfResSpriteCanvas(
   return c;
 }
 
-export const CRISP_PIXEL_SCALE_THRESHOLD = 0.5;
-export const HALF_MIP_SCALE_THRESHOLD = 0.35;
+export const CRISP_PIXEL_SCALE_THRESHOLD = 0.95;
+export const HALF_MIP_SCALE_THRESHOLD = 0.45;
 export type SpriteSamplingMode = "crisp" | "smooth" | "half-mip";
 
-/** Picks crisp nearest-neighbor for desktop 1x/zoomed full sprites, direct smooth for mid-shrinks/mobile, and half-mip only for heavy thumbnail shrinks (<0.35). */
+/** Picks crisp nearest-neighbor ONLY at >=0.95x (1:1 native or zoomed upscales), smooth high-quality downscaling for fractional shrinks (0.45..0.95x) to prevent pixel-row shredding, and cached 0.5x half-mip below 0.45x. */
 export function resolveSpriteSamplingMode(quality: "mobile" | "full", effectiveScale: number): SpriteSamplingMode {
   if (quality === "full" && effectiveScale >= CRISP_PIXEL_SCALE_THRESHOLD) return "crisp";
   return effectiveScale < HALF_MIP_SCALE_THRESHOLD ? "half-mip" : "smooth";
@@ -639,8 +639,8 @@ export function computeAtlasBackingSize(input: AtlasBackingSizeInput): AtlasBack
 /**
  * Draws a specific sprite directly by `(genre, slug)` from the v2/v4.5 pixel atlas.
  * Automatically picks true 8-way 3D directional sprites when rotated, supports multi-page
- * atlases and 0.5x mobile sheets, keeps desktop 1x and zoomed sprites crisp via nearest-neighbor
- * sampling, and reserves bleed-free 0.5x mipmaps strictly for heavy thumbnail shrinks.
+ * atlases and 0.5x mobile sheets, uses crisp nearest-neighbor at >=0.95x native/zoomed scale,
+ * high-quality smooth filtering on fractional downscales (0.45..0.95x), and cached 0.5x mipmaps below 0.45x.
  */
 export function drawPixelAtlasSprite(
   ctx: CanvasRenderingContext2D,
@@ -751,6 +751,7 @@ export {
   createPixelGroundPattern,
   createPixelInteriorTechPattern,
   drawCrispPixelRoadTile,
+  drawGenreBridgeTile,
   drawPixelBridge,
   drawPixelRoadPolyline,
   drawPixelTiledSegment,

@@ -283,30 +283,78 @@ export function renderAutoTiledRoadsAndBridges(ctx: CanvasRenderingContext2D, gr
   }
 }
 
-// Ground-flush 1:1 architectural scale (SPRITE_SCALE = 0.5) for v4.5 fantasy fortress kit & directional gates
-const FW = {
-  // Exact SPRITE_SCALE (0.5) sizes for drawPixelAtlasSprite (size * 1.15 / maxDim):
-  // N/S gates (149x100 -> 75x50, ground-flush at (r+1)*TILE), W/E gates (55x176 -> 28x88, centered on tile)
-  gateHSize: Math.ceil(149 * SPRITE_SCALE) / 1.15,
-  gateHHalfH: Math.round(100 * SPRITE_SCALE) * 0.5,
-  gateVSize: Math.ceil(176 * SPRITE_SCALE) / 1.15,
-  belowGateVOffset: 6,
-  belowGateVFrac: 12 / 64,
-  fallbackTowerSize: TILE * 1.79,
-  fallbackTowerHalfH: 33,
-} as const;
-
-type FantasyWallKind = "straightH" | "straightV" | "corner" | "gateH" | "gateV";
-type FantasyWallCell = {
-  c: number; r: number; hasN: boolean; hasE: boolean; hasS: boolean; hasW: boolean;
-  kind: FantasyWallKind; isEast: boolean; isNorth: boolean;
+// Ground-flush 1:1 architectural scale (SPRITE_SCALE = 0.5) modular wall & welded corner kits
+export type ModularWallKitSpec = {
+  wallN: string;
+  wallS: string;
+  wallW: string;
+  wallE: string;
+  cornerNW: string;
+  cornerNE: string;
+  cornerSW: string;
+  cornerSE: string;
+  gateN: string;
+  gateS: string;
+  gateW: string;
+  gateE: string;
+  gateAlt?: { n: string; s: string; w: string; e: string };
+  gateHSize: number;
+  gateHHalfH: number;
+  gateNHalfH?: number;
+  gateVSize: number;
+  belowGateVOffset: number;
+  belowGateVFrac: number;
+  legacyWallH?: string;
+  legacyWallV?: string;
+  legacyCornerTower?: { slug: string; size: number; halfH: number };
 };
 
-function drawFantasyKitSprite(
-  ctx: CanvasRenderingContext2D, slug: string, dx: number, dy: number, dw: number, dh: number,
-  v0 = 0, flipX = false,
+export const MODULAR_WALL_KITS: Partial<Record<PixelAtlasGenre, ModularWallKitSpec>> = {
+  fantasy: {
+    wallN: "f15-castle-wall-n", wallS: "f15-castle-wall-s", wallW: "f15-castle-wall-w", wallE: "f15-castle-wall-e",
+    cornerNW: "f15-castle-corner-nw", cornerNE: "f15-castle-corner-ne", cornerSW: "f15-castle-corner-sw", cornerSE: "f15-castle-corner-se",
+    gateN: "f16-castle-gate-n", gateS: "f16-castle-gate", gateW: "f16-castle-gate-w", gateE: "f16-castle-gate-e",
+    gateHSize: Math.ceil(149 * SPRITE_SCALE) / 1.15, gateHHalfH: Math.round(100 * SPRITE_SCALE) * 0.5,
+    gateVSize: Math.ceil(176 * SPRITE_SCALE) / 1.15, belowGateVOffset: 6, belowGateVFrac: 12 / 64,
+    legacyWallH: "f15-castle-wall-h", legacyWallV: "f15-castle-wall-v",
+    legacyCornerTower: { slug: "f04-watchtower-n", size: TILE * 1.79, halfH: 33 },
+  },
+  historical: {
+    wallN: "h15-bastion-wall-n", wallS: "h15-bastion-wall-s", wallW: "h15-bastion-wall-w", wallE: "h15-bastion-wall-e",
+    cornerNW: "h15-bastion-corner-nw", cornerNE: "h15-bastion-corner-ne", cornerSW: "h15-bastion-corner-sw", cornerSE: "h15-bastion-corner-se",
+    gateN: "14-gate-n", gateS: "14-gate", gateW: "14-gate-w", gateE: "14-gate-e",
+    gateHSize: Math.ceil(110 * SPRITE_SCALE) / 1.15, gateHHalfH: TILE * 0.5,
+    gateVSize: Math.ceil(124 * SPRITE_SCALE) / 1.15, belowGateVOffset: 14, belowGateVFrac: 28 / 64,
+  },
+  scifi: {
+    wallN: "s15-energy-wall-n", wallS: "s15-energy-wall-s", wallW: "s15-energy-wall-w", wallE: "s15-energy-wall-e",
+    cornerNW: "s15-energy-corner-nw", cornerNE: "s15-energy-corner-ne", cornerSW: "s15-energy-corner-sw", cornerSE: "s15-energy-corner-se",
+    gateN: "13-airlock-gate-n", gateS: "13-airlock-gate", gateW: "13-airlock-gate-w", gateE: "13-airlock-gate-e",
+    gateAlt: { n: "s117-laser-fence-gate-n", s: "s117-laser-fence-gate", w: "s117-laser-fence-gate-w", e: "s117-laser-fence-gate-e" },
+    gateHSize: Math.ceil(124 * SPRITE_SCALE) / 1.15, gateHHalfH: Math.round(82 * SPRITE_SCALE) * 0.5,
+    gateVSize: Math.ceil(145 * SPRITE_SCALE) / 1.15, belowGateVOffset: 19, belowGateVFrac: 38 / 64,
+  },
+  postApoc: {
+    wallN: "p15-scrap-wall-n", wallS: "p15-scrap-wall-s", wallW: "p15-scrap-wall-w", wallE: "p15-scrap-wall-e",
+    cornerNW: "p15-scrap-corner-nw", cornerNE: "p15-scrap-corner-ne", cornerSW: "p15-scrap-corner-sw", cornerSE: "p15-scrap-corner-se",
+    gateN: "p93-barbed-gatehouse-n", gateS: "p93-barbed-gatehouse", gateW: "p93-barbed-gatehouse-w", gateE: "p93-barbed-gatehouse-e",
+    gateHSize: Math.ceil(119 * SPRITE_SCALE) / 1.15, gateHHalfH: Math.round(86 * SPRITE_SCALE) * 0.5,
+    gateNHalfH: Math.round(76 * SPRITE_SCALE) * 0.5,
+    gateVSize: Math.ceil(136 * SPRITE_SCALE) / 1.15, belowGateVOffset: 17, belowGateVFrac: 34 / 64,
+  },
+};
+
+type ModularWallKind = "straightH" | "straightV" | "corner" | "gateH" | "gateV";
+type ModularWallCell = {
+  c: number; r: number; hasN: boolean; hasE: boolean; hasS: boolean; hasW: boolean;
+  kind: ModularWallKind; isEast: boolean; isNorth: boolean;
+};
+
+function drawModularKitSprite(
+  ctx: CanvasRenderingContext2D, genre: PixelAtlasGenre, slug: string,
+  dx: number, dy: number, dw: number, dh: number, v0 = 0, flipX = false,
 ): boolean {
-  const atlas = ensureGenreLoaded("fantasy");
+  const atlas = ensureGenreLoaded(genre);
   if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
   const rect = atlas.bySlug.get(slug);
   const pageImg = rect ? (atlas.pages[rect.page ?? 0] ?? atlas.img) : null;
@@ -331,7 +379,7 @@ function drawFantasyKitSprite(
   return true;
 }
 
-function drawFantasyBottomAO(ctx: CanvasRenderingContext2D, x: number, yBottom: number, w: number): void {
+function drawWallBottomAO(ctx: CanvasRenderingContext2D, x: number, yBottom: number, w: number): void {
   ctx.save();
   ctx.fillStyle = "rgba(12, 18, 22, 0.22)";
   ctx.fillRect(x, yBottom - 1, w, 2.5);
@@ -340,22 +388,26 @@ function drawFantasyBottomAO(ctx: CanvasRenderingContext2D, x: number, yBottom: 
   ctx.restore();
 }
 
-function drawFantasyHorizWall(ctx: CanvasRenderingContext2D, x0: number, y0: number, isNorth: boolean, hasE: boolean): void {
+function drawModularHorizWall(
+  ctx: CanvasRenderingContext2D, genre: PixelAtlasGenre, kit: ModularWallKitSpec,
+  x0: number, y0: number, isNorth: boolean, hasE: boolean,
+): void {
   const dw = hasE ? TILE + 0.5 : TILE;
-  drawFantasyBottomAO(ctx, x0, y0 + TILE, dw);
-  if (!drawFantasyKitSprite(ctx, isNorth ? "f15-castle-wall-n" : "f15-castle-wall-s", x0, y0, dw, TILE)) {
-    drawFantasyKitSprite(ctx, "f15-castle-wall-h", x0, y0, dw, TILE);
+  drawWallBottomAO(ctx, x0, y0 + TILE, dw);
+  if (!drawModularKitSprite(ctx, genre, isNorth ? kit.wallN : kit.wallS, x0, y0, dw, TILE) && kit.legacyWallH) {
+    drawModularKitSprite(ctx, genre, kit.legacyWallH, x0, y0, dw, TILE);
   }
 }
 
-function drawFantasyVertWall(
-  ctx: CanvasRenderingContext2D, x0: number, y0: number, isEast: boolean, hasS: boolean, belowGateV: boolean,
+function drawModularVertWall(
+  ctx: CanvasRenderingContext2D, genre: PixelAtlasGenre, kit: ModularWallKitSpec,
+  x0: number, y0: number, isEast: boolean, hasS: boolean, belowGateV: boolean,
 ): void {
-  const dy = belowGateV ? y0 + FW.belowGateVOffset : y0;
-  const dh = (belowGateV ? TILE - FW.belowGateVOffset : TILE) + (hasS ? 0.5 : 0);
-  const v0 = belowGateV ? FW.belowGateVFrac : 0;
-  if (!drawFantasyKitSprite(ctx, isEast ? "f15-castle-wall-e" : "f15-castle-wall-w", x0, dy, TILE, dh, v0)) {
-    drawFantasyKitSprite(ctx, "f15-castle-wall-v", x0 + 4, dy, 24, dh, v0, isEast);
+  const dy = belowGateV ? y0 + kit.belowGateVOffset : y0;
+  const dh = (belowGateV ? TILE - kit.belowGateVOffset : TILE) + (hasS ? 0.5 : 0);
+  const v0 = belowGateV ? kit.belowGateVFrac : 0;
+  if (!drawModularKitSprite(ctx, genre, isEast ? kit.wallE : kit.wallW, x0, dy, TILE, dh, v0) && kit.legacyWallV) {
+    drawModularKitSprite(ctx, genre, kit.legacyWallV, x0 + 4, dy, 24, dh, v0, isEast);
   }
   if (belowGateV) {
     ctx.save();
@@ -367,29 +419,33 @@ function drawFantasyVertWall(
   }
 }
 
-function pickFantasyCornerSlug(cell: FantasyWallCell): string {
+function pickModularCornerSlug(kit: ModularWallKitSpec, cell: ModularWallCell): string {
   const southArm = cell.hasS ? true : !cell.hasN && cell.isNorth;
   const eastArm = cell.hasE && !cell.hasW ? true : cell.hasW && !cell.hasE ? false : !cell.isEast;
-  if (southArm) return eastArm ? "f15-castle-corner-nw" : "f15-castle-corner-ne";
-  return eastArm ? "f15-castle-corner-sw" : "f15-castle-corner-se";
+  if (southArm) return eastArm ? kit.cornerNW : kit.cornerNE;
+  return eastArm ? kit.cornerSW : kit.cornerSE;
 }
 
-function drawFantasyCorner(
-  ctx: CanvasRenderingContext2D, atlas: NonNullable<ReturnType<typeof ensureGenreLoaded>>, cell: FantasyWallCell,
+function drawModularCorner(
+  ctx: CanvasRenderingContext2D, genre: PixelAtlasGenre, kit: ModularWallKitSpec,
+  atlas: NonNullable<ReturnType<typeof ensureGenreLoaded>>, cell: ModularWallCell,
 ): void {
   const x0 = cell.c * TILE, y0 = cell.r * TILE;
-  const slug = pickFantasyCornerSlug(cell);
+  const slug = pickModularCornerSlug(kit, cell);
   const rect = atlas.bySlug.get(slug);
   if (rect && rect.w > 0) {
-    if (!cell.hasS) drawFantasyBottomAO(ctx, x0, y0 + TILE, TILE);
+    if (!cell.hasS) drawWallBottomAO(ctx, x0, y0 + TILE, TILE);
     const dh = TILE * (rect.h / rect.w);
-    drawFantasyKitSprite(ctx, slug, x0, (cell.r + 1) * TILE - dh, TILE, dh);
+    drawModularKitSprite(ctx, genre, slug, x0, (cell.r + 1) * TILE - dh, TILE, dh);
     return;
   }
-  // Fallback ONLY when a mock/legacy atlas lacks f15-castle-corner-*
-  if (cell.hasE || cell.hasW) drawFantasyHorizWall(ctx, x0, y0, cell.isNorth, cell.hasE);
-  if (cell.hasN || cell.hasS) drawFantasyVertWall(ctx, x0, y0, cell.isEast, cell.hasS, false);
-  drawPixelAtlasSprite(ctx, "fantasy", "f04-watchtower-n", x0 + TILE * 0.5, (cell.r + 1) * TILE - FW.fallbackTowerHalfH, FW.fallbackTowerSize);
+  // Fallback ONLY when a mock/legacy atlas lacks the 8-sprite modular corner kit
+  if (cell.hasE || cell.hasW) drawModularHorizWall(ctx, genre, kit, x0, y0, cell.isNorth, cell.hasE);
+  if (cell.hasN || cell.hasS) drawModularVertWall(ctx, genre, kit, x0, y0, cell.isEast, cell.hasS, false);
+  if (kit.legacyCornerTower) {
+    const t = kit.legacyCornerTower;
+    drawPixelAtlasSprite(ctx, genre, t.slug, x0 + TILE * 0.5, (cell.r + 1) * TILE - t.halfH, t.size);
+  }
 }
 
 type WallDrawItem = {
@@ -412,24 +468,37 @@ function findWallBounds(grid: TileCell[][]): { minC: number; maxC: number; minR:
   return { minC, maxC, minR, maxR };
 }
 
-function collectFantasyWallDrawItems(grid: TileCell[][]): WallDrawItem[] {
-  const atlas = ensureGenreLoaded("fantasy");
-  if (!atlas || atlas.status !== "ready" || !atlas.img) return [];
+function resolveModularGateSlug(
+  atlas: NonNullable<ReturnType<typeof ensureGenreLoaded>>, primary: string, alt?: string,
+): string {
+  if (atlas.bySlug.has(primary) || !alt) return primary;
+  return atlas.bySlug.has(alt) ? alt : primary;
+}
+
+function collectModularWallDrawItems(
+  grid: TileCell[][], genre: PixelAtlasGenre, kit: ModularWallKitSpec,
+): WallDrawItem[] | null {
+  const atlas = ensureGenreLoaded(genre);
+  if (!atlas || atlas.status !== "ready" || !atlas.img) {
+    return kit.legacyWallH ? [] : null;
+  }
+  const hasKit = atlas.bySlug.has(kit.wallN) || atlas.bySlug.has(kit.wallS);
+  if (!hasKit && !kit.legacyWallH) return null;
 
   const { minC, maxC, minR, maxR } = findWallBounds(grid);
   if (maxC < 0) return [];
   const midC = (minC + maxC) * 0.5, midR = (minR + maxR) * 0.5;
 
-  const byRow: FantasyWallCell[][] = Array.from({ length: ROWS }, () => []);
-  const cellKind: Array<Array<FantasyWallKind | null>> = Array.from({ length: ROWS }, () =>
-    new Array<FantasyWallKind | null>(COLS).fill(null),
+  const byRow: ModularWallCell[][] = Array.from({ length: ROWS }, () => []);
+  const cellKind: Array<Array<ModularWallKind | null>> = Array.from({ length: ROWS }, () =>
+    new Array<ModularWallKind | null>(COLS).fill(null),
   );
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       if (!grid[r][c].wall || grid[r][c].water) continue;
       const m = mask4(grid, c, r, (n) => n.wall, false);
       const hasN = (m & BIT_N) !== 0, hasE = (m & BIT_E) !== 0, hasS = (m & BIT_S) !== 0, hasW = (m & BIT_W) !== 0;
-      const kind: FantasyWallKind = grid[r][c].road
+      const kind: ModularWallKind = grid[r][c].road
         ? ((hasN || hasS) && !(hasE && hasW) ? "gateV" : "gateH")
         : (hasN || hasS) && (hasE || hasW) ? "corner" : hasN || hasS ? "straightV" : "straightH";
       cellKind[r][c] = kind;
@@ -449,16 +518,16 @@ function collectFantasyWallDrawItems(grid: TileCell[][]): WallDrawItem[] {
       const x0 = cell.c * TILE;
       const belowGateV = r > 0 && cellKind[r - 1][cell.c] === "gateV";
       if (cell.kind === "straightH") {
-        items.push({ y: sortY, order: 0, draw: (ctx) => drawFantasyHorizWall(ctx, x0, y0, cell.isNorth, cell.hasE) });
+        items.push({ y: sortY, order: 0, draw: (ctx) => drawModularHorizWall(ctx, genre, kit, x0, y0, cell.isNorth, cell.hasE) });
       } else if (cell.kind === "straightV") {
-        items.push({ y: sortY, order: 0, draw: (ctx) => drawFantasyVertWall(ctx, x0, y0, cell.isEast, cell.hasS, belowGateV) });
+        items.push({ y: sortY, order: 0, draw: (ctx) => drawModularVertWall(ctx, genre, kit, x0, y0, cell.isEast, cell.hasS, belowGateV) });
       } else if (cell.kind === "corner") {
         items.push({
           y: sortY,
           order: 0,
           draw: (ctx) => {
-            if (cell.hasE && cell.hasW) drawFantasyHorizWall(ctx, x0, y0, cell.isNorth, true);
-            if (cell.hasN && cell.hasS && !belowGateV) drawFantasyVertWall(ctx, x0, y0, cell.isEast, false, false);
+            if (cell.hasE && cell.hasW) drawModularHorizWall(ctx, genre, kit, x0, y0, cell.isNorth, true);
+            if (cell.hasN && cell.hasS && !belowGateV) drawModularVertWall(ctx, genre, kit, x0, y0, cell.isEast, false, false);
           },
         });
       }
@@ -467,15 +536,20 @@ function collectFantasyWallDrawItems(grid: TileCell[][]): WallDrawItem[] {
     for (const cell of rowCells) {
       const cx = cell.c * TILE + TILE * 0.5;
       if (cell.kind === "corner") {
-        items.push({ y: sortY, order: 1, draw: (ctx) => drawFantasyCorner(ctx, atlas, cell) });
+        items.push({ y: sortY, order: 1, draw: (ctx) => drawModularCorner(ctx, genre, kit, atlas, cell) });
       } else if (cell.kind === "gateH") {
-        const slug = cell.isNorth ? "f16-castle-gate-n" : "f16-castle-gate";
-        const gy = (r + 1) * TILE - FW.gateHHalfH;
-        items.push({ y: sortY, order: 1, draw: (ctx) => { drawPixelAtlasSprite(ctx, "fantasy", slug, cx, gy, FW.gateHSize); } });
+        const primary = cell.isNorth ? kit.gateN : kit.gateS;
+        const alt = kit.gateAlt ? (cell.isNorth ? kit.gateAlt.n : kit.gateAlt.s) : undefined;
+        const slug = resolveModularGateSlug(atlas, primary, alt);
+        const halfH = cell.isNorth && kit.gateNHalfH !== undefined ? kit.gateNHalfH : kit.gateHHalfH;
+        const gy = (r + 1) * TILE - halfH;
+        items.push({ y: sortY, order: 1, draw: (ctx) => { drawPixelAtlasSprite(ctx, genre, slug, cx, gy, kit.gateHSize); } });
       } else if (cell.kind === "gateV") {
-        const slug = cell.isEast ? "f16-castle-gate-e" : "f16-castle-gate-w";
+        const primary = cell.isEast ? kit.gateE : kit.gateW;
+        const alt = kit.gateAlt ? (cell.isEast ? kit.gateAlt.e : kit.gateAlt.w) : undefined;
+        const slug = resolveModularGateSlug(atlas, primary, alt);
         const gy = y0 + TILE * 0.5;
-        items.push({ y: sortY, order: 1, draw: (ctx) => { drawPixelAtlasSprite(ctx, "fantasy", slug, cx, gy, FW.gateVSize); } });
+        items.push({ y: sortY, order: 1, draw: (ctx) => { drawPixelAtlasSprite(ctx, genre, slug, cx, gy, kit.gateVSize); } });
       }
     }
   }
@@ -485,15 +559,16 @@ function collectFantasyWallDrawItems(grid: TileCell[][]): WallDrawItem[] {
 const PA_GATE_H_SIZE = Math.ceil(119 * SPRITE_SCALE) / 1.15;
 const PA_GATE_H_HALF_H = Math.round(86 * SPRITE_SCALE) * 0.5;
 const PA_GATE_V_SIZE = Math.ceil(136 * SPRITE_SCALE) / 1.15;
+const SF_GATE_H_SIZE = Math.ceil(124 * SPRITE_SCALE) / 1.15;
+const SF_GATE_H_HALF_H = Math.round(82 * SPRITE_SCALE) * 0.5;
+const SF_GATE_V_SIZE = Math.ceil(145 * SPRITE_SCALE) / 1.15;
 
-function collectAutoTiledWallDrawItems(grid: TileCell[][], genre: PixelAtlasGenre): WallDrawItem[] {
-  if (genre === "fantasy") {
-    return collectFantasyWallDrawItems(grid);
-  }
+function collectLegacyWallDrawItems(grid: TileCell[][], genre: PixelAtlasGenre): WallDrawItem[] {
   const { minC, maxC, minR, maxR } = findWallBounds(grid);
   if (maxC < 0) return [];
   const midC = (minC + maxC) * 0.5, midR = (minR + maxR) * 0.5;
   const isPostApoc = genre === "postApoc";
+  const isSciFi = genre === "scifi";
   const items: WallDrawItem[] = [];
 
   for (let r = 0; r < ROWS; r++) {
@@ -513,6 +588,13 @@ function collectAutoTiledWallDrawItems(grid: TileCell[][], genre: PixelAtlasGenr
           const size = isGateV ? TILE * 1.55 : TILE * 1.45;
           const gy = r * TILE + TILE * 0.5;
           items.push({ y: sortY, order: 1, draw: (ctx) => { drawPixelAtlasSprite(ctx, "historical", slug, cx, gy, size); } });
+        } else if (isSciFi) {
+          const slug = isGateV
+            ? (isEast ? "13-airlock-gate-e" : "13-airlock-gate-w")
+            : (isNorth ? "13-airlock-gate-n" : "13-airlock-gate");
+          const size = isGateV ? SF_GATE_V_SIZE : SF_GATE_H_SIZE;
+          const gy = isGateV ? r * TILE + TILE * 0.5 : sortY - SF_GATE_H_HALF_H;
+          items.push({ y: sortY, order: 1, draw: (ctx) => { drawPixelAtlasSprite(ctx, "scifi", slug, cx, gy, size); } });
         } else if (isPostApoc) {
           const slug = isGateV
             ? (isEast ? "p93-barbed-gatehouse-e" : "p93-barbed-gatehouse-w")
@@ -529,6 +611,14 @@ function collectAutoTiledWallDrawItems(grid: TileCell[][], genre: PixelAtlasGenr
       if (isPostApoc) {
         const slug = hasN || hasS ? "34-fence-v" : "33-fence-h";
         items.push({ y: sortY, order: 0, draw: (ctx) => { drawGridTile(ctx, "postApoc", slug, c, r); } });
+      } else if (isSciFi) {
+        if ((hasN || hasS) && (hasE || hasW)) {
+          const cx = c * TILE + TILE * 0.5;
+          items.push({ y: sortY, order: 1, draw: (ctx) => { drawPixelAtlasSprite(ctx, "scifi", "s47-energy-pylon", cx, sortY - 16, TILE * 1.15); } });
+        } else {
+          const slug = hasN || hasS ? "s46-energy-wall-v" : "s45-energy-wall-h";
+          items.push({ y: sortY, order: 0, draw: (ctx) => { drawGridTile(ctx, "scifi", slug, c, r); } });
+        }
       } else if ((hasN || hasS) && (hasE || hasW)) {
         items.push({
           y: sortY,
@@ -545,6 +635,15 @@ function collectAutoTiledWallDrawItems(grid: TileCell[][], genre: PixelAtlasGenr
     }
   }
   return items;
+}
+
+function collectAutoTiledWallDrawItems(grid: TileCell[][], genre: PixelAtlasGenre): WallDrawItem[] {
+  const kit = MODULAR_WALL_KITS[genre];
+  if (kit) {
+    const modularItems = collectModularWallDrawItems(grid, genre, kit);
+    if (modularItems !== null) return modularItems;
+  }
+  return collectLegacyWallDrawItems(grid, genre);
 }
 
 export function renderAutoTiledWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][], genre: PixelAtlasGenre): void {

@@ -390,39 +390,37 @@ export function buildPixelCityLayout(
       const baseC = onEast ? 18 + Math.floor(rng() * 4) : 6 + Math.floor(rng() * 4);
       const bR1 = 5 + Math.floor(rng() * 3);
       const bR2 = 12 + Math.floor(rng() * 3);
-      const riverPoly = carveMeanderingVerticalWater(grid, baseC, 2 + (rng() < 0.4 ? 1 : 0), 1.8, phase, [bR1, bR2]);
+      const riverPoly = carveMeanderingVerticalWater(grid, baseC, 2 + (rng() < 0.4 ? 1 : 0), 1.15, phase, [bR1, bR2]);
       waterPolylines.push(riverPoly);
 
-      // Curved waterfront quay promenade hugging the main city bank 1 tile inland!
+      // Smooth architectural waterfront quay boulevard (straight avenue + paved embankment promenade to water!)
       const bankDir = onEast ? -1 : 1;
-      const quayPts: Array<[number, number]> = [];
+      let quayC = onEast ? COLS - 2 : 1;
       for (let r = 0; r < ROWS; r++) {
-        let bankC = -1;
         if (onEast) {
-          for (let c = 1; c < COLS - 1; c++) if (grid[r][c].water) { bankC = c - 1; break; }
+          for (let c = 1; c < COLS - 1; c++) {
+            if (grid[r][c].water) {
+              if (c - 1 < quayC) quayC = c - 1;
+              break;
+            }
+          }
         } else {
-          for (let c = COLS - 2; c >= 1; c--) if (grid[r][c].water) { bankC = c + 1; break; }
-        }
-        if (bankC >= 1 && bankC < COLS - 1 && !grid[r][bankC].water) {
-          grid[r][bankC].road = true;
-          quayPts.push([bankC, r]);
-          if (r > 0 && quayPts.length >= 2) {
-            const prev = quayPts[quayPts.length - 2];
-            if (prev[0] !== bankC) {
-              const bridgeC = onEast ? Math.min(prev[0], bankC) : Math.max(prev[0], bankC);
-              if (inBounds(bridgeC, r) && !grid[r][bridgeC].water) grid[r][bridgeC].road = true;
-              if (inBounds(bridgeC, r - 1) && !grid[r - 1][bridgeC].water) grid[r - 1][bridgeC].road = true;
+          for (let c = COLS - 2; c >= 1; c--) {
+            if (grid[r][c].water) {
+              if (c + 1 > quayC) quayC = c + 1;
+              break;
             }
           }
         }
       }
-      if (quayPts.length >= 2) roadPolylines.push(quayPts);
+      quayC = clampCol(quayC, 3);
+      addRoad(quayC, 0, quayC, ROWS - 1);
 
-      // 2 perpendicular bridge avenues + inland parallel avenues
+      // 2 perpendicular bridge avenues + cleanly spaced inland parallel avenues
       addRoad(0, bR1, COLS - 1, bR1);
       addRoad(0, bR2, COLS - 1, bR2);
-      const inland1 = clampCol(baseC + bankDir * 7, 3);
-      const inland2 = clampCol(baseC + bankDir * 13, 3);
+      const inland1 = clampCol(quayC + bankDir * 6, 3);
+      const inland2 = clampCol(quayC + bankDir * 12, 3);
       addRoad(inland1, 0, inland1, ROWS - 1);
       if (Math.abs(inland2 - inland1) >= 4) addRoad(inland2, 0, inland2, ROWS - 1);
       plazaC = inland1;
@@ -479,80 +477,57 @@ export function buildPixelCityLayout(
     const coastPoly: Array<[number, number]> = [];
     if (side === 0 || side === 1) {
       const isEast = side === 0;
+      let innerEdgeC = isEast ? COLS - 2 : 1;
       for (let r = 0; r < ROWS; r++) {
-        const cove = Math.round(Math.sin((r / (ROWS - 1)) * Math.PI) * 3.2 + Math.sin(r * 0.45 + phase) * 0.7);
+        const cove = Math.round(Math.sin((r / (ROWS - 1)) * Math.PI) * 2.8 + Math.sin(r * 0.45 + phase) * 0.5);
         const depth = 3 + Math.max(0, cove);
         const edgeC = isEast ? COLS - depth : depth - 1;
         coastPoly.push([edgeC, r]);
+        if (isEast ? edgeC < innerEdgeC : edgeC > innerEdgeC) innerEdgeC = edgeC;
         for (let k = 0; k < depth; k++) {
           const c = isEast ? COLS - 1 - k : k;
           if (inBounds(c, r)) grid[r][c].water = true;
         }
-        // Curved harborfront promenade 1 tile inland
-        const promC = isEast ? edgeC - 1 : edgeC + 1;
-        if (inBounds(promC, r) && !grid[r][promC].water) grid[r][promC].road = true;
       }
-      // Connect 4-connected steps along curved promenade
-      const promPts: Array<[number, number]> = [];
-      for (let r = 0; r < ROWS; r++) {
-        const edgeC = coastPoly[r][0];
-        const promC = isEast ? edgeC - 1 : edgeC + 1;
-        promPts.push([promC, r]);
-        if (r > 0) {
-          const prevC = promPts[r - 1][0];
-          if (prevC !== promC) {
-            const stepC = isEast ? Math.min(prevC, promC) : Math.max(prevC, promC);
-            if (inBounds(stepC, r) && !grid[r][stepC].water) grid[r][stepC].road = true;
-            if (inBounds(stepC, r - 1) && !grid[r - 1][stepC].water) grid[r - 1][stepC].road = true;
-          }
-        }
-      }
-      roadPolylines.push(promPts);
+      // Smooth straight harborfront quay boulevard (zero 90-degree zigzag stair-steps!)
+      const promC = clampCol(isEast ? innerEdgeC - 1 : innerEdgeC + 1, 3);
+      addRoad(promC, 0, promC, ROWS - 1);
       waterPolylines.push(coastPoly);
 
-      const in1 = isEast ? 13 : 16;
-      const in2 = isEast ? 6 : COLS - 7;
+      const in1 = isEast ? Math.max(8, promC - 6) : Math.min(COLS - 9, promC + 6);
+      const in2 = isEast ? Math.max(3, in1 - 6) : Math.min(COLS - 4, in1 + 6);
       addRoad(in1, 0, in1, ROWS - 1);
-      addRoad(in2, 0, in2, ROWS - 1);
+      if (Math.abs(in2 - in1) >= 4) addRoad(in2, 0, in2, ROWS - 1);
       const h1 = 5;
       const h2 = 10;
       const h3 = 14;
       for (const hr of [h1, h2, h3]) {
-        const endC = isEast ? coastPoly[hr][0] - 1 : coastPoly[hr][0] + 1;
-        addRoad(isEast ? 0 : endC, hr, isEast ? endC : COLS - 1, hr);
+        addRoad(isEast ? 0 : promC, hr, isEast ? promC : COLS - 1, hr);
       }
       plazaC = in1;
       plazaR = h2;
     } else {
       const isSouth = side === 2;
+      let innerEdgeR = isSouth ? ROWS - 2 : 1;
       for (let c = 0; c < COLS; c++) {
-        const cove = Math.round(Math.sin((c / (COLS - 1)) * Math.PI) * 2.6 + Math.sin(c * 0.35 + phase) * 0.6);
+        const cove = Math.round(Math.sin((c / (COLS - 1)) * Math.PI) * 2.2 + Math.sin(c * 0.35 + phase) * 0.5);
         const depth = 3 + Math.max(0, cove);
         const edgeR = isSouth ? ROWS - depth : depth - 1;
         coastPoly.push([c, edgeR]);
+        if (isSouth ? edgeR < innerEdgeR : edgeR > innerEdgeR) innerEdgeR = edgeR;
         for (let k = 0; k < depth; k++) {
           const r = isSouth ? ROWS - 1 - k : k;
           if (inBounds(c, r)) grid[r][c].water = true;
         }
-        const promR = isSouth ? edgeR - 1 : edgeR + 1;
-        if (inBounds(c, promR) && !grid[promR][c].water) grid[promR][c].road = true;
       }
-      for (let c = 1; c < COLS; c++) {
-        const prevR = isSouth ? coastPoly[c - 1][1] - 1 : coastPoly[c - 1][1] + 1;
-        const currR = isSouth ? coastPoly[c][1] - 1 : coastPoly[c][1] + 1;
-        if (prevR !== currR) {
-          const stepR = isSouth ? Math.min(prevR, currR) : Math.max(prevR, currR);
-          if (inBounds(c, stepR) && !grid[stepR][c].water) grid[stepR][c].road = true;
-          if (inBounds(c - 1, stepR) && !grid[stepR][c - 1].water) grid[stepR][c - 1].road = true;
-        }
-      }
+      // Smooth straight coastal promenade boulevard (zero 90-degree zigzag stair-steps!)
+      const promR = clampRow(isSouth ? innerEdgeR - 1 : innerEdgeR + 1, 3);
+      addRoad(0, promR, COLS - 1, promR);
       waterPolylines.push(coastPoly);
-      roadPolylines.push(coastPoly.map(([c, r]) => [c, isSouth ? r - 1 : r + 1] as [number, number]));
-      const hIn = isSouth ? 6 : 12;
+      const hIn = isSouth ? Math.max(3, promR - 5) : Math.min(ROWS - 4, promR + 5);
       addRoad(0, hIn, COLS - 1, hIn);
       for (const vc of [6, 14, 22]) {
-        const endR = isSouth ? coastPoly[vc][1] - 1 : coastPoly[vc][1] + 1;
-        addRoad(vc, isSouth ? 0 : endR, vc, isSouth ? endR : ROWS - 1);
+        addRoad(vc, isSouth ? 0 : promR, vc, isSouth ? promR : ROWS - 1);
       }
       plazaC = 14;
       plazaR = hIn;

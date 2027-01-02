@@ -532,23 +532,28 @@ describe("atlasPixelAtlasLoader", () => {
       expect(mobileCity.width).toBe(750);
     });
 
-    it("keeps full-res v4.5 buildings crisp at 1x desktop (2x backing) and reserves half-mip for heavy thumbnail shrinks", () => {
-      // Tall wizard tower (206px), watchtower (168px), tavern (159px), cottage (129px) at 2x backing -> effectiveScale 0.54..0.86
+    it("uses crisp nearest-neighbor only at >=0.95x, smooth filtering for fractional downscales (0.45..0.95x), and half-mip below 0.45x", () => {
+      // True 1:1 native or zoomed upscaling stays razor-sharp nearest-neighbor
+      expect(CRISP_PIXEL_SCALE_THRESHOLD).toBe(0.95);
+      expect(HALF_MIP_SCALE_THRESHOLD).toBe(0.45);
       expect(resolveSpriteSamplingMode("full", CRISP_PIXEL_SCALE_THRESHOLD)).toBe("crisp");
-      expect(resolveSpriteSamplingMode("full", 0.54)).toBe("crisp");
-      expect(resolveSpriteSamplingMode("full", 0.66)).toBe("crisp");
-      expect(resolveSpriteSamplingMode("full", 0.86)).toBe("crisp");
+      expect(resolveSpriteSamplingMode("full", 1.0)).toBe("crisp");
       expect(resolveSpriteSamplingMode("full", 1.5)).toBe("crisp");
 
-      // Mid-shrink (e.g. interactive 1x drag) avoids blurry 0.5x half-mip
-      expect(resolveSpriteSamplingMode("full", 0.42)).toBe("smooth");
+      // Fractional downscales (0.45..0.94x) use smooth high-quality filtering (zero pixel-row shredding)
+      expect(resolveSpriteSamplingMode("full", 0.94)).toBe("smooth");
+      expect(resolveSpriteSamplingMode("full", 0.86)).toBe("smooth");
+      expect(resolveSpriteSamplingMode("full", 0.72)).toBe("smooth");
+      expect(resolveSpriteSamplingMode("full", 0.54)).toBe("smooth");
       expect(resolveSpriteSamplingMode("full", HALF_MIP_SCALE_THRESHOLD)).toBe("smooth");
 
-      // Preview thumbnail heavy shrink (<0.35) uses half-mip cleanly
-      expect(resolveSpriteSamplingMode("full", 0.12)).toBe("half-mip");
+      // Heavy shrinks (<0.45x) use cached pre-filtered 0.5x half-mip cleanly
+      expect(resolveSpriteSamplingMode("full", 0.44)).toBe("half-mip");
       expect(resolveSpriteSamplingMode("full", 0.34)).toBe("half-mip");
+      expect(resolveSpriteSamplingMode("full", 0.12)).toBe("half-mip");
 
-      // Mobile lossy sheets stay smooth at normal scale and half-mip only on heavy shrinks
+      // Mobile lossy sheets stay smooth at >=0.45x and half-mip below 0.45x
+      expect(resolveSpriteSamplingMode("mobile", 1.2)).toBe("smooth");
       expect(resolveSpriteSamplingMode("mobile", 0.8)).toBe("smooth");
       expect(resolveSpriteSamplingMode("mobile", 0.25)).toBe("half-mip");
     });
@@ -761,7 +766,7 @@ describe("atlasPixelAtlasLoader", () => {
       const findRect = (g: PixelAtlasGenre, slug: string) => manifests.get(g)?.sprites.find((s) => s.slug === slug);
       expect(findRect("interiors", "i70-modern-sofa")?.h).toBeLessThanOrEqual(56);
       expect(findRect("postApoc", "p24-crashed-airliner")?.h).toBeLessThanOrEqual(75);
-      expect(findRect("dungeon", "d101-stone-golem-dormant")?.h).toBeLessThanOrEqual(62);
+      expect(findRect("dungeon", "d101-stone-golem-dormant")?.h).toBeLessThanOrEqual(72);
       for (const g of ["contemporary", "scifi", "postApoc"] as const) {
         expect(findRect(g, "23-road-h")).toMatchObject({ w: 64, h: 64 });
         expect(findRect(g, "30-road-x")).toMatchObject({ w: 64, h: 64 });

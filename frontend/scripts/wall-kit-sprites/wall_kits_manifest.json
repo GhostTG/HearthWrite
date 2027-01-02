@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "generator": "tools/hw-build-genre-wall-kits.mjs",
+  "count": 24,
+  "genres": [
+    "historical",
+    "scifi",
+    "postApoc"
+  ],
+  "sprites": [
+    {
+      "genre": "historical",
+      "slug": "h15-bastion-wall-n",
+      "file": "historical/h15-bastion-wall-n.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "genre": "historical",
+      "slug": "h15-bastion-wall-s",
+      "file": "historical/h15-bastion-wall-s.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "genre": "historical",
+      "slug": "h15-bastion-wall-w",
+      "file": "historical/h15-bastion-wall-w.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "genre": "historical",
+      "slug": "h15-bastion-wall-e",
+      "file": "historical/h15-bastion-wall-e.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "genre": "historical",
+      "slug": "h15-bastion-corner-nw",
+      "file": "historical/h15-bastion-corner-nw.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "genre": "historical",
+      "slug": "h15-bastion-corner-ne",
+      "file": "historical/h15-bastion-corner-ne.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "genre": "historical",
+      "slug": "h15-bastion-corner-sw",
+      "file": "historical/h15-bastion-corner-sw.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "genre": "historical",
+      "slug": "h15-bastion-corner-se",
+      "file": "historical/h15-bastion-corner-se.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "genre": "scifi",
+      "slug": "s15-energy-wall-n",
+      "file": "scifi/s15-energy-wall-n.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "genre": "scifi",
+      "slug": "s15-energy-wall-s",
+      "file": "scifi/s15-energy-wall-s.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "genre": "scifi",
+      "slug": "s15-energy-wall-w",
+      "file": "scifi/s15-energy-wall-w.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "genre": "scifi",
+      "slug": "s15-energy-wall-e",
+      "file": "scifi/s15-energy-wall-e.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "genre": "scifi",
+      "slug": "s15-energy-corner-nw",
+      "file": "scifi/s15-energy-corner-nw.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "genre": "scifi",
+      "slug": "s15-energy-corner-ne",
+      "file": "scifi/s15-energy-corner-ne.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "genre": "scifi",
+      "slug": "s15-energy-corner-sw",
+      "file": "scifi/s15-energy-corner-sw.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "genre": "scifi",
+      "slug": "s15-energy-corner-se",
+      "file": "scifi/s15-energy-corner-se.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "genre": "postApoc",
+      "slug": "p15-scrap-wall-n",
+      "file": "postApoc/p15-scrap-wall-n.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "genre": "postApoc",
+      "slug": "p15-scrap-wall-s",
+      "file": "postApoc/p15-scrap-wall-s.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "genre": "postApoc",
+      "slug": "p15-scrap-wall-w",
+      "file": "postApoc/p15-scrap-wall-w.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "genre": "postApoc",
+      "slug": "p15-scrap-wall-e",
+      "file": "postApoc/p15-scrap-wall-e.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5
+    },
+    {
+      "genre": "postApoc",
+      "slug": "p15-scrap-corner-nw",
+      "file": "postApoc/p15-scrap-corner-nw.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "genre": "postApoc",
+      "slug": "p15-scrap-corner-ne",
+      "file": "postApoc/p15-scrap-corner-ne.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "genre": "postApoc",
+      "slug": "p15-scrap-corner-sw",
+      "file": "postApoc/p15-scrap-corner-sw.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    },
+    {
+      "genre": "postApoc",
+      "slug": "p15-scrap-corner-se",
+      "file": "postApoc/p15-scrap-corner-se.png",
+      "category": "heroes",
+      "shadowKind": "none",
+      "w": 64,
+      "h": 104,
+      "anchorX": 0.5,
+      "anchorY": 1
+    }
+  ]
+}
