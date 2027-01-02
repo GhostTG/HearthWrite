@@ -23,7 +23,28 @@ import { SpaceBloomComposer } from "./three/spaceBloom";
 import { buildThreePlanet } from "./three/buildThreePlanet";
 import { buildThreeOrbital } from "./three/buildThreeOrbital";
 import { buildBuilderOpsThree } from "./three/buildThreeBuilderOps";
-import type { PbrTextureSet } from "./three/atlasPbrTextures";
+import {
+  computeCameraFocusOnPoint,
+  raycastAtlas3D,
+  spherePointToAtlasPercent,
+  worldXZToAtlasPercent,
+} from "./atlas3dInput";
+import {
+  detectGpuQualityTier,
+  ensureAtlasPbrTextures,
+  getGpuQualityProfile,
+  rebuildAtlas3DScene,
+  type Atlas3DSceneHandles,
+  type ThreeRig,
+} from "./atlas3dScene";
+import {
+  createAtlasPbrTextures,
+  getAtlasPbrGenreProfile,
+  type PbrGenre,
+  type PbrTextureSet,
+} from "./three/atlasPbrTextures";
+import { buildThreeCity, cityArchitectureProfileOf } from "./three/buildThreeCity";
+import { simulateCity } from "./citySim";
 import { readLayers } from "./presets";
 
 describe("Atlas 3D Math & Geometry", () => {
@@ -351,5 +372,213 @@ describe("Atlas 3D Math & Geometry", () => {
     expect(yAfter - yBefore).toBeCloseTo(0.15, 4);
     worldBuilt.dispose();
     mockPbr.dispose();
+  });
+
+  it("inverts spherical globe and world XZ raycasts back to exact [0..100] map coordinates", () => {
+    const samples: Array<[number, number]> = [
+      [50, 50],
+      [25, 25],
+      [75, 75],
+      [10, 65],
+      [90, 35],
+      [50, 5],
+      [50, 95],
+      [1, 50],
+      [99, 50],
+    ];
+    for (const [px, py] of samples) {
+      const p3 = atlasPercentToSphere(px, py, PLANET_GLOBE_RADIUS);
+      const [rx, ry] = spherePointToAtlasPercent(p3[0], p3[1], p3[2]);
+      expect(rx).toBeCloseTo(px, 4);
+      expect(ry).toBeCloseTo(py, 4);
+    }
+
+    // Exact pole round-trip latitude
+    const north = atlasPercentToSphere(50, 0, PLANET_GLOBE_RADIUS);
+    expect(spherePointToAtlasPercent(north[0], north[1], north[2])[1]).toBeCloseTo(0, 4);
+    const south = atlasPercentToSphere(50, 100, PLANET_GLOBE_RADIUS);
+    expect(spherePointToAtlasPercent(south[0], south[1], south[2])[1]).toBeCloseTo(100, 4);
+
+    // World XZ round-trip inversion
+    for (const [px, py] of [[0, 0], [50, 50], [22.5, 78.4], [100, 100]] as Array<[number, number]>) {
+      const w = atlasPercentToWorld(px, py, 0.12);
+      const inv = worldXZToAtlasPercent(w[0], w[2]);
+      expect(inv).not.toBeNull();
+      expect(inv![0]).toBeCloseTo(px, 4);
+      expect(inv![1]).toBeCloseTo(py, 4);
+    }
+
+    // Live THREE.Raycaster globe + ground plane hit tests
+    const cam = new THREE.PerspectiveCamera(40, 16 / 10, 0.02, 36);
+    cam.position.set(0, 0, 1.8);
+    cam.lookAt(0, 0, 0);
+    cam.updateMatrixWorld();
+    const rect = { left: 0, top: 0, width: 800, height: 500 } as DOMRect;
+    const globeHit = raycastAtlas3D(400, 250, rect, cam, "planet", null);
+    expect(globeHit).not.toBeNull();
+    expect(globeHit!.mapX).toBeCloseTo(50, 2);
+    expect(globeHit!.mapY).toBeCloseTo(50, 2);
+
+    cam.position.set(0, 1.6, 1.2);
+    cam.lookAt(0, 0, 0);
+    cam.updateMatrixWorld();
+    const planeHit = raycastAtlas3D(400, 250, rect, cam, "world", null);
+    expect(planeHit).not.toBeNull();
+    expect(planeHit!.mapX).toBeCloseTo(50, 2);
+    expect(planeHit!.mapY).toBeCloseTo(50, 2);
+
+    // Shortest-arc camera focus on globe point
+    const baseCam = createDefaultCamera("planet");
+    const targetPt = atlasPercentToSphere(75, 25, PLANET_GLOBE_RADIUS);
+    const focused = computeCameraFocusOnPoint(baseCam, "planet", targetPt);
+    expect(focused.yaw).toBeCloseTo(Math.PI / 2, 3);
+    expect(focused.pitch).toBeCloseTo(Math.PI / 4, 3);
+    expect(focused.distance).toBeLessThanOrEqual(baseCam.distance);
+  });
+
+  it("selects accurate low, medium, and high GPU quality tiers and profiles", () => {
+    const mobileTier = detectGpuQualityTier({
+      isMobileViewport: true,
+      hardwareConcurrency: 4,
+      maxTextureSize: 4096,
+      devicePixelRatio: 3,
+    });
+    expect(mobileTier).toBe("low");
+    const lowProf = getGpuQualityProfile(mobileTier);
+    expect(lowProf.shadowMapSize).toBe(1024);
+    expect(lowProf.maxDpr).toBe(1.25);
+    expect(lowProf.antialias).toBe(false);
+    expect(lowProf.cityDetailScale).toBeLessThan(1);
+
+    const lowCoresDesktop = detectGpuQualityTier({
+      isMobileViewport: false,
+      hardwareConcurrency: 2,
+      maxTextureSize: 8192,
+      devicePixelRatio: 1,
+    });
+    expect(lowCoresDesktop).toBe("low");
+
+    const mediumTier = detectGpuQualityTier({
+      isMobileViewport: false,
+      hardwareConcurrency: 4,
+      maxTextureSize: 8192,
+      devicePixelRatio: 1.5,
+    });
+    expect(mediumTier).toBe("medium");
+    expect(getGpuQualityProfile(mediumTier).shadowMapSize).toBe(1536);
+
+    const desktopTier = detectGpuQualityTier({
+      isMobileViewport: false,
+      hardwareConcurrency: 8,
+      maxTextureSize: 16384,
+      devicePixelRatio: 2,
+    });
+    expect(desktopTier).toBe("high");
+    const highProf = getGpuQualityProfile(desktopTier);
+    expect(highProf.shadowMapSize).toBe(2048);
+    expect(highProf.maxDpr).toBe(2.0);
+    expect(highProf.antialias).toBe(true);
+    expect(highProf.bloomScale).toBe(1.0);
+  });
+
+  it("differentiates all 5 genre PBR profiles, lazy PBR swap, and 3D city architecture", () => {
+    const genres: PbrGenre[] = ["fantasy", "historical", "contemporary", "scifi", "post_apoc"];
+    const roofStyles = new Set<string>();
+    const emissives = new Set<number>();
+
+    for (const genre of genres) {
+      const pbrProf = getAtlasPbrGenreProfile(genre);
+      const archProf = cityArchitectureProfileOf(genre);
+      roofStyles.add(archProf.roofStyle);
+      emissives.add(pbrProf.windowEmissiveHex);
+    }
+    expect(roofStyles.size).toBe(5);
+    expect(emissives.size).toBe(5);
+
+    expect(getAtlasPbrGenreProfile("scifi").wallMetalness).toBeGreaterThan(0.6);
+    expect(getAtlasPbrGenreProfile("contemporary").wallRoughness).toBeLessThan(0.35);
+    expect(getAtlasPbrGenreProfile("post_apoc").stoneRoughness).toBeGreaterThan(0.9);
+    expect(cityArchitectureProfileOf("contemporary").hasChimneys).toBe(false);
+    expect(cityArchitectureProfileOf("scifi").heightMultiplier).toBeGreaterThan(1.8);
+
+    // Lazy PBR allocation & genre swap disposal
+    const fakeRig = {
+      pbr: null,
+      pbrSetting: null,
+      gpuQuality: getGpuQualityProfile("high"),
+    } as unknown as ThreeRig;
+
+    const firstPbr = ensureAtlasPbrTextures(fakeRig, "fantasy");
+    expect(firstPbr.setting).toBe("fantasy");
+    expect(ensureAtlasPbrTextures(fakeRig, "fantasy")).toBe(firstPbr);
+    const disposeSpy = vi.spyOn(firstPbr, "dispose");
+    const scifiPbr = ensureAtlasPbrTextures(fakeRig, "scifi");
+    expect(disposeSpy).toHaveBeenCalledTimes(1);
+    expect(scifiPbr.setting).toBe("scifi");
+    expect(scifiPbr.stoneRoughness).toBeDefined();
+    expect(scifiPbr.wallRoughness).toBeDefined();
+
+    // Build 3D cities cleanly across genres with distinct material setups
+    const sim = simulateCity("genre-city-seed", "walled", false);
+    const dummyCanvas = {} as HTMLCanvasElement;
+    for (const genre of genres) {
+      const pbr = createAtlasPbrTextures(genre);
+      const city = buildThreeCity(sim, dummyCanvas, pbr, 1.0, undefined, genre, 1.0);
+      expect(city.group.children.length).toBeGreaterThan(0);
+      city.dispose();
+      pbr.dispose();
+    }
+    scifiPbr.dispose();
+  });
+
+  it("keeps PBR textures null (zero Canvas2D PBR generation) when building space presets", async () => {
+    const mockRenderer = {
+      coordinateSystem: THREE.WebGLCoordinateSystem,
+      capabilities: { isWebGL2: true, maxSamples: 4 },
+      xr: { enabled: false },
+      getContext: () => ({ getExtension: () => ({}) }),
+      getRenderTarget: () => null,
+      getActiveCubeFace: () => 0,
+      getActiveMipmapLevel: () => 0,
+      setRenderTarget: vi.fn(),
+      setClearColor: vi.fn(),
+      clear: vi.fn(),
+      render: vi.fn(),
+      toneMapping: THREE.ACESFilmicToneMapping,
+      shadowMap: { enabled: true, autoUpdate: false, needsUpdate: false },
+    } as unknown as THREE.WebGLRenderer;
+
+    const rig: ThreeRig = {
+      renderer: mockRenderer,
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(),
+      sunLight: new THREE.DirectionalLight(),
+      hemiLight: new THREE.HemisphereLight(),
+      pbr: null,
+      pbrSetting: null,
+      gpuQuality: getGpuQualityProfile("high"),
+      contentRoot: new THREE.Group(),
+      bloom: null,
+    };
+    const handles: Atlas3DSceneHandles = { world: null, active: null };
+
+    for (const preset of ["orbital", "planet"] as const) {
+      await rebuildAtlas3DScene({
+        tr: rig,
+        hostCanvas: {} as HTMLCanvasElement,
+        handles,
+        isCancelled: () => false,
+        getSize: () => ({ cssW: 800, cssH: 500, dpr: 1 }),
+        getExaggeration: () => 1.0,
+        getHaze: () => 0.3,
+        scheduleFrame: vi.fn(),
+        preset,
+        seed: "lazy-space-seed",
+      });
+      expect(rig.pbr).toBeNull();
+      expect(rig.pbrSetting).toBeNull();
+    }
+    handles.active?.dispose();
+    rig.bloom?.dispose();
   });
 });

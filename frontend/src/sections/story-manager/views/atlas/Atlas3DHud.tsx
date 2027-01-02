@@ -3,11 +3,22 @@ import type { WorldClimate, WorldSeaLevel, WorldTheme } from "./presets";
 import type { SculptOp } from "./worldSculpt";
 import type { AtlasBase } from "./presets";
 
+export type Atlas3DCameraSnapshot = {
+  yaw: number;
+  pitch: number;
+  dist: number;
+  sunAz: number;
+  sunEl: number;
+};
+
 export interface Atlas3DHudProps {
   viewMode: "3d";
   preset: AtlasBase;
   hudAngles: { pitch: number; yaw: number };
   pinCount: number;
+  canPlacePin?: boolean;
+  placePinActive?: boolean;
+  onTogglePlacePin?: () => void;
   flythroughActive: boolean;
   onToggleFlythrough: () => void;
   orbitsPlaying?: boolean;
@@ -26,7 +37,8 @@ export interface Atlas3DHudProps {
 }
 
 export function Atlas3DHud({
-  preset, hudAngles, pinCount, flythroughActive, onToggleFlythrough,
+  preset, hudAngles, pinCount, canPlacePin, placePinActive, onTogglePlacePin,
+  flythroughActive, onToggleFlythrough,
   orbitsPlaying, onToggleOrbits,
   controlsOpen, onToggleControls, onResetCamera, exaggeration, onExaggerationChange,
   sunElevation, onSunElevationChange, sunAzimuth, onSunAzimuthChange, haze, onHazeChange,
@@ -40,6 +52,20 @@ export function Atlas3DHud({
       </div>
 
       <div className="atlas-3d-bottom-right">
+        {canPlacePin && onTogglePlacePin ? (
+          <button
+            type="button"
+            className={`btn sm${placePinActive ? " pri" : ""}`}
+            aria-pressed={Boolean(placePinActive)}
+            aria-label={placePinActive ? "Cancel pin placement" : "Drop pin on 3D map"}
+            onClick={(e) => {
+              e.stopPropagation();
+              onTogglePlacePin();
+            }}
+          >
+            {placePinActive ? "Placing Pin" : "Drop Pin"}
+          </button>
+        ) : null}
         {preset === "orbital" && onToggleOrbits ? (
           <button
             type="button"
@@ -61,7 +87,6 @@ export function Atlas3DHud({
             aria-pressed={flythroughActive}
             onClick={(e) => {
               e.stopPropagation();
-              
               onToggleFlythrough();
             }}
           >
@@ -84,7 +109,6 @@ export function Atlas3DHud({
           className="btn sm"
           onClick={(e) => {
             e.stopPropagation();
-            
             onResetCamera();
           }}
         >
@@ -264,6 +288,8 @@ export type Atlas3DCanvasProps = {
   regions?: Atlas3DRegion[];
   labels?: Atlas3DLabel[];
   onSelectPin: (id: number) => void;
+  onPlacePin3D?: (x: number, y: number) => void;
+  onSaveCamera?: (view: Atlas3DCameraSnapshot) => void;
+  initialCamera?: Partial<Atlas3DCameraSnapshot>;
   onReturn2D?: () => void;
 };
-

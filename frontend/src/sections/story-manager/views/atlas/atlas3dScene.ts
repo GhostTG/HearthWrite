@@ -13,10 +13,183 @@ import {
 import type { LightingMood, WorldSetting } from "./mapModel";
 import { hasBlankOp, type SculptOp } from "./worldSculpt";
 import type { FloorplanStyle } from "./floorplanSim";
-import type { PbrTextureSet } from "./three/atlasPbrTextures";
+import {
+  createAtlasPbrTextures,
+  normalizePbrGenre,
+  type PbrGenre,
+  type PbrTextureSet,
+} from "./three/atlasPbrTextures";
 import type { WorldSceneResult } from "./three/buildThreeWorld";
 import type { ThreeSceneResult } from "./three/buildThreeCity";
 import type { SpaceBloomComposer } from "./three/spaceBloom";
+import type { Atlas3DLabel, Atlas3DPin, Atlas3DRegion, Atlas3DRoute } from "./Atlas3DHud";
+import { renderAtlas3DOverlays } from "./atlas3dOverlays";
+
+export type GpuQualityTier = "low" | "medium" | "high";
+
+export type GpuQualityProfile = {
+  tier: GpuQualityTier;
+  shadowMapSize: number;
+  maxDpr: number;
+  antialias: boolean;
+  bloomScale: number;
+  bloomStrengthMult: number;
+  anisotropy: number;
+  cityDetailScale: number;
+};
+
+export type GpuDetectionInput = {
+  isMobileViewport?: boolean;
+  hardwareConcurrency?: number;
+  maxTextureSize?: number;
+  devicePixelRatio?: number;
+};
+
+export const GPU_QUALITY_PROFILES: Record<GpuQualityTier, GpuQualityProfile> = {
+  low: {
+    tier: "low",
+    shadowMapSize: 1024,
+    maxDpr: 1.25,
+    antialias: false,
+    bloomScale: 0.55,
+    bloomStrengthMult: 0.78,
+    anisotropy: 1,
+    cityDetailScale: 0.65,
+  },
+  medium: {
+    tier: "medium",
+    shadowMapSize: 1536,
+    maxDpr: 1.5,
+    antialias: true,
+    bloomScale: 0.85,
+    bloomStrengthMult: 0.92,
+    anisotropy: 2,
+    cityDetailScale: 0.85,
+  },
+  high: {
+    tier: "high",
+    shadowMapSize: 2048,
+    maxDpr: 2.0,
+    antialias: true,
+    bloomScale: 1.0,
+    bloomStrengthMult: 1.0,
+    anisotropy: 4,
+    cityDetailScale: 1.0,
+  },
+};
+
+export function detectGpuQualityTier(input?: GpuDetectionInput): GpuQualityTier {
+  const isMobileViewport =
+    input?.isMobileViewport ??
+    (typeof window !== "undefined" &&
+      (Boolean(window.matchMedia?.("(pointer: coarse)").matches) ||
+        Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 768));
+
+  const hardwareConcurrency =
+    input?.hardwareConcurrency ??
+    (typeof navigator !== "undefined" && typeof navigator.hardwareConcurrency === "number"
+      ? navigator.hardwareConcurrency
+      : 4);
+
+  const maxTextureSize = input?.maxTextureSize;
+  const devicePixelRatio =
+    input?.devicePixelRatio ??
+    (typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
+
+  if (typeof maxTextureSize === "number" && Number.isFinite(maxTextureSize) && maxTextureSize <= 4096) {
+    return "low";
+  }
+  if (hardwareConcurrency <= 2) {
+    return "low";
+  }
+  if (isMobileViewport) {
+    if (hardwareConcurrency >= 8 && (maxTextureSize ?? 8192) >= 8192 && devicePixelRatio <= 2.5) {
+      return "medium";
+    }
+    return "low";
+  }
+  if (hardwareConcurrency >= 6 && (maxTextureSize ?? 8192) >= 8192) {
+    return "high";
+  }
+  if (hardwareConcurrency >= 4 && (maxTextureSize ?? 8192) > 4096) {
+    return "medium";
+  }
+  return "low";
+}
+
+export function getGpuQualityProfile(tier: GpuQualityTier): GpuQualityProfile {
+  return GPU_QUALITY_PROFILES[tier];
+}
+
+/** Initialize Three.js WebGLRenderer, lighting rig, and GPU quality profile with lazy PBR (null until needed). */
+export function createAtlas3DRig(canvas: HTMLCanvasElement): { rig: ThreeRig; initialLost: boolean } | null {
+  const initialProfile = getGpuQualityProfile(detectGpuQualityTier());
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: initialProfile.antialias,
+      alpha: false,
+      powerPreference: "high-performance",
+    });
+  } catch {
+    return null;
+  }
+
+  const gl = renderer.getContext();
+  const initialLost = gl.isContextLost();
+  const maxTexParam = !initialLost ? (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) : undefined;
+  const gpuQuality = getGpuQualityProfile(detectGpuQualityTier({ maxTextureSize: maxTexParam }));
+
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x131d26);
+  scene.fog = new THREE.FogExp2(0x131d26, 0.14);
+
+  const camera = new THREE.PerspectiveCamera(42, 16 / 10, 0.02, 36);
+  const hemiLight = new THREE.HemisphereLight(0xf6dfc6, 0x2a2420, 0.72);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xffdcb8, 1.95);
+  sunLight.position.set(1.8, 1.4, -1.3);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(gpuQuality.shadowMapSize, gpuQuality.shadowMapSize);
+  sunLight.shadow.camera.near = 0.2;
+  sunLight.shadow.camera.far = 8.0;
+  sunLight.shadow.camera.left = -1.6;
+  sunLight.shadow.camera.right = 1.6;
+  sunLight.shadow.camera.top = 1.4;
+  sunLight.shadow.camera.bottom = -1.4;
+  sunLight.shadow.bias = -0.0006;
+  sunLight.shadow.normalBias = 0.012;
+  scene.add(sunLight);
+
+  const contentRoot = new THREE.Group();
+  scene.add(contentRoot);
+
+  return {
+    initialLost,
+    rig: {
+      renderer,
+      scene,
+      camera,
+      sunLight,
+      hemiLight,
+      pbr: null,
+      pbrSetting: null,
+      gpuQuality,
+      contentRoot,
+      bloom: null,
+    },
+  };
+}
 
 export type ThreeRig = {
   renderer: THREE.WebGLRenderer;
@@ -24,7 +197,9 @@ export type ThreeRig = {
   camera: THREE.PerspectiveCamera;
   sunLight: THREE.DirectionalLight;
   hemiLight: THREE.HemisphereLight;
-  pbr: PbrTextureSet;
+  pbr: PbrTextureSet | null;
+  pbrSetting: PbrGenre | null;
+  gpuQuality: GpuQualityProfile;
   contentRoot: THREE.Group;
   bloom: SpaceBloomComposer | null;
 };
@@ -59,6 +234,21 @@ export type Atlas3DSceneBuildParams = {
   imageUrl?: string;
 };
 
+/** Lazily create or swap setting-specific PBR textures only when a non-space scene (or builder ops) needs them. */
+export function ensureAtlasPbrTextures(tr: ThreeRig, setting?: WorldSetting): PbrTextureSet {
+  const genre = normalizePbrGenre(setting);
+  if (tr.pbr && tr.pbrSetting === genre) {
+    return tr.pbr;
+  }
+  if (tr.pbr) {
+    tr.pbr.dispose();
+  }
+  const next = createAtlasPbrTextures(genre, tr.gpuQuality.anisotropy);
+  tr.pbr = next;
+  tr.pbrSetting = genre;
+  return next;
+}
+
 export function clearAtlas3DScene(tr: ThreeRig, handles: Atlas3DSceneHandles): void {
   while (tr.contentRoot.children.length > 0) {
     tr.contentRoot.remove(tr.contentRoot.children[0]);
@@ -74,10 +264,10 @@ export function clearAtlas3DScene(tr: ThreeRig, handles: Atlas3DSceneHandles): v
   handles.hasAnimatedOps = false;
 }
 
-function buildBlankGroundPlane(albedoCanvas: HTMLCanvasElement): { mesh: THREE.Mesh; dispose: () => void } {
+function buildBlankGroundPlane(albedoCanvas: HTMLCanvasElement, anisotropy = 4): { mesh: THREE.Mesh; dispose: () => void } {
   const tex = new THREE.CanvasTexture(albedoCanvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = anisotropy;
   const geo = new THREE.PlaneGeometry(2.0, 1.25);
   geo.rotateX(-Math.PI / 2);
   const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.02 });
@@ -111,10 +301,11 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     const { SpaceBloomComposer } = await import("./three/spaceBloom");
     if (isCancelled()) return;
     const { cssW, cssH, dpr } = getSize();
+    const scale = tr.gpuQuality.bloomScale;
     tr.bloom = new SpaceBloomComposer(
       tr.renderer,
-      Math.max(1, Math.round(cssW * dpr)),
-      Math.max(1, Math.round(cssH * dpr)),
+      Math.max(1, Math.round(cssW * dpr * scale)),
+      Math.max(1, Math.round(cssH * dpr * scale)),
     );
   }
 
@@ -125,6 +316,7 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
   tr.sunLight.intensity = isPlanet ? 3.2 : preset === "city" ? 2.25 : 1.95;
   tr.hemiLight.intensity = isSpace ? 0.12 : preset === "city" ? 1.12 : preset === "floorplan" ? 0.64 : 0.84;
 
+  // Space presets: ZERO synchronous PBR Canvas2D texture generation unless author placed builder ops!
   if (isOrbital) {
     const [{ buildThreeOrbital }, builderOpsMod] = await Promise.all([
       import("./three/buildThreeOrbital"),
@@ -134,7 +326,8 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     const res = buildThreeOrbital(seed, style, curExag, tr.renderer);
     if (res.background) tr.scene.background = res.background;
     if (sculptOps?.length && builderOpsMod) {
-      const userBuilt = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr);
+      const pbr = ensureAtlasPbrTextures(tr, setting);
+      const userBuilt = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, pbr);
       res.group.add(userBuilt.group);
       const origUpdate = res.update;
       res.update = (timeSec, camera, sunDir) => {
@@ -160,7 +353,8 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     const res = buildThreePlanet(seed, style, setting, lighting, tr.renderer);
     if (res.background) tr.scene.background = res.background;
     if (sculptOps?.length && builderOpsMod) {
-      const userBuilt = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr);
+      const pbr = ensureAtlasPbrTextures(tr, setting);
+      const userBuilt = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, pbr);
       res.group.add(userBuilt.group);
       const origUpdate = res.update;
       res.update = (timeSec, camera, sunDir) => {
@@ -187,11 +381,20 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
       sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
     ]);
     if (isCancelled()) return;
+    const pbr = ensureAtlasPbrTextures(tr, setting);
     const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
     const dummyCanvas = document.createElement("canvas");
-    const res = buildThreeCity(sim, dummyCanvas, tr.pbr, curExag, sculptOps);
+    const res = buildThreeCity(
+      sim,
+      dummyCanvas,
+      pbr,
+      curExag,
+      sculptOps,
+      setting,
+      tr.gpuQuality.cityDetailScale,
+    );
     if (sculptOps?.length && builderOpsMod) {
-      const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
+      const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, pbr, () => 0);
       res.group.add(extra.group);
       const origUpdate = res.update;
       res.update = (timeSec, camera, sunDir) => {
@@ -269,11 +472,12 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     const finalSim = sculptOps?.length ? applySculptOps(baseSim, sculptOps) : baseSim;
     const wr = buildThreeWorld(finalSim, off, seed, curExag, sculptOps);
     if (sculptOps?.length && builderOpsMod) {
+      const pbr = ensureAtlasPbrTextures(tr, setting);
       const initialExag = getExaggeration();
       const extra = builderOpsMod.buildBuilderOpsThree(
         preset,
         sculptOps,
-        tr.pbr,
+        pbr,
         (u, v) => wr.sampleHeight(u, v, initialExag),
       );
       wr.group.add(extra.group);
@@ -298,10 +502,11 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
       import("./three/buildThreeBuilderOps"),
     ]);
     if (isCancelled()) return;
+    const pbr = ensureAtlasPbrTextures(tr, setting);
     renderBlankBase2D(ctx, preset);
     renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-    const ground = buildBlankGroundPlane(off);
-    const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
+    const ground = buildBlankGroundPlane(off, tr.gpuQuality.anisotropy);
+    const extra = buildBuilderOpsThree(preset, sculptOps, pbr, () => 0);
     const root = new THREE.Group();
     root.add(ground.mesh, extra.group);
     handles.active = {
@@ -324,6 +529,7 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
       sculptOps?.length || isBlank ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
     ]);
     if (isCancelled()) return;
+    const pbr = ensureAtlasPbrTextures(tr, setting);
 
     if (isBlank) {
       renderBlankBase2D(ctx, preset);
@@ -335,8 +541,8 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     const layout = simulateFloorplan(seed, (style || "tavern") as FloorplanStyle, floor ?? 0);
     const sampleFlat = () => 0;
     if (isBlank && builderOpsMod) {
-      const ground = buildBlankGroundPlane(off);
-      const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
+      const ground = buildBlankGroundPlane(off, tr.gpuQuality.anisotropy);
+      const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, pbr, sampleFlat);
       const root = new THREE.Group();
       root.add(ground.mesh, extra.group);
       handles.active = {
@@ -349,9 +555,9 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     } else {
       const { buildThreeFloorplan } = await import("./three/buildThreeFloorplan");
       if (isCancelled()) return;
-      const res = buildThreeFloorplan(layout, off, tr.pbr, curExag, sculptOps);
+      const res = buildThreeFloorplan(layout, off, pbr, curExag, sculptOps);
       if (sculptOps?.length && builderOpsMod) {
-        const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, sampleFlat);
+        const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, pbr, sampleFlat);
         res.group.add(extra.group);
         const origUpdate = res.update;
         res.update = (timeSec, camera, sunDir) => {
@@ -378,6 +584,7 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
       sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
     ]);
     if (isCancelled()) return;
+    const pbr = ensureAtlasPbrTextures(tr, setting);
 
     if (isBlank) {
       renderBlankBase2D(ctx, preset);
@@ -386,9 +593,9 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     }
     renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
 
-    const res: ThreeSceneResult = buildThreeCave(seed, off, tr.pbr, curExag);
+    const res: ThreeSceneResult = buildThreeCave(seed, off, pbr, curExag);
     if (sculptOps?.length && builderOpsMod) {
-      const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
+      const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, pbr, () => 0);
       res.group.add(extra.group);
       const origUpdate = res.update;
       res.update = (timeSec, camera, sunDir) => {
@@ -430,4 +637,107 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
 
   tr.renderer.shadowMap.needsUpdate = true;
   scheduleFrame(true);
+}
+
+export type CaptureAtlas3DParams = {
+  tr: ThreeRig;
+  glCanvas: HTMLCanvasElement;
+  hudCanvas: HTMLCanvasElement | null;
+  cssW: number;
+  cssH: number;
+  dpr: number;
+  reqW?: number;
+  reqH?: number;
+  preset: AtlasBase;
+  style?: string;
+  projVec: THREE.Vector3;
+  samplePinY: (px: number, py: number) => number;
+  pins: readonly Atlas3DPin[];
+  routes?: readonly Atlas3DRoute[];
+  regions?: readonly Atlas3DRegion[];
+  labels?: readonly Atlas3DLabel[];
+  syncCameraAndSun: (aspect: number) => void;
+  restoreLiveViewport: () => void;
+};
+
+/** Render a synchronous high-res WebGL + 2D HUD overlay snapshot without permanent preserveDrawingBuffer. */
+export function captureAtlas3DSnapshot(p: CaptureAtlas3DParams): HTMLCanvasElement | null {
+  const { tr, glCanvas, hudCanvas, cssW, cssH, dpr, reqW, reqH, preset, style } = p;
+  const curW = Math.max(1, Math.round(cssW * dpr));
+  const curH = Math.max(1, Math.round(cssH * dpr));
+  const maxCap = Math.min(4096, tr.renderer.capabilities.maxTextureSize || 4096);
+  const outW = typeof reqW === "number" && Number.isFinite(reqW) && reqW > 0
+    ? Math.max(1, Math.min(maxCap, Math.round(reqW)))
+    : curW;
+  const outH = typeof reqH === "number" && Number.isFinite(reqH) && reqH > 0
+    ? Math.max(1, Math.min(maxCap, Math.round(reqH)))
+    : curH;
+
+  const snap = document.createElement("canvas");
+  snap.width = outW;
+  snap.height = outH;
+  const sctx = snap.getContext("2d");
+  if (!sctx) return null;
+
+  const prevDpr = tr.renderer.getPixelRatio();
+  const isSpace = preset === "orbital" || preset === "planet";
+  const resizedForSnap = outW !== glCanvas.width || outH !== glCanvas.height;
+
+  try {
+    if (resizedForSnap) {
+      tr.renderer.setPixelRatio(1);
+      tr.renderer.setSize(outW, outH, false);
+    }
+    p.syncCameraAndSun(outW / outH);
+    if (isSpace && tr.bloom) {
+      tr.bloom.resize(outW, outH);
+      const isSingularity = preset === "orbital" && style === "singularity";
+      const baseStrength = isSingularity ? 0.64 : preset === "orbital" ? 0.74 : 0.70;
+      tr.bloom.render(tr.scene, tr.camera, {
+        threshold: isSingularity ? 0.88 : 0.82,
+        bloomStrength: baseStrength * tr.gpuQuality.bloomStrengthMult,
+        exposure: 1.05,
+      });
+    } else {
+      tr.renderer.render(tr.scene, tr.camera);
+    }
+    sctx.drawImage(glCanvas, 0, 0, outW, outH);
+
+    if (p.pins.length || p.routes?.length || p.regions?.length || p.labels?.length) {
+      const overlayCanvas = document.createElement("canvas");
+      overlayCanvas.width = outW;
+      overlayCanvas.height = outH;
+      const octx = overlayCanvas.getContext("2d");
+      if (octx) {
+        renderAtlas3DOverlays({
+          hctx: octx,
+          cw: outW,
+          ch: outH,
+          dpr: cssW > 0 ? outW / cssW : dpr,
+          preset,
+          camera: tr.camera,
+          projVec: p.projVec,
+          samplePinY: p.samplePinY,
+          pins: p.pins,
+          routes: p.routes,
+          regions: p.regions,
+          labels: p.labels,
+        });
+        sctx.drawImage(overlayCanvas, 0, 0, outW, outH);
+      } else if (hudCanvas && hudCanvas.width > 0) {
+        sctx.drawImage(hudCanvas, 0, 0, outW, outH);
+      }
+    }
+  } finally {
+    if (resizedForSnap && cssW > 0 && cssH > 0) {
+      tr.renderer.setPixelRatio(prevDpr);
+      tr.renderer.setSize(cssW, cssH, false);
+      const bScale = tr.gpuQuality.bloomScale;
+      if (isSpace && tr.bloom) {
+        tr.bloom.resize(Math.max(2, Math.round(curW * bScale)), Math.max(2, Math.round(curH * bScale)));
+      }
+    }
+    p.restoreLiveViewport();
+  }
+  return snap;
 }
