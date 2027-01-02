@@ -10,8 +10,8 @@
       "pipeline": "v4.5-crisp-studio",
       "image": "fantasy_atlas.webp",
       "manifest": "fantasy_atlas.json",
-      "width": 2046,
-      "height": 2264,
+      "width": 2558,
+      "height": 1798,
       "count": 620,
       "pages": [
         "fantasy_atlas.webp",
@@ -24,7 +24,7 @@
       "image": "scifi_atlas.webp",
       "manifest": "scifi_atlas.json",
       "width": 2046,
-      "height": 3066,
+      "height": 3070,
       "count": 579
     },
     "contemporary": {
@@ -33,7 +33,7 @@
       "image": "contemporary_atlas.webp",
       "manifest": "contemporary_atlas.json",
       "width": 1534,
-      "height": 3370,
+      "height": 3380,
       "count": 561
     },
     "historical": {
@@ -41,8 +41,8 @@
       "pipeline": "v4.5-crisp-studio",
       "image": "historical_atlas.webp",
       "manifest": "historical_atlas.json",
-      "width": 2046,
-      "height": 2776,
+      "width": 1534,
+      "height": 3702,
       "count": 553
     },
     "postApoc": {
@@ -51,7 +51,7 @@
       "image": "postApoc_atlas.webp",
       "manifest": "postApoc_atlas.json",
       "width": 1534,
-      "height": 3294,
+      "height": 3282,
       "count": 555
     },
     "interiors": {
@@ -60,7 +60,7 @@
       "image": "interiors_atlas.webp",
       "manifest": "interiors_atlas.json",
       "width": 2046,
-      "height": 1026,
+      "height": 1024,
       "count": 377
     },
     "dungeon": {
@@ -69,7 +69,7 @@
       "image": "dungeon_atlas.webp",
       "manifest": "dungeon_atlas.json",
       "width": 2046,
-      "height": 794,
+      "height": 792,
       "count": 350
     },
     "cavern": {
@@ -77,8 +77,8 @@
       "pipeline": "v4.5-crisp-studio",
       "image": "cavern_atlas.webp",
       "manifest": "cavern_atlas.json",
-      "width": 2042,
-      "height": 658,
+      "width": 1022,
+      "height": 1312,
       "count": 264
     }
   }

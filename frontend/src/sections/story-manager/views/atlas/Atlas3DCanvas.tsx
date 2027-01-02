@@ -2,9 +2,9 @@ import "./atlas-3d.css";
 import { Atlas3DContextOverlay, Atlas3DHud } from "./Atlas3DHud";
 import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import * as THREE from "three";
-import type { WorldClimate, WorldSeaLevel, WorldStyle } from "./presets";
+import type { AtlasBase, WorldClimate, WorldSeaLevel, WorldStyle } from "./presets";
 import {
-  atlasPercentToWorld, cameraPosition, createDefaultCamera, interpolateFlythrough, type Camera3D,
+  atlasPercentToWorld, cameraPosition, createDefaultCamera, interpolateFlythrough, type Camera3D, type Vec3,
 } from "./atlas3dMath";
 import {
   atlasPercentToSphere,
@@ -13,24 +13,34 @@ import {
 } from "./atlas3dOverlays";
 import {
   applyCameraWheelZoom,
+  cameraDelta,
+  computeCameraFocusOnPoint,
   createAtlas3DPointerState,
   handleAtlasPointerDown,
   handleAtlasPointerMove,
   handleAtlasPointerUp,
+  prefersReducedMotion,
+  raycastAtlas3D,
+  raycastAtlas3DBody,
+  resolveInitialCamera,
+  stepDampedCamera,
   stepKeyboardCameraPan,
+  type Atlas3DClickInfo,
   type Atlas3DPointerState,
   type ProjectedPinHit,
 } from "./atlas3dInput";
 import {
+  captureAtlas3DSnapshot,
   clearAtlas3DScene,
+  createAtlas3DRig,
   rebuildAtlas3DScene,
   type Atlas3DSceneHandles,
   type ThreeRig,
 } from "./atlas3dScene";
-import { createAtlasPbrTextures } from "./three/atlasPbrTextures";
 
 import type { Atlas3DCanvasProps } from "./Atlas3DHud";
 export type {
+  Atlas3DCameraSnapshot,
   Atlas3DCanvasProps,
   Atlas3DLabel,
   Atlas3DPin,
@@ -38,29 +48,14 @@ export type {
   Atlas3DRoute,
 } from "./Atlas3DHud";
 
+type Atlas3DGLCanvas = HTMLCanvasElement & {
+  __hwCapture3D?: (w?: number, h?: number) => HTMLCanvasElement | null;
+};
+
 const CAM_EPS = 1e-4;
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
-  );
-}
-
-function cameraDelta(a: Camera3D, b: Camera3D): number {
-  return (
-    Math.abs(b.target[0] - a.target[0]) +
-    Math.abs(b.target[1] - a.target[1]) +
-    Math.abs(b.target[2] - a.target[2]) +
-    Math.abs(b.yaw - a.yaw) +
-    Math.abs(b.pitch - a.pitch) +
-    Math.abs(b.distance - a.distance) +
-    Math.abs(b.fov - a.fov)
-  );
-}
-
 const Atlas3DCanvas = memo(function Atlas3DCanvas({
-  viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, pins, routes, regions, labels, onSelectPin, onReturn2D,
+  viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, pins, routes, regions, labels, onSelectPin, onPlacePin3D, onSaveCamera, initialCamera, onReturn2D,
 }: Atlas3DCanvasProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const glCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -68,13 +63,22 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
 
   const [exaggeration, setExaggeration] = useState(1.1);
   const [debouncedExaggeration, setDebouncedExaggeration] = useState(1.1);
-  const [sunElevation, setSunElevation] = useState(32);
-  const [sunAzimuth, setSunAzimuth] = useState(30);
-  const [sunOverrideKey, setSunOverrideKey] = useState<string | null>(null);
+  const [sunElevation, setSunElevation] = useState(() =>
+    typeof initialCamera?.sunEl === "number" && Number.isFinite(initialCamera.sunEl) ? initialCamera.sunEl : 32,
+  );
+  const [sunAzimuth, setSunAzimuth] = useState(() =>
+    typeof initialCamera?.sunAz === "number" && Number.isFinite(initialCamera.sunAz) ? initialCamera.sunAz : 30,
+  );
   const currentSunKey = `${preset}:${seed}:${lighting ?? ""}`;
+  const [sunOverrideKey, setSunOverrideKey] = useState<string | null>(() =>
+    preset === "planet" && (typeof initialCamera?.sunEl === "number" || typeof initialCamera?.sunAz === "number")
+      ? currentSunKey
+      : null,
+  );
   const sunOverride = sunOverrideKey === currentSunKey;
   const [haze, setHaze] = useState(0.32);
   const [controlsOpen, setControlsOpen] = useState(false);
+  const [placePinMode, setPlacePinMode] = useState(false);
   const [orbitsPlaying, setOrbitsPlaying] = useState(() => !prefersReducedMotion());
   const [flythroughKey, setFlythroughKey] = useState<string | null>(null);
   const currentFlyKey = preset;
@@ -87,17 +91,25 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
 
   const hazeRef = useRef(haze);
   const exaggerationRef = useRef(exaggeration);
+  const sunElRef = useRef(sunElevation);
+  const sunAzRef = useRef(sunAzimuth);
+  const onSaveCameraRef = useRef(onSaveCamera);
   hazeRef.current = haze;
   exaggerationRef.current = exaggeration;
+  sunElRef.current = sunElevation;
+  sunAzRef.current = sunAzimuth;
+  onSaveCameraRef.current = onSaveCamera;
 
-  const camRef = useRef<Camera3D>(createDefaultCamera(preset));
-  const targetCamRef = useRef<Camera3D>(createDefaultCamera(preset));
+  const camRef = useRef<Camera3D>(resolveInitialCamera(preset, initialCamera));
+  const targetCamRef = useRef<Camera3D>(resolveInitialCamera(preset, initialCamera));
+  const initialPresetRef = useRef<AtlasBase>(preset);
   const pointerStateRef = useRef<Atlas3DPointerState>(createAtlas3DPointerState());
   const contextLostRef = useRef(false);
   const flyStartRef = useRef<number>(0);
   const projectedPinsRef = useRef<ProjectedPinHit[]>([]);
   const handlesRef = useRef<Atlas3DSceneHandles>({ world: null, active: null, hasAnimatedOps: false });
   const simTimeRef = useRef<number>(0);
+  const saveTimerRef = useRef<number>(0);
 
   // On-demand rendering state & hoisted per-frame scratch objects
   const dirtyRef = useRef<boolean>(true);
@@ -127,6 +139,72 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     if (preset === "orbital" || preset === "planet") return 0.06;
     return 0.015;
   }, [preset, exaggeration]);
+
+  const queueSaveCamera = useCallback(() => {
+    if (!onSaveCameraRef.current) return;
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = 0;
+      const saveFn = onSaveCameraRef.current;
+      if (!saveFn) return;
+      const t = targetCamRef.current;
+      saveFn({
+        yaw: Math.round(t.yaw * 10000) / 10000,
+        pitch: Math.round(t.pitch * 10000) / 10000,
+        dist: Math.round(t.distance * 10000) / 10000,
+        sunAz: sunAzRef.current,
+        sunEl: sunElRef.current,
+      });
+    }, 360);
+  }, []);
+
+  useEffect(() => () => {
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+  }, []);
+
+  const syncSceneCameraAndSun = useEffectEvent((tr: ThreeRig, cam: Camera3D, aspect: number, timeSec: number) => {
+    const isSpace = preset === "orbital" || preset === "planet";
+    const eye = cameraPosition(cam);
+    if (preset === "world") {
+      const eyeU = (eye[0] / 2.0 + 0.5) * 100;
+      const eyeV = (eye[2] / 1.25 + 0.5) * 100;
+      const groundY = samplePinY(eyeU, eyeV);
+      if (eye[1] < groundY + 0.085) eye[1] = groundY + 0.085;
+    } else if (!isSpace && eye[1] < 0.045) {
+      eye[1] = 0.045;
+    }
+
+    const nextFov = (cam.fov * 180) / Math.PI;
+    if (Math.abs(nextFov - lastFovRef.current) > 1e-5 || Math.abs(aspect - lastAspectRef.current) > 1e-5) {
+      tr.camera.fov = nextFov;
+      tr.camera.aspect = aspect;
+      tr.camera.updateProjectionMatrix();
+      lastFovRef.current = nextFov;
+      lastAspectRef.current = aspect;
+    }
+    tr.camera.position.set(eye[0], eye[1], eye[2]);
+    tr.camera.lookAt(cam.target[0], cam.target[1], cam.target[2]);
+    tr.camera.updateMatrixWorld();
+
+    const sunRad = (sunElevation * Math.PI) / 180;
+    const azRad = (sunAzimuth * Math.PI) / 180;
+    let liveSunDir: THREE.Vector3 | undefined;
+    if (preset === "planet" && sunOverride) {
+      liveSunDir = liveSunDirRef.current
+        .set(
+          Math.cos(sunRad) * Math.cos(azRad),
+          Math.sin(sunRad) * 0.72,
+          Math.cos(sunRad) * Math.sin(azRad),
+        )
+        .normalize();
+      tr.sunLight.position.copy(liveSunDir).multiplyScalar(5.0);
+    } else {
+      tr.sunLight.position.set(Math.cos(sunRad) * 2.2, Math.sin(sunRad) * 2.4 + 0.4, -Math.cos(sunRad) * 1.6);
+    }
+
+    handlesRef.current.world?.update(timeSec, exaggerationRef.current);
+    handlesRef.current.active?.update?.(timeSec, tr.camera, liveSunDir);
+  });
 
   // On-demand Three.js + aligned 2D Pin/Arc HUD render callback
   const renderFrame = useEffectEvent((nowMs: number) => {
@@ -187,29 +265,9 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     const cam = camRef.current;
     const tgt = targetCamRef.current;
     const hasKeyMove = stepKeyboardCameraPan(tgt, heldKeysRef.current, "3d", dt);
+    if (hasKeyMove) queueSaveCamera();
 
-    const deltaBefore = cameraDelta(cam, tgt);
-    let camMoved = hasKeyMove;
-    if (deltaBefore > CAM_EPS) {
-      const damp = hasKeyMove ? 0.24 : 0.16;
-      cam.target[0] += (tgt.target[0] - cam.target[0]) * damp;
-      cam.target[1] += (tgt.target[1] - cam.target[1]) * damp;
-      cam.target[2] += (tgt.target[2] - cam.target[2]) * damp;
-      cam.yaw += (tgt.yaw - cam.yaw) * damp;
-      cam.pitch += (tgt.pitch - cam.pitch) * damp;
-      cam.distance += (tgt.distance - cam.distance) * damp;
-      cam.fov += (tgt.fov - cam.fov) * damp;
-      camMoved = true;
-    } else if (deltaBefore > 0) {
-      cam.target[0] = tgt.target[0];
-      cam.target[1] = tgt.target[1];
-      cam.target[2] = tgt.target[2];
-      cam.yaw = tgt.yaw;
-      cam.pitch = tgt.pitch;
-      cam.distance = tgt.distance;
-      cam.fov = tgt.fov;
-      camMoved = true;
-    }
+    const camMoved = stepDampedCamera(cam, tgt, hasKeyMove ? 0.24 : 0.16, CAM_EPS) || hasKeyMove;
 
     if (camMoved) {
       dirtyRef.current = true;
@@ -224,55 +282,17 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     }
 
     if (shouldRender3D) {
-      const eye = cameraPosition(cam);
-      if (preset === "world") {
-        const eyeU = (eye[0] / 2.0 + 0.5) * 100;
-        const eyeV = (eye[2] / 1.25 + 0.5) * 100;
-        const groundY = samplePinY(eyeU, eyeV);
-        if (eye[1] < groundY + 0.085) eye[1] = groundY + 0.085;
-      } else if (!isSpace && eye[1] < 0.045) {
-        eye[1] = 0.045;
-      }
-
-      const nextFov = (cam.fov * 180) / Math.PI;
-      const nextAspect = cssW / cssH;
-      if (Math.abs(nextFov - lastFovRef.current) > 1e-5 || Math.abs(nextAspect - lastAspectRef.current) > 1e-5) {
-        tr.camera.fov = nextFov;
-        tr.camera.aspect = nextAspect;
-        tr.camera.updateProjectionMatrix();
-        lastFovRef.current = nextFov;
-        lastAspectRef.current = nextAspect;
-      }
-      tr.camera.position.set(eye[0], eye[1], eye[2]);
-      tr.camera.lookAt(cam.target[0], cam.target[1], cam.target[2]);
-      tr.camera.updateMatrixWorld();
-
-      const sunRad = (sunElevation * Math.PI) / 180;
-      const azRad = (sunAzimuth * Math.PI) / 180;
-      let liveSunDir: THREE.Vector3 | undefined;
-      if (preset === "planet" && sunOverride) {
-        liveSunDir = liveSunDirRef.current
-          .set(
-            Math.cos(sunRad) * Math.cos(azRad),
-            Math.sin(sunRad) * 0.72,
-            Math.cos(sunRad) * Math.sin(azRad),
-          )
-          .normalize();
-        tr.sunLight.position.copy(liveSunDir).multiplyScalar(5.0);
-      } else {
-        tr.sunLight.position.set(Math.cos(sunRad) * 2.2, Math.sin(sunRad) * 2.4 + 0.4, -Math.cos(sunRad) * 1.6);
-      }
-
       const timeSec = isSpace || handlesRef.current.hasAnimatedOps ? simTimeRef.current : nowMs * 0.001;
-      handlesRef.current.world?.update(timeSec, exaggerationRef.current);
-      handlesRef.current.active?.update?.(timeSec, tr.camera, liveSunDir);
+      syncSceneCameraAndSun(tr, cam, cssW / cssH, timeSec);
 
       if (isSpace && tr.bloom) {
-        tr.bloom.resize(cw, ch);
+        const bScale = tr.gpuQuality.bloomScale;
+        tr.bloom.resize(Math.max(2, Math.round(cw * bScale)), Math.max(2, Math.round(ch * bScale)));
         const isSingularity = preset === "orbital" && style === "singularity";
+        const baseStrength = isSingularity ? 0.64 : preset === "orbital" ? 0.74 : 0.70;
         tr.bloom.render(tr.scene, tr.camera, {
           threshold: isSingularity ? 0.88 : 0.82,
-          bloomStrength: isSingularity ? 0.64 : preset === "orbital" ? 0.74 : 0.70,
+          bloomStrength: baseStrength * tr.gpuQuality.bloomStrengthMult,
           exposure: 1.05,
         });
       } else {
@@ -327,6 +347,50 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     }
   }, []);
 
+  // Shared 3D Capture Contract: synchronous high-res snapshot without permanent preserveDrawingBuffer
+  const capture3DSnapshot = useEffectEvent((reqW?: number, reqH?: number): HTMLCanvasElement | null => {
+    const tr = threeRef.current;
+    const glCanvas = glCanvasRef.current;
+    if (!tr || !glCanvas || contextLostRef.current) return null;
+    const { cssW, cssH, dpr } = sizeRef.current;
+    const isSpace = preset === "orbital" || preset === "planet";
+    return captureAtlas3DSnapshot({
+      tr,
+      glCanvas,
+      hudCanvas: hudCanvasRef.current,
+      cssW,
+      cssH,
+      dpr,
+      reqW,
+      reqH,
+      preset,
+      style,
+      projVec: projVecRef.current,
+      samplePinY,
+      pins,
+      routes,
+      regions,
+      labels,
+      syncCameraAndSun: (aspect) => {
+        const timeSec = isSpace || handlesRef.current.hasAnimatedOps ? simTimeRef.current : performance.now() * 0.001;
+        syncSceneCameraAndSun(tr, camRef.current, aspect, timeSec);
+      },
+      restoreLiveViewport: () => {
+        lastAspectRef.current = -1;
+        scheduleFrame(true);
+      },
+    });
+  });
+
+  useEffect(() => {
+    const glCanvas = glCanvasRef.current as Atlas3DGLCanvas | null;
+    if (!glCanvas) return;
+    glCanvas.__hwCapture3D = (w?: number, h?: number) => capture3DSnapshot(w, h);
+    return () => {
+      delete glCanvas.__hwCapture3D;
+    };
+  }, [rendererEpoch]);
+
   useEffect(() => {
     const clearKeys = () => heldKeysRef.current.clear();
     const onVisChange = () => {
@@ -341,72 +405,34 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
   }, [scheduleFrame]);
 
   useEffect(() => {
-    targetCamRef.current = createDefaultCamera(preset);
-    scheduleFrame(true);
+    if (initialPresetRef.current !== preset) {
+      initialPresetRef.current = preset;
+      targetCamRef.current = createDefaultCamera(preset);
+      scheduleFrame(true);
+    }
   }, [preset, scheduleFrame]);
 
-  // 1. Initialize Three.js WebGLRenderer, shadow map, ACES Filmic, PBR textures & ResizeObserver
+  // 1. Initialize Three.js WebGLRenderer with GPU Quality Tiering & lazy PBR (ZERO synchronous PBR on init!)
   useEffect(() => {
     const canvas = glCanvasRef.current;
     if (!canvas) return;
     const handles = handlesRef.current;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        canvas,
-        antialias: true,
-        alpha: false,
-        powerPreference: "high-performance",
-      });
-    } catch {
+    const created = createAtlas3DRig(canvas);
+    if (!created) {
       contextLostRef.current = false;
       queueMicrotask(() => setWebglError("init"));
       return;
     }
-
-    const initialLost = renderer.getContext().isContextLost();
+    const { rig, initialLost } = created;
+    const { renderer, gpuQuality } = rig;
     contextLostRef.current = initialLost;
     queueMicrotask(() => setWebglError(initialLost ? "lost" : null));
-
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x131d26);
-    scene.fog = new THREE.FogExp2(0x131d26, 0.14);
-
-    const camera = new THREE.PerspectiveCamera(42, 16 / 10, 0.02, 36);
-    const hemiLight = new THREE.HemisphereLight(0xf6dfc6, 0x2a2420, 0.72);
-    scene.add(hemiLight);
-
-    const sunLight = new THREE.DirectionalLight(0xffdcb8, 1.95);
-    sunLight.position.set(1.8, 1.4, -1.3);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.camera.near = 0.2;
-    sunLight.shadow.camera.far = 8.0;
-    sunLight.shadow.camera.left = -1.6;
-    sunLight.shadow.camera.right = 1.6;
-    sunLight.shadow.camera.top = 1.4;
-    sunLight.shadow.camera.bottom = -1.4;
-    sunLight.shadow.bias = -0.0006;
-    sunLight.shadow.normalBias = 0.012;
-    scene.add(sunLight);
-
-    const contentRoot = new THREE.Group();
-    scene.add(contentRoot);
-    const pbr = createAtlasPbrTextures();
 
     const updateSize = (w: number, h: number) => {
       const nextW = Math.max(0, Math.round(w));
       const nextH = Math.max(0, Math.round(h));
-      const nextDpr = Math.min(1.5, window.devicePixelRatio || 1);
+      const nextDpr = Math.min(gpuQuality.maxDpr, window.devicePixelRatio || 1);
       if (sizeRef.current.cssW !== nextW || sizeRef.current.cssH !== nextH || sizeRef.current.dpr !== nextDpr) {
         sizeRef.current = { cssW: nextW, cssH: nextH, dpr: nextDpr };
         scheduleFrame(true);
@@ -435,8 +461,9 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       clearAtlas3DScene(cur, handles);
       cur.bloom?.dispose();
       cur.bloom = null;
-      cur.pbr.dispose();
-      cur.pbr = createAtlasPbrTextures();
+      cur.pbr?.dispose();
+      cur.pbr = null;
+      cur.pbrSetting = null;
       cur.renderer.shadowMap.needsUpdate = true;
       lastFovRef.current = -1;
       lastAspectRef.current = -1;
@@ -447,7 +474,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     canvas.addEventListener("webglcontextlost", onContextLost);
     canvas.addEventListener("webglcontextrestored", onContextRestored);
 
-    threeRef.current = { renderer, scene, camera, sunLight, hemiLight, pbr, contentRoot, bloom: null };
+    threeRef.current = rig;
     if (!initialLost) scheduleFrame(true);
 
     return () => {
@@ -461,14 +488,14 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       if (threeRef.current) {
         clearAtlas3DScene(threeRef.current, handles);
         threeRef.current.bloom?.dispose();
-        threeRef.current.pbr.dispose();
+        threeRef.current.pbr?.dispose();
       }
       renderer.dispose();
       threeRef.current = null;
     };
   }, [rendererEpoch, scheduleFrame]);
 
-  // 2A. Lightweight haze slider update (no full scene rebuild)
+  // 2A. Lightweight haze slider update
   useEffect(() => {
     const tr = threeRef.current;
     if (!tr) return;
@@ -478,7 +505,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     scheduleFrame();
   }, [haze, scheduleFrame]);
 
-  // 2B. Lightweight world exaggeration update (no full scene rebuild)
+  // 2B. Lightweight world exaggeration update
   useEffect(() => {
     if (preset === "world" && handlesRef.current.world && threeRef.current) {
       handlesRef.current.world.update(performance.now() * 0.001, exaggeration);
@@ -500,7 +527,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     scheduleFrame(true);
   }, [pins, routes, regions, labels, flythroughActive, orbitsPlaying, scheduleFrame]);
 
-  // 2. Rebuild active 3D scene whenever structural inputs change (debounced exaggeration on non-world presets)
+  // 2. Rebuild active 3D scene whenever structural inputs change
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedExaggeration(exaggeration);
@@ -548,6 +575,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     e.preventDefault();
     setFlythroughKey(null);
     applyCameraWheelZoom(targetCamRef.current, e.deltaY, "3d");
+    queueSaveCamera();
     scheduleFrame(true);
   });
 
@@ -559,6 +587,64 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     return () => el.removeEventListener("wheel", handler);
   }, []);
 
+  const focusCameraOnPoint = useCallback((worldPoint: Vec3) => {
+    setFlythroughKey(null);
+    const nextCam = computeCameraFocusOnPoint(targetCamRef.current, preset, worldPoint);
+    targetCamRef.current = nextCam;
+    if (prefersReducedMotion()) {
+      camRef.current = { ...nextCam, target: [...nextCam.target] };
+    }
+    queueSaveCamera();
+    scheduleFrame(true);
+  }, [preset, queueSaveCamera, scheduleFrame]);
+
+  const handleSelectPinWithFocus = useCallback((id: number) => {
+    onSelectPin(id);
+    const pin = pins.find((p) => p.id === id);
+    if (pin) {
+      const pt = preset === "planet"
+        ? atlasPercentToSphere(pin.x, pin.y, PLANET_GLOBE_RADIUS)
+        : atlasPercentToWorld(pin.x, pin.y, samplePinY(pin.x, pin.y));
+      focusCameraOnPoint(pt);
+    }
+  }, [onSelectPin, pins, preset, samplePinY, focusCameraOnPoint]);
+
+  const handleSurfaceClick = useCallback((info: Atlas3DClickInfo) => {
+    const tr = threeRef.current;
+    if (!tr || contextLostRef.current) return;
+
+    if (onPlacePin3D && (placePinMode || info.shiftKey)) {
+      const hit = raycastAtlas3D(info.clientX, info.clientY, info.rect, tr.camera, preset, tr.contentRoot);
+      if (hit) {
+        onPlacePin3D(Math.round(hit.mapX * 10) / 10, Math.round(hit.mapY * 10) / 10);
+        scheduleFrame(true);
+      }
+      return;
+    }
+
+    if (preset === "orbital" || preset === "planet") {
+      const bodyPos = raycastAtlas3DBody(info.clientX, info.clientY, info.rect, tr.camera, tr.contentRoot);
+      if (bodyPos) {
+        focusCameraOnPoint(bodyPos);
+      }
+    }
+  }, [onPlacePin3D, placePinMode, preset, focusCameraOnPoint, scheduleFrame]);
+
+  const handleDoubleClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const tr = threeRef.current;
+    if (!tr || contextLostRef.current || webglError) return;
+    if ((e.target as HTMLElement | null)?.closest("button, input, .atlas-3d-popover, .atlas-3d-context-overlay")) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const hit = raycastAtlas3D(e.clientX, e.clientY, rect, tr.camera, preset, tr.contentRoot);
+    if (!hit) return;
+    if (placePinMode && onPlacePin3D) {
+      onPlacePin3D(Math.round(hit.mapX * 10) / 10, Math.round(hit.mapY * 10) / 10);
+      scheduleFrame(true);
+    } else {
+      focusCameraOnPoint(hit.worldPoint);
+    }
+  }, [webglError, preset, placePinMode, onPlacePin3D, focusCameraOnPoint, scheduleFrame]);
+
   const handleRetryWebgl = useCallback(() => {
     const cur = threeRef.current;
     if (webglError === "lost" && cur) {
@@ -568,8 +654,9 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
         clearAtlas3DScene(cur, handlesRef.current);
         cur.bloom?.dispose();
         cur.bloom = null;
-        cur.pbr.dispose();
-        cur.pbr = createAtlasPbrTextures();
+        cur.pbr?.dispose();
+        cur.pbr = null;
+        cur.pbrSetting = null;
         cur.renderer.shadowMap.needsUpdate = true;
         lastFovRef.current = -1;
         lastAspectRef.current = -1;
@@ -596,20 +683,27 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     }
   };
 
+  const activePlacePin = Boolean(onPlacePin3D && placePinMode);
+
   return (
     <div
       ref={viewportRef}
       className="atlas-3d-viewport"
+      style={activePlacePin ? { cursor: "crosshair" } : undefined}
       tabIndex={0}
       aria-label="3D map view"
       onPointerDown={(e) => handleAtlasPointerDown(
-        e, pointerStateRef.current, projectedPinsRef.current, onSelectPin, () => setFlythroughKey(null), scheduleFrame, Boolean(webglError),
+        e, pointerStateRef.current, projectedPinsRef.current, handleSelectPinWithFocus, () => setFlythroughKey(null), scheduleFrame, Boolean(webglError), activePlacePin,
       )}
-      onPointerMove={(e) => handleAtlasPointerMove(
-        e, pointerStateRef.current, targetCamRef.current, "3d", preset, scheduleFrame,
-      )}
-      onPointerUp={(e) => handleAtlasPointerUp(e, pointerStateRef.current, scheduleFrame)}
+      onPointerMove={(e) => {
+        const moved = handleAtlasPointerMove(
+          e, pointerStateRef.current, targetCamRef.current, "3d", preset, scheduleFrame,
+        );
+        if (moved) queueSaveCamera();
+      }}
+      onPointerUp={(e) => handleAtlasPointerUp(e, pointerStateRef.current, scheduleFrame, handleSurfaceClick)}
       onPointerCancel={(e) => handleAtlasPointerUp(e, pointerStateRef.current, scheduleFrame)}
+      onDoubleClick={handleDoubleClick}
       onKeyDown={onKeyDown}
       onKeyUp={(e) => heldKeysRef.current.delete(e.key.toLowerCase())}
       onBlur={() => heldKeysRef.current.clear()}
@@ -630,6 +724,9 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
           preset={preset}
           hudAngles={hudAngles}
           pinCount={pins.length}
+          canPlacePin={Boolean(onPlacePin3D)}
+          placePinActive={activePlacePin}
+          onTogglePlacePin={onPlacePin3D ? () => setPlacePinMode((prev) => !prev) : undefined}
           flythroughActive={flythroughActive}
           onToggleFlythrough={() => {
             if (!flythroughActive) flyStartRef.current = performance.now();
@@ -646,14 +743,23 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
           onResetCamera={() => {
             setFlythroughActive(false);
             targetCamRef.current = createDefaultCamera(preset);
+            queueSaveCamera();
             scheduleFrame(true);
           }}
           exaggeration={exaggeration}
           onExaggerationChange={setExaggeration}
           sunElevation={sunElevation}
-          onSunElevationChange={(v) => { setSunElevation(v); if (preset === "planet") setSunOverrideKey(currentSunKey); }}
+          onSunElevationChange={(v) => {
+            setSunElevation(v);
+            if (preset === "planet") setSunOverrideKey(currentSunKey);
+            queueSaveCamera();
+          }}
           sunAzimuth={sunAzimuth}
-          onSunAzimuthChange={(v) => { setSunAzimuth(v); setSunOverrideKey(currentSunKey); }}
+          onSunAzimuthChange={(v) => {
+            setSunAzimuth(v);
+            setSunOverrideKey(currentSunKey);
+            queueSaveCamera();
+          }}
           haze={haze}
           onHazeChange={setHaze}
         />
