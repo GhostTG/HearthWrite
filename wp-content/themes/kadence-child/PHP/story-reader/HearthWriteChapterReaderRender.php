@@ -309,6 +309,9 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
         <?php if ($css !== ''): ?>
 <style id="hw-chapter-reader-css"><?php echo wp_strip_all_tags($css); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted local stylesheet ?></style>
         <?php endif; ?>
+        <?php if ($rk_divider !== ''): ?>
+<template data-hw-rk-divider><?php echo $rk_divider; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted cosmetic divider HTML ?></template>
+        <?php endif; ?>
         <div class="hw-rd-top" data-reader-top-progress role="progressbar" aria-label="<?php echo esc_attr__('Chapter reading progress', 'default'); ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <span class="hw-rd-top__ch" data-hw-rd-top-ch><?php echo esc_html(sprintf(/* translators: 1: chapter ordinal, 2: chapters in story */ __('Chapter %1$d of %2$d', 'default'), $chapter_ord, max(1, $total_chapters))); ?></span>
             <span class="hw-rd-top__track" aria-hidden="true"><span class="hw-rd-top__fill" data-hw-chapter-progress-fill data-reader-chapter-progress-fill style="width:0%;"></span></span>
@@ -330,7 +333,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                         <span><?php echo esc_html($date); ?></span>
                     </p>
                 </header>
-                <?php if ($rk_divider !== '') { echo $rk_divider; } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted cosmetic divider HTML ?>
+                <?php if ($rk_divider !== '') { echo '<div class="hw-rd-divider-slot hw-rd-divider-slot--head">' . $rk_divider . '</div>'; } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted cosmetic divider HTML ?>
                 <?php
                 if ($is_chapter_page && function_exists('hw_chapter_render_ad_slot')) {
                     echo hw_chapter_render_ad_slot('chapter_top', (int) $word_count, (int) $chapter_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in hw_chapter_render_ad_slot
@@ -350,6 +353,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                 </div>
                 <?php echo hw_chapter_author_note_html($chapter_id, 'post'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php if (function_exists('hw_chapter_poll_html')) { echo hw_chapter_poll_html($chapter_id); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php if ($rk_divider !== '') { echo '<div class="hw-rd-divider-slot hw-rd-divider-slot--end">' . $rk_divider . '</div>'; } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted cosmetic divider HTML ?>
                 <div class="hw-chapter-end-actions hw-rd-foot">
                     <span class="hw-chapter-main__meta-like-wrap">
                         <button type="button" class="hw-chapter-main__meta-like hw-chapter-like-button<?php echo $chapter_liked ? ' is-active' : ''; ?>" data-chapter-like-button data-chapter-id="<?php echo esc_attr((string) $chapter_id); ?>" aria-pressed="<?php echo $chapter_liked ? 'true' : 'false'; ?>" title="<?php echo esc_attr__('Like chapter', 'default'); ?>" aria-label="<?php echo esc_attr__('Like chapter', 'default'); ?>">

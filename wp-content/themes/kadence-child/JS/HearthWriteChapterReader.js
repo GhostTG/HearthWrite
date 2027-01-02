@@ -1185,6 +1185,19 @@
     );
   }
 
+  function resolveReaderKitDividerHtml(payload, readerRoot) {
+    if (payload && payload.reader_kit && payload.reader_kit.active && payload.reader_kit.divider_html) {
+      return String(payload.reader_kit.divider_html);
+    }
+    if (readerRoot) {
+      var tpl = readerRoot.querySelector('template[data-hw-rk-divider]');
+      if (tpl && tpl.innerHTML && tpl.innerHTML.trim()) return tpl.innerHTML.trim();
+      var existing = readerRoot.querySelector('.hw-rd-kit-divider');
+      if (existing) return existing.outerHTML;
+    }
+    return '';
+  }
+
   function makeSectionHtml(payload, cfg) {
     var chapterNo = String(payload.current_chapter_index || payload.chapter_number || 1);
     var readTime = String(payload.read_time || 1);
@@ -1198,9 +1211,7 @@
     var iconComment = String(icons.comment || '💬');
     var readerRoot = document.querySelector(READER_ROOT_SEL);
     var storyTitle = readerRoot ? String(readerRoot.getAttribute('data-hw-story-title') || '') : '';
-    var rkDivider = (payload.reader_kit && payload.reader_kit.active && payload.reader_kit.divider_html)
-      ? String(payload.reader_kit.divider_html)
-      : '';
+    var rkDivider = resolveReaderKitDividerHtml(payload, readerRoot);
     return (
       '<header class="hw-rd-head">' +
       '<p class="hw-chapter-main__kicker hw-rd-kicker" data-hw-rd-kicker-story="' + escapeAttr(storyTitle) + '"></p>' +
@@ -1211,12 +1222,13 @@
       '<span>' + escapeHtml(publishDate) + '</span>' +
       '</p>' +
       '</header>' +
-      rkDivider +
+      (rkDivider ? '<div class="hw-rd-divider-slot hw-rd-divider-slot--head">' + rkDivider + '</div>' : '') +
       (payload.chapter_top_ad_html ? String(payload.chapter_top_ad_html) : '') +
       (payload.pre_note_html ? String(payload.pre_note_html) : '') +
       '<article class="hw-reader-chapter-body hw-chapter-body hw-reader-content" data-hw-reader-article></article>' +
       (payload.post_note_html ? String(payload.post_note_html) : '') +
       (payload.poll_html ? String(payload.poll_html) : '') +
+      (rkDivider ? '<div class="hw-rd-divider-slot hw-rd-divider-slot--end">' + rkDivider + '</div>' : '') +
       '<div class="hw-chapter-end-actions hw-rd-foot">' +
       '  <span class="hw-chapter-main__meta-like-wrap">' +
       '    <button type="button" class="hw-chapter-main__meta-like hw-chapter-like-button' + (likedOn ? ' is-active' : '') + '" data-chapter-like-button data-chapter-id="' + String(payload.chapter_id || 0) + '" aria-pressed="' + (likedOn ? 'true' : 'false') + '" title="Like chapter" aria-label="Like chapter">' +

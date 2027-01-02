@@ -218,6 +218,15 @@
   margin: 26px auto;
   opacity: 0.72;
 }
+.hw-rd-divider-slot--end .hw-rd-kit-divider {
+  margin: 36px auto 18px;
+  max-width: min(480px, 100%);
+}
+.hw-rd-divider-slot--end .hw-rd-kit-divider__img {
+  max-width: 440px;
+  max-height: 44px;
+  opacity: 0.88;
+}
 .hw-rd-kit-divider {
   display: flex;
   align-items: center;
