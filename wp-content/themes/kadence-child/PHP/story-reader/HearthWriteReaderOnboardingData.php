@@ -718,6 +718,7 @@ if (!function_exists('hw_reader_onboarding_matched_communities')) {
                 }
             }
             if ($user_id > 0 && $has_tbl($prefix . 'hw_community_memberships')) {
+                // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Dynamic IN() placeholder list built with array_fill('%d') and bound via array_merge().
                 foreach ((array) $wpdb->get_col($wpdb->prepare("SELECT community_id FROM %i WHERE user_id = %d AND status = 'active' AND community_id IN ({$ph})", array_merge([$prefix . 'hw_community_memberships', $user_id], $ids))) as $jid) {
                     $joined[absint($jid)] = true;
                 }

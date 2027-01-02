@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { StoryManagerBoot } from "../../../islands/story-manager/bootstrap";
 import { Inspector } from "../../../shared/h3/Inspector";
 import { TextAreaField } from "../../../shared/h3/FieldSet";
@@ -6,9 +6,13 @@ import { postManager } from "../api";
 import { DeskContext } from "../deskContext";
 import { chapterStatusLabel, linkedTo } from "../format";
 import type { ChapterMetaExtras, ChapterRow, EntityRow, NoteRow, StoryLink } from "../types";
-import { BetaRedlinePanel, type BetaRedlineApplyPayload } from "./BetaRedlinePanel";
+import type { BetaRedlineApplyPayload } from "./BetaRedlinePanel";
 import { ChapterNotes } from "./ChapterNotes";
 import { LinkPicker, LinkRows, type LinkRow } from "./LinkRows";
+
+const LazyBetaRedlinePanel = lazy(() =>
+  import("./BetaRedlinePanel").then((m) => ({ default: m.BetaRedlinePanel })),
+);
 
 type SaveNote = (note: Partial<NoteRow> & { title: string; body: string }, chapterId: number) => Promise<NoteRow | undefined>;
 
@@ -294,15 +298,17 @@ export function ChapterInspector({
           title: "Beta redlines",
           count: redlineCount || undefined,
           children: (
-            <BetaRedlinePanel
-              key={`${chapter.id}-redlines`}
-              boot={boot}
-              storyId={storyId}
-              chapterId={chapter.id}
-              onApplySuggestion={onApplySuggestion}
-              onOpenCountChange={setRedlineCount}
-              onRecapLoaded={handleRecapLoaded}
-            />
+            <Suspense fallback={null}>
+              <LazyBetaRedlinePanel
+                key={`${chapter.id}-redlines`}
+                boot={boot}
+                storyId={storyId}
+                chapterId={chapter.id}
+                onApplySuggestion={onApplySuggestion}
+                onOpenCountChange={setRedlineCount}
+                onRecapLoaded={handleRecapLoaded}
+              />
+            </Suspense>
           ),
         },
         { id: "notes", title: "Notes", children: notesBlock },

@@ -244,13 +244,13 @@ Shared nonce: **`hw_story_nonce`** (localized as `likeNonce` / `discussionNonce`
 
 ---
 
-## Future scalability considerations
+## Shipped Scalability & Reader Expansion (2027-01-01, Waves 1–4)
 
-1. **DOM weight:** Each appended chapter duplicates chrome (meta header, discussion shell)—for very long serials consider **virtualizing** off-screen sections or unloading distant chapters while preserving scroll height (not implemented).
-2. **REST caching:** Public GET endpoint may need **`Cache-Control` / CDN rules** if traffic spikes; `liked` state is per-user—caching whole JSON at edge can be wrong unless split into static + client patch.
-3. **Dual tracker harmonization:** Unify milestone math under one coordinator when `data-hw-reader-stream` is active to prevent ambiguous analytics on streamed pages.
-4. **Discussion volume:** Comment lists load in full for a chapter—pagination / “load more” for hot chapters would reduce payload.
-5. **Word count in REST:** Per-chapter `hw_chapter_word_count` and story TOC IDs are materialized on save. Filtered HTML (`the_content`) still runs on prefetch; cached sanitized HTML remains a future option for megachapters.
+1. **Unified stream tracker & sliding-window virtualization:** When `[data-hw-reader-stream]` is present, inline document-level milestone listeners are skipped and `HearthWriteChapterReader.js` coordinates per-section opens, 25/50/75/90% milestones, completions, dwell flushes, and decile drop-off beacons (`hw_track_chapter_dropoff`). Streams over 5 chapters collapse sections outside `active ± 2` into height-preserving placeholders.
+2. **Edge-cache REST split:** `GET /wp-json/hearthwrite/v1/chapter-reader/{id}?static=1` emits `Cache-Control: public, max-age=300` with neutralized viewer fields only for public readable chapters; per-user state hydrates from `GET /wp-json/hearthwrite/v1/chapter-reader/{id}/state` (`Cache-Control: private, no-store`).
+3. **Paginated discussion & quote share cards:** `hw_get_chapter_comments` supports `page` / `per_page` (default 25) with nested reply preservation; `JS/HearthWriteQuoteCard.js` adds 1-click Quote-to-Comment and client-side `1200×675` Clay Canvas2D quote share cards with spoiler veil.
+4. **Spoiler-safe Reader Codex & returning-reader recaps (`HearthWriteReaderCodex.php`):** Author-marked `reader_visible` Index entries unlock strictly up to the reader's completed chapter; returning readers away `> 14 days` see an optional dismissible "Previously on…" recap card.
+5. **Founding Readers & Shout-Out footer:** `HearthWriteEarlyReaders.php` stamps `first_read_chapter_num` write-once (`<= 10` or within 30 days of debut) and surfaces a Founding Reader chip beside the D7 Dedication tier; `HearthWriteShoutouts.php` renders quarantined mutual-consent "Author recommends" footer cards.
 
 ---
 

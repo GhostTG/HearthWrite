@@ -59,6 +59,12 @@ Ban flag: user meta `hw_moderation_ugc_banned` (set by queue Ban action).
 
 Burst caps remain in `HearthWriteAjaxRegistry.php` (art/jobs/profile uploads already listed).
 
-## Explicitly not in Phase 1
+## Phase 2 additions (shipped 2027-01-01, `HW_SCHEMA_VERSION = 25`)
 
-Community mod powers beyond reporting · reputation-weighted auto-hide · volunteer roles · new appeals system.
+- **Commons Trust priority sorting:** `hw_moderation_trust_report_weight` scales report priority `100..250` using `hw_community_user_rep_total()` (strictly Commons Trust — never XP/badges, never auto-hiding or auto-banning). `hw_moderation_list_open()` sorts `weight DESC, created_at ASC`.
+- **Appeals queue:** `hw_moderation_appeals` table (`HW_MODERATION_DB_VERSION = 1.1.0`), `hw_moderation_submit_appeal` (1 appeal per queue item for subject user), `hw_moderation_resolve_appeal`, and `?hw_view=appeals` Uphold/Overturn tab in `wp-admin` (`hw-moderation`).
+- **24h SLA digest:** Daily WP-Cron `hw_moderation_sla_digest` emails `admin_email` (24h transient throttle) only when open queue items or appeals age `> 24h`.
+
+## Explicitly deferred (Phase 3)
+
+Community volunteer mod roles · automated multi-reporter auto-hide.

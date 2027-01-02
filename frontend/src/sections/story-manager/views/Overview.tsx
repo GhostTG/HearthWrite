@@ -1,9 +1,12 @@
-import { useState, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { storyStatusLabel } from "../format";
 import { StructureTree, type MoveTarget } from "../StructureTree";
 import type { ChapterRow, StoryProgress, PublishStrip, StoryTree } from "../types";
 import type { Slot } from "../treeOps";
-import { BacklogRunwayCard } from "./BacklogRunwayCard";
+
+const LazyBacklogRunwayCard = lazy(() =>
+  import("./BacklogRunwayCard").then((m) => ({ default: m.BacklogRunwayCard })),
+);
 
 type OverviewProps = {
   storyTitle: string;
@@ -239,12 +242,14 @@ export function Overview({
               </form>
               {notice ? <p className="hw-sm-home-note" role="status">{notice}</p> : null}
             </section>
-            <BacklogRunwayCard
-              draftedChapters={draftedChapters}
-              draftedWords={draftedWords}
-              avgChapterWords={avgChapterWords}
-              initialChaptersPerWeek={initialChaptersPerWeek}
-            />
+            <Suspense fallback={null}>
+              <LazyBacklogRunwayCard
+                draftedChapters={draftedChapters}
+                draftedWords={draftedWords}
+                avgChapterWords={avgChapterWords}
+                initialChaptersPerWeek={initialChaptersPerWeek}
+              />
+            </Suspense>
             <section className="hw-sm-home-actions" aria-label="Story actions">
               <h2>Story actions</h2>
               <div className="hw-sm-home-links">

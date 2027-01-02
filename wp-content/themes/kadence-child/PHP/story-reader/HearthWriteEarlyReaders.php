@@ -232,14 +232,10 @@ if (!function_exists('hw_reader_is_founding_reader')) {
                 $reader_key,
                 $user_id
             ));
+        } elseif ($reader_key !== '') {
+            $first_ch = (int) $wpdb->get_var($wpdb->prepare('SELECT COALESCE(MIN(first_read_chapter_num), 0) FROM %i WHERE story_id = %d AND reader_key = %s AND first_read_chapter_num > 0', $interactions_t, $story_id, $reader_key));
         } else {
-            $col = $reader_key !== '' ? 'reader_key = %s' : 'user_id = %d';
-            $first_ch = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COALESCE(MIN(first_read_chapter_num), 0) FROM %i WHERE story_id = %d AND {$col} AND first_read_chapter_num > 0",
-                $interactions_t,
-                $story_id,
-                $reader_key !== '' ? $reader_key : $user_id
-            ));
+            $first_ch = (int) $wpdb->get_var($wpdb->prepare('SELECT COALESCE(MIN(first_read_chapter_num), 0) FROM %i WHERE story_id = %d AND user_id = %d AND first_read_chapter_num > 0', $interactions_t, $story_id, $user_id));
         }
         if ($first_ch > 0 && $first_ch <= HW_FOUNDING_READER_MAX_CHAPTER) {
             return true;
@@ -347,11 +343,13 @@ if (!function_exists('hw_early_readers_thank_you_recipients')) {
         if ($debut_ts > 0) {
             $cutoff = gmdate('Y-m-d H:i:s', $debut_ts + (HW_FOUNDING_READER_DEBUT_DAYS * hw_early_readers_day_seconds()));
             $marks_t = function_exists('hw_tracking_table') ? hw_tracking_table('hw_tracking_marks') : hw_table_name('hw_tracking_marks');
+            $user_like = 'user_%';
             foreach ((array) $wpdb->get_col($wpdb->prepare(
-                "SELECT DISTINCT reader_key FROM %i WHERE story_id = %d AND mark_type = %s AND reader_key LIKE 'user_%%' AND created_at <= %s LIMIT 300",
+                'SELECT DISTINCT reader_key FROM %i WHERE story_id = %d AND mark_type = %s AND reader_key LIKE %s AND created_at <= %s LIMIT 300',
                 $marks_t,
                 $story_id,
                 'hw_chapter_completed_reader_keys',
+                $user_like,
                 $cutoff
             )) as $rk) {
                 if (strpos((string) $rk, 'user_') === 0 && ($uid = absint(substr((string) $rk, 5))) > 0) {
@@ -403,7 +401,7 @@ if (!function_exists('hw_ajax_author_milestone_thank_you')) {
             wp_send_json_error(['message' => __('Only the story author or collaborators can send a milestone thank-you.', 'default')], 403);
             return;
         }
-        $validated = hw_early_readers_sanitize_thank_you_message(isset($_POST['message']) ? (string) wp_unslash($_POST['message']) : '');
+        $validated = hw_early_readers_sanitize_thank_you_message(isset($_POST['message']) ? sanitize_text_field(wp_unslash((string) $_POST['message'])) : '');
         if (!$validated['ok']) {
             wp_send_json_error(['message' => $validated['error']], 400);
             return;

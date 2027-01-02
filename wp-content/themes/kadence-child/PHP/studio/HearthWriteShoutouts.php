@@ -409,10 +409,11 @@ if (!function_exists('hw_shoutout_record_click')) {
         if ($current_story_id > 0 && $expected_target !== $current_story_id) {
             return ['recorded' => false, 'reason' => 'story_mismatch'];
         }
-        $sql = ($dir === 'ab')
-            ? "UPDATE %i SET clicks_a_to_b = clicks_a_to_b + 1 WHERE id = %d AND status = 'active'"
-            : "UPDATE %i SET clicks_b_to_a = clicks_b_to_a + 1 WHERE id = %d AND status = 'active'";
-        $wpdb->query($wpdb->prepare($sql, $table, $shoutout_id));
+        if ($dir === 'ab') {
+            $wpdb->query($wpdb->prepare("UPDATE %i SET clicks_a_to_b = clicks_a_to_b + 1 WHERE id = %d AND status = 'active'", $table, $shoutout_id));
+        } else {
+            $wpdb->query($wpdb->prepare("UPDATE %i SET clicks_b_to_a = clicks_b_to_a + 1 WHERE id = %d AND status = 'active'", $table, $shoutout_id));
+        }
         $ttl = defined('DAY_IN_SECONDS') ? (7 * (int) DAY_IN_SECONDS) : (7 * 86400);
         return ['recorded' => true, 'cookie_value' => hw_shoutout_sign_cookie($shoutout_id, $dir, $expected_target, time() + $ttl), 'target_story_id' => $expected_target, 'dir' => $dir];
     }
@@ -460,10 +461,11 @@ if (!function_exists('hw_shoutout_record_ch1_start')) {
             return ['recorded' => false, 'reason' => 'storage_unavailable'];
         }
         global $wpdb;
-        $sql = ($parsed['dir'] === 'ab')
-            ? "UPDATE %i SET ch1_starts_a_to_b = ch1_starts_a_to_b + 1 WHERE id = %d AND status = 'active'"
-            : "UPDATE %i SET ch1_starts_b_to_a = ch1_starts_b_to_a + 1 WHERE id = %d AND status = 'active'";
-        $wpdb->query($wpdb->prepare($sql, hw_shoutouts_table(), $parsed['shoutout_id']));
+        if ($parsed['dir'] === 'ab') {
+            $wpdb->query($wpdb->prepare("UPDATE %i SET ch1_starts_a_to_b = ch1_starts_a_to_b + 1 WHERE id = %d AND status = 'active'", hw_shoutouts_table(), $parsed['shoutout_id']));
+        } else {
+            $wpdb->query($wpdb->prepare("UPDATE %i SET ch1_starts_b_to_a = ch1_starts_b_to_a + 1 WHERE id = %d AND status = 'active'", hw_shoutouts_table(), $parsed['shoutout_id']));
+        }
         $seen[] = $token;
         return ['recorded' => true, 'seen_cookie' => implode(',', array_slice(array_values(array_unique($seen)), -20))];
     }
@@ -584,7 +586,7 @@ if (!function_exists('hw_ajax_shoutout_invite')) {
         if ($uid <= 0) {
             wp_send_json_error(['code' => 'login_required', 'message' => __('Please log in to continue.', 'default')], 401);
         }
-        hw_shoutout_send_json_result(hw_shoutout_create_invite($uid, isset($_POST['requester_story_id']) ? absint(wp_unslash($_POST['requester_story_id'])) : 0, isset($_POST['target_story_id']) ? absint(wp_unslash($_POST['target_story_id'])) : 0, isset($_POST['pitch_line']) ? (string) wp_unslash($_POST['pitch_line']) : '', isset($_POST['placement']) ? sanitize_key(wp_unslash((string) $_POST['placement'])) : 'chapter_footer'));
+        hw_shoutout_send_json_result(hw_shoutout_create_invite($uid, isset($_POST['requester_story_id']) ? absint(wp_unslash($_POST['requester_story_id'])) : 0, isset($_POST['target_story_id']) ? absint(wp_unslash($_POST['target_story_id'])) : 0, isset($_POST['pitch_line']) ? sanitize_text_field(wp_unslash((string) $_POST['pitch_line'])) : '', isset($_POST['placement']) ? sanitize_key(wp_unslash((string) $_POST['placement'])) : 'chapter_footer'));
     }
 }
 

@@ -512,11 +512,11 @@ if (!function_exists('hw_ajax_community_club_save')) {
         $res = hw_social_reading_club_save($community_id, (int) get_current_user_id(), [
             'id' => isset($_POST['id']) ? absint(wp_unslash((string) $_POST['id'])) : 0,
             'story_id' => isset($_POST['story_id']) ? absint(wp_unslash((string) $_POST['story_id'])) : 0,
-            'title' => isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '',
-            'description' => isset($_POST['description']) ? wp_unslash((string) $_POST['description']) : '',
-            'status' => isset($_POST['status']) ? wp_unslash((string) $_POST['status']) : 'active',
-            'starts_at' => isset($_POST['starts_at']) ? wp_unslash((string) $_POST['starts_at']) : '',
-            'ends_at' => isset($_POST['ends_at']) ? wp_unslash((string) $_POST['ends_at']) : '',
+            'title' => isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '',
+            'description' => isset($_POST['description']) ? sanitize_textarea_field(wp_unslash((string) $_POST['description'])) : '',
+            'status' => isset($_POST['status']) ? sanitize_key(wp_unslash((string) $_POST['status'])) : 'active',
+            'starts_at' => isset($_POST['starts_at']) ? sanitize_text_field(wp_unslash((string) $_POST['starts_at'])) : '',
+            'ends_at' => isset($_POST['ends_at']) ? sanitize_text_field(wp_unslash((string) $_POST['ends_at'])) : '',
         ]);
         if (is_wp_error($res)) {
             $data = $res->get_error_data();
@@ -543,13 +543,13 @@ if (!function_exists('hw_ajax_community_club_checkpoint_save')) {
         $club_id = isset($_POST['club_id']) ? absint(wp_unslash((string) $_POST['club_id'])) : 0;
         $res = hw_social_club_checkpoint_save($community_id, $club_id, (int) get_current_user_id(), [
             'id' => isset($_POST['id']) ? absint(wp_unslash((string) $_POST['id'])) : 0,
-            'title' => isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '',
-            'prompt_body' => isset($_POST['prompt_body']) ? wp_unslash((string) $_POST['prompt_body']) : '',
+            'title' => isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '',
+            'prompt_body' => isset($_POST['prompt_body']) ? sanitize_textarea_field(wp_unslash((string) $_POST['prompt_body'])) : '',
             'target_chapter_id' => isset($_POST['target_chapter_id']) ? absint(wp_unslash((string) $_POST['target_chapter_id'])) : 0,
             'target_chapter_num' => isset($_POST['target_chapter_num']) ? absint(wp_unslash((string) $_POST['target_chapter_num'])) : 0,
             'discussion_post_id' => isset($_POST['discussion_post_id']) ? absint(wp_unslash((string) $_POST['discussion_post_id'])) : 0,
             'sort_order' => isset($_POST['sort_order']) ? absint(wp_unslash((string) $_POST['sort_order'])) : 0,
-            'opens_at' => isset($_POST['opens_at']) ? wp_unslash((string) $_POST['opens_at']) : '',
+            'opens_at' => isset($_POST['opens_at']) ? sanitize_text_field(wp_unslash((string) $_POST['opens_at'])) : '',
         ]);
         if (is_wp_error($res)) {
             $data = $res->get_error_data();

@@ -291,10 +291,10 @@ if (!function_exists('hw_ajax_track_chapter_dropoff')) {
         $exit_b = isset($_POST['exit_bucket']) ? (int) $_POST['exit_bucket'] : $max_b;
         $dwell = isset($_POST['dwell_ms']) ? (int) $_POST['dwell_ms'] : 0;
         $attr_raw = [
-            'session_id' => isset($_POST['session_id']) ? wp_unslash((string) $_POST['session_id']) : '',
-            'utm_source' => isset($_POST['utm_source']) ? wp_unslash((string) $_POST['utm_source']) : '',
-            'utm_medium' => isset($_POST['utm_medium']) ? wp_unslash((string) $_POST['utm_medium']) : '',
-            'utm_campaign' => isset($_POST['utm_campaign']) ? wp_unslash((string) $_POST['utm_campaign']) : '',
+            'session_id' => isset($_POST['session_id']) ? sanitize_text_field(wp_unslash((string) $_POST['session_id'])) : '',
+            'utm_source' => isset($_POST['utm_source']) ? sanitize_text_field(wp_unslash((string) $_POST['utm_source'])) : '',
+            'utm_medium' => isset($_POST['utm_medium']) ? sanitize_text_field(wp_unslash((string) $_POST['utm_medium'])) : '',
+            'utm_campaign' => isset($_POST['utm_campaign']) ? sanitize_text_field(wp_unslash((string) $_POST['utm_campaign'])) : '',
             'promo_campaign_id' => isset($_POST['promo_campaign_id']) ? absint($_POST['promo_campaign_id']) : 0,
         ];
         $res = hw_analytics_deep_record_dropoff($story_id, $chapter_id, $max_b, $exit_b, $dwell, $rk, $attr_raw);

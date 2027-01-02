@@ -109,7 +109,7 @@ if (!function_exists('hw_ad_deep_dropoff_query_chapter')) {
         $raw = filter_input(INPUT_GET, 'hw_dropoff_ch', FILTER_SANITIZE_NUMBER_INT);
         if ($raw === null || $raw === false || $raw === '') {
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only Studio Analytics chapter selector.
-            $raw = isset($_GET['hw_dropoff_ch']) ? (string) $_GET['hw_dropoff_ch'] : '';
+            $raw = isset($_GET['hw_dropoff_ch']) ? sanitize_text_field(wp_unslash((string) $_GET['hw_dropoff_ch'])) : '';
         }
         return absint($raw);
     }

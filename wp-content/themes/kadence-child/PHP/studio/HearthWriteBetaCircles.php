@@ -560,6 +560,7 @@ if (!function_exists('hw_ajax_beta_circle_save')) {
         ];
         foreach (['members', 'add_members', 'remove_user_ids'] as $arr_key) {
             if (isset($_POST[$arr_key])) {
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON or nested array sanitized per-field inside hw_beta_circle_save_data().
                 $raw = wp_unslash($_POST[$arr_key]);
                 $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
                 if (is_array($decoded)) {

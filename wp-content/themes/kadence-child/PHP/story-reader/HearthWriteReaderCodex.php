@@ -532,7 +532,7 @@ if (!function_exists('hw_reader_codex_ajax_arc_recap_save')) {
         if (!hw_reader_codex_user_can_manage_story($story_id)) wp_send_json_error(['message' => 'Forbidden.'], 403);
         $scope_type = isset($_POST['scope_type']) ? sanitize_key(wp_unslash((string) $_POST['scope_type'])) : 'arc';
         $scope_id = isset($_POST['scope_id']) ? absint($_POST['scope_id']) : 0;
-        $recap_text = isset($_POST['recap_text']) ? wp_unslash((string) $_POST['recap_text']) : '';
+        $recap_text = isset($_POST['recap_text']) ? sanitize_textarea_field(wp_unslash((string) $_POST['recap_text'])) : '';
         $res = hw_arc_recap_save_record($story_id, $scope_type, $scope_id, $recap_text);
         if (is_wp_error($res)) wp_send_json_error(['message' => $res->get_error_message()], 400);
         wp_send_json_success($res);

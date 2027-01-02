@@ -192,7 +192,7 @@ Unfinished / noisy candidates (cohorts, Passion Index, ranking history, search A
 - Return readers, follows, ratings
 - Update timing (weekday vs weekend session length)
 
-Code: `HearthWriteAuthorDashboardAnalyticsData.php`, `HearthWriteAuthorDashboardAnalyticsCharts.php`, `HearthWriteAuthorDashboardAnalyticsRender.php`, `HearthWriteAuthorDashboardAudienceData.php`, `HearthWriteAuthorDashboardAudienceRender.php`. Styles: `CSS/HearthWriteAuthorDashboardAnalytics.css`.
+Code: `HearthWriteAuthorDashboardAnalyticsData.php`, `HearthWriteAuthorDashboardAnalyticsCharts.php`, `HearthWriteAuthorDashboardAnalyticsRender.php`, `HearthWriteAuthorDashboardAudienceData.php`, `HearthWriteAuthorDashboardAudienceRender.php`, plus Wave 2 deep analytics (`HearthWriteAnalyticsDeepData.php`, `HearthWriteAnalyticsDeepRender.php` — Schema v26 `hw_chapter_dropoff_buckets` & `hw_tracking_session_attribution` powering Chapter Drop-Off Decile Bands, Arc/Volume Rollups & Length Sweet-Spot, Binge-to-Wait Conversion, Release-Day Velocity, Silent Loyalists, UTM/Promo → Ch. 3 Retention, and Index Entity Engagement). Wave 3 Studio additions (`HW_SCHEMA_VERSION = 27`): Native Author Shout-Out Swaps (`HearthWriteShoutouts.php`), Beta Circles & Tracked Redlines (`HearthWriteBetaCircles.php` + lazy `BetaRedlinePanel.tsx`), lazy `BacklogRunwayCard.tsx` on Story Manager Home, returning-reader Arc/Chapter Recaps (`HearthWriteReaderCodex.php`), and Weekly Prompt → Story Promotion (`HearthWriteArenaPromote.php`). Styles: `CSS/HearthWriteAuthorDashboardAnalytics.css`.
 
 ---
 

@@ -538,8 +538,8 @@ if (!function_exists('hw_ajax_community_sprint_start')) {
         }
         $community_id = isset($_POST['community_id']) ? absint(wp_unslash((string) $_POST['community_id'])) : 0;
         $res = hw_social_sprint_start($community_id, (int) get_current_user_id(), [
-            'title' => isset($_POST['title']) ? wp_unslash((string) $_POST['title']) : '',
-            'prompt_note' => isset($_POST['prompt_note']) ? wp_unslash((string) $_POST['prompt_note']) : '',
+            'title' => isset($_POST['title']) ? sanitize_text_field(wp_unslash((string) $_POST['title'])) : '',
+            'prompt_note' => isset($_POST['prompt_note']) ? sanitize_textarea_field(wp_unslash((string) $_POST['prompt_note'])) : '',
             'duration_minutes' => isset($_POST['duration_minutes']) ? absint(wp_unslash((string) $_POST['duration_minutes'])) : 20,
             'delay_minutes' => isset($_POST['delay_minutes']) ? absint(wp_unslash((string) $_POST['delay_minutes'])) : 0,
             'start_words' => isset($_POST['start_words']) ? absint(wp_unslash((string) $_POST['start_words'])) : 0,
@@ -594,12 +594,12 @@ if (!function_exists('hw_ajax_community_sprint_log')) {
         }
         $sprint_id = isset($_POST['sprint_id']) ? absint(wp_unslash((string) $_POST['sprint_id'])) : 0;
         $args = [
-            'end_words' => isset($_POST['end_words']) ? (int) wp_unslash((string) $_POST['end_words']) : 0,
-            'note' => isset($_POST['note']) ? wp_unslash((string) $_POST['note']) : '',
+            'end_words' => isset($_POST['end_words']) ? absint(wp_unslash((string) $_POST['end_words'])) : 0,
+            'note' => isset($_POST['note']) ? sanitize_textarea_field(wp_unslash((string) $_POST['note'])) : '',
             'story_id' => isset($_POST['story_id']) ? absint(wp_unslash((string) $_POST['story_id'])) : 0,
         ];
-        if (isset($_POST['start_words']) && $_POST['start_words'] !== '') {
-            $args['start_words'] = (int) wp_unslash((string) $_POST['start_words']);
+        if (isset($_POST['start_words']) && '' !== sanitize_text_field(wp_unslash((string) $_POST['start_words']))) {
+            $args['start_words'] = absint(wp_unslash((string) $_POST['start_words']));
         }
         $res = hw_social_sprint_log($sprint_id, (int) get_current_user_id(), $args);
         if (is_wp_error($res)) {

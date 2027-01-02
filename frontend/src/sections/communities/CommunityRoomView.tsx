@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { SocialSideNav } from "../../components/SocialSideNav";
 import type { TaggedStoryOption } from "../../components/StoryTagPicker";
 import {
@@ -23,12 +23,16 @@ import {
 import { RoomDiscussionTab } from "./RoomDiscussionTab";
 import { RoomEventsTab } from "./RoomEventsTab";
 import { RoomPromptsTab } from "./RoomPromptsTab";
-import { RoomReadingClubsTab } from "./RoomReadingClubsTab";
 import { RoomRightRail } from "./RoomRightRail";
-import { RoomSprintsPanel } from "./RoomSprintsPanel";
 import "./communities-browse.css";
 import "./communities-room.css";
-import "./communities-expansion.css";
+
+const LazyRoomReadingClubsTab = lazy(() =>
+  import("./RoomReadingClubsTab").then((m) => ({ default: m.RoomReadingClubsTab })),
+);
+const LazyRoomSprintsPanel = lazy(() =>
+  import("./RoomSprintsPanel").then((m) => ({ default: m.RoomSprintsPanel })),
+);
 
 type CommunityRoomViewProps = {
   boot: WpCommunitiesBootstrap;
@@ -316,12 +320,14 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
 
               <div className="h-room-stream-content">
           {clubsTabActive ? (
-            <RoomReadingClubsTab
-              boot={boot}
-              community={c}
-              canManageEvents={!!room.permissions?.manage_events}
-              showToast={showToast}
-            />
+            <Suspense fallback={null}>
+              <LazyRoomReadingClubsTab
+                boot={boot}
+                community={c}
+                canManageEvents={!!room.permissions?.manage_events}
+                showToast={showToast}
+              />
+            </Suspense>
           ) : null}
 
           {!clubsTabActive && roomTab === "discussion" ? (
@@ -378,14 +384,16 @@ export function CommunityRoomView(props: CommunityRoomViewProps) {
 
             {showV2 ? (
               <div className="h-room-rail-stack">
-                <RoomSprintsPanel
-                  boot={boot}
-                  community={c}
-                  loggedIn={loggedIn}
-                  loginUrl={loginUrl}
-                  currentUserId={currentUserId}
-                  showToast={showToast}
-                />
+                <Suspense fallback={null}>
+                  <LazyRoomSprintsPanel
+                    boot={boot}
+                    community={c}
+                    loggedIn={loggedIn}
+                    loginUrl={loginUrl}
+                    currentUserId={currentUserId}
+                    showToast={showToast}
+                  />
+                </Suspense>
                 <RoomRightRail
                   boot={boot}
                   room={room}

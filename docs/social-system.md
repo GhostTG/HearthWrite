@@ -29,16 +29,24 @@ Profile P2d uses the existing profile, social, library, and progression data. Th
 
 Creator onboarding reuses `hw_profile_save` to edit the existing bio, WordPress display name and handle, and genre selections. Genre labels use the existing `hw_profile_identity_tags` field and are resolved against the existing genre taxonomy; no new endpoint or meta key is introduced. Banner customization remains in the Profile editor.
 
-### Commons Trust formula (decided 2026-12-01, D11: quality only; code still uses the old formula until v3 ships)
+### Commons Trust formula (D11 quality-only shipped 2027-01-01)
 
-Per community room (`story` / `genre` / Suggestions `platform`):
+Raw volume weights (topics, replies, reactions) are `0`. Only eligible-voter net votes (account ≥ 7 days, verified email, non-self, reciprocal-damped) ×2, account age bonus (max 36), eligible review helpful net votes ×2, and eligible chapter comment net votes ×2 contribute to Commons Trust.
 
-| Signal | Weight (decided) | Weight (current code) |
-|--------|--------|--------|
-| Topic posted | **0** | ×8 |
-| Reply posted | **0** | ×3 |
-| **Net votes** on your content from **eligible voters** (account ≥ 7 days, verified email; self-votes excluded; reciprocal upvote rings dampened) | ×2 | ×2 (any voter) |
-| Reactions received | **0** | ×1 |
+### Dark-launched Community Expansion (`HW_SCHEMA_VERSION = 29`, Flagged OFF by default)
+
+Gated behind `hw_communities_v2_expansion_enabled()` in `HearthWriteSocialReact.php` (defaults to `false`; `HW_COMMUNITIES_V2_EXPANSION` constant or admin-only `?hw_comm_v2=1` preview; exposed to React as `boot.features.communitiesV2`):
+- **Reading Clubs & Checkpoint Buddy Reads (`HearthWriteSocialReadingClubs.php` + lazy `RoomReadingClubsTab.tsx`):** `hw_community_reading_clubs` + `hw_community_club_checkpoints`, server-verified `unlocked_by_progress` spoiler veil via `hw_tracking_marks`, AJAX `hw_community_club_list|save|checkpoint_save`.
+- **Community Writing Sprints / Hearth Sprints (`HearthWriteSocialSprints.php` + lazy `RoomSprintsPanel.tsx`):** `hw_community_sprints` + `hw_community_sprint_entries`, 15/20/30-min lobby→running→debrief→ended timer, word-delta logging, zero duplicate XP (`gam_firewall` clean), AJAX `hw_community_sprint_list|start|join|log`.
+- **Onboarding Community Matchmaker (`HearthWriteReaderOnboardingData.php` / `Render.php`):** Optional skippable Step 5 recommending active communities matching `hw_reader_genre_prefs` — completely omitted when flag is `false`.
+- All 7 Wave 5 AJAX endpoints fail closed with HTTP `404 feature_disabled` while the flag is `false`.
+
+| Signal | Weight (decided) | Weight (shipped) |
+|---|---|---|
+| Topic posted | **0** | **0** |
+| Reply posted | **0** | **0** |
+| **Net votes** on your content from **eligible voters** (account ≥ 7 days, verified email; self-votes excluded; reciprocal upvote rings dampened) | ×2 | ×2 |
+| Reactions received | **0** | **0** |
 
 Volume is rewarded by XP only. Rules are in [`gamification.md`](gamification.md) §5.1.
 

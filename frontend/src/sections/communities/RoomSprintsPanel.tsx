@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import "./communities-expansion.css";
 import {
   computeSprintWordDelta,
   formatSprintCountdown,

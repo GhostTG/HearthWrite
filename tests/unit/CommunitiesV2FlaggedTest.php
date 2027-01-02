@@ -308,7 +308,7 @@ final class CommunitiesV2FlaggedTest extends HearthwriteUnitTestCase {
             $this->assertSame($spec['window'], $registry[$action]['window']);
         }
 
-        $mig_file = dirname(__DIR__, 2) . '/infra/migrations/0029-communities-v2-expansion.php';
+        $mig_file = dirname(__DIR__, 2) . '/infra/migrations/0029-communities-expansion.php';
         $this->assertFileIsReadable($mig_file);
         $mig = require $mig_file;
         $this->assertIsArray($mig);

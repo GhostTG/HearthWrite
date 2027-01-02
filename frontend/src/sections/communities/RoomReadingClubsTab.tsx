@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import "./communities-expansion.css";
 import { StoryTagPicker, type TaggedStoryOption } from "../../components/StoryTagPicker";
 import {
   isCheckpointVeiled,
