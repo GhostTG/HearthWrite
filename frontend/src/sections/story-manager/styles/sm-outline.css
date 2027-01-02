@@ -343,27 +343,15 @@
 
 .hw-sm-desk .hw-sm-tree-foot { padding: 0.35rem 0.25rem 0; border-top: 0; margin-top: 0; }
 
-.hw-sm-desk.hw-sm-desk--outline .hw-sm-paper2 {
-  background: var(--room);
-  border-radius: 0;
-  box-shadow: none;
-  margin: 0;
-  padding: 16px 20px;
-}
-.hw-sm-desk.hw-sm-desk--outline .hw-sm-paper2-col {
-  display: flex;
-  flex-direction: column;
-  flex: 1 0 auto;
-  min-height: 0;
-}
+.hw-sm-desk.hw-sm-desk--outline .hw-sm-paper2 { padding: 16px 20px; }
+.hw-sm-desk.hw-sm-desk--outline .hw-sm-paper2-col,
 .hw-sm-desk .hw-sm-outline-board {
   display: flex;
   flex-direction: column;
   flex: 1 0 auto;
   min-height: 0;
-  gap: 16px;
-  min-width: 0;
 }
+.hw-sm-desk .hw-sm-outline-board { gap: 16px; min-width: 0; }
 .hw-sm-desk .hw-sm-outline-head h2 {
   margin: 0 0 4px;
   font-family: var(--disp);

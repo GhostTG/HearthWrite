@@ -4,7 +4,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-bottom: 0;
 }
 
 .hw-sm-outline-bar h2 {
@@ -42,9 +41,14 @@
   font: 500 12px var(--ui);
 }
 
+.hw-sm-outline-tree-well,
+.hw-sm-pacing-spine,
+.hw-sm-pacing-spine > .hw-sm-arc-block:last-child {
+  flex: 1 0 auto;
+}
+
 /* Sunken Clay Tree Well */
 .hw-sm-outline-tree-well {
-  flex: 1 0 auto;
   padding: 16px 18px;
   border-radius: var(--r-well);
   border: 1px solid color-mix(in srgb, var(--faint) 16%, transparent);
@@ -64,7 +68,6 @@
 .hw-sm-pacing-spine {
   display: flex;
   flex-direction: column;
-  flex: 1 0 auto;
   gap: 18px;
 }
 
@@ -77,10 +80,6 @@
   border: 1px solid color-mix(in srgb, var(--faint) 16%, transparent);
   background: var(--well);
   box-shadow: var(--clay-recess);
-}
-
-.hw-sm-pacing-spine > .hw-sm-arc-block:last-child {
-  flex: 1 0 auto;
 }
 
 .hw-sm-arc-head {

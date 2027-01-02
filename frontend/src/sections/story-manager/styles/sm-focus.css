@@ -13,18 +13,6 @@
   overflow: hidden;
 }
 
-body.admin-bar:not(.hw-story-focus-page) .hw-sm--focus {
-  min-height: calc(100dvh - 32px);
-  max-height: calc(100dvh - 32px);
-}
-
-@media screen and (max-width: 782px) {
-  body.admin-bar:not(.hw-story-focus-page) .hw-sm--focus {
-    min-height: calc(100dvh - 46px);
-    max-height: calc(100dvh - 46px);
-  }
-}
-
 .hw-sm--focus .hw-sm-overview {
   max-width: none;
   margin-inline: 0;
