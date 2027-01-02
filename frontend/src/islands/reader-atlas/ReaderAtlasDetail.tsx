@@ -42,8 +42,8 @@ export function ReaderAtlasDetail({
         </button>
       </div>
 
-      {marker.location?.summary ? (
-        <p className="hw-ra-detail-summary">{marker.location.summary}</p>
+      {marker.location?.summary || marker.summary ? (
+        <p className="hw-ra-detail-summary">{marker.location?.summary || marker.summary}</p>
       ) : null}
 
       {portalMap ? (

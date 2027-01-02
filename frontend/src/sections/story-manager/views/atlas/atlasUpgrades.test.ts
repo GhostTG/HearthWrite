@@ -1,15 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   BUILDER_TOOLS_BY_PRESET,
+  createSculptHistory,
   getBuilderToolDef,
   hitTestSculptOp,
+  MAX_SCULPT_HISTORY,
   parseSculptOps,
+  pushSculptSnapshot,
+  redoSculptHistory,
   resamplePath,
   serializeSculptOps,
   snapVertexToGeography,
   undoLastSculptGroup,
+  undoSculptHistory,
   type SculptOp,
 } from "./worldSculpt";
+import { computeAtlasBundlePricing } from "./AtlasPackModal";
+import { DEFAULT_ATLAS_PACKS, normalizeAtlasEntitlements } from "./atlasPacks";
+import { searchReaderMarkers, type ReaderAtlasMap } from "../../../../islands/reader-atlas/readerAtlasTypes";
 import { buildEditSchematicOps, extractPresetOps, hitTestProceduralFeature, isProceduralOpId } from "./atlasPresetExtract";
 import { simulateWorld } from "./worldSim";
 import { curvedLabelSvgPath } from "./worldTypography";
@@ -223,5 +231,94 @@ describe("Map Editor Workstation Overhaul invariants", () => {
     ];
     const editOpsAfter = buildEditSchematicOps("city", "toggle-seed", "walled", 0, modifiedUserOps);
     expect(editOpsAfter.some((o) => o.id === firstHouse!.id)).toBe(false);
+  });
+
+  it("supports bounded snapshot undo/redo for delete, move, rotate, and multi-step history", () => {
+    const opA: SculptOp = { id: "h1", k: "city_house", x: 0.2, y: 0.3, r: 0.045, s: 1, rot: 0 };
+    const opB: SculptOp = { id: "h2", k: "city_tower", x: 0.6, y: 0.5, r: 0.042, s: 1, rot: 0 };
+    let hist = createSculptHistory([opA, opB]);
+
+    // Move & rotate opA
+    const movedA: SculptOp = { ...opA, x: 0.35, y: 0.4, rot: 90 };
+    hist = pushSculptSnapshot(hist, [movedA, opB]);
+    // Delete opA
+    hist = pushSculptSnapshot(hist, [opB]);
+    expect(hist.present).toHaveLength(1);
+    expect(hist.past).toHaveLength(2);
+
+    // Undo delete -> restores movedA in original index 0
+    hist = undoSculptHistory(hist);
+    expect(hist.present).toEqual([movedA, opB]);
+    expect(hist.future).toHaveLength(1);
+
+    // Undo move/rotate -> restores original opA at (0.2, 0.3, rot 0)
+    hist = undoSculptHistory(hist);
+    expect(hist.present).toEqual([opA, opB]);
+    expect(hist.past).toHaveLength(0);
+    expect(hist.future).toHaveLength(2);
+
+    // Multi-step redo -> back to movedA, then back to deleted state
+    hist = redoSculptHistory(hist);
+    expect(hist.present).toEqual([movedA, opB]);
+    hist = redoSculptHistory(hist);
+    expect(hist.present).toEqual([opB]);
+    expect(hist.future).toHaveLength(0);
+
+    // New edit after undo clears future[]
+    hist = undoSculptHistory(hist);
+    expect(hist.future).toHaveLength(1);
+    hist = pushSculptSnapshot(hist, [movedA]);
+    expect(hist.future).toHaveLength(0);
+
+    // Bounded to MAX_SCULPT_HISTORY (50)
+    let bounded = createSculptHistory([]);
+    for (let i = 0; i < MAX_SCULPT_HISTORY + 15; i++) {
+      bounded = pushSculptSnapshot(bounded, [{ id: `op_${i}`, k: "city_house", x: 0.5, y: 0.5, r: 0.04, s: 1 }]);
+    }
+    expect(bounded.past).toHaveLength(MAX_SCULPT_HISTORY);
+  });
+
+  it("computes prorated All-Genres bundle pricing based on owned packs and server overrides", () => {
+    const bundle = DEFAULT_ATLAS_PACKS.find((p) => p.id === "atlas-all-genres")!;
+    const makeEnt = (ownedPackIds: string[]) =>
+      normalizeAtlasEntitlements({ authorPremium: false, ownedPackIds, packs: [...DEFAULT_ATLAS_PACKS] });
+
+    expect(computeAtlasBundlePricing(bundle, makeEnt([]))).toMatchObject({
+      finalPrice: 1500, unownedCount: 5, ownedCount: 0, savings: 1000, isProrated: false,
+    });
+    expect(computeAtlasBundlePricing(bundle, makeEnt(["atlas-scifi"]))).toMatchObject({
+      finalPrice: 1500, unownedCount: 4, ownedCount: 1, savings: 500,
+    });
+    expect(computeAtlasBundlePricing(bundle, makeEnt(["atlas-scifi", "atlas-contemporary"]))).toMatchObject({
+      finalPrice: 1350, unownedCount: 3, ownedCount: 2, savings: 150, isProrated: true,
+    });
+    expect(computeAtlasBundlePricing(bundle, makeEnt(["atlas-scifi", "atlas-contemporary", "atlas-historical"]))).toMatchObject({
+      finalPrice: 900, unownedCount: 2, ownedCount: 3, savings: 100, isProrated: true,
+    });
+    expect(computeAtlasBundlePricing(bundle, makeEnt(["atlas-scifi", "atlas-contemporary", "atlas-historical", "atlas-post-apoc"]))).toMatchObject({
+      finalPrice: 450, unownedCount: 1, ownedCount: 4, savings: 50, isProrated: true,
+    });
+    expect(computeAtlasBundlePricing(bundle, makeEnt(["atlas-scifi", "atlas-contemporary", "atlas-historical", "atlas-post-apoc", "atlas-dungeon"]))).toMatchObject({
+      finalPrice: 0, unownedCount: 0, ownedCount: 5,
+    });
+
+    // Respects exact server-prorated price when returned on payload
+    const serverBundle = { ...bundle, price_embers: 800 };
+    expect(computeAtlasBundlePricing(serverBundle, makeEnt(["atlas-scifi", "atlas-contemporary"]))).toMatchObject({
+      finalPrice: 800, savings: 700, isProrated: true,
+    });
+  });
+
+  it("matches unpromoted marker summaries in Reader Atlas search", () => {
+    const maps: ReaderAtlasMap[] = [{
+      id: 1, parent_id: 0, name: "Realm", summary: "", media_url: "", sort_order: 0, attrs: {},
+      markers: [{
+        id: 10, name: "Iron Watch", summary: "Ancient cliffside beacon overlooking the strait",
+        kind: "pin", x: 40, y: 60, points: [], attrs: {}, location: null, chapters: [],
+      }],
+    }];
+    const hits = searchReaderMarkers(maps, "cliffside beacon", "all");
+    expect(hits).toHaveLength(1);
+    expect(hits[0].marker.id).toBe(10);
   });
 });

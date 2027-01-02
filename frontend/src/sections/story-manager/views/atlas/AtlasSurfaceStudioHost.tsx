@@ -1,4 +1,5 @@
 import { useMemo, type RefObject, type Dispatch, type SetStateAction } from "react";
+import { createPortal } from "react-dom";
 import type { EntityRow } from "../../types";
 import type { useDesk } from "../../deskContext";
 import { markerPoint, parseSketch, type SketchShape } from "../mapMarkers";
@@ -22,6 +23,13 @@ import type { AtlasBase, WorldClimate, WorldSeaLevel, WorldTheme } from "./prese
 import type { LightingMood, WorldSetting } from "./mapModel";
 import type { SculptOp } from "./worldSculpt";
 
+export interface PendingSculptWipe {
+  title: string;
+  body: string;
+  actionLabel: string;
+  run: () => void;
+}
+
 export interface AtlasSurfaceStudioHostProps {
   studio: boolean;
   map: EntityRow;
@@ -44,28 +52,29 @@ export interface AtlasSurfaceStudioHostProps {
   sketches?: SketchShape[];
   sculptOps: SculptOp[];
   entitlements: AtlasEntitlements;
-  unlockModal: { packId: string; onAfter?: () => void } | null;
+  unlockModal: { packId: string; onAfter?: (next: AtlasEntitlements) => void } | null;
+  pendingWipe: PendingSculptWipe | null;
   stageRef: RefObject<HTMLDivElement | null>;
   fileRef: RefObject<HTMLInputElement | null>;
   editMap: (patch: Record<string, string>) => void;
   choosePreset: (next: AtlasBase) => void;
+  onChangeStyle: (nextStyle: string) => void;
   onDraft: (draft: null) => void;
-  setSculptOps: Dispatch<SetStateAction<SculptOp[]>>;
-  setSculptRedo: Dispatch<SetStateAction<SculptOp[][]>>;
   setPlaying: (next: boolean) => void;
   setCompare: Dispatch<SetStateAction<number | null>>;
   setList: (next: boolean) => void;
   setEntitlements: Dispatch<SetStateAction<AtlasEntitlements>>;
-  setUnlockModal: Dispatch<SetStateAction<{ packId: string; onAfter?: () => void } | null>>;
+  setUnlockModal: Dispatch<SetStateAction<{ packId: string; onAfter?: (next: AtlasEntitlements) => void } | null>>;
+  setPendingWipe: Dispatch<SetStateAction<PendingSculptWipe | null>>;
 }
 
 export function AtlasSurfaceStudioHost(props: AtlasSurfaceStudioHostProps) {
   const {
     studio, map, desk, preset, seed, mapStyle, styleOptions, mapSetting, lightingMood,
     worldTheme, worldClimate, worldSeaLevel, layers, features, busy, temporal, list,
-    markers, sketches, sculptOps, entitlements, unlockModal, stageRef: stage, fileRef: file,
-    editMap, choosePreset, onDraft, setSculptOps, setSculptRedo, setPlaying, setCompare,
-    setList, setEntitlements, setUnlockModal,
+    markers, sketches, sculptOps, entitlements, unlockModal, pendingWipe, stageRef: stage, fileRef: file,
+    editMap, choosePreset, onChangeStyle, onDraft, setPlaying, setCompare,
+    setList, setEntitlements, setUnlockModal, setPendingWipe,
   } = props;
 
   const pins = useMemo(
@@ -149,11 +158,7 @@ export function AtlasSurfaceStudioHost(props: AtlasSurfaceStudioHostProps) {
           }
           choosePreset(nextPreset);
         }}
-        onStyle={(nextStyle) => {
-          setSculptOps([]);
-          setSculptRedo([]);
-          editMap({ map_style: nextStyle, sculpt_ops: "" });
-        }}
+        onStyle={onChangeStyle}
         onSetting={(nextSetting) => {
           if (!isSettingUnlocked(entitlements, nextSetting)) {
             const pid = packIdForSetting(nextSetting);
@@ -221,10 +226,42 @@ export function AtlasSurfaceStudioHost(props: AtlasSurfaceStudioHostProps) {
             Object.assign(desk.boot, { atlasEntitlements: next });
             const cb = unlockModal.onAfter;
             setUnlockModal(null);
-            cb?.();
+            cb?.(next);
           }}
           onClose={() => setUnlockModal(null)}
         />
+      ) : null}
+      {pendingWipe && typeof document !== "undefined" ? createPortal(
+        <div
+          className="atlas-3d-warn-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="atlas-wipe-confirm-title"
+          onClick={(event) => { if (event.target === event.currentTarget) setPendingWipe(null); }}
+        >
+          <div className="atlas-3d-warn-modal">
+            <div className="atlas-3d-warn-head">
+              <h3 id="atlas-wipe-confirm-title">{pendingWipe.title}</h3>
+              <button type="button" className="atlas-3d-warn-close" aria-label="Cancel" onClick={() => setPendingWipe(null)}>×</button>
+            </div>
+            <p className="atlas-3d-warn-copy">{pendingWipe.body}</p>
+            <div className="atlas-3d-warn-actions">
+              <button type="button" className="atlas-3d-warn-btn" onClick={() => setPendingWipe(null)}>Cancel</button>
+              <button
+                type="button"
+                className="atlas-3d-warn-btn is-primary"
+                onClick={() => {
+                  const action = pendingWipe.run;
+                  setPendingWipe(null);
+                  action();
+                }}
+              >
+                {pendingWipe.actionLabel}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );
