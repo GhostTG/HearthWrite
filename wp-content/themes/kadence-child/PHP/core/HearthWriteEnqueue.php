@@ -656,6 +656,26 @@ add_action('wp_enqueue_scripts', static function () {
             kchw_hw_child_asset_ver('JS/HearthWriteChapterDiscussionReader.js'),
             true
         );
+        wp_enqueue_script(
+            'kchw-hw-quote-card',
+            kchw_hw_child_asset_uri('JS/HearthWriteQuoteCard.js'),
+            ['kchw-hw-chapter-reader'],
+            kchw_hw_child_asset_ver('JS/HearthWriteQuoteCard.js'),
+            true
+        );
+        $qc_chapter_id = (int) get_queried_object_id();
+        $qc_story_id = function_exists('hw_chapter_layout_v1_get_story_id')
+            ? (int) hw_chapter_layout_v1_get_story_id($qc_chapter_id)
+            : (int) wp_get_post_parent_id($qc_chapter_id);
+        $qc_author_id = $qc_story_id > 0
+            ? (int) get_post_field('post_author', $qc_story_id)
+            : (int) get_post_field('post_author', $qc_chapter_id);
+        wp_localize_script('kchw-hw-quote-card', 'HearthWriteQuoteCardConfig', [
+            'storyTitle' => $qc_story_id > 0 ? html_entity_decode((string) get_the_title($qc_story_id), ENT_QUOTES, 'UTF-8') : '',
+            'authorName' => $qc_author_id > 0 ? (string) get_the_author_meta('display_name', $qc_author_id) : '',
+            'storyUrl' => $qc_story_id > 0 ? esc_url_raw((string) get_permalink($qc_story_id)) : esc_url_raw((string) get_permalink($qc_chapter_id)),
+            'chapterTitle' => $qc_chapter_id > 0 ? html_entity_decode((string) get_the_title($qc_chapter_id), ENT_QUOTES, 'UTF-8') : '',
+        ]);
         wp_localize_script('kchw-hw-chapter-reader', 'HearthWriteChapterReader', [
                 'assetVersion' => kchw_hw_child_asset_ver('JS/HearthWriteChapterReader.js'),
                 'scriptHandle' => 'kchw-hw-chapter-reader',

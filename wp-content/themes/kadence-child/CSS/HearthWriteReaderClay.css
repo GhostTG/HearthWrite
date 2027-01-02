@@ -886,3 +886,230 @@ body.hw-distraction-free .hw-rd-main.hw-chapter-main {
 .hw-rd .hw-chapter-body details.hw-chapter-spoiler > :last-child {
   margin-bottom: 0;
 }
+
+/* ---------- Wave 4B: Founding Reader Chip, Quote Selection Pill & Quote Share Modal (Clay tokens only) ---------- */
+.hw-founding-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--gold) 36%, var(--cline));
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--gold) 12%, var(--well));
+  color: var(--clink);
+  font: 600 11px/1.2 var(--ui);
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.hw-quote-pill {
+  position: fixed;
+  z-index: 95;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--cline);
+  border-radius: var(--hw-radius-pill);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  font-family: var(--ui);
+}
+
+.hw-quote-pill[hidden] {
+  display: none !important;
+}
+
+.hw-quote-pill__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--hw-radius-pill);
+  background: transparent;
+  color: var(--text);
+  font: 600 12.5px/1 var(--ui);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.hw-quote-pill__btn:hover,
+.hw-quote-pill__btn:focus-visible {
+  background: var(--control);
+  color: var(--text);
+}
+
+.hw-quote-pill__btn--primary {
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+}
+
+.hw-quote-pill__btn--primary:hover,
+.hw-quote-pill__btn--primary:focus-visible {
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  box-shadow: var(--clay-press);
+}
+
+.hw-quote-pill__sep {
+  width: 1px;
+  height: 18px;
+  background: var(--cline);
+  flex: none;
+}
+
+.hw-quote-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  font-family: var(--ui);
+}
+
+.hw-quote-modal[hidden] {
+  display: none !important;
+}
+
+.hw-quote-modal__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--rd-scrim);
+  backdrop-filter: blur(4px);
+}
+
+.hw-quote-modal__panel {
+  position: relative;
+  z-index: 1;
+  width: min(760px, 100%);
+  padding: 18px 20px 20px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-tray);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hw-quote-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hw-quote-modal__title {
+  margin: 0;
+  font: 600 24px/1.15 var(--disp);
+  color: var(--text);
+}
+
+.hw-quote-modal__close {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--cline);
+  border-radius: var(--hw-radius-pill);
+  background: var(--control);
+  color: var(--muted);
+  font: 500 20px/1 var(--ui);
+  cursor: pointer;
+}
+
+.hw-quote-modal__close:hover,
+.hw-quote-modal__close:focus-visible {
+  color: var(--text);
+  background: var(--well);
+}
+
+.hw-quote-modal__stage {
+  padding: 10px;
+  border: 1px solid var(--cline);
+  border-radius: var(--r-card);
+  background: var(--well);
+  box-shadow: var(--recess);
+}
+
+.hw-quote-modal__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+}
+
+.hw-quote-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.hw-quote-modal__status {
+  margin-right: auto;
+  min-height: 18px;
+  color: var(--clink);
+  font: 600 12.5px/1.2 var(--ui);
+}
+
+.hw-quote-modal__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--cline);
+  border-radius: var(--radius);
+  background: var(--control);
+  color: var(--text);
+  font: 600 13px/1 var(--ui);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.hw-quote-modal__btn:hover,
+.hw-quote-modal__btn:focus-visible {
+  border-color: color-mix(in srgb, var(--cbtn) 45%, var(--cline));
+  background: var(--well);
+}
+
+.hw-quote-modal__btn--toggle.is-active {
+  border-color: var(--cbtn);
+  background: color-mix(in srgb, var(--cbtn) 16%, var(--well));
+  color: var(--clink);
+}
+
+.hw-quote-modal__btn--primary {
+  border-color: transparent;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+}
+
+.hw-quote-modal__btn--primary:hover,
+.hw-quote-modal__btn--primary:focus-visible {
+  border-color: transparent;
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+  box-shadow: var(--clay-press);
+}
+
+@media (max-width: 600px) {
+  .hw-quote-modal__panel {
+    padding: 14px;
+  }
+  .hw-quote-modal__actions {
+    justify-content: flex-end;
+  }
+  .hw-quote-modal__status {
+    width: 100%;
+    margin-right: 0;
+  }
+}
