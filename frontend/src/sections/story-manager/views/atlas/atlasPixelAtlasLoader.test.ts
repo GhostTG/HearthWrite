@@ -403,7 +403,7 @@ describe("atlasPixelAtlasLoader", () => {
       }
     });
 
-    it("exposes all 8 Ground & Doorstep Decals per genre in tier3BrushMap and resolves every registered px: brush slug", () => {
+    it("exposes all 8 Ground & Doorstep Decals per genre in tier3BrushMap and validates every brush variant ID against real atlas JSON keys", () => {
       const manifestsByGenre = new Map<PixelAtlasGenre, { pipeline?: string; slugs: Set<string> }>();
       for (const genre of GENRES) {
         const manifest = JSON.parse(
@@ -419,10 +419,10 @@ describe("atlasPixelAtlasLoader", () => {
       }
 
       const brushesToCheck: readonly SculptBrush[] = [
-        "city_house", "city_manor", "city_keep", "city_dock", "city_market", "city_fountain", "city_garden",
+        "city_house", "city_manor", "city_keep", "city_tower", "city_tree", "city_dock", "city_market", "city_fountain", "city_garden",
         "city_mill", "city_monument", "city_lighthouse", "city_fort", "city_depot", "city_gate", "city_bridge",
-        "fp_table", "fp_bed", "fp_hearth", "fp_rug", "fp_chest", "fp_throne", "fp_alchemy", "fp_bookshelf", "fp_weapons", "fp_harp",
-        "cave_crystal", "cave_pillar", "cave_torch", "cave_bridge", "cave_rope_bridge", "cave_mushroom", "cave_waterfall", "cave_geyser", "cave_camp", "cave_cairn", "cave_ruins",
+        "fp_table", "fp_bed", "fp_hearth", "fp_rug", "fp_chest", "fp_pillar", "fp_spiral", "fp_throne", "fp_alchemy", "fp_bookshelf", "fp_weapons", "fp_harp",
+        "cave_crystal", "cave_pillar", "cave_torch", "cave_bridge", "cave_rope_bridge", "cave_tree", "cave_mushroom", "cave_waterfall", "cave_geyser", "cave_camp", "cave_cairn", "cave_ruins",
       ];
       const settings: readonly WorldSetting[] = ["fantasy", "historical", "contemporary", "scifi", "post_apoc"];
 
@@ -430,9 +430,13 @@ describe("atlasPixelAtlasLoader", () => {
         for (const brush of brushesToCheck) {
           const { all } = getAllTier3VariantsForBrush(brush, setting);
           for (const variant of all) {
-            if (!variant.id.startsWith("px:")) continue;
-            const mapping = resolvePixelAtlasMapping(variant.id);
-            expect(mapping, `Invalid px: brush ID ${variant.id}`).not.toBeNull();
+            const mapping = variant.id.startsWith("px:")
+              ? resolvePixelAtlasMapping(variant.id)
+              : TIER3_TO_PIXEL_ATLAS[variant.id] ?? null;
+            expect(
+              mapping,
+              `Brush "${brush}" (${setting}) references unmapped variant ID "${variant.id}"`,
+            ).not.toBeNull();
             if (!mapping) continue;
             const entry = manifestsByGenre.get(mapping.genre);
             expect(entry, `Unknown genre for ${variant.id}`).toBeDefined();

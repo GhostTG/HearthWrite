@@ -23,14 +23,12 @@ export function renderEnvironment(scene: Scene): void {
   const { ctx, seed, preview } = scene;
   const style = environmentStyleOf(scene.style);
   const setting = worldSettingOf(scene.setting);
-  const sim = simulateEnvironment(seed, style, setting, preview);
-  const mood = lightingMoodOf(scene.lighting || (sim.isSubterranean ? "night" : "golden"));
-  const rng = createTier3Rng(`env-l4:${seed}:${style}`);
-  const seedNum = Math.floor(rng() * 10000);
+  const isSubterranean = style === "crystal_grotto" || style === "mine_network";
+  const mood = lightingMoodOf(scene.lighting || (isSubterranean ? "night" : "golden"));
   const pixelGenre = settingToPixelGenre(setting);
 
-  // Use the grid-native v4.5 pixel-art generator for BOTH subterranean caverns and outdoor environments!
-  const renderedPixel = sim.isSubterranean
+  // Use the grid-native v4.5 pixel-art generator BEFORE computing the 64,000-cell fallback SDF!
+  const renderedPixel = isSubterranean
     ? renderPixelCavernMap(ctx, style, seed)
     : renderPixelEnvironmentMap(ctx, pixelGenre, style, seed);
   if (renderedPixel) {
@@ -40,7 +38,7 @@ export function renderEnvironment(scene: Scene): void {
       });
     }
     if (!preview) {
-      if (!sim.isSubterranean && (mood === "dusk" || mood === "night")) {
+      if (!isSubterranean && (mood === "dusk" || mood === "night")) {
         ctx.save();
         ctx.fillStyle = mood === "night" ? "rgba(12, 18, 36, 0.34)" : "rgba(42, 24, 38, 0.18)";
         ctx.fillRect(0, 0, W, H);
@@ -50,6 +48,10 @@ export function renderEnvironment(scene: Scene): void {
     }
     return;
   }
+
+  const sim = simulateEnvironment(seed, style, setting, preview);
+  const rng = createTier3Rng(`env-l4:${seed}:${style}`);
+  const seedNum = Math.floor(rng() * 10000);
 
   // Pooled offscreen Terrain, Normal Map & Emissive Bloom buffers for WebGL2 normal-mapped lighting
   const rw = preview ? W >> 1 : W;

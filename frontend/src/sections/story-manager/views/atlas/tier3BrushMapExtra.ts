@@ -51,7 +51,7 @@ export function getTier3VariantsForBrushExtra(brush: SculptBrush, setting: World
         { id: "px:interiors:i41-royal-throne", label: "Royal Throne" },
         { id: "px:dungeon:d45-boss-altar-arcane", label: "Arcane Altar" },
         { id: "px:interiors:i42-grand-piano", label: "Grand Piano" },
-        { id: "int_fountain_basin", label: "Fountain" },
+        { id: "px:fantasy:f22-fountain", label: "Fountain" },
         ...GROUND_DECAL_VARIANTS_BY_GENRE.interiors,
       ];
     case "fp_chest":
@@ -81,10 +81,10 @@ export function getTier3VariantsForBrushExtra(brush: SculptBrush, setting: World
                   { id: "px:interiors:i133-gun-locker-cage", label: "Gun Locker Cage" },
                   { id: "px:interiors:i134-barricade-shelf", label: "Barricade Shelf" },
                   { id: "px:interiors:i139-ration-supply-pallet", label: "Ration Supply Pallet" },
-                  { id: "int_treasure_chest", label: "Supply Chest" },
+                  { id: "px:interiors:19-treasure-chest", label: "Supply Chest" },
                 ]
               : [
-                  { id: "int_treasure_chest", label: "Treasure Chest" },
+                  { id: "px:interiors:19-treasure-chest", label: "Treasure Chest" },
                   { id: "px:interiors:i84-guild-trophy-rack", label: "Guild Trophy Rack" },
                   { id: "px:interiors:i87-potion-apothecary-cabinet", label: "Apothecary Cabinet" },
                   { id: "px:interiors:i88-mead-keg-stand", label: "Mead Keg Stand" },
@@ -98,8 +98,8 @@ export function getTier3VariantsForBrushExtra(brush: SculptBrush, setting: World
     case "fp_pillar":
       return [
         { id: "nat_ruin_pillars", label: "Stone Pillar" },
-        { id: "int_brazier", label: "Brazier" },
-        { id: "int_fountain_basin", label: "Basin" },
+        { id: "px:dungeon:d34-brazier-lit", label: "Brazier" },
+        { id: "px:fantasy:f22-fountain", label: "Basin" },
       ];
     case "fp_spiral":
       return [{ id: "int_spiral_stair", label: "Spiral Stair" }];
@@ -137,7 +137,7 @@ export function getTier3VariantsForBrushExtra(brush: SculptBrush, setting: World
       return [
         { id: "int_weapon_rack", label: "Weapon Rack" },
         { id: "int_sandbag_cover", label: "Sandbag Cover" },
-        { id: "int_sarcophagus", label: "Sarcophagus" },
+        { id: "px:dungeon:d42-sarcophagus-closed", label: "Sarcophagus" },
         { id: "px:dungeon:d84-war-banner-crimson", label: "Crimson War Banner" },
         { id: "px:dungeon:d85-war-banner-violet", label: "Violet War Banner" },
         { id: "px:dungeon:d86-weapon-rack-polearms", label: "Polearm Rack" },
@@ -152,7 +152,7 @@ export function getTier3VariantsForBrushExtra(brush: SculptBrush, setting: World
         { id: "px:interiors:i98-brass-globe-stand", label: "Brass Globe Stand" },
         { id: "int_lounge_sofa", label: "Lounge Sofa" },
         { id: "int_hearth_rug", label: "Tapestry Rug" },
-        { id: "int_fountain_basin", label: "Fountain Basin" },
+        { id: "px:fantasy:f22-fountain", label: "Fountain Basin" },
       ];
     // Environment / Dungeon / Cavern / Wilds (Full Dungeon & Cavern v4.5 Atlases)
     case "cave_crystal":
@@ -239,7 +239,7 @@ export function getTier3VariantsForBrushExtra(brush: SculptBrush, setting: World
         { id: "px:cavern:c102-magma-bridge-basalt", label: "Basalt Magma Bridge" },
         { id: "px:dungeon:d19-bridge-stone-h", label: "Dungeon Bridge" },
         { id: "px:dungeon:d93-bone-bridge", label: "Bone Bridge" },
-        { id: "nat_timber_bridge", label: "Timber Bridge" },
+        { id: "nat_wood_bridge", label: "Timber Bridge" },
       ];
     case "cave_rope_bridge":
       return [

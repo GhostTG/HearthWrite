@@ -1,19 +1,9 @@
 import { AP } from "../../../../tokens/palettes/atlasPixelColors";
-import { dot } from "./engine";
-import { type DoorOpening, type FloorplanStyle, type FloorRoom, type StairCore } from "./floorplanSim";
+import { roomNorthWallH, type DoorOpening, type FloorplanStyle, type FloorRoom, type StairCore } from "./floorplanSim";
 import { type ShadowSegment2D } from "./atlasWebGL2Lighting";
 import { type WorldSetting } from "./mapModel";
 import { createPixelAtlasPattern, createPixelGroundPattern, createPixelInteriorTechPattern, drawPixelAtlasSprite, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
-import { l4ContactShadow } from "./tier3Assets/level4Primitives";
 import { createTier3Rng } from "./tier3Cartography";
-
-const NORTH_WALL_H = 30;
-
-
-export function roomNorthWallH(r: FloorRoom): number {
-  if (r.isExteriorOpen || r.kind === "courtyard" || r.h < 60) return 0;
-  return Math.min(NORTH_WALL_H, Math.max(18, Math.round(r.h * 0.22)));
-}
 
 
 /**
@@ -306,21 +296,9 @@ export function drawRoomSymbols(
 
   // Try the preferred position first; if blocked by a door/stair/neighbor, nudge cleanly to the nearest open spot
   const NUDGE_OFFSETS: ReadonlyArray<readonly [number, number]> = [
-    [0, 0],
-    [-26, 0],
-    [26, 0],
-    [0, 22],
-    [0, -22],
-    [-26, 22],
-    [26, 22],
-    [-26, -22],
-    [26, -22],
-    [-52, 0],
-    [52, 0],
-    [0, 44],
-    [0, -44],
-    [-52, 36],
-    [52, 36],
+    [0, 0], [-26, 0], [26, 0], [0, 22], [0, -22],
+    [-26, 22], [26, 22], [-26, -22], [26, -22],
+    [-52, 0], [52, 0], [0, 44], [0, -44], [-52, 36], [52, 36],
   ];
 
   const push = (genre: PixelAtlasGenre, slug: string, x: number, y: number, size: number, flipX = false): boolean => {
@@ -436,9 +414,9 @@ export function drawRoomSymbols(
     } else if (room.kind === "bedroom" || room.kind === "master_suite") {
       const bx = flip > 0 ? room.x + 34 : room.x + room.w - 34;
       const ox = flip > 0 ? room.x + room.w - 30 : room.x + 30;
-      push("interiors", "i104-l-sectional-sofa", bx, northY(40), 40, flip < 0);
+      push("interiors", "i74-modern-bed", bx, northY(42), 42, flip < 0);
       if (room.w > 88) push("interiors", "i105-gaming-battlestation", ox, northY(36), 36, flip > 0);
-      if (floorH > 88) push("interiors", "i110-modern-bathtub-vanity", cx, southY(36), 36);
+      if (floorH > 88) push("interiors", room.kind === "master_suite" ? "i104-l-sectional-sofa" : "i110-modern-bathtub-vanity", cx, southY(36), 36);
     } else if (room.kind === "kitchen") {
       push("interiors", "i106-modern-refrigerator", room.x + 28, northY(36), 36);
       push("interiors", "i115-cafe-pastry-case", cx, cy, 42);
@@ -472,8 +450,9 @@ export function drawRoomSymbols(
     } else if (room.kind === "bedroom" || room.kind === "master_suite") {
       const bx = flip > 0 ? room.x + 34 : room.x + room.w - 34;
       const ox = flip > 0 ? room.x + room.w - 30 : room.x + 30;
-      push("interiors", "i92-victorian-chesterfield", bx, northY(40), 40, flip < 0);
-      if (room.w > 88) push("interiors", "i101-tailor-mannequin", ox, northY(36), 36, flip > 0);
+      const bedSlug = room.kind === "master_suite" ? "i45-canopy-bed" : pick(["i45-canopy-bed", "18-inn-bed"]);
+      push("interiors", bedSlug, bx, northY(42), 42, flip < 0);
+      if (room.w > 88) push("interiors", pick(["i92-victorian-chesterfield", "i101-tailor-mannequin"]), ox, northY(36), 36, flip > 0);
       if (floorH > 88) push("interiors", "i99-cast-iron-radiator", cx, southY(32), 32);
     } else if (room.kind === "kitchen") {
       push("interiors", "i96-apothecary-counter", cx, northY(40), 40);
@@ -534,8 +513,9 @@ export function drawRoomSymbols(
   } else if (room.kind === "bedroom" || room.kind === "master_suite") {
     const bx = flip > 0 ? room.x + 32 : room.x + room.w - 32;
     const ox = flip > 0 ? room.x + room.w - 30 : room.x + 30;
-    push("interiors", "i86-royal-velvet-divan", bx, northY(40), 40, flip < 0);
-    if (room.w > 88) push("interiors", "i90-tapestry-loom", ox, northY(36), 36, flip > 0);
+    const bedSlug = room.kind === "master_suite" ? "i45-canopy-bed" : style === "tavern" ? "18-inn-bed" : pick(["i45-canopy-bed", "18-inn-bed"]);
+    push("interiors", bedSlug, bx, northY(42), 42, flip < 0);
+    if (room.w > 88) push("interiors", pick(["i86-royal-velvet-divan", "i90-tapestry-loom"]), ox, northY(36), 36, flip > 0);
     if (floorH > 88) push("interiors", pick(["i91-wizard-book-pile", "i89-bard-harp-stool"]), bx, southY(34), 34);
   } else if (room.kind === "kitchen") {
     push("interiors", "i83-hearth-cauldron-rack", cx, northY(42), 42);
@@ -555,7 +535,7 @@ export function drawRoomSymbols(
     if (floorH > 95) push("interiors", pick(["i89-bard-harp-stool", "i85-wizard-orrery"]), cx, southY(38), 38);
   } else if (room.kind === "barracks" || room.kind === "armory") {
     push("interiors", "i84-guild-trophy-rack", room.x + 28, northY(36), 36);
-    if (room.w > 95) push("interiors", "i86-royal-velvet-divan", room.x + room.w - 28, northY(36), 36, true);
+    if (room.w > 95) push("interiors", room.kind === "barracks" ? "18-inn-bed" : "i86-royal-velvet-divan", room.x + room.w - 28, northY(36), 36, true);
     push("interiors", "i88-mead-keg-stand", cx, southY(34), 34);
   } else if (room.kind === "treasury") {
     push("interiors", "i81-scrying-orb-pedestal", cx, northY(36), 36);
@@ -805,156 +785,6 @@ export function buildWallShadowSegments(
   interiorSegs.sort((a, b) => b.len - a.len);
   exteriorSegs.sort((a, b) => b.len - a.len);
   return [...interiorSegs, ...exteriorSegs].map((e) => e.seg);
-}
-
-
-export function drawStair(ctx: CanvasRenderingContext2D, st: StairCore, isSciFi: boolean) {
-  ctx.save();
-  l4ContactShadow(ctx, st.x + st.w * 0.5, st.y + st.h * 0.5 + 3, st.w * 0.54, st.h * 0.52, 0.36);
-
-  if (st.spiral) {
-    const cx = st.x + st.w * 0.5;
-    const cy = st.y + st.h * 0.5;
-    const r = Math.min(st.w, st.h) * 0.5;
-    // Recessed circular stone/metal spiral stair well
-    const rg = ctx.createRadialGradient(cx, cy, 3, cx, cy, r);
-    rg.addColorStop(0, isSciFi ? AP.c386 : AP.c387);
-    rg.addColorStop(1, isSciFi ? AP.c388 : AP.c389);
-    ctx.fillStyle = rg;
-    ctx.strokeStyle = isSciFi ? AP.c390 : AP.c324;
-    ctx.lineWidth = 1.6;
-    dot(ctx, cx, cy, r);
-    ctx.stroke();
-
-    // Radial shaded stair treads
-    for (let i = 0; i < 12; i++) {
-      const a0 = (i / 12) * Math.PI * 2;
-      const a1 = ((i + 1) / 12) * Math.PI * 2;
-      const shade = 0.72 + (i / 12) * 0.32;
-      ctx.fillStyle = isSciFi
-        ? `rgba(${Math.round(88 * shade)}, ${Math.round(108 * shade)}, ${Math.round(128 * shade)}, 0.85)`
-        : `rgba(${Math.round(142 * shade)}, ${Math.round(124 * shade)}, ${Math.round(104 * shade)}, 0.9)`;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, r - 1.5, a0, a1);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = "rgba(18, 14, 10, 0.58)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
-    // Central newel post
-    ctx.fillStyle = isSciFi ? AP.c391 : AP.c392;
-    ctx.strokeStyle = AP.c393;
-    ctx.lineWidth = 1.2;
-    dot(ctx, cx, cy, 4.5);
-    ctx.stroke();
-  } else {
-    // Warm 3/4 oak timber (or ribbed steel) straight staircase with side stringers & shaded depth treads
-    ctx.fillStyle = isSciFi ? AP.c394 : AP.c395;
-    ctx.strokeStyle = isSciFi ? AP.c396 : AP.c397;
-    ctx.lineWidth = 1.5;
-    ctx.fillRect(st.x, st.y, st.w, st.h);
-    ctx.strokeRect(st.x, st.y, st.w, st.h);
-
-    const steps = Math.max(5, Math.floor(st.h / 6.5));
-    const stepH = st.h / steps;
-    for (let i = 0; i < steps; i++) {
-      const sy = st.y + i * stepH;
-      const depth = i / (steps - 1); // darker at bottom, sunlit at top
-      ctx.fillStyle = isSciFi
-        ? `rgb(${Math.round(48 + depth * 42)}, ${Math.round(62 + depth * 48)}, ${Math.round(78 + depth * 52)})`
-        : `rgb(${Math.round(86 + depth * 52)}, ${Math.round(58 + depth * 38)}, ${Math.round(36 + depth * 24)})`;
-      ctx.fillRect(st.x + 3.5, sy + 0.6, st.w - 7, stepH - 1.2);
-      // Crisp tread nosing highlight + riser shadow
-      ctx.fillStyle = isSciFi ? "rgba(160, 200, 230, 0.22)" : "rgba(232, 194, 142, 0.24)";
-      ctx.fillRect(st.x + 3.5, sy + 0.6, st.w - 7, 1.1);
-      ctx.fillStyle = "rgba(12, 8, 5, 0.48)";
-      ctx.fillRect(st.x + 3.5, sy + stepH - 1.2, st.w - 7, 1.2);
-    }
-    // Side handrails / stringers
-    ctx.fillStyle = isSciFi ? AP.c379 : AP.c398;
-    ctx.fillRect(st.x, st.y, 3.5, st.h);
-    ctx.fillRect(st.x + st.w - 3.5, st.y, 3.5, st.h);
-  }
-  ctx.restore();
-}
-
-
-export function drawDoor(ctx: CanvasRenderingContext2D, d: DoorOpening, isSciFi: boolean) {
-  ctx.save();
-  const half = d.w * 0.5;
-  // Recessed continuous 3/4 doorway threshold cutting cleanly through wall cap (matching Level 4 Tavern mockup!)
-  const threshFill = isSciFi ? AP.c399 : AP.c067;
-  const jambFill = isSciFi ? AP.c400 : AP.c401;
-
-  if (d.orientation === "h") {
-    // Exterior timber/stone entry stoop for main entry door
-    if (d.isMainEntry) {
-      ctx.fillStyle = "rgba(6, 4, 3, 0.5)";
-      ctx.fillRect(d.x - half - 4, d.y + 4, d.w + 8, 16);
-      ctx.fillStyle = isSciFi ? AP.c402 : AP.c403;
-      ctx.strokeStyle = jambFill;
-      ctx.lineWidth = 1.4;
-      ctx.fillRect(d.x - half - 3, d.y + 2, d.w + 6, 15);
-      ctx.strokeRect(d.x - half - 3, d.y + 2, d.w + 6, 15);
-      ctx.strokeStyle = "rgba(22, 14, 8, 0.45)";
-      ctx.lineWidth = 1;
-      for (let x = d.x - half + 4; x < d.x + half; x += 7) {
-        ctx.beginPath();
-        ctx.moveTo(x, d.y + 2);
-        ctx.lineTo(x, d.y + 17);
-        ctx.stroke();
-      }
-    }
-    ctx.fillStyle = threshFill;
-    ctx.fillRect(d.x - half, d.y - 6, d.w, 12);
-    // Plank lines across threshold
-    ctx.strokeStyle = "rgba(20, 12, 6, 0.42)";
-    ctx.lineWidth = 1;
-    for (let x = d.x - half + 6; x < d.x + half; x += 6) {
-      ctx.beginPath();
-      ctx.moveTo(x, d.y - 6);
-      ctx.lineTo(x, d.y + 6);
-      ctx.stroke();
-    }
-    // Crisp timber/metal door jambs
-    ctx.fillStyle = jambFill;
-    ctx.fillRect(d.x - half - 3, d.y - 6, 3.5, 12);
-    ctx.fillRect(d.x + half - 0.5, d.y - 6, 3.5, 12);
-  } else {
-    ctx.fillStyle = threshFill;
-    ctx.fillRect(d.x - 6, d.y - half, 12, d.w);
-    ctx.strokeStyle = "rgba(20, 12, 6, 0.42)";
-    ctx.lineWidth = 1;
-    for (let y = d.y - half + 6; y < d.y + half; y += 6) {
-      ctx.beginPath();
-      ctx.moveTo(d.x - 6, y);
-      ctx.lineTo(d.x + 6, y);
-      ctx.stroke();
-    }
-    ctx.fillStyle = jambFill;
-    ctx.fillRect(d.x - 6, d.y - half - 3, 12, 3.5);
-    ctx.fillRect(d.x - 6, d.y + half - 0.5, 12, 3.5);
-  }
-
-  if (d.isBars) {
-    // Iron dungeon cell bars
-    ctx.strokeStyle = "rgb(198 194 188)";
-    ctx.lineWidth = 1.6;
-    for (let offset = -half + 3; offset <= half - 3; offset += 5) {
-      ctx.beginPath();
-      if (d.orientation === "h") {
-        ctx.moveTo(d.x + offset, d.y - 4);
-        ctx.lineTo(d.x + offset, d.y + 4);
-      } else {
-        ctx.moveTo(d.x - 4, d.y + offset);
-        ctx.lineTo(d.x + 4, d.y + offset);
-      }
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
 }
 
 export { renderFloorplan } from "./renderFloorplanRooms";

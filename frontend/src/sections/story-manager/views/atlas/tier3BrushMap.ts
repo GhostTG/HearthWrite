@@ -225,7 +225,7 @@ export function getTier3VariantsForBrush(
         ? [{ id: "con_steel_bridge", label: "Steel Bridge" }, { id: "con_highway_overpass", label: "Overpass" }]
         : setting === "post_apoc"
           ? [{ id: "px:postApoc:p110-scrap-bridge", label: "Scrap Bridge" }, { id: "pa_scrap_bridge", label: "Overpass Ruin" }]
-          : [{ id: "nat_stone_bridge", label: "Stone Bridge" }, { id: "nat_timber_bridge", label: "Timber Bridge" }, { id: "nat_rope_bridge", label: "Rope Bridge" }, { id: "hist_viaduct_bridge", label: "Viaduct" }];
+          : [{ id: "nat_stone_bridge", label: "Stone Bridge" }, { id: "nat_wood_bridge", label: "Timber Bridge" }, { id: "nat_rope_bridge", label: "Rope Bridge" }, { id: "hist_viaduct_bridge", label: "Viaduct" }];
     case "city_market":
       return setting === "scifi"
         ? [
