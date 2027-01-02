@@ -612,7 +612,7 @@ describe("atlasPixelAtlasLoader", () => {
   describe("canonical repacked atlas integrity, mobile 0.5x sheets, and anchor/UV precision", () => {
     const VALID_SHADOW_KINDS = new Set<PixelAtlasShadowKind>(["building", "foliage", "vehicle", "silhouette", "none"]);
 
-    it("validates normalized [0..1] anchors, valid shadowKind, zero overlaps, and zero OOB across all 3,859 sprites", () => {
+    it("validates normalized [0..1] anchors, valid shadowKind, zero overlaps, and zero OOB across all 3,883 sprites (incl. 4-genre modular wall kits)", () => {
       let totalSprites = 0;
       for (const genre of GENRES) {
         const manifest = JSON.parse(fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`), "utf8")) as PixelAtlasManifest;
@@ -643,7 +643,18 @@ describe("atlasPixelAtlasLoader", () => {
           }
         }
       }
-      expect(totalSprites).toBe(3859);
+      expect(totalSprites).toBe(3883);
+      for (const [g, prefix] of [
+        ["historical", "h15-bastion"],
+        ["scifi", "s15-energy"],
+        ["postApoc", "p15-scrap"],
+      ] as const) {
+        const m = JSON.parse(fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, `${g}_atlas.json`), "utf8")) as PixelAtlasManifest;
+        const slugs = new Set(m.sprites.map((s) => s.slug));
+        for (const sfx of ["wall-n", "wall-s", "wall-w", "wall-e", "corner-nw", "corner-ne", "corner-sw", "corner-se"]) {
+          expect(slugs.has(`${prefix}-${sfx}`), `Missing ${g}/${prefix}-${sfx}`).toBe(true);
+        }
+      }
     });
 
     it("guarantees every mobile sheet page is >= 0.5x scale and strictly under 512 KB", () => {

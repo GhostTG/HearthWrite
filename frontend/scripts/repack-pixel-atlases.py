@@ -462,7 +462,11 @@ def verify_placements(
         raise AssertionError(f"Placement count mismatch: {covered} != {len(sprites)}")
 
 
-def repack_genre(genre: str, dry_run: bool = False) -> dict[str, Any]:
+def repack_genre(
+    genre: str,
+    dry_run: bool = False,
+    inject_entries: list[tuple[dict[str, Any], Path]] | None = None,
+) -> dict[str, Any]:
     json_path = PUBLIC_DIR / f"{genre}_atlas.json"
     if not json_path.is_file():
         raise FileNotFoundError(f"Missing manifest: {json_path}")
@@ -495,6 +499,32 @@ def repack_genre(genre: str, dry_run: bool = False) -> dict[str, Any]:
             anchors_fixed += 1
         if sf:
             shadows_fixed += 1
+
+    # Optionally inject/replace staged external sprites (e.g. modular wall kits)
+    if inject_entries:
+        by_slug = {str(s["slug"]): idx for idx, s in enumerate(sprites)}
+        for meta, img_path in inject_entries:
+            iw, ih, iraw = decode_rgba(img_path)
+            entry = {
+                "slug": str(meta["slug"]),
+                "category": str(meta.get("category", "heroes")),
+                "shadowKind": str(meta.get("shadowKind", "none")),
+                "x": 0,
+                "y": 0,
+                "w": iw,
+                "h": ih,
+                "anchorX": float(meta.get("anchorX", 0.5)),
+                "anchorY": float(meta.get("anchorY", 0.5)),
+            }
+            normalize_sprite_metadata(entry)
+            existing_idx = by_slug.get(entry["slug"])
+            if existing_idx is not None:
+                sprites[existing_idx] = entry
+                extracted[existing_idx] = iraw
+            else:
+                by_slug[entry["slug"]] = len(sprites)
+                sprites.append(entry)
+                extracted.append(iraw)
 
     new_w, new_h, page_placements = find_optimal_packing(sprites)
     verify_placements(sprites, page_placements, new_w, new_h)
@@ -570,16 +600,33 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Repack and normalize all 8 HearthWrite pixel sprite atlases.")
     parser.add_argument("--dry-run", action="store_true", help="Compute pack layout without writing files.")
     parser.add_argument("--genre", choices=GENRES, help="Repack only a single genre.")
+    parser.add_argument(
+        "--inject",
+        type=Path,
+        help="Optional staged sprite manifest JSON (e.g. frontend/scripts/wall-kit-sprites/wall_kits_manifest.json) to inject/replace before repacking.",
+    )
     args = parser.parse_args()
 
     if shutil.which("magick") is None:
         print("ERROR: ImageMagick `magick` binary not found in PATH.", file=sys.stderr)
         sys.exit(1)
 
+    inject_by_genre: dict[str, list[tuple[dict[str, Any], Path]]] = {}
+    if args.inject:
+        inject_path = args.inject.resolve()
+        inject_manifest = json.loads(inject_path.read_text(encoding="utf-8"))
+        base_dir = inject_path.parent
+        for item in inject_manifest.get("sprites", []):
+            g = str(item["genre"])
+            img_path = base_dir / str(item["file"])
+            if not img_path.is_file():
+                raise FileNotFoundError(f"Injected sprite missing: {img_path}")
+            inject_by_genre.setdefault(g, []).append((item, img_path))
+
     target_genres = (args.genre,) if args.genre else GENRES
     results: list[dict[str, Any]] = []
     for g in target_genres:
-        results.append(repack_genre(g, dry_run=args.dry_run))
+        results.append(repack_genre(g, dry_run=args.dry_run, inject_entries=inject_by_genre.get(g)))
 
     # Update master_manifest.json
     master_path = PUBLIC_DIR / "master_manifest.json"

@@ -155,7 +155,7 @@ export const GENRE_URBAN_KITS: Record<PixelAtlasGenre, GenreUrbanKit> = {
       { slug: "m102-electrical-substation", tw: 2, th: 2, scaleMul: 1.2 },
       { slug: "m78-auto-repair", tw: 2, th: 2, scaleMul: 1.22 },
       { slug: "m27-parking-garage", tw: 2, th: 2, scaleMul: 1.26 },
-      { slug: "m31-cell-tower", tw: 1, th: 2, scaleMul: 1.22 },
+      { slug: "m31-cell-tower", tw: 2, th: 2, scaleMul: 1.18 },
       { slug: "08-gas-station", tw: 2, th: 2, scaleMul: 1.18 },
     ],
     plazaCenter: "m123-modern-fountain",
@@ -170,7 +170,7 @@ export const GENRE_URBAN_KITS: Record<PixelAtlasGenre, GenreUrbanKit> = {
     trees: ["40-oak-tree", "41-pine-tree"],
   },
   scifi: {
-    allowMedievalWalls: false,
+    allowMedievalWalls: true,
     allowPiers: false,
     downtown: [
       { slug: "s23-cyber-arcology", tw: 2, th: 3, scaleMul: 1.56 },

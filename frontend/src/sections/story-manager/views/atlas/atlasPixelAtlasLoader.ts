@@ -70,7 +70,7 @@ const ATLAS_CACHE = new Map<PixelAtlasGenre, LoadedAtlas>();
 const LISTENERS = new Set<(genre: PixelAtlasGenre) => void>();
 let ATLAS_REVISION = 0;
 let QUALITY_MODE: PixelAtlasQualityMode = "auto";
-const ATLAS_ASSET_VERSION = "20270102a";
+const ATLAS_ASSET_VERSION = "20270102b";
 
 /**
  * Configure whether pixel spritesheets prefer half-res mobile/reader sheets
