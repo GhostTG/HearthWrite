@@ -1,12 +1,13 @@
-import { mix, random, type Point, type RGB } from "./engine";
+import { mix, type RGB } from "./engine";
 import type { LightingMood } from "./mapModel";
+import { applyWebGL2LightingPass, type WebGL2PointLight } from "./atlasWebGL2Lighting";
 
 /* ============================================================================
-   HearthWrite Dungeondraft / Inkarnate 2D Lighting & Illustrated Craft Engine
+   HearthWrite Atlas — 2D Lighting Fallback & Pixel-Art Dynamic Lighting Bridge
    - Multi-pass ambient mood lighting (Day, Golden Hour, Dusk, Torchlit Night)
-   - Additive warm sconce / torch / campfire + cyan / magenta crystal blooms
-   - Illustrated top-down stamps: layered tree canopies, shingled roofs,
-     striped market awnings, drifting chimney smoke, crystal clusters, stone walls
+   - Additive warm sconce / torch / campfire + cyan / violet / magma blooms
+   - Shared crisp pixel-art dynamic lighting pass (WebGL2 primary + 2D fallback)
+   - Spatial point-light emitter deduplication for pixel cities, envs & caverns
 ============================================================================ */
 
 export type PointLight2D = {
@@ -17,14 +18,56 @@ export type PointLight2D = {
   intensity: number;
 };
 
+export type PixelMapLightingOptions = {
+  isSubterranean?: boolean;
+};
+
 function rgba(c: RGB, a: number): string {
   return `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${a.toFixed(3)})`;
 }
 
 /**
- * Dungeondraft-style multi-pass lighting:
- * 1) Multiply ambient shadow/mood wash (darkens unlit corners in dusk/night)
- * 2) Screen/lighter additive pools for warm sconces, torches, hearths, and crystals
+ * Adds a point-light emitter to `target` if it stays spatially separated from
+ * existing lights (`minDist`) and within `maxLights`. Keeps lights distributed
+ * harmoniously across pixel cities, environments, and caverns.
+ */
+export function pushPixelLight(
+  target: WebGL2PointLight[],
+  light: WebGL2PointLight,
+  minDist = 56,
+  maxLights = 16,
+): boolean {
+  if (target.length >= maxLights) return false;
+  if (!Number.isFinite(light.x) || !Number.isFinite(light.y) || light.radius <= 0 || light.intensity <= 0) {
+    return false;
+  }
+  for (const existing of target) {
+    if (Math.hypot(existing.x - light.x, existing.y - light.y) < minDist) {
+      return false;
+    }
+  }
+  target.push(light);
+  return true;
+}
+
+/** Mood-dependent point-light intensity multiplier for outdoor & cavern maps. */
+export function moodPointLightScale(mood: LightingMood, isSubterranean = false): number {
+  if (isSubterranean) {
+    if (mood === "night") return 1.38;
+    if (mood === "dusk") return 1.15;
+    if (mood === "golden") return 0.92;
+    return 0.72;
+  }
+  if (mood === "night") return 1.32;
+  if (mood === "dusk") return 0.96;
+  if (mood === "golden") return 0.50;
+  return 0.18;
+}
+
+/**
+ * Dungeondraft-style multi-pass 2D lighting fallback:
+ * 1) Multiply ambient shadow/mood wash (crisp/unwashed on day, warm golden, twilight dusk, moonlight night)
+ * 2) Screen additive radial pools for streetlamps, windows, torches, campfires, and crystals
  */
 export function applyLightingPass2D(
   ctx: CanvasRenderingContext2D,
@@ -32,32 +75,32 @@ export function applyLightingPass2D(
   h: number,
   mood: LightingMood,
   lights: PointLight2D[],
-) {
+): void {
   ctx.save();
 
-  // 1. Ambient atmospheric tint (multiply)
+  // 1. Ambient atmospheric wash (day stays completely crisp & un-darkened!)
   if (mood === "golden") {
     ctx.globalCompositeOperation = "multiply";
-    ctx.fillStyle = "rgba(255, 224, 184, 0.24)";
+    ctx.fillStyle = "rgba(255, 214, 162, 0.24)";
     ctx.fillRect(0, 0, w, h);
   } else if (mood === "dusk") {
     ctx.globalCompositeOperation = "multiply";
-    ctx.fillStyle = "rgba(86, 102, 148, 0.44)";
+    ctx.fillStyle = "rgba(78, 88, 140, 0.48)";
     ctx.fillRect(0, 0, w, h);
   } else if (mood === "night") {
     ctx.globalCompositeOperation = "multiply";
-    ctx.fillStyle = "rgba(38, 48, 76, 0.62)";
+    ctx.fillStyle = "rgba(30, 40, 74, 0.66)";
     ctx.fillRect(0, 0, w, h);
   }
 
-  // 2. Additive localized light blooms (torches, sconces, windows, crystals)
-  const boost = mood === "night" ? 1.0 : mood === "dusk" ? 0.78 : mood === "golden" ? 0.45 : 0.26;
+  // 2. Additive localized light pools (streetlamps, windows, campfires, torches, crystals)
+  const boost = mood === "night" ? 1.05 : mood === "dusk" ? 0.84 : mood === "golden" ? 0.46 : 0.16;
   ctx.globalCompositeOperation = "screen";
   for (const lt of lights) {
     const strength = Math.min(1, lt.intensity * boost);
     if (strength <= 0.03) continue;
     const g = ctx.createRadialGradient(lt.x, lt.y, lt.radius * 0.05, lt.x, lt.y, lt.radius);
-    g.addColorStop(0, rgba(mix(lt.color, [255, 252, 240], 0.45), strength * 0.85));
+    g.addColorStop(0, rgba(mix(lt.color, [255, 252, 240], 0.42), strength * 0.86));
     g.addColorStop(0.32, rgba(lt.color, strength * 0.48));
     g.addColorStop(0.7, rgba(lt.color, strength * 0.14));
     g.addColorStop(1, rgba(lt.color, 0));
@@ -70,297 +113,49 @@ export function applyLightingPass2D(
   ctx.restore();
 }
 
-/** Layered Dungeondraft-style top-down broadleaf tree canopy with cast shadow & sunlit leaves. */
-export function drawIllustratedTree(
+/**
+ * Applies crisp dynamic lighting onto 2D pixel-art cities, environments, and caverns:
+ * uses the WebGL2 linear-space lighting pass with `pixelCrisp: true` when available,
+ * and falls back gracefully to 2D radial light pools when WebGL2 is unavailable.
+ * Returns `true` when WebGL2 handled the pass, `false` when 2D fallback ran.
+ */
+export function applyPixelMapLighting(
   ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radius: number,
-  baseColor: RGB,
-  highlightColor: RGB,
-  seed: string,
-) {
-  const rand = random(seed);
-  ctx.save();
-
-  // Soft directional cast shadow (SE)
-  ctx.fillStyle = "rgba(10, 12, 10, 0.42)";
-  ctx.beginPath();
-  ctx.ellipse(x + radius * 0.28, y + radius * 0.34, radius * 1.05, radius * 0.92, 0.2, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Deep shadow crown rim
-  const darkCol = mix(baseColor, [12, 20, 14], 0.55);
-  ctx.fillStyle = rgba(darkCol, 0.96);
-  ctx.beginPath();
-  ctx.arc(x, y, radius * 0.98, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Outer scalloped leaf clusters
-  const lobes = 6 + Math.floor(rand() * 3);
-  for (let i = 0; i < lobes; i++) {
-    const a = (i / lobes) * Math.PI * 2 + rand() * 0.35;
-    const lx = x + Math.cos(a) * radius * 0.52;
-    const ly = y + Math.sin(a) * radius * 0.52;
-    const lr = radius * (0.44 + rand() * 0.18);
-    // Sunlit on NW side, shaded on SE side
-    const sunDot = Math.max(0, -Math.cos(a) * 0.7 - Math.sin(a) * 0.7);
-    const col = mix(baseColor, highlightColor, sunDot * 0.65 + rand() * 0.12);
-    ctx.fillStyle = rgba(col, 0.95);
-    ctx.beginPath();
-    ctx.arc(lx, ly, lr, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(14, 22, 14, 0.45)";
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
-  }
-
-  // Sunlit crown highlight cluster (NW)
-  ctx.fillStyle = rgba(mix(highlightColor, [224, 240, 168], 0.28), 0.88);
-  ctx.beginPath();
-  ctx.arc(x - radius * 0.24, y - radius * 0.24, radius * 0.42, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-/** Bioluminescent faceted crystal cluster (matching the Dungeondraft crystal cavern reference). */
-export function drawCrystalCluster(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radius: number,
-  rot: number,
-  colorRgb: RGB,
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-
-  // Outer glow halo
-  const g = ctx.createRadialGradient(0, 0, radius * 0.1, 0, 0, radius * 1.9);
-  g.addColorStop(0, rgba(mix(colorRgb, [255, 255, 255], 0.5), 0.55));
-  g.addColorStop(0.5, rgba(colorRgb, 0.22));
-  g.addColorStop(1, rgba(colorRgb, 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 1.9, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 4-5 radiating faceted crystal shards
-  const shards = 5;
-  for (let i = 0; i < shards; i++) {
-    const a = (i / shards) * Math.PI * 2 + 0.3;
-    const len = radius * (i === 0 ? 1.15 : 0.68 + (i % 3) * 0.16);
-    const w = radius * 0.26;
-    ctx.save();
-    ctx.rotate(a);
-
-    // Dark side facet
-    ctx.fillStyle = rgba(mix(colorRgb, [24, 16, 44], 0.42), 0.94);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(len * 0.65, w);
-    ctx.lineTo(len, 0);
-    ctx.closePath();
-    ctx.fill();
-
-    // Bright lit facet
-    ctx.fillStyle = rgba(mix(colorRgb, [255, 255, 255], 0.48), 0.96);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(len * 0.65, -w);
-    ctx.lineTo(len, 0);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
-    ctx.lineWidth = 0.7;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(len, 0);
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
-  ctx.restore();
-}
-
-/** Soft drifting chimney smoke puff (matching Inkarnate town square reference). */
-export function drawChimneySmoke(ctx: CanvasRenderingContext2D, x: number, y: number, seed: number) {
-  ctx.save();
-  for (let i = 0; i < 4; i++) {
-    const t = i / 3;
-    const px = x + t * 14 + Math.sin(seed + i * 1.7) * 3;
-    const py = y - t * 16;
-    const r = 3.5 + t * 8.5;
-    const g = ctx.createRadialGradient(px, py, 0.5, px, py, r);
-    g.addColorStop(0, `rgba(228, 224, 218, ${(0.28 * (1 - t * 0.65)).toFixed(3)})`);
-    g.addColorStop(1, "rgba(228, 224, 218, 0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-/** Striped Inkarnate-style market stall awning with cast shadow. */
-export function drawMarketAwning(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
   w: number,
   h: number,
-  angle: number,
-  stripeColor: RGB,
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
+  mood: LightingMood,
+  lights: readonly WebGL2PointLight[],
+  opts?: PixelMapLightingOptions,
+): boolean {
+  const isSubterranean = Boolean(opts?.isSubterranean);
+  const scale = moodPointLightScale(mood, isSubterranean);
+  const glLights: WebGL2PointLight[] = lights.map((lt) => ({
+    ...lt,
+    z: lt.z ?? 44,
+    intensity: lt.intensity * scale,
+  }));
 
-  // Cast shadow
-  ctx.fillStyle = "rgba(14, 10, 8, 0.45)";
-  ctx.fillRect(-w * 0.5 + 2.2, -h * 0.5 + 2.4, w, h);
+  const usedWebGL = applyWebGL2LightingPass(ctx, w, h, {
+    mood,
+    lights: glLights,
+    normalCanvas: null,
+    shadowFloor: isSubterranean ? 0.16 : 0.35,
+    pixelCrisp: true,
+  });
 
-  // Cream canvas base
-  ctx.fillStyle = "rgb(232 222 204)";
-  ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
-
-  // Alternating colored fabric stripes
-  const stripes = Math.max(3, Math.floor(w / 3.4));
-  const sw = w / stripes;
-  ctx.fillStyle = rgba(stripeColor, 0.92);
-  for (let i = 0; i < stripes; i += 2) {
-    ctx.fillRect(-w * 0.5 + i * sw, -h * 0.5, sw, h);
+  if (!usedWebGL) {
+    const fallbackLights: PointLight2D[] = lights.map((lt) => ({
+      x: lt.x,
+      y: lt.y,
+      radius: lt.radius * 0.88,
+      color: [
+        Math.min(255, Math.max(0, Math.round(lt.color[0] * 255))),
+        Math.min(255, Math.max(0, Math.round(lt.color[1] * 255))),
+        Math.min(255, Math.max(0, Math.round(lt.color[2] * 255))),
+      ],
+      intensity: Math.min(1.2, lt.intensity * (isSubterranean ? 1.1 : 0.92)),
+    }));
+    applyLightingPass2D(ctx, w, h, mood, fallbackLights);
   }
-
-  // Center tent ridge highlight + dark ink outline
-  ctx.strokeStyle = "rgba(255, 250, 240, 0.4)";
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(-w * 0.5, 0);
-  ctx.lineTo(w * 0.5, 0);
-  ctx.stroke();
-
-  ctx.strokeStyle = "rgba(24, 18, 14, 0.82)";
-  ctx.lineWidth = 0.75;
-  ctx.strokeRect(-w * 0.5, -h * 0.5, w, h);
-
-  ctx.restore();
-}
-
-/**
- * Inkarnate-style gabled/shingled roof polygon with directional shadow,
- * sunlit vs. shaded roof slopes, shingle courses, ridge beam, and optional chimney.
- */
-export function drawShingledRoof(
-  ctx: CanvasRenderingContext2D,
-  poly: Point[],
-  baseColor: RGB,
-  texture: "shingle" | "slate" | "panel" | "corrugated" | "tile",
-  hasChimney = false,
-  chimneySeed = 0,
-) {
-  if (poly.length < 3) return;
-
-  // 1. Soft directional drop shadow (SE)
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(poly[0][0] + 2.8, poly[0][1] + 3.2);
-  for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0] + 2.8, poly[i][1] + 3.2);
-  ctx.closePath();
-  ctx.fillStyle = "rgba(12, 9, 7, 0.52)";
-  ctx.fill();
-  ctx.restore();
-
-  // 2. Clipped roof body with sunlit/shaded gradient + shingle/panel courses
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(poly[0][0], poly[0][1]);
-  for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0], poly[i][1]);
-  ctx.closePath();
-
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const [px, py] of poly) {
-    if (px < minX) minX = px;
-    if (py < minY) minY = py;
-    if (px > maxX) maxX = px;
-    if (py > maxY) maxY = py;
-  }
-
-  const lit = mix(baseColor, [246, 236, 218], 0.22);
-  const shade = mix(baseColor, [22, 18, 16], 0.32);
-  const grad = ctx.createLinearGradient(minX, minY, maxX, maxY);
-  grad.addColorStop(0, rgba(lit, 0.98));
-  grad.addColorStop(0.52, rgba(baseColor, 0.98));
-  grad.addColorStop(1, rgba(shade, 0.98));
-  ctx.fillStyle = grad;
-  ctx.fill();
-
-  ctx.clip();
-  // Shingle / slate / panel course lines
-  const step = texture === "panel" ? 6.5 : 3.2;
-  ctx.strokeStyle = texture === "panel" ? "rgba(14, 22, 30, 0.42)" : "rgba(22, 16, 12, 0.26)";
-  ctx.lineWidth = texture === "panel" ? 0.8 : 0.55;
-  for (let y = minY; y <= maxY; y += step) {
-    ctx.beginPath();
-    ctx.moveTo(minX, y);
-    ctx.lineTo(maxX, y);
-    ctx.stroke();
-  }
-  if (texture === "panel" || texture === "tile") {
-    for (let x = minX; x <= maxX; x += step * 1.4) {
-      ctx.beginPath();
-      ctx.moveTo(x, minY);
-      ctx.lineTo(x, maxY);
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-
-  // 3. Crisp dark ink eaves outline
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(poly[0][0], poly[0][1]);
-  for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0], poly[i][1]);
-  ctx.closePath();
-  ctx.strokeStyle = "rgba(20, 15, 12, 0.86)";
-  ctx.lineWidth = 0.85;
-  ctx.stroke();
-
-  // 4. Roof ridge line (for pitched roofs) or rooftop parapet rim (for sci-fi/modern panels)
-  if (poly.length >= 4 && texture !== "panel") {
-    const m0: Point = [(poly[0][0] + poly[1][0]) * 0.5, (poly[0][1] + poly[1][1]) * 0.5];
-    const opp = Math.floor(poly.length / 2);
-    const m1: Point = [
-      (poly[opp][0] + poly[(opp + 1) % poly.length][0]) * 0.5,
-      (poly[opp][1] + poly[(opp + 1) % poly.length][1]) * 0.5,
-    ];
-    ctx.strokeStyle = "rgba(24, 18, 14, 0.6)";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(m0[0], m0[1]);
-    ctx.lineTo(m1[0], m1[1]);
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(252, 244, 230, 0.38)";
-    ctx.lineWidth = 0.75;
-    ctx.beginPath();
-    ctx.moveTo(m0[0], m0[1]);
-    ctx.lineTo(m1[0], m1[1]);
-    ctx.stroke();
-
-    if (hasChimney) {
-      const chx = m0[0] + (m1[0] - m0[0]) * 0.35;
-      const chy = m0[1] + (m1[1] - m0[1]) * 0.35;
-      ctx.fillStyle = "rgb(82 74 68)";
-      ctx.strokeStyle = "rgb(24 18 14)";
-      ctx.lineWidth = 0.8;
-      ctx.fillRect(chx - 2.2, chy - 2.2, 4.4, 4.4);
-      ctx.strokeRect(chx - 2.2, chy - 2.2, 4.4, 4.4);
-      drawChimneySmoke(ctx, chx, chy, chimneySeed);
-    }
-  }
-  ctx.restore();
+  return usedWebGL;
 }

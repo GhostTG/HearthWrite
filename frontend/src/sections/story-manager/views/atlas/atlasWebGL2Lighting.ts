@@ -25,17 +25,28 @@ export type WebGL2LightingOptions = {
   mood: LightingMood;
   lights: readonly WebGL2PointLight[];
   shadowSegments?: readonly ShadowSegment2D[];
-  /** Optional custom normal map canvas (defaults to flat upward normal if omitted) */
+  /** Optional custom normal map canvas (defaults to flat upward normal if omitted or blank) */
   normalCanvas?: HTMLCanvasElement | null;
   /** Optional emissive bloom canvas composited additively after lighting */
   emissiveCanvas?: HTMLCanvasElement | null;
   /** Shadow floor (0.14 = dramatic indoor/cavern shadows, 0.35 = softer outdoor shadows) */
   shadowFloor?: number;
+  /** Preserve razor-sharp pixel art using gl.NEAREST, no blit smoothing, and up to 3840px backing */
+  pixelCrisp?: boolean;
 };
 
-const MAX_LIGHTS = 12;
+export type MoodLightingParams = {
+  ambient: readonly [number, number, number];
+  sunCol: readonly [number, number, number];
+  sunDir: readonly [number, number, number];
+};
+
+export type WebGL2LightingStatus = "uninitialized" | "ready" | "lost" | "unavailable";
+
+const MAX_LIGHTS = 16;
 const MAX_SEGS = 24;
-const MAX_GL_WIDTH = 1920;
+const MAX_GL_WIDTH_SMOOTH = 1920;
+const MAX_GL_WIDTH_CRISP = 3840;
 
 type CachedGL = {
   canvas: HTMLCanvasElement;
@@ -56,12 +67,31 @@ type CachedGL = {
   uLightCount: WebGLUniformLocation | null;
   uSegCount: WebGLUniformLocation | null;
   uShadowFloor: WebGLUniformLocation | null;
+  uHasNormals: WebGLUniformLocation | null;
   uLPos: WebGLUniformLocation | null;
   uLCol: WebGLUniformLocation | null;
   uSegs: WebGLUniformLocation | null;
 };
 
-let cached: CachedGL | null | undefined;
+let glStatus: WebGL2LightingStatus = "uninitialized";
+let cached: CachedGL | null = null;
+
+/** Reset cached WebGL2 state (used on context restoration and in unit tests). */
+export function resetWebGL2LightingState(): void {
+  cached = null;
+  glStatus = "uninitialized";
+}
+
+/** Inspect current WebGL2 lighting engine lifecycle state (for diagnostics/tests). */
+export function getWebGL2LightingState(): {
+  status: WebGL2LightingStatus;
+  canvas: HTMLCanvasElement | null;
+} {
+  return {
+    status: glStatus,
+    canvas: cached?.canvas ?? null,
+  };
+}
 
 const VS_SRC = `#version 300 es
 in vec2 aPos;
@@ -85,6 +115,7 @@ uniform vec3 uSunCol;
 uniform int uLightCount;
 uniform int uSegCount;
 uniform float uShadowFloor;
+uniform float uHasNormals;
 uniform vec4 uLPos[${MAX_LIGHTS}];
 uniform vec4 uLCol[${MAX_LIGHTS}];
 uniform vec4 uSegs[${MAX_SEGS}];
@@ -125,14 +156,21 @@ float shadowVis(vec2 p, vec2 lp) {
 
 void main() {
   vec2 px = vUv * uRes;
-  vec3 alb = texture(uAlbedo, vUv).rgb;
-  vec3 N = normalize(texture(uNormal, vUv).rgb * 2.0 - 1.0);
+  // Linearize Canvas2D sRGB albedo before physical lighting & ACES tone mapping
+  vec3 alb = pow(max(texture(uAlbedo, vUv).rgb, vec3(0.0)), vec3(2.2));
+  // Guard zeroed / omitted normal map so blank pixels use flat upward normal (0, 0, 1)
+  vec4 normTex = texture(uNormal, vUv);
+  float useN = uHasNormals * step(0.01, normTex.a) * step(0.01, dot(normTex.rgb, vec3(1.0)));
+  vec3 nRaw = normTex.rgb * 2.0 - 1.0;
+  float nLen = length(nRaw);
+  vec3 safeN = nLen > 0.001 ? (nRaw / nLen) : vec3(0.0, 0.0, 1.0);
+  vec3 N = mix(vec3(0.0, 0.0, 1.0), safeN, useN);
   vec3 V = vec3(0.0, 0.0, 1.0);
 
-  // Ambient + Directional Sun (Golden Hour / Dusk / Day)
+  // Ambient + Directional Sun (Day / Golden Hour / Dusk / Night) in linear space
   float sunDiff = max(dot(N, uSunDir), 0.0);
   vec3 Hsun = normalize(uSunDir + V);
-  float sunSpec = pow(max(dot(N, Hsun), 0.0), 22.0) * 0.16;
+  float sunSpec = pow(max(dot(N, Hsun), 0.0), 22.0) * 0.08 * useN;
   vec3 lit = alb * uAmbient + (alb * sunDiff + vec3(sunSpec)) * uSunCol;
 
   // Localized Point Lights with Soft 2D Raycast Shadows
@@ -148,22 +186,121 @@ void main() {
     vec3 L = toL / max(dist, 0.001);
     float diff = max(dot(N, L), 0.14);
     vec3 H = normalize(L + V);
-    float spec = pow(max(dot(N, H), 0.0), 22.0) * 0.24;
+    float spec = pow(max(dot(N, H), 0.0), 22.0) * 0.14 * useN;
     float vis = shadowVis(px, lp.xy);
-    lit += (alb * diff + vec3(spec)) * uLCol[i].rgb * uLCol[i].a * att * vis;
+    float coreHalo = pow(att, 4.0) * 0.055;
+    lit += (alb * diff + vec3(spec + coreHalo)) * uLCol[i].rgb * uLCol[i].a * att * vis;
   }
 
-  // ACES-inspired filmic tone mapping
+  // ACES-inspired filmic tone mapping (linear) -> encode back linear to sRGB
   lit = (lit * (2.51 * lit + 0.03)) / (lit * (2.43 * lit + 0.59) + 0.14);
-  fragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
+  vec3 outSrgb = pow(clamp(lit, 0.0, 1.0), vec3(1.0 / 2.2));
+  fragColor = vec4(outSrgb, 1.0);
 }`;
+
+/** Exposed fragment shader source for verification tests. */
+export const ATLAS_WEBGL2_FRAGMENT_SHADER = FS_SRC;
+
+/** Exact CPU mirror of shader sRGB -> linear decode (`pow(c, 2.2)`). */
+export function srgbToLinear(c: number): number {
+  return Math.pow(Math.max(0, c), 2.2);
+}
+
+/** Exact CPU mirror of shader linear -> sRGB encode (`pow(clamp(c,0,1), 1/2.2)`). */
+export function linearToSrgb(c: number): number {
+  return Math.pow(Math.max(0, Math.min(1, c)), 1 / 2.2);
+}
+
+/** Exact CPU mirror of shader Narkowicz ACES filmic tone mapping curve. */
+export function acesFilmic(x: number): number {
+  const v = Math.max(0, x);
+  return Math.max(0, Math.min(1, (v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14)));
+}
+
+/** Calibrated linear-space ambient + directional sun parameters for each lighting mood. */
+export function getMoodLightingParams(mood: LightingMood): MoodLightingParams {
+  if (mood === "night") {
+    return {
+      ambient: [0.065, 0.088, 0.165],
+      sunCol: [0.045, 0.072, 0.145],
+      sunDir: [-0.45, -0.45, 0.77],
+    };
+  }
+  if (mood === "dusk") {
+    return {
+      ambient: [0.12, 0.13, 0.24],
+      sunCol: [0.36, 0.20, 0.18],
+      sunDir: [-0.62, -0.48, 0.62],
+    };
+  }
+  if (mood === "golden") {
+    return {
+      ambient: [0.22, 0.20, 0.22],
+      sunCol: [0.98, 0.68, 0.38],
+      sunDir: [-0.60, -0.50, 0.62],
+    };
+  }
+  // Crisp, vibrant daylight calibrated in linear space so midtones & hues stay faithful
+  return {
+    ambient: [0.28, 0.29, 0.30],
+    sunCol: [0.66, 0.65, 0.62],
+    sunDir: [-0.48, -0.48, 0.73],
+  };
+}
+
+/**
+ * Deterministic CPU mirror of the flat-normal fragment shader pipeline:
+ * sRGB -> linear -> mood ambient+sun + optional linear point-light term -> ACES -> sRGB.
+ */
+export function evaluatePixelLightingSrgb(
+  srgbAlbedo: readonly [number, number, number],
+  mood: LightingMood,
+  pointLightLinear: readonly [number, number, number] = [0, 0, 0],
+): [number, number, number] {
+  const mp = getMoodLightingParams(mood);
+  const sunDiff = Math.max(0, mp.sunDir[2]);
+  const out: [number, number, number] = [0, 0, 0];
+  for (let i = 0; i < 3; i++) {
+    const alb = srgbToLinear(srgbAlbedo[i]);
+    const lit = alb * mp.ambient[i] + alb * sunDiff * mp.sunCol[i] + alb * pointLightLinear[i];
+    out[i] = linearToSrgb(acesFilmic(lit));
+  }
+  return out;
+}
+
+/** Detects omitted, zero-sized, or blank (all-zero) normal canvases so shader uses flat (0,0,1). */
+export function hasPopulatedNormalCanvas(normalCanvas?: HTMLCanvasElement | null): boolean {
+  if (!normalCanvas || normalCanvas.width <= 0 || normalCanvas.height <= 0) return false;
+  try {
+    const nCtx = normalCanvas.getContext("2d");
+    if (!nCtx || typeof nCtx.getImageData !== "function") return true;
+    const w = normalCanvas.width;
+    const h = normalCanvas.height;
+    const probes: ReadonlyArray<readonly [number, number]> = [
+      [Math.floor(w * 0.5), Math.floor(h * 0.5)],
+      [Math.floor(w * 0.25), Math.floor(h * 0.25)],
+      [Math.floor(w * 0.75), Math.floor(h * 0.25)],
+      [Math.floor(w * 0.25), Math.floor(h * 0.75)],
+      [Math.floor(w * 0.75), Math.floor(h * 0.75)],
+    ];
+    for (const [px, py] of probes) {
+      const data = nCtx.getImageData(px, py, 1, 1).data;
+      if (data[3] > 2 && (data[0] > 2 || data[1] > 2 || data[2] > 2)) {
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
 
 function initGL(w: number, h: number): CachedGL | null {
   if (typeof document === "undefined") return null;
-  if (cached !== undefined) {
-    if (!cached) return null;
+  if (glStatus === "unavailable" || glStatus === "lost") return null;
+  if (glStatus === "ready" && cached) {
     if (cached.gl.isContextLost()) {
-      cached = null;
+      glStatus = "lost";
       return null;
     }
     if (cached.canvas.width !== w || cached.canvas.height !== h) {
@@ -172,15 +309,22 @@ function initGL(w: number, h: number): CachedGL | null {
     }
     return cached;
   }
+
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
-    cached = null;
+    glStatus = "lost";
   });
+  canvas.addEventListener("webglcontextrestored", () => {
+    cached = null;
+    glStatus = "uninitialized";
+  });
+
   const gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true, premultipliedAlpha: false });
   if (!gl) {
+    glStatus = "unavailable";
     cached = null;
     return null;
   }
@@ -198,11 +342,13 @@ function initGL(w: number, h: number): CachedGL | null {
   const vs = compile(gl.VERTEX_SHADER, VS_SRC);
   const fs = compile(gl.FRAGMENT_SHADER, FS_SRC);
   if (!vs || !fs) {
+    glStatus = "unavailable";
     cached = null;
     return null;
   }
   const prog = gl.createProgram();
   if (!prog) {
+    glStatus = "unavailable";
     cached = null;
     return null;
   }
@@ -210,6 +356,7 @@ function initGL(w: number, h: number): CachedGL | null {
   gl.attachShader(prog, fs);
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    glStatus = "unavailable";
     cached = null;
     return null;
   }
@@ -245,6 +392,9 @@ function initGL(w: number, h: number): CachedGL | null {
     fCtx.fillStyle = "rgb(128, 128, 255)";
     fCtx.fillRect(0, 0, 4, 4);
   }
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, texNormal);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, flatNormalCanvas);
 
   const bloomCanvas = document.createElement("canvas");
   const bloomHalfCanvas = document.createElement("canvas");
@@ -268,45 +418,13 @@ function initGL(w: number, h: number): CachedGL | null {
     uLightCount: gl.getUniformLocation(prog, "uLightCount"),
     uSegCount: gl.getUniformLocation(prog, "uSegCount"),
     uShadowFloor: gl.getUniformLocation(prog, "uShadowFloor"),
+    uHasNormals: gl.getUniformLocation(prog, "uHasNormals"),
     uLPos: gl.getUniformLocation(prog, "uLPos"),
     uLCol: gl.getUniformLocation(prog, "uLCol"),
     uSegs: gl.getUniformLocation(prog, "uSegs"),
   };
+  glStatus = "ready";
   return cached;
-}
-
-function moodLightingParams(mood: LightingMood): {
-  ambient: readonly [number, number, number];
-  sunCol: readonly [number, number, number];
-  sunDir: readonly [number, number, number];
-} {
-  if (mood === "night") {
-    return {
-      ambient: [0.22, 0.24, 0.30],
-      sunCol: [0.10, 0.14, 0.24],
-      sunDir: [-0.45, -0.45, 0.77],
-    };
-  }
-  if (mood === "dusk") {
-    return {
-      ambient: [0.30, 0.34, 0.42],
-      sunCol: [0.58, 0.44, 0.34],
-      sunDir: [-0.62, -0.48, 0.62],
-    };
-  }
-  if (mood === "golden") {
-    return {
-      ambient: [0.34, 0.38, 0.44],
-      sunCol: [1.08, 0.86, 0.60],
-      sunDir: [-0.60, -0.50, 0.62],
-    };
-  }
-  // Daylight
-  return {
-    ambient: [0.46, 0.48, 0.50],
-    sunCol: [0.96, 0.94, 0.88],
-    sunDir: [-0.48, -0.48, 0.73],
-  };
 }
 
 /**
@@ -324,7 +442,10 @@ export function applyWebGL2LightingPass(
   if (!srcCanvas) return false;
   const srcW = Math.max(1, srcCanvas.width || w);
   const srcH = Math.max(1, srcCanvas.height || h);
-  const clampScale = srcW > MAX_GL_WIDTH ? MAX_GL_WIDTH / srcW : 1;
+  const crisp = Boolean(opts.pixelCrisp);
+  const maxDim = crisp ? MAX_GL_WIDTH_CRISP : MAX_GL_WIDTH_SMOOTH;
+  const maxSrc = Math.max(srcW, srcH);
+  const clampScale = maxSrc > maxDim ? maxDim / maxSrc : 1;
   const glW = Math.max(1, Math.round(srcW * clampScale));
   const glH = Math.max(1, Math.round(srcH * clampScale));
 
@@ -332,25 +453,40 @@ export function applyWebGL2LightingPass(
   if (!ctx) return false;
   const { gl } = ctx;
   if (gl.isContextLost()) {
-    cached = null;
+    glStatus = "lost";
     return false;
   }
 
   gl.useProgram(ctx.prog);
+  const texFilter = crisp ? gl.NEAREST : gl.LINEAR;
+
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, ctx.texAlbedo);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, texFilter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, texFilter);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvas);
 
+  const hasNormals = hasPopulatedNormalCanvas(opts.normalCanvas);
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, ctx.texNormal);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, opts.normalCanvas ?? ctx.flatNormalCanvas);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, texFilter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, texFilter);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    hasNormals && opts.normalCanvas ? opts.normalCanvas : ctx.flatNormalCanvas,
+  );
 
-  const mp = moodLightingParams(opts.mood);
+  const mp = getMoodLightingParams(opts.mood);
   gl.uniform2f(ctx.uRes, w, h);
   gl.uniform3f(ctx.uAmbient, mp.ambient[0], mp.ambient[1], mp.ambient[2]);
   gl.uniform3f(ctx.uSunDir, mp.sunDir[0], mp.sunDir[1], mp.sunDir[2]);
   gl.uniform3f(ctx.uSunCol, mp.sunCol[0], mp.sunCol[1], mp.sunCol[2]);
   gl.uniform1f(ctx.uShadowFloor, opts.shadowFloor ?? 0.16);
+  gl.uniform1f(ctx.uHasNormals, hasNormals ? 1.0 : 0.0);
 
   const lightCount = Math.min(MAX_LIGHTS, opts.lights.length);
   const segs = opts.shadowSegments ?? [];
@@ -388,8 +524,10 @@ export function applyWebGL2LightingPass(
   targetCtx.save();
   targetCtx.setTransform(1, 0, 0, 1, 0, 0);
   targetCtx.globalCompositeOperation = "copy";
-  targetCtx.imageSmoothingEnabled = true;
-  targetCtx.imageSmoothingQuality = "high";
+  targetCtx.imageSmoothingEnabled = !crisp;
+  if (!crisp) {
+    targetCtx.imageSmoothingQuality = "high";
+  }
   targetCtx.drawImage(ctx.canvas, 0, 0, srcCanvas.width, srcCanvas.height);
   targetCtx.restore();
 

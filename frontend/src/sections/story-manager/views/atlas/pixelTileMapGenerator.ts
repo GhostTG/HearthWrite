@@ -3,6 +3,8 @@ import { H, W } from "./engine";
 import { createTier3Rng } from "./tier3Cartography";
 import { createPixelGroundPattern, drawBuildingTransitionDecals, drawCrispPixelRoadTile, drawPixelAtlasSprite, getPixelAtlasTileCanvas, quantizeCompassDir, type PixelAtlasCompassDir, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
 import { renderTerrainMicroDetails } from "./atlasTerrainPatterns";
+import { pushPixelLight } from "./atlasLighting2d";
+import type { WebGL2PointLight } from "./atlasWebGL2Lighting";
 import type { CityStyle } from "./presets";
 import * as AT from "./pixelTileMapAutoTile";
 import * as PL from "./pixelTileMapPlacement";
@@ -17,6 +19,7 @@ export function renderPixelCityMap(
   genre: PixelAtlasGenre,
   cityStyle: CityStyle,
   seed: string,
+  outLights?: WebGL2PointLight[],
 ): boolean {
   const groundPat = createPixelGroundPattern(ctx, genre, 64);
   const probeRoad = getPixelAtlasTileCanvas(genre, "23-road-h", TILE);
@@ -679,6 +682,63 @@ export function renderPixelCityMap(
 
   // 11. PAINTER'S Y-SORTED RENDERING (walls, gatehouses, buildings, trees & vehicles interleaved by Y)
   renderYSortedSpritesAndWalls(ctx, sprites, grid, genre);
+
+  // 12. COLLECT GENUINE POINT-LIGHT EMITTERS FOR DYNAMIC 2D / WEBGL2 LIGHTING
+  if (outLights) {
+    const lampCol: readonly [number, number, number] =
+      genre === "scifi" ? [0.28, 0.88, 1.0] : genre === "contemporary" ? [1.0, 0.86, 0.62] : genre === "postApoc" ? [1.0, 0.54, 0.20] : [1.0, 0.70, 0.30];
+
+    // a) Civic plaza focal lantern / holo-statue / burn-barrel fire
+    if (inBounds(plazaC, plazaR) && !grid[plazaR][plazaC].water) {
+      pushPixelLight(outLights, {
+        x: plazaC * TILE + TILE * 0.5,
+        y: plazaR * TILE + TILE * 0.5,
+        z: 46,
+        radius: 142,
+        color: genre === "scifi" ? [0.24, 0.88, 1.0] : genre === "postApoc" ? [1.0, 0.48, 0.16] : [1.0, 0.74, 0.34],
+        intensity: genre === "postApoc" ? 1.12 : 1.0,
+      }, 48);
+    }
+
+    // b) Fortification gatehouse braziers where roads cross curtain walls
+    if (wantsWall) {
+      const gateCoords: Array<[number, number]> = [];
+      for (const vc of vRoads) gateCoords.push([vc, wTop], [vc, wBot]);
+      for (const hr of hRoads) gateCoords.push([wLeft, hr], [wRight, hr]);
+      for (const [gc, gr] of gateCoords) {
+        if (inBounds(gc, gr) && grid[gr][gc].wall) {
+          pushPixelLight(outLights, { x: gc * TILE + TILE * 0.5, y: gr * TILE + TILE * 0.5, z: 42, radius: 112, color: [1.0, 0.54, 0.18], intensity: 0.96 }, 64);
+        }
+      }
+    }
+
+    // c) Streetlamps at major road intersections (distributed across the city)
+    for (const [ic, ir] of validIntersections) {
+      pushPixelLight(outLights, { x: ic * TILE + TILE * 0.5, y: ir * TILE + TILE * 0.5, z: 44, radius: 116, color: lampCol, intensity: 0.86 }, 110);
+    }
+
+    // d) Lit tavern / shop / landmark windows & sci-fi neon beacons along building facades
+    const dirOffsets: Record<PixelAtlasCompassDir, readonly [number, number]> = {
+      n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0],
+      ne: [0.7, -0.7], nw: [-0.7, -0.7], se: [0.7, 0.7], sw: [-0.7, 0.7],
+    };
+    const classifyBuildingLight = (slug: string): { color: readonly [number, number, number]; radius: number; intensity: number; priority: number } => {
+      if (/(wizard|observatory|alchemist|holo|cinema)/.test(slug)) return { color: [0.76, 0.44, 1.0], radius: 118, intensity: 0.96, priority: 0 };
+      if (/(quantum|reactor|warp-gate|arcology|elevator|comms|cyber|synth|medbay|shield)/.test(slug)) return { color: [0.24, 0.88, 1.0], radius: 122, intensity: 0.98, priority: 0 };
+      if (/(tavern|blacksmith|foundry|factory|bakery|diner|cafe|inn|keep|cathedral|opera|citadel|market|bar)/.test(slug)) {
+        return { color: genre === "contemporary" ? [1.0, 0.82, 0.48] : [1.0, 0.60, 0.22], radius: 112, intensity: 0.92, priority: 1 };
+      }
+      return { color: lampCol, radius: 96, intensity: 0.74, priority: 2 };
+    };
+    const buildingCandidates = sprites
+      .filter((sp) => sp.layer === "building")
+      .map((sp) => ({ sp, spec: classifyBuildingLight(sp.slug) }))
+      .sort((a, b) => a.spec.priority - b.spec.priority);
+    for (const { sp, spec } of buildingCandidates) {
+      const [dx, dy] = sp.facingDir ? dirOffsets[sp.facingDir] : [0, 0.5];
+      pushPixelLight(outLights, { x: sp.x + dx * TILE * 0.42, y: sp.y + dy * TILE * 0.42, z: 38, radius: spec.radius, color: spec.color, intensity: spec.intensity }, 94);
+    }
+  }
   return true;
 }
 
