@@ -11,13 +11,7 @@ const FAST_SIM_ROWS = 175;
 const FAST_SIM_DROPLETS = 4000;
 
 const WORKER_CACHE = new Map<string, WorldSimulation>();
-const MAX_CACHE = 10;
-
-let workerInstance: Worker | null = null;
-let workerFailed = false;
-let nextReqId = 1;
-let latestHiResReqId = 0;
-let latestHiResKey = "";
+const MAX_CACHE = 12;
 
 type PendingEntry = {
   key: string;
@@ -25,49 +19,72 @@ type PendingEntry = {
   resolve: (sim: WorldSimulation | null) => void;
 };
 
-const pending = new Map<number, PendingEntry>();
+type WorkerLane = {
+  instance: Worker | null;
+  failed: boolean;
+  pending: Map<number, PendingEntry>;
+};
+
+// Dedicated lanes prevent fast interactive sims (~20ms) from head-of-line stalling
+// behind a running 2s hi-res 50k-droplet erosion job, and allow preempting stale hi-res jobs.
+const hiResLane: WorkerLane = { instance: null, failed: false, pending: new Map() };
+const fastLane: WorkerLane = { instance: null, failed: false, pending: new Map() };
+
+let nextReqId = 1;
+let latestHiResReqId = 0;
+let latestHiResKey = "";
+
 const inFlightByKey = new Map<string, Promise<WorldSimulation | null>>();
 
-function getWorker(): Worker | null {
-  if (workerFailed || typeof Worker === "undefined") return null;
-  if (!workerInstance) {
+function cachePut(key: string, sim: WorldSimulation): void {
+  if (WORKER_CACHE.size >= MAX_CACHE) {
+    const first = WORKER_CACHE.keys().next().value;
+    if (first) WORKER_CACHE.delete(first);
+  }
+  WORKER_CACHE.set(key, sim);
+}
+
+function teardownLane(lane: WorkerLane, markFailed: boolean): void {
+  if (markFailed) lane.failed = true;
+  lane.instance?.terminate();
+  lane.instance = null;
+  for (const entry of lane.pending.values()) {
+    inFlightByKey.delete(entry.key);
+    entry.resolve(null);
+  }
+  lane.pending.clear();
+}
+
+function getLaneWorker(lane: WorkerLane): Worker | null {
+  if (lane.failed || typeof Worker === "undefined") return null;
+  if (!lane.instance) {
     try {
-      workerInstance = new Worker(new URL("./worldWorker.ts", import.meta.url), { type: "module" });
-      workerInstance.onmessage = (event: MessageEvent<{ id: number; sim: WorldSimulation }>) => {
-        const entry = pending.get(event.data.id);
+      const worker = new Worker(new URL("./worldWorker.ts", import.meta.url), { type: "module" });
+      worker.onmessage = (event: MessageEvent<{ id: number; sim: WorldSimulation }>) => {
+        const entry = lane.pending.get(event.data.id);
         if (!entry) return;
-        pending.delete(event.data.id);
+        lane.pending.delete(event.data.id);
         inFlightByKey.delete(entry.key);
 
-        // Drop stale hi-res render responses when a newer hi-res map key has been issued
+        // Drop stale hi-res responses if a newer hi-res map key has superseded them
         if (entry.hiRes && entry.key !== latestHiResKey && event.data.id < latestHiResReqId) {
           entry.resolve(null);
           return;
         }
 
-        if (WORKER_CACHE.size >= MAX_CACHE) {
-          const first = WORKER_CACHE.keys().next().value;
-          if (first) WORKER_CACHE.delete(first);
-        }
-        WORKER_CACHE.set(entry.key, event.data.sim);
+        cachePut(entry.key, event.data.sim);
         entry.resolve(event.data.sim);
       };
-      workerInstance.onerror = () => {
-        workerFailed = true;
-        workerInstance?.terminate();
-        workerInstance = null;
-        for (const entry of pending.values()) {
-          entry.resolve(null);
-        }
-        pending.clear();
-        inFlightByKey.clear();
+      worker.onerror = () => {
+        teardownLane(lane, true);
       };
+      lane.instance = worker;
     } catch {
-      workerFailed = true;
+      lane.failed = true;
       return null;
     }
   }
-  return workerInstance;
+  return lane.instance;
 }
 
 export function worldSimCacheKey(
@@ -136,23 +153,35 @@ function dispatchWorkerSim(
   seaLevel: WorldSeaLevel,
   droplets: number,
 ): Promise<WorldSimulation | null> {
+  const lane = hiRes ? hiResLane : fastLane;
+
   if (hiRes) {
     latestHiResKey = key;
   }
 
   const cached = WORKER_CACHE.get(key);
-  if (cached) return Promise.resolve(cached);
+  if (cached) {
+    if (hiRes && hiResLane.pending.size > 0) {
+      teardownLane(hiResLane, false);
+    }
+    return Promise.resolve(cached);
+  }
 
   const existing = inFlightByKey.get(key);
   if (existing) return existing;
 
-  const worker = getWorker();
+  // Preempt stale in-flight hi-res erosion jobs immediately when a new hi-res map is requested
+  if (hiRes && hiResLane.pending.size > 0) {
+    teardownLane(hiResLane, false);
+  }
+
+  const worker = getLaneWorker(lane);
   if (!worker) return Promise.resolve(null);
 
   const promise = new Promise<WorldSimulation | null>((resolve) => {
     const id = nextReqId++;
     if (hiRes) latestHiResReqId = id;
-    pending.set(id, { key, hiRes, resolve });
+    lane.pending.set(id, { key, hiRes, resolve });
     worker.postMessage({
       id,
       seed,
@@ -193,7 +222,8 @@ export function requestHiResWorld(
 /**
  * Off-main-thread WorldSimulation request for interactive tools (Terrain Travel
  * Calculator, Coast Snap, Terrain Eyedropper). Reuses any already-cached hi-res
- * simulation immediately, otherwise computes a fast 280x175 world in `worldWorker.ts`.
+ * simulation immediately, otherwise computes a fast 280x175 world on the dedicated
+ * fast worker lane so it never stalls behind a 50k-droplet hi-res erosion job.
  */
 export function requestWorldSim(
   seed: string,
@@ -203,22 +233,6 @@ export function requestWorldSim(
 ): Promise<WorldSimulation | null> {
   const existing = getCachedWorldSim(seed, style, climate, seaLevel);
   if (existing) return Promise.resolve(existing);
-
-  const hiInFlight = inFlightByKey.get(hiResCacheKey(seed, style, climate, seaLevel));
-  if (hiInFlight) {
-    // Also kick off fast sim so interactive tools get an answer in ~20ms without waiting for 50k droplets
-    return dispatchWorkerSim(
-      fastSimCacheKey(seed, style, climate, seaLevel),
-      false,
-      seed,
-      style,
-      FAST_SIM_COLS,
-      FAST_SIM_ROWS,
-      climate,
-      seaLevel,
-      FAST_SIM_DROPLETS,
-    );
-  }
 
   return dispatchWorkerSim(
     fastSimCacheKey(seed, style, climate, seaLevel),
@@ -231,4 +245,16 @@ export function requestWorldSim(
     seaLevel,
     FAST_SIM_DROPLETS,
   );
+}
+
+/** Reset worker lanes and cache (used by unit tests). */
+export function resetWorldWorkersForTest(): void {
+  teardownLane(hiResLane, false);
+  teardownLane(fastLane, false);
+  hiResLane.failed = false;
+  fastLane.failed = false;
+  WORKER_CACHE.clear();
+  inFlightByKey.clear();
+  latestHiResReqId = 0;
+  latestHiResKey = "";
 }

@@ -1,159 +1,9 @@
 import { random, type Point } from "./engine";
 import type { WorldStyle } from "./presets";
+import { computeUnifiedHydrology, D8_DX, D8_DY } from "./worldErosion";
 import type { RiverPath } from "./worldSimTypes";
 
 export const CHAMFER_INF = 9999;
-
-const D8_DX = [-1, 0, 1, -1, 1, -1, 0, 1];
-const D8_DY = [-1, -1, -1, 0, 0, 1, 1, 1];
-const D8_DIST = [Math.SQRT2, 1, Math.SQRT2, 1, 1, Math.SQRT2, 1, Math.SQRT2];
-
-/**
- * Priority-Flood depression filling (Barnes 2014) + D8 Flow Direction & Flow Accumulation.
- * Produces authentic dendritic drainage basins where rivers strictly flow downhill
- * along carved valleys, merge at natural confluences, and scale in strength with
- * upstream watershed area — never cutting across ridges.
- */
-function computePriorityFloodFlow(
-  heights: Float32Array,
-  cols: number,
-  rows: number,
-): { flowDir: Int8Array; flowAcc: Float32Array; filled: Float32Array } {
-  const count = cols * rows;
-  const filled = new Float32Array(heights);
-  const visited = new Uint8Array(count);
-
-  // Binary min-heap of [elevation, cellIndex]
-  const heapH: number[] = [];
-  const heapI: number[] = [];
-
-  const push = (h: number, idx: number) => {
-    let pos = heapH.length;
-    heapH.push(h);
-    heapI.push(idx);
-    while (pos > 0) {
-      const parent = (pos - 1) >> 1;
-      if (heapH[parent] <= heapH[pos]) break;
-      const th = heapH[parent]; heapH[parent] = heapH[pos]; heapH[pos] = th;
-      const ti = heapI[parent]; heapI[parent] = heapI[pos]; heapI[pos] = ti;
-      pos = parent;
-    }
-  };
-
-  const pop = (): [number, number] => {
-    const outH = heapH[0];
-    const outI = heapI[0];
-    const lastH = heapH.pop()!;
-    const lastI = heapI.pop()!;
-    if (heapH.length > 0) {
-      heapH[0] = lastH;
-      heapI[0] = lastI;
-      let pos = 0;
-      const n = heapH.length;
-      while (true) {
-        const l = pos * 2 + 1;
-        const r = l + 1;
-        let small = pos;
-        if (l < n && heapH[l] < heapH[small]) small = l;
-        if (r < n && heapH[r] < heapH[small]) small = r;
-        if (small === pos) break;
-        const th = heapH[pos]; heapH[pos] = heapH[small]; heapH[small] = th;
-        const ti = heapI[pos]; heapI[pos] = heapI[small]; heapI[small] = ti;
-        pos = small;
-      }
-    }
-    return [outH, outI];
-  };
-
-  // Seed ocean cells and map edges as drainage outlets
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      const k = j * cols + i;
-      if (heights[k] <= 0 || i === 0 || j === 0 || i === cols - 1 || j === rows - 1) {
-        visited[k] = 1;
-        push(heights[k], k);
-      }
-    }
-  }
-
-  const eps = 1e-5;
-  while (heapH.length > 0) {
-    const [curH, k] = pop();
-    const cx = k % cols;
-    const cy = (k / cols) | 0;
-    for (let d = 0; d < 8; d++) {
-      const nx = cx + D8_DX[d];
-      const ny = cy + D8_DY[d];
-      if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
-      const nk = ny * cols + nx;
-      if (visited[nk]) continue;
-      visited[nk] = 1;
-      const minAllowed = curH + eps;
-      if (filled[nk] < minAllowed) {
-        filled[nk] = minAllowed;
-      }
-      push(filled[nk], nk);
-    }
-  }
-
-  // Compute D8 steepest-descent flow direction for every land cell
-  const flowDir = new Int8Array(count).fill(-1);
-  const inDegree = new Uint8Array(count);
-
-  for (let j = 1; j < rows - 1; j++) {
-    for (let i = 1; i < cols - 1; i++) {
-      const k = j * cols + i;
-      if (heights[k] <= 0) continue;
-      const h0 = filled[k];
-      let bestDir = -1;
-      let bestSlope = 0;
-      for (let d = 0; d < 8; d++) {
-        const nk = (j + D8_DY[d]) * cols + (i + D8_DX[d]);
-        const slope = (h0 - filled[nk]) / D8_DIST[d];
-        if (slope > bestSlope) {
-          bestSlope = slope;
-          bestDir = d;
-        }
-      }
-      flowDir[k] = bestDir;
-      if (bestDir >= 0) {
-        const target = (j + D8_DY[bestDir]) * cols + (i + D8_DX[bestDir]);
-        inDegree[target]++;
-      }
-    }
-  }
-
-  // Topological sort (Kahn's algorithm) to accumulate upstream watershed area in O(N)
-  const flowAcc = new Float32Array(count);
-  const queue = new Int32Array(count);
-  let head = 0;
-  let tail = 0;
-
-  for (let k = 0; k < count; k++) {
-    if (heights[k] > 0) {
-      flowAcc[k] = 1;
-      if (inDegree[k] === 0) queue[tail++] = k;
-    }
-  }
-
-  while (head < tail) {
-    const k = queue[head++];
-    const dir = flowDir[k];
-    if (dir < 0) continue;
-    const cx = k % cols;
-    const cy = (k / cols) | 0;
-    const nk = (cy + D8_DY[dir]) * cols + (cx + D8_DX[dir]);
-    flowAcc[nk] += flowAcc[k];
-    if (inDegree[nk] > 0) {
-      inDegree[nk]--;
-      if (inDegree[nk] === 0 && heights[nk] > 0) {
-        queue[tail++] = nk;
-      }
-    }
-  }
-
-  return { flowDir, flowAcc, filled };
-}
 
 export function buildRivers(
   seed: string,
@@ -167,7 +17,7 @@ export function buildRivers(
 ): RiverPath[] {
   const rivers: RiverPath[] = [];
   const riverRand = random(`${seed}:${style}:hydro-d8-v4`);
-  const { flowDir, flowAcc } = computePriorityFloodFlow(heights, cols, rows);
+  const { flowDir, flowAcc, lakeMask, lakeSpillCell } = computeUnifiedHydrology(heights, cols, rows);
 
   // Find upland headwater candidates that drain large real watersheds into the sea
   const scaleX = W / cols;
@@ -193,7 +43,7 @@ export function buildRivers(
   const claimed = new Uint8Array(count);
   const maxMainRivers = style === "archipelago" ? 8 : 14;
 
-  // Trace upstream from the largest real river mouths along maximum-accumulation parent cells
+  // Trace upstream from a cell along maximum-accumulation parent cells
   const traceUpstream = (startK: number, maxSteps: number, allowJoinClaimed: boolean): number[] => {
     const chain: number[] = [startK];
     let cur = startK;
@@ -223,6 +73,26 @@ export function buildRivers(
       chain.push(bestParent);
       cur = bestParent;
       if (heights[cur] > 0.72 && chain.length > 10) break;
+    }
+    return chain;
+  };
+
+  // Trace strictly downhill along flowDir until reaching ocean or joining an existing river trunk
+  const traceDownstream = (startK: number, maxSteps: number): number[] => {
+    const chain: number[] = [startK];
+    let cur = startK;
+    for (let step = 0; step < maxSteps; step++) {
+      const d = flowDir[cur];
+      if (d < 0) break;
+      const cx = cur % cols;
+      const cy = (cur / cols) | 0;
+      const nx = cx + D8_DX[d];
+      const ny = cy + D8_DY[d];
+      if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) break;
+      const nk = ny * cols + nx;
+      chain.push(nk);
+      if (heights[nk] <= 0 || claimed[nk]) break;
+      cur = nk;
     }
     return chain;
   };
@@ -281,6 +151,41 @@ export function buildRivers(
     mouthCoords.push([mx, my]);
     mainChains.push(downhill);
     rivers.push(rp);
+  }
+
+  // Ensure significant inland lakes discharge cleanly from their lowest spill lip to the sea
+  // (or into an existing main river trunk) and connect upstream into their primary feeder stream
+  const lakeAreaBySpill = new Map<number, number>();
+  for (let k = 0; k < count; k++) {
+    if (lakeMask[k] > 0.08) {
+      const sp = lakeSpillCell[k];
+      if (sp >= 0 && heights[sp] > 0) {
+        lakeAreaBySpill.set(sp, (lakeAreaBySpill.get(sp) ?? 0) + 1);
+      }
+    }
+  }
+  const lakeOutlets = [...lakeAreaBySpill.entries()]
+    .filter(([, area]) => area >= 6)
+    .sort((a, b) => b[1] - a[1]);
+
+  let lakeRiverCount = 0;
+  const maxLakeRivers = 4;
+  for (const [spillK] of lakeOutlets) {
+    if (lakeRiverCount >= maxLakeRivers) break;
+    if (claimed[spillK]) continue;
+    const down = traceDownstream(spillK, Math.round(cols * 0.9));
+    if (down.length < 4) continue;
+    const endK = down[down.length - 1];
+    if (heights[endK] > 0 && !claimed[endK]) continue;
+    const up = traceUpstream(spillK, Math.round(cols * 0.55), false);
+    const downhill = up.reverse().concat(down.slice(1));
+    if (downhill.length < 7) continue;
+    const rp = toRiverPath(downhill, Math.max(flowAcc[spillK], minBasinAcc * 0.6), false);
+    if (!rp) continue;
+    for (const k of downhill) claimed[k] = 1;
+    mainChains.push(downhill);
+    rivers.push(rp);
+    lakeRiverCount++;
   }
 
   // Extract genuine dendritic tributaries joining the main trunks at real confluence cells

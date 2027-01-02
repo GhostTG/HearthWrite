@@ -289,9 +289,6 @@ export function simulateGeopolitics(
     push(0, k);
   }
 
-  // Track lowest-cost border crossing point between every pair of neighboring realms (natural mountain passes / fords!)
-  const borderMeeting = new Map<string, { cost: number; aCell: number; bCell: number }>();
-
   const dirs = [
     [-1, 0, 1],
     [1, 0, 1],
@@ -320,17 +317,6 @@ export function simulateGeopolitics(
       const step = realmStepCost(heights[nk], biome[nk], riverMask[nk], ridges[nk], lakeMask[nk]) * dirs[n][2];
       const nd = d + step;
 
-      if (owner[nk] > 0 && owner[nk] !== rId && heights[k] >= 0 && heights[nk] >= 0) {
-        const low = Math.min(rId, owner[nk]);
-        const high = Math.max(rId, owner[nk]);
-        const pairKey = `${low}:${high}`;
-        const totalPassCost = d + dist[nk] + step;
-        const prev = borderMeeting.get(pairKey);
-        if (!prev || totalPassCost < prev.cost) {
-          borderMeeting.set(pairKey, { cost: totalPassCost, aCell: k, bCell: nk });
-        }
-      }
-
       if (nd < dist[nk]) {
         dist[nk] = nd;
         owner[nk] = rId;
@@ -345,26 +331,66 @@ export function simulateGeopolitics(
     realms[k] = heights[k] >= 0 ? owner[k] : 0;
   }
 
+  // Collect lowest-cost border crossing cells AFTER Dijkstra settles so owner[] and parent[]
+  // are completely finalized and reconstructed trade corridors can never self-loop or break.
+  const borderMeeting = new Map<string, { cost: number; aCell: number; bCell: number }>();
+  const forwardDirs: ReadonlyArray<readonly [number, number, number]> = [
+    [1, 0, 1],
+    [0, 1, 1],
+    [1, 1, 1.414],
+    [-1, 1, 1.414],
+  ];
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const k = j * cols + i;
+      const rA = owner[k];
+      if (rA <= 0 || heights[k] < 0) continue;
+      const costK = realmStepCost(heights[k], biome[k], riverMask[k], ridges[k], lakeMask[k]);
+      for (let dIdx = 0; dIdx < 4; dIdx++) {
+        const ni = i + forwardDirs[dIdx][0];
+        const nj = j + forwardDirs[dIdx][1];
+        if (ni < 0 || ni >= cols || nj < 0 || nj >= rows) continue;
+        const nk = nj * cols + ni;
+        const rB = owner[nk];
+        if (rB <= 0 || rB === rA || heights[nk] < 0) continue;
+        const low = rA < rB ? rA : rB;
+        const high = rA < rB ? rB : rA;
+        const pairKey = `${low}:${high}`;
+        const costNK = realmStepCost(heights[nk], biome[nk], riverMask[nk], ridges[nk], lakeMask[nk]);
+        const totalPassCost = dist[k] + dist[nk] + 0.5 * (costK + costNK) * forwardDirs[dIdx][2];
+        const prev = borderMeeting.get(pairKey);
+        if (!prev || totalPassCost < prev.cost) {
+          borderMeeting.set(pairKey, { cost: totalPassCost, aCell: k, bCell: nk });
+        }
+      }
+    }
+  }
+
   // Reconstruct natural trade corridors between adjacent capitals through their lowest-cost pass!
   const tradeRoutes: Point[][] = [];
   const sortedPairs = [...borderMeeting.values()].sort((a, b) => a.cost - b.cost).slice(0, 6);
-  const traceToCapital = (startIdx: number): Point[] => {
+  const traceToCapital = (startIdx: number): { pts: Point[]; root: number } => {
     const pts: Point[] = [];
     let cur = startIdx;
+    let last = startIdx;
     let guard = 0;
     while (cur >= 0 && guard++ < cols + rows) {
       const x = ((cur % cols) / cols) * W;
       const y = (((cur / cols) | 0) / rows) * H;
       pts.push([x, y]);
-      cur = parent[cur];
+      last = cur;
+      const next = parent[cur];
+      if (next < 0 || dist[next] >= dist[cur]) break;
+      cur = next;
     }
-    return pts;
+    return { pts, root: last };
   };
 
   for (const meet of sortedPairs) {
-    const pathA = traceToCapital(meet.aCell).reverse();
-    const pathB = traceToCapital(meet.bCell);
-    const full = pathA.concat(pathB);
+    const traceA = traceToCapital(meet.aCell);
+    const traceB = traceToCapital(meet.bCell);
+    if (traceA.root === traceB.root) continue;
+    const full = traceA.pts.reverse().concat(traceB.pts);
     // Downsample smoothly for clean cartographic curves
     const sampled: Point[] = [];
     const step = Math.max(2, Math.floor(full.length / 26));

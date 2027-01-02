@@ -64,41 +64,6 @@ type ForestClump = {
 };
 
 
-export function drawParchmentRhumbLines(ctx: CanvasRenderingContext2D, sim: WorldSimulation, seed: string, waterAlpha: number) {
-  const { cols, rows, heights } = sim;
-  const rand = random(`${seed}:rhumb`);
-  let rx = W * 0.16;
-  let ry = H * 0.78;
-  for (let tries = 0; tries < 40; tries++) {
-    const cx = W * (0.12 + rand() * 0.76);
-    const cy = H * (0.14 + rand() * 0.72);
-    const k = Math.floor((cy / H) * rows) * cols + Math.floor((cx / W) * cols);
-    if (heights[k] < -0.25) {
-      rx = cx;
-      ry = cy;
-      break;
-    }
-  }
-  ctx.save();
-  ctx.strokeStyle = `rgba(92, 72, 48, ${0.13 * waterAlpha})`;
-  ctx.lineWidth = 0.7;
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.moveTo(rx + Math.cos(a) * 14, ry + Math.sin(a) * 14);
-    ctx.lineTo(rx + Math.cos(a) * 1100, ry + Math.sin(a) * 1100);
-    ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.arc(rx, ry, 14, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(rx, ry, 10, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-}
-
-
 /**
  * Painterly, terrain-harmonized hand-inked mountain cordilleras:
  * - Zero opaque pasted triangles: sunlit/shaded slopes inherit the local terrain color
