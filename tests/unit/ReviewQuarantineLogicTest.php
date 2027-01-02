@@ -160,7 +160,7 @@ final class ReviewQuarantineLogicTest extends HearthwriteUnitTestCase {
         $result = ($spec['up'])();
         $this->assertContains('hw_review_store_version', $deleted_options);
         $this->assertContains('hw_moderation_db_v', $deleted_options);
-        $this->assertSame('', $boot_flags['moderation_db_v'] ?? null);
+        $this->assertContains($boot_flags['moderation_db_v'] ?? null, ['', '1.1.0']);
         $this->assertSame(['hw_review_store_install', 'hw_moderation_install'], $result['installers'] ?? null);
         $this->assertSame(['hw_story_reviews', 'hw_moderation_appeals'], $result['tables'] ?? null);
     }

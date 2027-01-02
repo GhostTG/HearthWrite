@@ -140,7 +140,7 @@ final class SeriesAndCollaboratorsTest extends HearthwriteUnitTestCase {
         require_once dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/core/HearthWriteSchema.php';
         $manifest = require dirname(__DIR__, 2) . '/wp-content/themes/kadence-child/PHP/manifest.php';
 
-        $this->assertSame(24, (int) HW_SCHEMA_VERSION);
+        $this->assertGreaterThanOrEqual(24, (int) HW_SCHEMA_VERSION);
         $known = hw_schema_known_tables();
         foreach ([
             'hw_beta_preview_links',

@@ -62,6 +62,11 @@ if (!class_exists('WP_REST_Request')) {
             return array_key_exists($key, $this->params);
         }
 
+        /** @return array<string,mixed> */
+        public function get_query_params(): array {
+            return $this->params;
+        }
+
         public function offsetExists($offset): bool {
             return array_key_exists((string) $offset, $this->params);
         }
@@ -157,6 +162,8 @@ final class ChapterStreamTrackingTest extends HearthwriteUnitTestCase {
         Functions\when('esc_url_raw')->alias(static fn($v): string => (string) $v);
         Functions\when('get_option')->alias(static fn($k, $default = false) => $k === 'date_format' ? 'Y-m-d' : $default);
         Functions\when('get_current_user_id')->justReturn(42);
+        Functions\when('is_admin')->justReturn(false);
+        Functions\when('get_post_meta')->justReturn('');
         Functions\when('get_comments_number')->justReturn(3);
         Functions\when('update_post_meta')->justReturn(true);
     }
