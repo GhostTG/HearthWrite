@@ -5,12 +5,13 @@ import {
   markerPoint, routeMidpoint, smoothRoutePath, straightRoutePath,
   type MapPoint, type SketchShape,
 } from "../mapMarkers";
-import { routeDistanceKm, travelEstimates, validHexColor } from "./atlasMeasure";
+import { routeTravelSummary, validHexColor } from "./atlasMeasure";
 import { curvedLabelSvgPath } from "./worldTypography";
 import { PinGlyph } from "./atlasSurfaceShared";
 import { pointString, position, type Geometry, type Tool } from "./atlasSurfaceTypes";
 import type { characterTrail, onionSkin } from "./temporal";
 import type { readLayers } from "./presets";
+import type { WorldSimulation } from "./worldSimTypes";
 
 type Layers = ReturnType<typeof readLayers>;
 
@@ -20,7 +21,7 @@ function routeDashArray(lineStyle: "solid" | "dashed" | "dotted"): string | unde
   return undefined;
 }
 
-export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, ghosts, markers, live, tool, temporal, pathTool, preview, vertices, sketches, trail, trailNumbers, mapWidthKm = 1000, start, startVertex, insertVertex, removeVertex, finish }: {
+export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, ghosts, markers, live, tool, temporal, pathTool, preview, vertices, sketches, trail, trailNumbers, mapWidthKm = 1000, worldSim, isSpaceMap, start, startVertex, insertVertex, removeVertex, finish }: {
   preset: string;
   layers: Layers;
   visible: (id: keyof Layers) => boolean;
@@ -36,6 +37,8 @@ export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, gh
   trail: ReturnType<typeof characterTrail>;
   trailNumbers: Map<string, string[]>;
   mapWidthKm?: number;
+  worldSim?: WorldSimulation | null;
+  isSpaceMap?: boolean;
   start: (event: PointerEvent, marker?: EntityRow) => void;
   startVertex: (event: PointerEvent, marker: EntityRow, vertexIndex: number) => void;
   insertVertex: (event: PointerEvent, marker: EntityRow, afterIndex: number, midPoint: MapPoint) => void;
@@ -134,9 +137,10 @@ export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, gh
             : <polyline className={`atlas-draft ${tool === "region" ? "is-region" : ""}`} points={pointString(preview)} />
         ) : null}
       </svg>
-      {/* Precision zoom-compensated circular vertex handles & midpoint inserters (never stretched into ovals) */}
-      {tool === "select" && !temporal ? markers.map(({ row, point, shown }) => {
+      {/* Precision zoom-compensated circular vertex handles & midpoint inserters (supports temporal region morphing) */}
+      {tool === "select" ? markers.map(({ row, point, shown }) => {
         if (!shown || (point.kind !== "region" && point.kind !== "route") || desk.entityId !== row.id) return null;
+        if (temporal && point.kind !== "region") return null;
         if (!visible(point.kind === "region" ? "realms" : "routes")) return null;
         const shape = live?.id === row.id ? live.geometry : point;
         const pts = shape.points;
@@ -262,8 +266,7 @@ export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, gh
         const labelStyle = { ...position(shape), opacity: layers.labels.opacity, ...swatchStyle };
         const showRoutePill = point.kind === "route" && shape.points.length >= 2 && (isSelected || hoveredRouteId === row.id);
         const routePill = showRoutePill ? (() => {
-          const km = routeDistanceKm(shape.points, mapWidthKm);
-          const est = travelEstimates(km);
+          const est = routeTravelSummary(shape.points, mapWidthKm, worldSim);
           const mid = routeMidpoint(shape.points);
           return (
             <span
@@ -271,7 +274,7 @@ export const AtlasMarks = memo(function AtlasMarks({ preset, layers, visible, gh
               style={{ left: `${mid[0]}%`, top: `${mid[1]}%` }}
               aria-hidden="true"
             >
-              {km.toLocaleString()} km · {est.horseDays}d horse · {est.footDays}d foot
+              {est.distanceKm.toLocaleString()} km · {isSpaceMap ? `${est.ftlHours}h FTL` : `${est.horseDays}d horse · ${est.footDays}d foot`}
             </span>
           );
         })() : null;

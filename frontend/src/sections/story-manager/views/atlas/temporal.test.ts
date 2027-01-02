@@ -66,4 +66,46 @@ describe("Temporal Atlas", () => {
     expect(readKeyframes(frames(...Array.from({ length: 25 }, (_, t) => ({ t })))).map(({ t }) => t))
       .toEqual(Array.from({ length: 24 }, (_, t) => t));
   });
+
+  it("persists and smoothly morphs keyframed region border polygons across chapters", () => {
+    const startPoly: [number, number][] = [[10, 10], [30, 10], [30, 30], [10, 30]];
+    const endPoly: [number, number][] = [[20, 10], [50, 10], [50, 40], [20, 40]];
+    const region = row(9, {
+      kind: "region",
+      x: "20",
+      y: "20",
+      points: JSON.stringify(startPoly),
+      keyframes: frames(
+        { t: 10, x: 20, y: 20, points: startPoly },
+        { t: 30, x: 35, y: 25, points: endPoly },
+      ),
+    });
+
+    const mid = resolveMarkerAtTime(region, 20, true);
+    expect(mid.points).toEqual([[15, 10], [40, 10], [40, 35], [15, 35]]);
+    expect(resolveMarkerAtTime(region, 20, false).points).toEqual(startPoly);
+    expect(resolveMarkerAtTime(region, 30, true).points).toEqual(endPoly);
+
+    // Morphs cleanly even when vertex counts differ between keyframes
+    const tri: [number, number][] = [[10, 10], [40, 10], [25, 40]];
+    const quad: [number, number][] = [[20, 20], [60, 20], [60, 60], [20, 60]];
+    const morphing = row(10, {
+      kind: "region",
+      x: "25",
+      y: "20",
+      points: JSON.stringify(tri),
+      keyframes: frames(
+        { t: 0, points: tri },
+        { t: 40, points: quad },
+      ),
+    });
+    const half = resolveMarkerAtTime(morphing, 20, true);
+    expect(half.points).toHaveLength(4);
+    expect(half.points[0][0]).toBeGreaterThan(10);
+    expect(half.points[0][0]).toBeLessThan(20);
+
+    // Draft vertex edits override resolved polygon at the active playhead
+    const draftPoly: [number, number][] = [[12, 12], [44, 12], [28, 46]];
+    expect(resolveMarkerAtTime(morphing, 20, true, { t: 20, points: draftPoly }).points).toEqual(draftPoly);
+  });
 });

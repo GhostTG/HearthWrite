@@ -1,6 +1,7 @@
 import type { RGB } from "./engine";
 import { H, W } from "./engine";
-import type { AtlasBase, WorldClimate, WorldSeaLevel } from "./presets";
+import type { AtlasBase, Preset, WorldClimate, WorldSeaLevel } from "./presets";
+import type { WorldSimulation } from "./worldSimTypes";
 
 /* ============================================================================
    HearthWrite Unified Map Model — Shared Foundation for 2D, 2.5D, and 3D
@@ -353,17 +354,119 @@ export type UnifiedMapConfig = {
   parentContext?: ParentGeoContext;
 };
 
+export const BIOME_SLUGS: Readonly<Record<number, string>> = {
+  0: "glacier",
+  1: "alpine",
+  2: "tundra",
+  3: "taiga",
+  4: "forest",
+  5: "rainforest",
+  6: "plains",
+  7: "steppe",
+  8: "badlands",
+  9: "desert",
+  10: "marsh",
+};
+
 export function parseParentGeoContext(attrs: Record<string, string>): ParentGeoContext | undefined {
   const parentId = Number(attrs.parent_geo_id || 0);
-  if (!parentId) return undefined;
+  const hasSignals = Boolean(
+    parentId ||
+    attrs.parent_biome ||
+    attrs.parent_elev !== undefined && attrs.parent_elev !== "" ||
+    attrs.parent_coast === "1" ||
+    attrs.parent_river === "1",
+  );
+  if (!hasSignals) return undefined;
+  const rawElev = attrs.parent_elev;
+  const parsedElev = rawElev !== undefined && rawElev !== "" && Number.isFinite(Number(rawElev))
+    ? Math.max(0, Math.min(1, Number(rawElev)))
+    : undefined;
   return {
     parentMapId: parentId,
     parentBiome: attrs.parent_biome || undefined,
     parentClimate: (attrs.climate as WorldClimate | undefined) || undefined,
     parentSeaLevel: (attrs.sea_level as WorldSeaLevel | undefined) || undefined,
-    parentElevation: attrs.parent_elev ? Number(attrs.parent_elev) : undefined,
+    parentElevation: parsedElev,
     hasCoast: attrs.parent_coast === "1",
     hasRiver: attrs.parent_river === "1",
     setting: attrs.map_setting ? worldSettingOf(attrs.map_setting) : undefined,
   };
+}
+
+export function sampleParentGeoAttrs(
+  parentMap: { id: number; attrs: Record<string, string> },
+  xPct: number,
+  yPct: number,
+  sim?: WorldSimulation | null,
+): Record<string, string> {
+  const inherited: Record<string, string> = {
+    parent_geo_id: String(parentMap.id),
+    ...(parentMap.attrs.map_setting ? { map_setting: parentMap.attrs.map_setting } : {}),
+    ...(parentMap.attrs.climate ? { climate: parentMap.attrs.climate } : {}),
+    ...(parentMap.attrs.sea_level ? { sea_level: parentMap.attrs.sea_level } : {}),
+  };
+
+  if (sim) {
+    const nx = Math.max(0, Math.min(1, xPct / 100));
+    const ny = Math.max(0, Math.min(1, yPct / 100));
+    const col = Math.max(0, Math.min(sim.cols - 1, Math.round(nx * (sim.cols - 1))));
+    const row = Math.max(0, Math.min(sim.rows - 1, Math.round(ny * (sim.rows - 1))));
+    const centerIdx = row * sim.cols + col;
+    const elev = Math.max(0, Math.min(1, sim.heights[centerIdx]));
+    let hasWaterNeighbor = false;
+    let hasLandNeighbor = false;
+    let hasRiver = false;
+    let landBiome = sim.biome[centerIdx];
+    let foundLandBiome = sim.heights[centerIdx] >= 0;
+    const radius = 3;
+    for (let dy = -radius; dy <= radius; dy += 1) {
+      const rr = row + dy;
+      if (rr < 0 || rr >= sim.rows) continue;
+      for (let dx = -radius; dx <= radius; dx += 1) {
+        const cc = col + dx;
+        if (cc < 0 || cc >= sim.cols) continue;
+        const idx = rr * sim.cols + cc;
+        const h = sim.heights[idx];
+        if (h < 0) hasWaterNeighbor = true;
+        else {
+          hasLandNeighbor = true;
+          if (!foundLandBiome) {
+            landBiome = sim.biome[idx];
+            foundLandBiome = true;
+          }
+        }
+        if (sim.riverMask[idx] > 0.15 || sim.lakeMask[idx] > 0.25) hasRiver = true;
+      }
+    }
+    inherited.parent_biome = foundLandBiome ? (BIOME_SLUGS[landBiome] ?? "plains") : "ocean";
+    inherited.parent_elev = elev.toFixed(3);
+    inherited.parent_coast = hasWaterNeighbor && hasLandNeighbor ? "1" : "0";
+    inherited.parent_river = hasRiver ? "1" : "0";
+  } else {
+    if (parentMap.attrs.parent_biome) inherited.parent_biome = parentMap.attrs.parent_biome;
+    if (parentMap.attrs.parent_elev) inherited.parent_elev = parentMap.attrs.parent_elev;
+    if (parentMap.attrs.parent_coast) inherited.parent_coast = parentMap.attrs.parent_coast;
+    if (parentMap.attrs.parent_river) inherited.parent_river = parentMap.attrs.parent_river;
+  }
+
+  return inherited;
+}
+
+export function suggestChildStyle(preset: Preset, geo?: ParentGeoContext): string | undefined {
+  if (!geo) return undefined;
+  if (preset === "city") {
+    if (geo.hasCoast) return "coastal_bay";
+    if (geo.hasRiver) return "river_port";
+    if ((geo.parentElevation ?? 0) >= 0.55) return "hillside";
+    return undefined;
+  }
+  if (preset === "dungeon") {
+    if (geo.hasCoast) return "coastline";
+    if (geo.parentBiome === "desert" || geo.parentBiome === "badlands" || geo.parentClimate === "arid") return "desert_oasis";
+    if (geo.parentBiome === "alpine" || (geo.parentElevation ?? 0) >= 0.55) return "mountain_pass";
+    if (geo.parentBiome === "forest" || geo.parentBiome === "rainforest" || geo.parentBiome === "taiga") return "forest_glade";
+    return undefined;
+  }
+  return undefined;
 }

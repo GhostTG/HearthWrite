@@ -21,6 +21,13 @@ import { searchReaderMarkers, type ReaderAtlasMap } from "../../../../islands/re
 import { buildEditSchematicOps, extractPresetOps, hitTestProceduralFeature, isProceduralOpId } from "./atlasPresetExtract";
 import { simulateWorld } from "./worldSim";
 import { curvedLabelSvgPath } from "./worldTypography";
+import { isMarkerRevealedAtChapter, markerMentionSlug, markerMentionToken } from "./atlasReaderPreview";
+import { calculatePolylineTerrainTravel, TRAVEL_SPEED_KM_PER_DAY } from "./atlasTravel";
+import { routeTravelSummary, travelEstimates } from "./atlasMeasure";
+import { parseParentGeoContext, sampleParentGeoAttrs, suggestChildStyle } from "./mapModel";
+import { simulateCity } from "./citySim";
+import { simulateEnvironment } from "./environmentSim";
+import type { EntityRow, StoryLink } from "../../types";
 
 describe("Atlas Upgrades A & B invariants", () => {
   it("serializes and parses stamp brush ops cleanly without data loss", () => {
@@ -320,5 +327,107 @@ describe("Map Editor Workstation Overhaul invariants", () => {
     const hits = searchReaderMarkers(maps, "cliffside beacon", "all");
     expect(hits).toHaveLength(1);
     expect(hits[0].marker.id).toBe(10);
+  });
+});
+
+describe("Wave 2 Manuscript Intelligence Moat invariants", () => {
+  const mkEntity = (id: number, entity_type: string, name: string, attrs: Record<string, string> = {}, parent_id = 0): EntityRow => ({
+    id, entity_type, name, attrs, parent_id, story_id: 1, summary: "", body: "", media_id: 0, status: "", sort_order: 0, created_at: "", updated_at: "",
+  });
+
+  it("generates deterministic [[map:slug|Label]] tokens and mirrors Reader Atlas timeline event spoiler gating", () => {
+    expect(markerMentionSlug("Iron Watch", 42)).toBe("iron-watch");
+    expect(markerMentionSlug("???", 42)).toBe("pin-42");
+    expect(markerMentionToken("Iron Watch", 42)).toBe("[[map:iron-watch|Iron Watch]]");
+
+    const pinReveal = mkEntity(1, "map_marker", "Secret Gate", { reveal_chapter: "3" }, 9);
+    const pinEventCh = mkEntity(2, "map_marker", "Siege Camp", {}, 9);
+    const evWithCh = mkEntity(3, "timeline_event", "Siege", { axis_start: "60" });
+    const pinEventAxis = mkEntity(4, "map_marker", "Sunken Tower", {}, 9);
+    const loc = mkEntity(5, "location", "Sunken Tower");
+    const evAxisOnly = mkEntity(6, "timeline_event", "Tower Rises", { axis_start: "55" });
+    const entitiesById = new Map([pinReveal, pinEventCh, evWithCh, pinEventAxis, loc, evAxisOnly].map((e) => [e.id, e]));
+    const orderByChapterId = new Map([[101, 1], [102, 2], [103, 3], [104, 4]]);
+    const links: StoryLink[] = [
+      { id: 1, story_id: 1, from_kind: "entity", from_id: 2, to_kind: "entity", to_id: 3, link_role: "placed" },
+      { id: 2, story_id: 1, from_kind: "entity", from_id: 3, to_kind: "chapter", to_id: 103, link_role: "timeline" },
+      { id: 3, story_id: 1, from_kind: "entity", from_id: 4, to_kind: "entity", to_id: 5, link_role: "pin_of" },
+      { id: 4, story_id: 1, from_kind: "entity", from_id: 5, to_kind: "entity", to_id: 6, link_role: "placed" },
+    ];
+
+    // Explicit reveal_chapter gating
+    expect(isMarkerRevealedAtChapter(pinReveal, 2, 4, orderByChapterId, links, entitiesById)).toBe(false);
+    expect(isMarkerRevealedAtChapter(pinReveal, 3, 4, orderByChapterId, links, entitiesById)).toBe(true);
+
+    // marker -> timeline_event -> chapter gating
+    expect(isMarkerRevealedAtChapter(pinEventCh, 2, 4, orderByChapterId, links, entitiesById)).toBe(false);
+    expect(isMarkerRevealedAtChapter(pinEventCh, 3, 4, orderByChapterId, links, entitiesById)).toBe(true);
+
+    // marker -> location -> timeline_event.axis_start gating (Ch.2/4 = T50 < 55; Ch.3/4 = T75 >= 55)
+    expect(isMarkerRevealedAtChapter(pinEventAxis, 2, 4, orderByChapterId, links, entitiesById)).toBe(false);
+    expect(isMarkerRevealedAtChapter(pinEventAxis, 3, 4, orderByChapterId, links, entitiesById)).toBe(true);
+  });
+
+  it("unifies travel speeds across atlasMeasure & atlasTravel with polyline terrain & FTL support", () => {
+    const flatEst = travelEstimates(580);
+    expect(flatEst.horseDays).toBe(Math.round((580 / TRAVEL_SPEED_KM_PER_DAY.horse) * 10) / 10);
+    expect(flatEst.footDays).toBe(Math.round((580 / TRAVEL_SPEED_KM_PER_DAY.foot) * 10) / 10);
+
+    const sim = simulateWorld("travel-terrain-seed", "single", 160, 100, 960, 600);
+    const poly: [number, number][] = [[20, 40], [50, 50], [80, 40]];
+    const horse = calculatePolylineTerrainTravel(poly, 1000, "horse", sim);
+    const ftl = calculatePolylineTerrainTravel(poly, 1000, "ftl", sim);
+    const summary = routeTravelSummary(poly, 1000, sim);
+
+    expect(horse.terrainSampled).toBe(true);
+    expect(summary.distanceKm).toBe(horse.distanceKm);
+    expect(summary.horseDays).toBe(Math.max(0.1, Math.round(horse.totalDays * 10) / 10));
+    expect(ftl.days).toBe(0);
+    expect(ftl.warning).toBe("");
+  });
+
+  it("inherits parent world geo context into child attrs, citySim, and environmentSim", () => {
+    const sim = simulateWorld("geo-inherit-seed", "continents", 160, 100, 960, 600, "arid", "balanced");
+    // Locate a coastal cell on the parent world
+    let coastPct: [number, number] = [50, 50];
+    outer: for (let j = 8; j < sim.rows - 8; j++) {
+      for (let i = 8; i < sim.cols - 8; i++) {
+        const k = j * sim.cols + i;
+        if (sim.heights[k] >= 0 && sim.heights[k - 1] < 0) {
+          coastPct = [(i / (sim.cols - 1)) * 100, (j / (sim.rows - 1)) * 100];
+          break outer;
+        }
+      }
+    }
+    const parentMap = mkEntity(77, "map", "Aethel", { preset: "world", map_setting: "historical", climate: "arid", sea_level: "balanced" });
+    const childAttrs = sampleParentGeoAttrs(parentMap, coastPct[0], coastPct[1], sim);
+    expect(childAttrs.parent_geo_id).toBe("77");
+    expect(childAttrs.map_setting).toBe("historical");
+    expect(childAttrs.climate).toBe("arid");
+    expect(childAttrs.sea_level).toBe("balanced");
+    expect(childAttrs.parent_coast).toBe("1");
+    expect(childAttrs.parent_biome).toBeTruthy();
+
+    const parsed = parseParentGeoContext(childAttrs)!;
+    expect(parsed.hasCoast).toBe(true);
+    expect(suggestChildStyle("city", parsed)).toBe("coastal_bay");
+    expect(suggestChildStyle("dungeon", parsed)).toBe("coastline");
+
+    // City sim inherits coastline & docks even when style is walled_radial
+    const coastalCity = simulateCity("geo-city", "walled_radial", false, childAttrs);
+    expect(coastalCity.parentGeo?.hasCoast).toBe(true);
+    expect(coastalCity.roles.some((r) => r === "water")).toBe(true);
+    expect(coastalCity.roles.some((r) => r === "docks")).toBe(true);
+
+    // Environment sim inherits river & coastline width from parent geo
+    const riverEnv = simulateEnvironment("geo-env", "mountain_pass", "fantasy", true, {
+      parent_geo_id: "77",
+      parent_river: "1",
+      parent_coast: "0",
+      parent_elev: "0.78",
+      climate: "temperate",
+    });
+    expect(riverEnv.parentGeo?.hasRiver).toBe(true);
+    expect(riverEnv.riverPoints.length).toBeGreaterThan(2);
   });
 });

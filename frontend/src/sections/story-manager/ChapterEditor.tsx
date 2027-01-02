@@ -26,8 +26,7 @@ import { MentionCard, MentionMenu, type QuickCreateKind } from "./mention-ui";
 import { countWords } from "./format";
 import type { ChapterRow, EntityRow, SaveState, StoryLink } from "./types";
 import { FindReplaceBar } from "./writing/FindReplaceBar";
-import { ChapterEditorFooter, SelectionCapturePopover } from "./writing/ChapterEditorChrome";
-import { TextAreaField, TextField } from "../../shared/h3/FieldSet";
+import { ChapterEditorFooter, InsertMapLinkPicker, ReaderBetaModal, SelectionCapturePopover } from "./writing/ChapterEditorChrome";
 import { useChapterMentions } from "./writing/useChapterMentions";
 import { useChapterSave } from "./writing/useChapterSave";
 import { InsightsHighlight } from "./writing/insightsHighlight";
@@ -550,6 +549,7 @@ export function ChapterEditor({
         <div className="hw-sm-page-tools">
           <SubscribedFormatBar editor={editor} onLink={setLink} prosePrefs={prosePrefs} onProsePrefsChange={updateProsePrefs} onUploadImage={handleUploadImage} />
           <div className="hw-sm-editor-toggles">
+            <InsertMapLinkPicker editor={editor} entities={entities} />
             <button
               type="button"
               className={`hw-sm-tool${findOpen ? " is-active" : ""}`}
@@ -582,35 +582,12 @@ export function ChapterEditor({
       {!zen && published && workingDraft ? (
         <div className="hw-sm-page-tools" role="status" aria-live="polite">
           <div className="hw-sm-snap-actions">
-            <span className="pill">
-              <i className="dot" />
-              Draft changes
-            </span>
-            <button
-              type="button"
-              className="hw-sm-btn hw-sm-btn--primary"
-              disabled={draftBusy}
-              onClick={() => void publishWorkingDraft()}
-            >
+            <span className="pill"><i className="dot" />Draft changes</span>
+            <button type="button" className="hw-sm-btn hw-sm-btn--primary" disabled={draftBusy} onClick={() => void publishWorkingDraft()}>
               {draftBusy ? "Updating…" : "Update live"}
             </button>
-            <button
-              type="button"
-              className="hw-sm-btn"
-              disabled={draftBusy}
-              onClick={() => setCompareOpen(true)}
-            >
-              Compare live
-            </button>
-            <button
-              type="button"
-              className="hw-sm-btn"
-              disabled={draftBusy}
-              onClick={() => {
-                setCompareOpen(false);
-                void discardWorkingDraft();
-              }}
-            >
+            <button type="button" className="hw-sm-btn" disabled={draftBusy} onClick={() => setCompareOpen(true)}>Compare live</button>
+            <button type="button" className="hw-sm-btn" disabled={draftBusy} onClick={() => { setCompareOpen(false); void discardWorkingDraft(); }}>
               Discard
             </button>
           </div>
@@ -771,135 +748,32 @@ export function ChapterEditor({
         onOpenReaderBeta={() => setReaderBetaOpen(true)}
       />
       {readerBetaOpen ? (
-        <div
-          className="hw-sm-snap-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Reader and Beta"
-          onClick={() => setReaderBetaOpen(false)}
-        >
-          <div className="hw-sm-snap-modal hw-sm-rb-modal" onClick={(event) => event.stopPropagation()}>
-            <div className="hw-sm-snap-modal-head">
-              <div className="hw-sm-snap-modal-title">
-                <h4>Reader &amp; Beta</h4>
-                <small>{title || chapter.title || "Untitled chapter"}</small>
-              </div>
-              <div className="hw-sm-snap-actions">
-                {metaSavedMsg ? <span className="hw-sm-rb-status">{metaSavedMsg}</span> : null}
-                {readerBetaTab !== "beta" ? (
-                  <button
-                    type="button"
-                    className="hw-sm-btn hw-sm-btn--primary"
-                    disabled={metaSaving}
-                    onClick={() => void saveReaderExtras()}
-                  >
-                    {metaSaving ? "Saving…" : "Save"}
-                  </button>
-                ) : null}
-                <button type="button" className="hw-sm-btn" onClick={() => setReaderBetaOpen(false)}>
-                  Close
-                </button>
-              </div>
-            </div>
-            <div className="hw-sm-rb-tabs" role="tablist" aria-label="Reader and Beta sections">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={readerBetaTab === "notes"}
-                className={readerBetaTab === "notes" ? "is-on" : ""}
-                onClick={() => setReaderBetaTab("notes")}
-              >
-                Author Notes
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={readerBetaTab === "poll"}
-                className={readerBetaTab === "poll" ? "is-on" : ""}
-                onClick={() => setReaderBetaTab("poll")}
-              >
-                Reader Poll
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={readerBetaTab === "beta"}
-                className={readerBetaTab === "beta" ? "is-on" : ""}
-                onClick={() => setReaderBetaTab("beta")}
-              >
-                Beta Preview{openBetaNotes.length > 0 ? ` (${openBetaNotes.length})` : ""}
-              </button>
-            </div>
-            <div className="hw-sm-snap-modal-body hw-sm-rb-panel">
-              {readerBetaTab === "notes" ? (
-                <div className="hw-sm-rb-fields">
-                  <TextAreaField label="Before chapter" value={preNote} onChange={setPreNote} />
-                  <TextAreaField label="After chapter" value={postNote} onChange={setPostNote} />
-                </div>
-              ) : null}
-              {readerBetaTab === "poll" ? (
-                <div className="hw-sm-rb-fields">
-                  <TextField label="Question" value={pollQuestion} onChange={setPollQuestion} />
-                  <TextAreaField label="Options" value={pollOptions} onChange={setPollOptions} />
-                </div>
-              ) : null}
-              {readerBetaTab === "beta" ? (
-                <div className="hw-sm-rb-fields">
-                  <TextField label="Link label" value={betaLabel} onChange={setBetaLabel} />
-                  <div className="hw-sm-snap-actions">
-                    <button
-                      type="button"
-                      className="hw-sm-btn hw-sm-btn--primary"
-                      disabled={betaBusy}
-                      onClick={() => void mintBetaLink()}
-                    >
-                      {betaBusy ? "Creating…" : "Create link"}
-                    </button>
-                    {mintedUrl ? (
-                      <button
-                        type="button"
-                        className="hw-sm-btn"
-                        onClick={() => void navigator.clipboard?.writeText(mintedUrl)}
-                      >
-                        Copy link
-                      </button>
-                    ) : null}
-                  </div>
-                  {mintedUrl ? (
-                    <input className="hw-sm-rb-url" readOnly aria-label="Beta preview URL" value={mintedUrl} />
-                  ) : null}
-                  {betaLinks.length > 0 ? (
-                    <ul className="hw-sm-rb-list">
-                      {betaLinks.map((item) => (
-                        <li key={item.id} className="hw-sm-rb-row">
-                          <span>{item.label}</span>
-                          <button type="button" className="hw-sm-btn" onClick={() => void revokeBetaLink(item.id)}>
-                            Revoke
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  {openBetaNotes.length > 0 ? (
-                    <ul className="hw-sm-rb-list">
-                      {openBetaNotes.map((note) => (
-                        <li key={note.id} className="hw-sm-rb-row">
-                          <span>
-                            {note.paragraph_index > 0 ? `¶${note.paragraph_index} ` : ""}
-                            <strong>{note.reviewer_name}:</strong> {note.note_text}
-                          </span>
-                          <button type="button" className="hw-sm-btn" onClick={() => void resolveBetaNote(note.id)}>
-                            Resolve
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </div>
+        <ReaderBetaModal
+          title={title || chapter.title || "Untitled chapter"}
+          tab={readerBetaTab}
+          onTabChange={setReaderBetaTab}
+          preNote={preNote}
+          postNote={postNote}
+          pollQuestion={pollQuestion}
+          pollOptions={pollOptions}
+          onPreNote={setPreNote}
+          onPostNote={setPostNote}
+          onPollQuestion={setPollQuestion}
+          onPollOptions={setPollOptions}
+          metaSaving={metaSaving}
+          metaSavedMsg={metaSavedMsg}
+          onSaveMeta={() => void saveReaderExtras()}
+          betaLabel={betaLabel}
+          onBetaLabel={setBetaLabel}
+          betaBusy={betaBusy}
+          mintedUrl={mintedUrl}
+          betaLinks={betaLinks}
+          openBetaNotes={openBetaNotes}
+          onMintBetaLink={() => void mintBetaLink()}
+          onRevokeBetaLink={(id) => void revokeBetaLink(id)}
+          onResolveBetaNote={(id) => void resolveBetaNote(id)}
+          onClose={() => setReaderBetaOpen(false)}
+        />
       ) : null}
     </div>
   );

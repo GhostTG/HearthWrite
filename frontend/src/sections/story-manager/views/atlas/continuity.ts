@@ -1,11 +1,17 @@
 import type { EntityRow, StoryLink } from "../../types";
 import { causalDirection, tick } from "../chronology";
-import { axisValue, markerLifespan } from "./temporal";
+import {
+  calculatePolylineTerrainTravel,
+  formatTravelDuration,
+  TRAVEL_MODES,
+  type TravelMode,
+} from "./atlasTravel";
+import { axisValue, markerLifespan, resolveMarkerAtTime } from "./temporal";
 
 export type ContinuityFinding = {
   id: string;
   severity: "warn" | "info";
-  kind: "ubiquity" | "lifespan" | "causality" | "unpinned";
+  kind: "ubiquity" | "lifespan" | "causality" | "unpinned" | "travel";
   title: string;
   detail: string;
   entityId: number;
@@ -16,6 +22,32 @@ function addToIndex(index: Map<number, Set<number>>, key: number, value: number)
   const values = index.get(key) ?? new Set<number>();
   values.add(value);
   index.set(key, values);
+}
+
+function parseDayNumber(attrs: Record<string, string>): number | undefined {
+  const raw = attrs.when || attrs.label || "";
+  const match = raw.match(/\bday\s*(\d+(?:\.\d+)?)\b/i);
+  if (!match) return undefined;
+  const n = Number(match[1]);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function travelModeForMap(map: EntityRow): TravelMode {
+  const raw = map.attrs.travel_mode;
+  if (raw && TRAVEL_MODES.some((m) => m.id === raw)) return raw as TravelMode;
+  if (map.attrs.map_setting === "scifi" || map.attrs.preset === "orbital" || map.attrs.preset === "planet") {
+    return "ftl";
+  }
+  return "horse";
+}
+
+function daysPerAxisTick(entities: readonly EntityRow[], map: EntityRow): number {
+  const mapSpan = Number(map.attrs.timeline_days || map.attrs.axis_days || 0);
+  if (Number.isFinite(mapSpan) && mapSpan > 0) return mapSpan / 100;
+  const scaleRow = entities.find((row) => row.entity_type === "timeline_event" && row.attrs.kind === "axis_scale");
+  const axisSpan = Number(scaleRow?.attrs.timeline_days || scaleRow?.attrs.axis_days || 0);
+  if (Number.isFinite(axisSpan) && axisSpan > 0) return axisSpan / 100;
+  return 1;
 }
 
 export function checkContinuity(entities: readonly EntityRow[], links: readonly StoryLink[]): ContinuityFinding[] {
@@ -61,6 +93,7 @@ export function checkContinuity(entities: readonly EntityRow[], links: readonly 
   }
 
   const placesByEvent = new Map<number, Set<number>>();
+  const markersByEvent = new Map<number, Set<number>>();
   for (const [eventId, targets] of placements) {
     const event = events.get(eventId)!;
     const t = axisValue(event.attrs.axis_start);
@@ -68,12 +101,14 @@ export function checkContinuity(entities: readonly EntityRow[], links: readonly 
       const place = rows.get(placeByMarker.get(target) ?? target)!;
       addToIndex(placesByEvent, eventId, place.id);
       const linkedMarkers = markersByPlace.get(place.id);
+      const resolvedMarkerIds = markers.has(target) ? [target] : [...(linkedMarkers ?? [])];
+      for (const mid of resolvedMarkerIds) addToIndex(markersByEvent, eventId, mid);
       if (place.entity_type === "location" && !pinnedPlaces.has(place.id)) {
         add({ id: `unpinned:${eventId}:${place.id}`, severity: "info", kind: "unpinned", title: "Location has no pin",
           detail: `${event.name} is placed at ${place.name}.`, entityId: eventId, t });
       }
       if (t === undefined) continue;
-      for (const id of markers.has(target) ? [target] : linkedMarkers ?? []) {
+      for (const id of resolvedMarkerIds) {
         const marker = markers.get(id)!;
         const { start, end } = markerLifespan(marker);
         if (t < start || t > end) {
@@ -92,7 +127,8 @@ export function checkContinuity(entities: readonly EntityRow[], links: readonly 
       if (start === undefined || !places) return [];
       const end = attrs.kind === "span" ? axisValue(attrs.axis_end) : undefined;
       const [place, alternate] = [...places].sort((a, b) => a - b);
-      return [{ id, name, start, end: Math.max(start, end ?? start), place, alternate }];
+      const markerIds = [...(markersByEvent.get(id) ?? [])].sort((a, b) => a - b);
+      return [{ id, name, attrs, start, end: Math.max(start, end ?? start), place, alternate, markerIds }];
     }).sort((a, b) => a.start - b.start || a.id - b.id);
     for (const [i, a] of dated.entries()) {
       for (let j = i + 1; j < dated.length && dated[j].start <= a.end; j++) {
@@ -103,6 +139,56 @@ export function checkContinuity(entities: readonly EntityRow[], links: readonly 
         add({ id: `ubiquity:${characterId}:${Math.min(a.id, b.id)}:${Math.max(a.id, b.id)}`, severity: "warn", kind: "ubiquity", title: "Character in two places",
           detail: `${rows.get(characterId)?.name} is at ${rows.get(aPlace)?.name} (${a.name}) and ${rows.get(bPlace)?.name} (${b.name}) at ${tick(b.start)}.`,
           entityId: b.id, t: b.start });
+      }
+
+      const next = dated[i + 1];
+      if (!next || next.start <= a.end || a.place === next.place) continue;
+      let pair: { map: EntityRow; from: EntityRow; to: EntityRow } | null = null;
+      for (const fromId of a.markerIds) {
+        const fromMarker = markers.get(fromId);
+        if (!fromMarker) continue;
+        for (const toId of next.markerIds) {
+          if (toId === fromId) continue;
+          const toMarker = markers.get(toId);
+          if (!toMarker || toMarker.parent_id !== fromMarker.parent_id) continue;
+          const map = rows.get(fromMarker.parent_id);
+          if (!map) continue;
+          const rawScale = Number(map.attrs.scale_km || map.attrs.width_km || 0);
+          if (!(Number.isFinite(rawScale) && rawScale > 0) && map.attrs.preset !== "world") continue;
+          pair = { map, from: fromMarker, to: toMarker };
+          break;
+        }
+        if (pair) break;
+      }
+      if (!pair) continue;
+
+      const scaleKm = Math.max(1, Number(pair.map.attrs.scale_km || pair.map.attrs.width_km || 1000) || 1000);
+      const fromPos = resolveMarkerAtTime(pair.from, a.end);
+      const toPos = resolveMarkerAtTime(pair.to, next.start);
+      const modeId = travelModeForMap(pair.map);
+      const travel = calculatePolylineTerrainTravel([[fromPos.x, fromPos.y], [toPos.x, toPos.y]], scaleKm, modeId);
+      if (travel.distanceKm <= 0) continue;
+
+      const dayA = parseDayNumber(a.attrs);
+      const dayB = parseDayNumber(next.attrs);
+      const availableDays = dayA !== undefined && dayB !== undefined && dayB > dayA
+        ? dayB - dayA
+        : (next.start - a.end) * daysPerAxisTick(entities, pair.map);
+      if (travel.totalDays > availableDays * 1.1) {
+        const modeDef = TRAVEL_MODES.find((m) => m.id === modeId) ?? TRAVEL_MODES[1];
+        const charName = rows.get(characterId)?.name || "Character";
+        const fromName = rows.get(a.place)?.name || pair.from.name;
+        const toName = rows.get(next.place)?.name || pair.to.name;
+        const availRounded = Math.round(availableDays * 10) / 10;
+        add({
+          id: `travel:${characterId}:${a.id}:${next.id}`,
+          severity: "warn",
+          kind: "travel",
+          title: "Impossible travel time",
+          detail: `${charName} moves ${travel.distanceKm.toLocaleString()} km from ${fromName} (${a.name}) to ${toName} (${next.name}) in ~${availRounded}d (needs ${formatTravelDuration(travel.days, travel.hours)} by ${modeDef.label.toLowerCase()}).`,
+          entityId: next.id,
+          t: next.start,
+        });
       }
     }
   }

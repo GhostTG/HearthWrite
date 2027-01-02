@@ -158,6 +158,12 @@ if (!function_exists('hw_story_manager_encode_keyframes')) {
             if (is_bool($row['hidden'] ?? null)) {
                 $frame['hidden'] = $row['hidden'];
             }
+            if (is_array($row['points'] ?? null)) {
+                $pts = json_decode(hw_story_manager_encode_points($row['points']), true);
+                if (is_array($pts) && count($pts) >= 2) {
+                    $frame['points'] = $pts;
+                }
+            }
             $frames[(string) $t] = $frame;
         }
         ksort($frames, SORT_NUMERIC);

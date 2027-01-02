@@ -59,4 +59,56 @@ describe("checkContinuity", () => {
     expect(checkContinuity(entities, [...links, link(6, 2, "pin_of")])).toEqual([]);
     expect(checkContinuity(entities, [link(1, 2, "timeline")])).toEqual([]);
   });
+
+  it("flags physically impossible travel time between sequential character events and clears plausible or FTL trips", () => {
+    const worldMap = row(10, "map", { preset: "world", scale_km: "2000", map_setting: "fantasy" });
+    const pinWest = row(11, "map_marker", { kind: "pin", x: "10", y: "50" }, 10);
+    const pinEast = row(12, "map_marker", { kind: "pin", x: "90", y: "50" }, 10);
+    const locWest = row(13, "location");
+    const locEast = row(14, "location");
+    const hero = row(15, "character");
+    const ev1 = event(16, 10);
+    const ev2 = event(17, 12); // 2 ticks (~2 days) for 1600 km (>27d by horse)
+    const links = [
+      link(11, 13, "pin_of"),
+      link(12, 14, "pin_of"),
+      link(16, 13, "placed"),
+      link(17, 14, "placed"),
+      link(16, 15, "appears"),
+      link(17, 15, "appears"),
+    ];
+
+    const findings = checkContinuity([worldMap, pinWest, pinEast, locWest, locEast, hero, ev1, ev2], links);
+    expect(findings.filter(({ kind }) => kind === "travel")).toEqual([
+      expect.objectContaining({
+        kind: "travel",
+        severity: "warn",
+        entityId: 17,
+        t: 12,
+        detail: expect.stringContaining("1,600 km"),
+      }),
+    ]);
+
+    // Giving enough timeline days (40 ticks = 40 days for 1600 km at 58 km/d = 27.6d) clears the warning
+    const ev2Later = event(17, 50);
+    expect(
+      checkContinuity([worldMap, pinWest, pinEast, locWest, locEast, hero, ev1, ev2Later], links)
+        .filter(({ kind }) => kind === "travel"),
+    ).toEqual([]);
+
+    // Explicit Day N labels override tick spacing
+    const evDay1 = row(16, "timeline_event", { axis_start: "10", when: "Day 1" });
+    const evDay2 = row(17, "timeline_event", { axis_start: "60", when: "Day 2" });
+    expect(
+      checkContinuity([worldMap, pinWest, pinEast, locWest, locEast, hero, evDay1, evDay2], links)
+        .filter(({ kind }) => kind === "travel"),
+    ).toHaveLength(1);
+
+    // Sci-fi / orbital maps permit FTL jumps across the same distance without false positives
+    const scifiMap = row(10, "map", { preset: "orbital", scale_km: "2000", map_setting: "scifi" });
+    expect(
+      checkContinuity([scifiMap, pinWest, pinEast, locWest, locEast, hero, ev1, ev2], links)
+        .filter(({ kind }) => kind === "travel"),
+    ).toEqual([]);
+  });
 });

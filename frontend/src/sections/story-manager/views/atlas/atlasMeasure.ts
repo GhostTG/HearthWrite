@@ -1,4 +1,6 @@
 import type { MapPoint } from "../mapMarkers";
+import { calculatePolylineTerrainTravel, TRAVEL_SPEED_KM_PER_DAY } from "./atlasTravel";
+import type { WorldSimulation } from "./worldSimTypes";
 
 const ASPECT_Y = 600 / 960;
 const HEX_RE = /^#[0-9a-f]{6}$/i;
@@ -39,9 +41,33 @@ export function travelEstimates(km: number) {
   const safe = Math.max(0, km);
   const fmt = (speedKmPerDay: number) => Math.max(0.1, Math.round((safe / speedKmPerDay) * 10) / 10);
   return {
-    footDays: safe ? fmt(30) : 0,
-    horseDays: safe ? fmt(60) : 0,
-    shipDays: safe ? fmt(180) : 0,
+    footDays: safe ? fmt(TRAVEL_SPEED_KM_PER_DAY.foot) : 0,
+    horseDays: safe ? fmt(TRAVEL_SPEED_KM_PER_DAY.horse) : 0,
+    shipDays: safe ? fmt(TRAVEL_SPEED_KM_PER_DAY.ship) : 0,
+  };
+}
+
+export function routeTravelSummary(
+  points: MapPoint[],
+  mapWidthKm = 1000,
+  sim?: WorldSimulation | null,
+) {
+  const foot = calculatePolylineTerrainTravel(points, mapWidthKm, "foot", sim);
+  const horse = calculatePolylineTerrainTravel(points, mapWidthKm, "horse", sim);
+  const ship = calculatePolylineTerrainTravel(points, mapWidthKm, "ship", sim);
+  const ftl = calculatePolylineTerrainTravel(points, mapWidthKm, "ftl", sim);
+  const roundTenths = (days: number) => (foot.distanceKm > 0 ? Math.max(0.1, Math.round(days * 10) / 10) : 0);
+  return {
+    distanceKm: foot.distanceKm,
+    footDays: roundTenths(foot.totalDays),
+    horseDays: roundTenths(horse.totalDays),
+    shipDays: roundTenths(ship.totalDays),
+    ftlHours: ftl.distanceKm > 0 ? Math.max(0.1, Math.round(ftl.totalDays * 24 * 10) / 10) : 0,
+    mountainPct: horse.mountainPct,
+    forestPct: horse.forestPct,
+    waterPct: horse.waterPct,
+    terrainSampled: horse.terrainSampled,
+    warning: horse.warning,
   };
 }
 

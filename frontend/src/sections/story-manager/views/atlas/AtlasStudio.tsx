@@ -7,7 +7,7 @@ import {
 } from "./presets";
 import { LIGHTING_MOODS, WORLD_SETTINGS, type LightingMood, type WorldSetting } from "./mapModel";
 import { isPresetUnlocked, isPrintExportUnlocked, isSettingUnlocked, type AtlasEntitlements } from "./atlasPacks";
-import { calculateTerrainTravel, TRAVEL_MODES, type TravelMode } from "./atlasTravel";
+import { calculateTerrainTravel, formatTravelDuration, travelModesForContext, type TravelMode } from "./atlasTravel";
 import { applySculptOps, type SculptOp } from "./worldSculpt";
 import type { WorldSimulation } from "./worldSimTypes";
 import { getCachedWorldSim, requestWorldSim } from "./worldWorkerClient";
@@ -47,14 +47,20 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
   onExportWebShare?: (opts: { cartouche: boolean }) => void;
 }) {
   const optionalFeatures = featuresForPreset(preset);
+  const availableTravelModes = useMemo(() => travelModesForContext(preset, setting), [preset, setting]);
   const [fromPin, setFromPin] = useState<number>(pins?.[0]?.id ?? 0);
   const [toPin, setToPin] = useState<number>(pins?.[1]?.id ?? 0);
-  const [travelMode, setTravelMode] = useState<TravelMode>("horse");
+  const [travelMode, setTravelMode] = useState<TravelMode>(() => (preset === "orbital" || preset === "planet" ? "ftl" : "horse"));
+  const effectiveTravelMode: TravelMode = availableTravelModes.some((m) => m.id === travelMode)
+    ? travelMode
+    : availableTravelModes[0].id;
   const [printGrayscale, setPrintGrayscale] = useState(false);
   const [printCartouche, setPrintCartouche] = useState(true);
   const [printGutter, setPrintGutter] = useState(false);
 
-  const hasTravelEndpoints = preset === "world" && Boolean(pins && pins.length >= 2);
+  const supportsTravel = preset === "world" || preset === "orbital" || preset === "planet";
+  const hasTravelEndpoints = supportsTravel && Boolean(pins && pins.length >= 2);
+  const needsWorldTerrain = preset === "world" && hasTravelEndpoints;
   const pA = hasTravelEndpoints ? (pins!.find((p) => p.id === fromPin) ?? pins![0]) : undefined;
   const pB = hasTravelEndpoints ? (pins!.find((p) => p.id === toPin) ?? pins![1]) : undefined;
   const validPair = Boolean(pA && pB && pA.id !== pB.id);
@@ -66,14 +72,14 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
   const worldStyle = (style || "continents") as WorldStyle;
   const simKey = `${seed}|${worldStyle}|${climate}|${seaLevel}`;
   const [workerSimEntry, setWorkerSimEntry] = useState<{ key: string; sim: WorldSimulation } | null>(() => {
-    if (!validPair) return null;
+    if (!validPair || !needsWorldTerrain) return null;
     const cached = getCachedWorldSim(seed, worldStyle, climate, seaLevel);
     return cached ? { key: simKey, sim: cached } : null;
   });
 
   // Offload terrain simulation for Travel Calculator onto worldWorker.ts (zero main-thread stall).
   useEffect(() => {
-    if (!validPair) return;
+    if (!validPair || !needsWorldTerrain) return;
     const cached = getCachedWorldSim(seed, worldStyle, climate, seaLevel);
     if (cached) {
       queueMicrotask(() => setWorkerSimEntry((prev) => (prev?.key === simKey && prev.sim === cached ? prev : { key: simKey, sim: cached })));
@@ -88,9 +94,9 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
     return () => {
       cancelled = true;
     };
-  }, [validPair, seed, worldStyle, climate, seaLevel, simKey]);
+  }, [validPair, needsWorldTerrain, seed, worldStyle, climate, seaLevel, simKey]);
 
-  const baseSim = workerSimEntry?.key === simKey ? workerSimEntry.sim : null;
+  const baseSim = needsWorldTerrain && workerSimEntry?.key === simKey ? workerSimEntry.sim : null;
   const worldSim = useMemo(() => {
     if (!validPair || !baseSim) return null;
     return sculptOps?.length ? applySculptOps(baseSim, sculptOps) : baseSim;
@@ -98,8 +104,8 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
 
   const travelResult = useMemo(() => {
     if (!validPair) return null;
-    return calculateTerrainTravel([ax, ay], [bx, by], mapWidthKm || 1000, travelMode, worldSim);
-  }, [validPair, worldSim, ax, ay, bx, by, mapWidthKm, travelMode]);
+    return calculateTerrainTravel([ax, ay], [bx, by], mapWidthKm || 1000, effectiveTravelMode, worldSim);
+  }, [validPair, worldSim, ax, ay, bx, by, mapWidthKm, effectiveTravelMode]);
 
   return (
     <fieldset className="atlas-studio" disabled={busy}>
@@ -187,7 +193,7 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
           </label>
         </div>
       ))}
-      {preset === "world" && pins && pins.length >= 2 ? (
+      {supportsTravel && pins && pins.length >= 2 ? (
         <div className="atlas-settings">
           <strong>Terrain Travel Calculator</strong>
           <label>From <select aria-label="Travel origin" value={fromPin} onChange={(e) => setFromPin(Number(e.target.value))}>
@@ -196,17 +202,19 @@ export function AtlasStudio({ preset, seed, style, styleOptions = [], setting = 
           <label>To <select aria-label="Travel destination" value={toPin} onChange={(e) => setToPin(Number(e.target.value))}>
             {pins.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select></label>
-          <label>Mode <select aria-label="Travel mode" value={travelMode} onChange={(e) => setTravelMode(e.target.value as TravelMode)}>
-            {TRAVEL_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+          <label>Mode <select aria-label="Travel mode" value={effectiveTravelMode} onChange={(e) => setTravelMode(e.target.value as TravelMode)}>
+            {availableTravelModes.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select></label>
           {travelResult ? (
             <div className="atlas-layer" style={{ display: "grid", gap: "4px", fontSize: "0.78rem" }}>
-              <div><strong>{travelResult.distanceKm} km</strong> · {travelResult.days}d {travelResult.hours}h</div>
-              {worldSim ? (
-                <div>Mtn {travelResult.mountainPct}% · Forest {travelResult.forestPct}% · Water {travelResult.waterPct}%</div>
-              ) : (
-                <div>Sampling terrain relief…</div>
-              )}
+              <div><strong>{travelResult.distanceKm.toLocaleString()} km</strong> · {formatTravelDuration(travelResult.days, travelResult.hours)}</div>
+              {needsWorldTerrain ? (
+                worldSim ? (
+                  <div>Mtn {travelResult.mountainPct}% · Forest {travelResult.forestPct}% · Water {travelResult.waterPct}%</div>
+                ) : (
+                  <div>Sampling terrain relief…</div>
+                )
+              ) : null}
               {travelResult.warning ? <div style={{ color: "var(--bad)" }}>{travelResult.warning}</div> : null}
             </div>
           ) : null}

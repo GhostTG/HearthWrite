@@ -1,4 +1,5 @@
 import { H, random, W, type Point } from "./engine";
+import { parseParentGeoContext, type ParentGeoContext } from "./mapModel";
 import type { CityStyle } from "./presets";
 import { computeVoronoi, polygonCentroid, type Polygon } from "./voronoi";
 
@@ -40,6 +41,7 @@ export type CitySimulation = {
   arterials: ArterialRoad[];
   bridges: Array<{ p: Point; angle: number; span: number }>;
   piers: Array<{ start: Point; end: Point }>;
+  parentGeo?: ParentGeoContext;
   isWater: (pt: Point) => boolean;
   riverWorld: (lx: number, ly: number) => Point;
   riverCurveY: (lx: number) => number;
@@ -87,9 +89,34 @@ function segmentCrosses(a: Point, b: Point, c: Point, d: Point): Point | null {
  * - Terrain-anchored walls (stopping cleanly at water) + fortified gatehouses on arterials
  * - Bridges over rivers/canals and timber piers along harbor quays
  */
-export function simulateCity(seed: string, style: CityStyle, preview = false): CitySimulation {
+function resolveCityGeo(raw?: ParentGeoContext | Record<string, string>): ParentGeoContext | undefined {
+  if (!raw) return undefined;
+  return "parentMapId" in raw ? raw : parseParentGeoContext(raw);
+}
+
+export function simulateCity(
+  seed: string,
+  style: CityStyle,
+  preview = false,
+  parentGeoInput?: ParentGeoContext | Record<string, string>,
+): CitySimulation {
+  const parentGeo = resolveCityGeo(parentGeoInput);
   const rand = random(`${seed}:${style}:urban-v3`);
-  const paletteIndex = Math.floor(rand() * 4);
+  const basePaletteIndex = Math.floor(rand() * 4);
+  const paletteIndex =
+    parentGeo?.parentClimate === "arid" || parentGeo?.parentBiome === "desert" || parentGeo?.parentBiome === "badlands"
+      ? 2
+      : parentGeo?.parentClimate === "cold" || parentGeo?.parentBiome === "glacier" || parentGeo?.parentBiome === "tundra"
+        ? 1
+        : parentGeo?.parentClimate === "tropical" || parentGeo?.parentBiome === "rainforest"
+          ? 3
+          : basePaletteIndex;
+
+  const hasInheritedCoast = Boolean(parentGeo?.hasCoast);
+  const hasInheritedRiver = Boolean(parentGeo?.hasRiver);
+  const hasCoastalWater = style === "coastal_bay" || hasInheritedCoast;
+  const hasRiverWater = style === "river_port" || (hasInheritedRiver && style !== "canal_city");
+  const parentElev = parentGeo?.parentElevation;
 
   const coreX = W * (0.36 + rand() * 0.28);
   const coreY = H * (0.36 + rand() * 0.28);
@@ -104,6 +131,12 @@ export function simulateCity(seed: string, style: CityStyle, preview = false): C
   const riverBend = 18 + rand() * 52;
   const riverWidth = 30 + rand() * 46;
   const baySide = Math.floor(rand() * 4);
+  const adjCoreX = hasInheritedCoast && style !== "coastal_bay"
+    ? (baySide === 1 ? Math.max(coreX, W * 0.56) : baySide === 2 ? Math.min(coreX, W * 0.44) : coreX)
+    : coreX;
+  const adjCoreY = hasInheritedCoast && style !== "coastal_bay"
+    ? (baySide === 0 ? Math.max(coreY, H * 0.54) : baySide === 3 ? Math.min(coreY, H * 0.46) : coreY)
+    : coreY;
 
   const ca = Math.cos(riverAngle);
   const sa = Math.sin(riverAngle);
@@ -119,23 +152,23 @@ export function simulateCity(seed: string, style: CityStyle, preview = false): C
   const riverCurveY = (lx: number) => Math.sin(lx / 145 + riverPhase) * riverBend;
 
   const isWater = (pt: Point): boolean => {
-    if (style === "river_port") {
-      const [lx, ly] = riverLocal(pt[0], pt[1]);
-      return Math.abs(ly - riverCurveY(lx)) < riverWidth * 0.56;
-    }
     if (style === "canal_city") {
       const [lx, ly] = riverLocal(pt[0], pt[1]);
       const mainCanal = Math.abs(ly - Math.sin(lx / 130 + riverPhase) * 30) < 20;
       const crossCanal1 = Math.abs(lx - 108 + Math.sin(ly / 95) * 16) < 15;
       const crossCanal2 = Math.abs(lx + 112 + Math.cos(ly / 100) * 16) < 15;
-      return mainCanal || crossCanal1 || crossCanal2;
+      if (mainCanal || crossCanal1 || crossCanal2) return true;
     }
-    if (style === "coastal_bay") {
+    if (hasRiverWater) {
+      const [lx, ly] = riverLocal(pt[0], pt[1]);
+      if (Math.abs(ly - riverCurveY(lx)) < riverWidth * 0.56) return true;
+    }
+    if (hasCoastalWater) {
       const wave = Math.sin((baySide < 2 ? pt[0] : pt[1]) / 155 + riverPhase) * 32;
-      if (baySide === 0) return pt[1] > H * 0.67 + wave;
-      if (baySide === 1) return pt[0] > W * 0.70 + wave;
-      if (baySide === 2) return pt[0] < W * 0.30 + wave;
-      return pt[1] < H * 0.33 + wave;
+      if (baySide === 0 && pt[1] > H * 0.67 + wave) return true;
+      if (baySide === 1 && pt[0] > W * 0.70 + wave) return true;
+      if (baySide === 2 && pt[0] < W * 0.30 + wave) return true;
+      if (baySide === 3 && pt[1] < H * 0.33 + wave) return true;
     }
     return false;
   };
@@ -143,10 +176,10 @@ export function simulateCity(seed: string, style: CityStyle, preview = false): C
   // Defensible acropolis / high-ground hill (offset inland away from water!)
   let hillX = coreX + (rand() - 0.5) * 140;
   let hillY = coreY + (rand() - 0.5) * 110;
-  if (style === "coastal_bay") {
+  if (hasCoastalWater) {
     hillX = baySide === 1 ? coreX - 110 : baySide === 2 ? coreX + 110 : coreX + (rand() - 0.5) * 90;
     hillY = baySide === 0 ? coreY - 95 : baySide === 3 ? coreY + 95 : coreY + (rand() - 0.5) * 80;
-  } else if (style === "river_port") {
+  } else if (hasRiverWater) {
     // Place acropolis overlooking one bank of the river
     const [hx, hy] = riverWorld((rand() - 0.5) * 80, (rand() < 0.5 ? -1 : 1) * (riverWidth * 0.9 + 55));
     hillX = Math.max(120, Math.min(W - 120, hx));
@@ -155,7 +188,10 @@ export function simulateCity(seed: string, style: CityStyle, preview = false): C
   const elevAt = (pt: Point): number => {
     if (isWater(pt)) return 0;
     const dHill = Math.hypot((pt[0] - hillX) / 210, (pt[1] - hillY) / 170);
-    return Math.max(0.05, Math.min(1, 1 - dHill * 0.72));
+    const base = Math.max(0.05, Math.min(1, 1 - dHill * 0.72));
+    if (parentElev === undefined) return base;
+    const elevBias = (parentElev - 0.35) * 0.35;
+    return Math.max(0.05, Math.min(1, base + elevBias));
   };
 
   // Generate Voronoi seeds adapted to the selected urban morphology
@@ -215,9 +251,9 @@ export function simulateCity(seed: string, style: CityStyle, preview = false): C
       : baseAngle + (r / roadCount) * Math.PI * 2 + (rand() - 0.5) * 0.42;
     const endX = coreX + Math.cos(a) * 620;
     const endY = coreY + Math.sin(a) * 460;
-    // Skip arterial roads that plunge straight into the ocean in coastal_bay
+    // Skip arterial roads that plunge straight into the ocean in coastal cities
     const midPt: Point = [coreX + Math.cos(a) * 260, coreY + Math.sin(a) * 210];
-    if (style === "coastal_bay" && isWater(midPt)) continue;
+    if (hasCoastalWater && isWater(midPt)) continue;
     const bend = isGridMorph ? 0 : (rand() - 0.5) * 46;
     const perpX = -Math.sin(a);
     const perpY = Math.cos(a);
@@ -317,9 +353,9 @@ export function simulateCity(seed: string, style: CityStyle, preview = false): C
 
   // 2d. Waterfront Docks & Warehouses: urban cells touching water in port/coastal/canal cities!
   const piers: Array<{ start: Point; end: Point }> = [];
-  if (style === "river_port" || style === "coastal_bay" || style === "canal_city") {
+  if (hasRiverWater || hasCoastalWater || style === "canal_city") {
     for (let i = 0; i < roles.length; i++) {
-      if (roles[i] !== "artisan") continue;
+      if (roles[i] !== "artisan" && !(hasInheritedCoast && (roles[i] === "suburb" || roles[i] === "field") && Math.hypot(sites[i][0] - adjCoreX, sites[i][1] - adjCoreY) < 260)) continue;
       if (touchesWater(i)) {
         roles[i] = "docks";
         // Project a timber pier anchored flush onto the exact shoreline (binary-searched between dry centroid and wet vertex)
@@ -353,13 +389,19 @@ export function simulateCity(seed: string, style: CityStyle, preview = false): C
   }
 
   // 2e. Noble Quarter (elevated wards surrounding citadel/cathedral) & Civic Parks
+  const parkChance =
+    parentGeo?.parentClimate === "tropical" || parentGeo?.parentBiome === "forest" || parentGeo?.parentBiome === "rainforest"
+      ? 0.16
+      : parentGeo?.parentClimate === "arid" || parentGeo?.parentBiome === "desert"
+        ? 0.04
+        : 0.09;
   const citPt = citadelIdx >= 0 ? sites[citadelIdx] : [hillX, hillY];
   for (let i = 0; i < roles.length; i++) {
     if (roles[i] !== "artisan") continue;
     const dCit = Math.hypot(sites[i][0] - citPt[0], sites[i][1] - citPt[1]);
     if (dCit < 105 && elevation[i] > 0.55) {
       roles[i] = "noble";
-    } else if (rand() < 0.09) {
+    } else if (rand() < parkChance) {
       roles[i] = "park";
     }
   }
@@ -406,7 +448,7 @@ export function simulateCity(seed: string, style: CityStyle, preview = false): C
 
   // Compute arched stone bridges across rivers/canals
   const bridges: Array<{ p: Point; angle: number; span: number }> = [];
-  if (style === "river_port") {
+  if (hasRiverWater) {
     for (const bx of [-125, 0, 125]) {
       const p = riverWorld(bx, riverCurveY(bx));
       if (p[0] > 50 && p[0] < W - 50 && p[1] > 40 && p[1] < H - 40) {
@@ -442,6 +484,7 @@ export function simulateCity(seed: string, style: CityStyle, preview = false): C
     arterials,
     bridges,
     piers,
+    ...(parentGeo ? { parentGeo } : {}),
     isWater,
     riverWorld,
     riverCurveY,
