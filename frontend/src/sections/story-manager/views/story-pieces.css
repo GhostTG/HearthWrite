@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  flex: 1;
+  flex: 1 0 auto;
   padding: 14px;
 }
 .hw-sm-pieces-section {
@@ -182,7 +182,7 @@
   color: var(--muted);
   font: 400 12.5px/1.5 var(--acc);
 }
-.hw-sm-pieces-read { display: flex; flex-direction: column; gap: 14px; padding: 20px clamp(14px, 2vw, 26px); }
+.hw-sm-pieces-read { display: flex; flex-direction: column; flex: 1 0 auto; gap: 14px; padding: 20px clamp(14px, 2vw, 26px); }
 .hw-sm-note-bar { flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--csurf); }
 .hw-sm-desk .hw-sm-note-bar .hw-sm-pieces-segments button { padding-inline: 8px; }
 .hw-sm-desk .hw-sm-pieces-title {

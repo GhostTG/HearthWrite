@@ -137,7 +137,9 @@
     padding: 0.75rem 0.75rem 0.5rem;
   }
 
-  .hw-sm-desk.is-phone.hw-sm-desk--write .hw-sm-paper2 {
+  .hw-sm-desk.is-phone.hw-sm-desk--write .hw-sm-paper2,
+  .hw-sm-desk.is-phone.hw-sm-desk--timeline .hw-sm-paper2,
+  .hw-sm-desk.is-phone.hw-sm-desk--map .hw-sm-paper2 {
     padding: 0;
     overflow: hidden;
   }

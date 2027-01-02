@@ -7,6 +7,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0;
+  padding: 0;
   align-items: stretch;
 }
 
@@ -198,6 +199,11 @@
 .hw-sm-desk .hw-sm-paper2-col {
   max-width: var(--hw-sm-measure);
   margin: 0 auto;
+}
+
+.hw-sm-desk.hw-sm-desk--overview .hw-sm-paper2,
+.hw-sm-desk.hw-sm-desk--utility .hw-sm-paper2 {
+  padding: 16px 20px 24px;
 }
 
 .hw-sm-desk.hw-sm-desk--overview .hw-sm-paper2-col { max-width: 52rem; }

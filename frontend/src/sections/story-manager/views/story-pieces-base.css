@@ -3,12 +3,20 @@
 .hw-sm-pieces {
   display: flex;
   flex-direction: column;
+  flex: 1 0 auto;
   min-width: 0;
   min-height: 100%;
   color: var(--text);
 }
-.hw-sm-desk.hw-sm-desk--pieces .hw-sm-paper2 { box-shadow: var(--clay-recess); }
-.hw-sm-desk.hw-sm-desk--pieces .hw-sm-paper2-col { min-height: 100%; }
+.hw-sm-desk.hw-sm-desk--pieces .hw-sm-paper2 {
+  padding-bottom: 0;
+}
+.hw-sm-desk.hw-sm-desk--pieces .hw-sm-paper2-col {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: 100%;
+}
 .hw-sm-pieces-head { display: grid; gap: 8px; padding: 12px 18px 10px; }
 .hw-sm-pieces h2,
 .hw-sm-component-modal h2,
@@ -185,7 +193,7 @@
 .hw-sm-pieces-stage {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 0 auto;
   min-width: 0;
   padding: 0 18px 16px;
 }
