@@ -30,8 +30,8 @@ export function renderEnvironment(scene: Scene): void {
   // Use the grid-native v4.5 pixel-art generator BEFORE computing the 64,000-cell fallback SDF!
   const pixelEnvLights: WebGL2PointLight[] = [];
   const renderedPixel = isSubterranean
-    ? renderPixelCavernMap(ctx, style, seed, pixelEnvLights)
-    : renderPixelEnvironmentMap(ctx, pixelGenre, style, seed, pixelEnvLights);
+    ? renderPixelCavernMap(ctx, style, seed, pixelEnvLights, scene.sculptOps)
+    : renderPixelEnvironmentMap(ctx, pixelGenre, style, seed, pixelEnvLights, scene.sculptOps);
   if (renderedPixel) {
     if (scene.sculptOps?.length) {
       renderBuilderOps2D(ctx, "dungeon", scene.sculptOps, null, {

@@ -2,7 +2,7 @@ import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import type { PixelAtlasGenre } from "./atlasPixelAtlasLoader";
 
 const GROUND_CACHE = new Map<string, HTMLCanvasElement>();
-const DIRT_TRAIL_CACHE_MAX = 256;
+const DIRT_TRAIL_CACHE_MAX = 512;
 const DIRT_TRAIL_CACHE = new Map<string, HTMLCanvasElement>();
 
 function getLruDirtTile(key: string): HTMLCanvasElement | undefined {
@@ -75,6 +75,7 @@ function renderPixelDirtTrailTileToCtx(
   mask: number,
   palette: DirtTrailStyle,
   isClearing: boolean,
+  variant = 0,
 ): void {
   const hasN = (mask & 1) !== 0;
   const hasE = (mask & 2) !== 0;
@@ -105,10 +106,12 @@ function renderPixelDirtTrailTileToCtx(
   ctx.fillRect(x, y, size, size);
 
   const step = 2;
+  const vOffX = (variant & 3) * 19;
+  const vOffY = (variant & 3) * 29;
   for (let ry = 0; ry < size; ry += step) {
     for (let rx = 0; rx < size; rx += step) {
-      const gx = (x + rx) >> 1;
-      const gy = (y + ry) >> 1;
+      const gx = ((x + rx) >> 1) + vOffX;
+      const gy = ((y + ry) >> 1) + vOffY;
       let h = Math.imul(gx, 374761393) + Math.imul(gy, 668265263);
       h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
       const v = h & 31;
@@ -143,7 +146,7 @@ function renderPixelDirtTrailTileToCtx(
       ctx.fillStyle = palette.trailEdge;
       ctx.fillRect(lx, vy, len, 2);
       for (let ox = 0; ox < len; ox += 4) {
-        const hh = ((Math.floor((lx + ox) / 4) * 31 + Math.floor(vy / 4) * 17) & 7);
+        const hh = ((Math.floor((lx + ox) / 4) * 31 + Math.floor(vy / 4) * 17 + variant * 7) & 7);
         if (hh < 3) {
           ctx.fillStyle = palette.trailEdge;
           ctx.fillRect(lx + ox, topSide ? vy + 2 : vy - 1, 2, 1);
@@ -157,7 +160,7 @@ function renderPixelDirtTrailTileToCtx(
       ctx.fillStyle = palette.trailEdge;
       ctx.fillRect(vx, ly, 2, len);
       for (let oy = 0; oy < len; oy += 4) {
-        const hh = ((Math.floor(vx / 4) * 29 + Math.floor((ly + oy) / 4) * 19) & 7);
+        const hh = ((Math.floor(vx / 4) * 29 + Math.floor((ly + oy) / 4) * 19 + variant * 5) & 7);
         if (hh < 3) {
           ctx.fillStyle = palette.trailEdge;
           ctx.fillRect(leftSide ? vx + 2 : vx - 1, ly + oy, 1, 2);
@@ -179,7 +182,7 @@ function renderPixelDirtTrailTileToCtx(
 /**
  * Draws a rich, organic 32px pixel-art dirt footpath tile (textured packed earth,
  * worn ruts, scattered pebbles & broken earthy verge) for wilderness maps.
- * Pre-bakes and LRU-caches tiles keyed by `(palette, mask, isClearing, size)`.
+ * Pre-bakes and LRU-caches 4 world-hashed variants `(col ^ row) & 3` per mask.
  */
 export function drawPixelDirtTrailTile(
   ctx: CanvasRenderingContext2D,
@@ -190,8 +193,9 @@ export function drawPixelDirtTrailTile(
   palette: DirtTrailStyle,
   isClearing = false,
 ): void {
+  const variant = size > 0 ? ((Math.floor(x / size) ^ Math.floor(y / size)) & 3) : 0;
   if (typeof document !== "undefined" && size > 0) {
-    const key = `${palette.trailBase}:${palette.trailAlt}:${palette.trailEdge}:${palette.trailPebble}:${mask}:${isClearing ? 1 : 0}:${size}`;
+    const key = `${palette.trailBase}:${palette.trailAlt}:${palette.trailEdge}:${palette.trailPebble}:${mask}:${isClearing ? 1 : 0}:${size}:v${variant}`;
     let tile = getLruDirtTile(key);
     if (!tile) {
       const c = document.createElement("canvas");
@@ -199,7 +203,7 @@ export function drawPixelDirtTrailTile(
       c.height = size;
       const tctx = c.getContext("2d");
       if (tctx) {
-        renderPixelDirtTrailTileToCtx(tctx, 0, 0, size, mask, palette, isClearing);
+        renderPixelDirtTrailTileToCtx(tctx, 0, 0, size, mask, palette, isClearing, variant);
         setLruDirtTile(key, c);
         tile = c;
       }
@@ -212,7 +216,7 @@ export function drawPixelDirtTrailTile(
       return;
     }
   }
-  renderPixelDirtTrailTileToCtx(ctx, x, y, size, mask, palette, isClearing);
+  renderPixelDirtTrailTileToCtx(ctx, x, y, size, mask, palette, isClearing, variant);
 }
 
 /**

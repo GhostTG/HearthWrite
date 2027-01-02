@@ -1,18 +1,45 @@
 import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import { H, W } from "./engine";
 import { createTier3Rng } from "./tier3Cartography";
-import { createPixelGroundPattern, drawBuildingTransitionDecals, drawCrispPixelRoadTile, drawPixelAtlasSprite, getPixelAtlasTileCanvas, quantizeCompassDir, type PixelAtlasGenre } from "./atlasPixelAtlasLoader";
+import {
+  createPixelGroundPattern,
+  drawBuildingTransitionDecals,
+  drawCrispPixelRoadTile,
+  getPixelAtlasTileCanvas,
+  quantizeCompassDir,
+  type PixelAtlasGenre,
+} from "./atlasPixelAtlasLoader";
 import { drawPixelDirtTrailTile, renderTerrainMicroDetails } from "./atlasTerrainPatterns";
 import { pushPixelLight } from "./atlasLighting2d";
 import type { WebGL2PointLight } from "./atlasWebGL2Lighting";
 import type { EnvironmentStyle } from "./environmentSim";
+import { resamplePath, type SculptOp } from "./worldSculpt";
 import * as AT from "./pixelTileMapAutoTile";
-import * as PL from "./pixelTileMapPlacement";
-const { TILE, COLS, ROWS, SPRITE_SCALE, BIT_N, BIT_E, BIT_S, BIT_W, COMPASS_TO_RAD, hasAtlasSprite, makeGrid, inBounds, drawGridTile, drawTrueScaleSprite, mask4, renderAutoTiledWater, renderAutoTiledCliffs, renderAutoTiledRoadsAndBridges, renderAutoTiledWalls, canPlaceFootprint, markFootprint, frontingRoadMask, RADIAL_BUILDING_SLUGS, buildingSupportsDir } = AT;
-const { carveRoadLine, pickFrontingCompassDir } = PL;
-type PlacedSprite = AT.PlacedSprite; void AP; void H; void W; void createPixelGroundPattern; void drawBuildingTransitionDecals; void drawCrispPixelRoadTile; void drawPixelAtlasSprite; void getPixelAtlasTileCanvas; void quantizeCompassDir; void TILE; void COLS; void ROWS; void SPRITE_SCALE; void BIT_N; void BIT_E; void BIT_S; void BIT_W; void COMPASS_TO_RAD; void hasAtlasSprite; void makeGrid; void inBounds; void drawGridTile; void drawTrueScaleSprite; void mask4; void renderAutoTiledWater; void renderAutoTiledCliffs; void renderAutoTiledRoadsAndBridges; void renderAutoTiledWalls; void canPlaceFootprint; void markFootprint; void frontingRoadMask; void RADIAL_BUILDING_SLUGS; void buildingSupportsDir; void carveRoadLine; void pickFrontingCompassDir;
+import { carveSteppedRoad } from "./pixelTileMapPlacement";
 
-type EnvBiomePalette = {
+const {
+  TILE,
+  COLS,
+  ROWS,
+  SPRITE_SCALE,
+  BIT_N,
+  BIT_E,
+  BIT_S,
+  BIT_W,
+  makeGrid,
+  inBounds,
+  isInClearZone,
+  drawGridTile,
+  drawTrueScaleSprite,
+  mask4,
+  renderAutoTiledWater,
+  renderAutoTiledCliffs,
+  canPlaceFootprint,
+  markFootprint,
+} = AT;
+type PlacedSprite = AT.PlacedSprite;
+
+export type EnvBiomePalette = {
   primaryTrees: readonly string[];
   accentTrees: readonly string[];
   edgeUndergrowth: readonly string[];
@@ -26,84 +53,76 @@ type EnvBiomePalette = {
   canopyShade: string;
 };
 
+export type PixelEnvScene = {
+  genre: PixelAtlasGenre;
+  style: EnvironmentStyle;
+  grid: AT.TileCell[][];
+  palette: EnvBiomePalette;
+  clearingMask: boolean[][];
+  forestMask: number[][];
+  sprites: PlacedSprite[];
+  trailPolylines: Array<Array<[number, number]>>;
+  waterTiles: Array<[number, number]>;
+  bridgeCol: number;
+  bridgeRow: number;
+  focalC: number;
+  focalR: number;
+};
+
 const FOREST_SUB_BIOMES: readonly EnvBiomePalette[] = [
   {
-    // Emerald Oak Woods (classic RPG woodland: oaks + subtle birch accents)
     primaryTrees: ["n55-oak-grove", "n01-ancient-oak", "40-oak-tree"],
     accentTrees: ["n02-birch-grove", "n58-birch-thicket"],
     edgeUndergrowth: ["n19-fern-cluster", "n63-woodland-thicket", "n29-fallen-mossy-log", "44-bush"],
     meadowClusters: ["n22-wildflower-meadow", "n34-prairie-grass", "n65-meadow-shrub-flowers"],
     riparianProps: ["n66-riverside-reeds-shrubs", "n19-fern-cluster", "43-rock-mossy"],
     landmarks: ["n50-ranger-tent", "n44-standing-stones", "n52-trailhead-shrine", "f27-ruined-arch", "f35-stone-circle"],
-    trailBase: AP.c175,
-    trailAlt: AP.c176,
-    trailEdge: AP.c177,
-    trailPebble: AP.c178,
+    trailBase: AP.c175, trailAlt: AP.c176, trailEdge: AP.c177, trailPebble: AP.c178,
     canopyShade: "rgba(18, 42, 22, 0.24)",
   },
   {
-    // Deep Pine Timberland (evergreen conifers + mossy boulders)
     primaryTrees: ["n56-pine-stand", "41-pine-tree", "n07-redwood-giant"],
     accentTrees: ["n04-cypress-spire", "n01-ancient-oak"],
     edgeUndergrowth: ["n19-fern-cluster", "n29-fallen-mossy-log", "n37-boulder-cluster", "n63-woodland-thicket"],
     meadowClusters: ["n34-prairie-grass", "n63-woodland-thicket"],
     riparianProps: ["n66-riverside-reeds-shrubs", "43-rock-mossy", "n37-boulder-cluster"],
     landmarks: ["n50-ranger-tent", "n44-standing-stones", "n42-hotspring-geyser", "f37-camp"],
-    trailBase: AP.c179,
-    trailAlt: AP.c180,
-    trailEdge: AP.c181,
-    trailPebble: AP.c182,
+    trailBase: AP.c179, trailAlt: AP.c180, trailEdge: AP.c181, trailPebble: AP.c182,
     canopyShade: "rgba(14, 34, 24, 0.28)",
   },
   {
-    // Autumn Maple Hollow (warm amber maples + golden oaks)
     primaryTrees: ["n59-autumn-grove", "n12-autumn-maple"],
     accentTrees: ["n55-oak-grove", "n58-birch-thicket"],
     edgeUndergrowth: ["n64-berry-bramble-cluster", "n29-fallen-mossy-log", "n30-mushroom-fairy-ring", "n19-fern-cluster"],
     meadowClusters: ["n24-sunflower-patch", "n34-prairie-grass"],
     riparianProps: ["n66-riverside-reeds-shrubs", "43-rock-mossy"],
     landmarks: ["n52-trailhead-shrine", "n50-ranger-tent", "f27-ruined-arch", "n46-ruined-obelisk"],
-    trailBase: AP.c183,
-    trailAlt: AP.c184,
-    trailEdge: AP.c185,
-    trailPebble: AP.c186,
+    trailBase: AP.c183, trailAlt: AP.c184, trailEdge: AP.c185, trailPebble: AP.c186,
     canopyShade: "rgba(44, 28, 14, 0.22)",
   },
   {
-    // Blossom & Wisteria Glade (pastel spring grove — harmonious pinks/lavenders/birch)
     primaryTrees: ["n60-blossom-grove", "f18-blossom-tree"],
     accentTrees: ["n17-wisteria-arbor", "n02-birch-grove"],
     edgeUndergrowth: ["n65-meadow-shrub-flowers", "n19-fern-cluster", "n23-lavender-rows"],
     meadowClusters: ["n22-wildflower-meadow", "n65-meadow-shrub-flowers", "n23-lavender-rows"],
     riparianProps: ["n66-riverside-reeds-shrubs", "n19-fern-cluster", "43-rock-mossy"],
     landmarks: ["n52-trailhead-shrine", "n43-waterfall-pool", "n44-standing-stones", "f35-stone-circle"],
-    trailBase: AP.c187,
-    trailAlt: AP.c188,
-    trailEdge: AP.c189,
-    trailPebble: AP.c190,
+    trailBase: AP.c187, trailAlt: AP.c188, trailEdge: AP.c189, trailPebble: AP.c190,
     canopyShade: "rgba(32, 28, 42, 0.16)",
   },
   {
-    // River Willow & Birch Vale (lush riparian greens)
     primaryTrees: ["n58-birch-thicket", "n02-birch-grove", "n55-oak-grove"],
     accentTrees: ["n06-swamp-willow", "n01-ancient-oak"],
     edgeUndergrowth: ["n19-fern-cluster", "n66-riverside-reeds-shrubs", "n29-fallen-mossy-log", "44-bush"],
     meadowClusters: ["n22-wildflower-meadow", "n34-prairie-grass"],
     riparianProps: ["n06-swamp-willow", "n66-riverside-reeds-shrubs", "43-rock-mossy"],
     landmarks: ["n50-ranger-tent", "n43-waterfall-pool", "f37-camp", "n44-standing-stones"],
-    trailBase: AP.c191,
-    trailAlt: AP.c192,
-    trailEdge: AP.c193,
-    trailPebble: AP.c194,
+    trailBase: AP.c191, trailAlt: AP.c192, trailEdge: AP.c193, trailPebble: AP.c194,
     canopyShade: "rgba(16, 40, 26, 0.24)",
   },
 ];
 
-function selectEnvironmentPalette(
-  genre: PixelAtlasGenre,
-  style: EnvironmentStyle,
-  rng: () => number,
-): EnvBiomePalette {
+function selectEnvironmentPalette(genre: PixelAtlasGenre, style: EnvironmentStyle, rng: () => number): EnvBiomePalette {
   if (genre === "postApoc" || style === "battlefield") {
     return {
       primaryTrees: ["n13-deadwood-snag", "42-dead-tree"],
@@ -112,10 +131,7 @@ function selectEnvironmentPalette(
       meadowClusters: ["n34-prairie-grass", "n45-stone-cairn"],
       riparianProps: ["43-rock-mossy", "n37-boulder-cluster"],
       landmarks: genre === "postApoc" ? ["p20-vault-bunker", "n46-ruined-obelisk"] : ["n46-ruined-obelisk", "f27-ruined-arch", "f38-crypt"],
-      trailBase: AP.c195,
-      trailAlt: AP.c196,
-      trailEdge: AP.c197,
-      trailPebble: AP.c198,
+      trailBase: AP.c195, trailAlt: AP.c196, trailEdge: AP.c197, trailPebble: AP.c198,
       canopyShade: "rgba(30, 26, 22, 0.22)",
     };
   }
@@ -127,10 +143,7 @@ function selectEnvironmentPalette(
       meadowClusters: ["n35-alpine-heather", "n45-stone-cairn"],
       riparianProps: ["n37-boulder-cluster", "43-rock-mossy", "n40-ice-spire-cluster"],
       landmarks: ["n44-standing-stones", "n50-ranger-tent", "n52-trailhead-shrine", "n42-hotspring-geyser"],
-      trailBase: AP.c199,
-      trailAlt: AP.c200,
-      trailEdge: AP.c201,
-      trailPebble: AP.c202,
+      trailBase: AP.c199, trailAlt: AP.c200, trailEdge: AP.c201, trailPebble: AP.c202,
       canopyShade: "rgba(18, 28, 36, 0.22)",
     };
   }
@@ -142,10 +155,7 @@ function selectEnvironmentPalette(
       meadowClusters: ["n34-prairie-grass", "n22-wildflower-meadow"],
       riparianProps: ["n15-mangrove-roots", "n66-riverside-reeds-shrubs", "43-rock-mossy"],
       landmarks: ["n50-ranger-tent", "f27-ruined-arch", "n44-standing-stones"],
-      trailBase: AP.c203,
-      trailAlt: AP.c204,
-      trailEdge: AP.c205,
-      trailPebble: AP.c206,
+      trailBase: AP.c203, trailAlt: AP.c204, trailEdge: AP.c205, trailPebble: AP.c206,
       canopyShade: "rgba(20, 40, 28, 0.18)",
     };
   }
@@ -157,17 +167,13 @@ function selectEnvironmentPalette(
       meadowClusters: ["n34-prairie-grass", "n09-saguaro-cactus"],
       riparianProps: ["n05-tropical-palm", "n66-riverside-reeds-shrubs", "43-rock-mossy"],
       landmarks: ["n50-ranger-tent", "n46-ruined-obelisk", "n44-standing-stones"],
-      trailBase: AP.c207,
-      trailAlt: AP.c208,
-      trailEdge: AP.c209,
-      trailPebble: AP.c210,
+      trailBase: AP.c207, trailAlt: AP.c208, trailEdge: AP.c209, trailPebble: AP.c210,
       canopyShade: "rgba(48, 34, 16, 0.16)",
     };
   }
   return FOREST_SUB_BIOMES[Math.floor(rng() * FOREST_SUB_BIOMES.length)];
 }
 
-/** Deterministic smooth 2D value noise in [0, 1] for organic woodland massing. */
 function tileValueNoise(c: number, r: number, scale: number, seedOffset: number): number {
   const sx = c / scale + seedOffset;
   const sy = r / scale + seedOffset * 0.71;
@@ -189,59 +195,93 @@ function tileValueNoise(c: number, r: number, scale: number, seedOffset: number)
 }
 
 /**
- * Generates and renders a cohesive, grid-aligned v2 pixel-art Environment map
- * with seed-locked single-biome palettes, organic rivers/plateaus, worn-earth
- * footpaths + clean perpendicular bridges, a storytelling focal clearing vignette,
- * and spatially zoned woodland masses with uncluttered meadow breathing room.
+ * Carves an organic meandering wilderness trail across the map while keeping a straight
+ * perpendicular lock at the bridge crossing so 3-piece pixel bridges span cleanly.
  */
-export function renderPixelEnvironmentMap(
-  ctx: CanvasRenderingContext2D,
+function carveMeanderingTrail(
+  grid: AT.TileCell[][],
+  isVert: boolean,
+  anchorPos: number,
+  lockCoord: number,
+  rng: () => number,
+): Array<[number, number]> {
+  const amp = 2.0 + rng() * 1.4;
+  const phase = rng() * Math.PI * 2;
+  const poly: Array<[number, number]> = [];
+  if (isVert) {
+    let prevC = Math.max(2, Math.min(COLS - 3, anchorPos));
+    for (let r = 0; r < ROWS; r++) {
+      const nearWater = grid[r][prevC].water || Math.abs(r - lockCoord) <= 2;
+      const wave = Math.round(Math.sin((r / ROWS) * Math.PI * 1.85 + phase) * amp);
+      const target = nearWater ? anchorPos : Math.max(2, Math.min(COLS - 3, anchorPos + wave));
+      const c = nearWater ? prevC : prevC + Math.sign(target - prevC);
+      if (c !== prevC && inBounds(prevC, r)) {
+        grid[r][prevC].road = true;
+        poly.push([prevC, r]);
+      }
+      if (inBounds(c, r)) {
+        grid[r][c].road = true;
+        poly.push([c, r]);
+      }
+      prevC = c;
+    }
+  } else {
+    let prevR = Math.max(2, Math.min(ROWS - 3, anchorPos));
+    for (let c = 0; c < COLS; c++) {
+      const nearWater = grid[prevR][c].water || Math.abs(c - lockCoord) <= 2;
+      const wave = Math.round(Math.sin((c / COLS) * Math.PI * 1.85 + phase) * amp);
+      const target = nearWater ? anchorPos : Math.max(2, Math.min(ROWS - 3, anchorPos + wave));
+      const r = nearWater ? prevR : prevR + Math.sign(target - prevR);
+      if (r !== prevR && inBounds(c, prevR)) {
+        grid[prevR][c].road = true;
+        poly.push([c, prevR]);
+      }
+      if (inBounds(c, r)) {
+        grid[r][c].road = true;
+        poly.push([c, r]);
+      }
+      prevR = r;
+    }
+  }
+  return poly;
+}
+
+/**
+ * Pure, headless wilderness environment scene generator shared identically by
+ * live pixel rendering (`renderPixelEnvironmentMap`) and Edit-Mode extraction (`extractPixelEnvFeatures`).
+ */
+export function buildPixelEnvScene(
   genre: PixelAtlasGenre,
   style: EnvironmentStyle,
   seed: string,
-  outLights?: WebGL2PointLight[],
-): boolean {
-  // Let subterranean caverns use the specialized cavern SDF renderer
-  if (style === "crystal_grotto" || style === "mine_network") return false;
-
-  const groundPat = createPixelGroundPattern(ctx, genre, 64);
-  const probeWater = getPixelAtlasTileCanvas(genre, "11-water-deep", TILE);
-  const probeRoad = getPixelAtlasTileCanvas(genre, "23-road-h", TILE);
-  if (!groundPat || !probeWater || !probeRoad) return false;
-
-  const rng = createTier3Rng(`pixel-env-v4:${seed}:${style}:${genre}`);
+  sculptOps?: readonly SculptOp[],
+): PixelEnvScene {
+  const rng = createTier3Rng(`pixel-env-v5:${seed}:${style}:${genre}`);
   for (let i = 0; i < 8; i++) rng();
   const grid = makeGrid();
   const palette = selectEnvironmentPalette(genre, style, rng);
   const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)];
-
-  // Track organic dirt clearing tiles separately from roads
   const clearingMask: boolean[][] = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
 
-  // 1. COHESIVE MACRO GEOGRAPHY (Gentle meandering river, scenic pond, or highland pass)
+  // 1. MACRO GEOGRAPHY
   const envTopology: "vert_river" | "horiz_river" | "lake" | "cliff_only" =
     style === "desert_oasis"
       ? "lake"
       : style === "mountain_pass"
-        ? (rng() < 0.45 ? "cliff_only" : "vert_river")
-        : rng() < 0.38
-          ? "vert_river"
-          : rng() < 0.74
-            ? "horiz_river"
-            : "lake";
+        ? rng() < 0.45 ? "cliff_only" : "vert_river"
+        : rng() < 0.38 ? "vert_river" : rng() < 0.74 ? "horiz_river" : "lake";
 
   let bridgeCol = Math.floor(COLS * 0.5);
   let bridgeRow = Math.floor(ROWS * 0.5);
 
   if (envTopology === "vert_river") {
-    const baseCol = 9 + Math.floor(rng() * (COLS - 18)); // cols 9..20
+    const baseCol = 9 + Math.floor(rng() * (COLS - 18));
     const riverW = style === "coastline" ? 3 : 2;
     const amp = 1.6 + rng() * 1.4;
     const phase = rng() * Math.PI * 2;
-    bridgeRow = 6 + Math.floor(rng() * (ROWS - 12)); // clean bridge crossing row
+    bridgeRow = 6 + Math.floor(rng() * (ROWS - 12));
     let prevCenter = baseCol;
     for (let r = 0; r < ROWS; r++) {
-      // Keep a straight 3-row approach around bridgeRow so the bridge always spans cleanly
       const distBridge = Math.abs(r - bridgeRow);
       const rawOffset = Math.round(Math.sin((r / ROWS) * Math.PI * 1.6 + phase) * amp);
       const target = Math.max(4, Math.min(COLS - 6, baseCol + rawOffset));
@@ -249,13 +289,14 @@ export function renderPixelEnvironmentMap(
       const minC = Math.min(prevCenter, center);
       const maxC = Math.max(prevCenter, center) + riverW - 1;
       for (let c = minC; c <= maxC; c++) if (inBounds(c, r)) grid[r][c].water = true;
+      if (r === bridgeRow) bridgeCol = center;
       prevCenter = center;
     }
   } else if (envTopology === "horiz_river") {
-    const baseRow = 6 + Math.floor(rng() * (ROWS - 12)); // rows 6..12
+    const baseRow = 6 + Math.floor(rng() * (ROWS - 12));
     const amp = 1.3 + rng() * 1.1;
     const phase = rng() * Math.PI * 2;
-    bridgeCol = 8 + Math.floor(rng() * (COLS - 16)); // clean bridge crossing col
+    bridgeCol = 8 + Math.floor(rng() * (COLS - 16));
     let prevRow = baseRow;
     for (let c = 0; c < COLS; c++) {
       const distBridge = Math.abs(c - bridgeCol);
@@ -265,6 +306,7 @@ export function renderPixelEnvironmentMap(
       const minR = Math.min(prevRow, row);
       const maxR = Math.max(prevRow, row) + 1;
       for (let r = minR; r <= maxR; r++) if (inBounds(c, r)) grid[r][c].water = true;
+      if (c === bridgeCol) bridgeRow = row;
       prevRow = row;
     }
   } else if (envTopology === "lake") {
@@ -283,72 +325,59 @@ export function renderPixelEnvironmentMap(
     bridgeCol = lc;
   }
 
-  // 2. PRIMARY WINDING FOOTPATH (Carved BEFORE plateau so cliffs never collide parallel with roads!)
+  // 2. ORGANIC MEANDERING DIRT / COBBLE TRAILS (zero ruler-straight lines!)
+  const trailPolylines: Array<Array<[number, number]>> = [];
   if (envTopology === "horiz_river") {
-    // Clean N-S trail crossing the river squarely at bridgeCol with one gentle bend well clear of water
-    const bendSide = bridgeCol > COLS * 0.5 ? -1 : 1;
-    const bendOffset = 3 + Math.floor(rng() * 3);
-    const northTarget = Math.max(3, Math.min(COLS - 4, bridgeCol + bendSide * bendOffset));
-    carveRoadLine(grid, bridgeCol, 0, bridgeCol, ROWS - 1);
-    // Optional gentle branch well away from the river bank
+    trailPolylines.push(carveMeanderingTrail(grid, true, bridgeCol, bridgeRow, rng));
     if (rng() < 0.45) {
       const branchR = 2;
+      const sideEnd = bridgeCol > COLS * 0.5 ? 0 : COLS - 1;
       if (!grid[branchR][bridgeCol].water && !grid[branchR + 1][bridgeCol].water) {
-        carveRoadLine(grid, bridgeCol, branchR, northTarget > bridgeCol ? COLS - 1 : 0, branchR);
+        trailPolylines.push(carveSteppedRoad(grid, bridgeCol, branchR, sideEnd, branchR + 2, true));
       }
     }
   } else {
-    // Clean E-W trail crossing the river (or skirting the pond) squarely at bridgeRow
-    carveRoadLine(grid, 0, bridgeRow, COLS - 1, bridgeRow);
+    trailPolylines.push(carveMeanderingTrail(grid, false, bridgeRow, bridgeCol, rng));
   }
 
-  // 3. ORGANIC CORNER CLIFF PLATEAU (Strict 2-tile clearance from roads & water -> zero broken stair rows!)
+  // 3. ORGANIC CORNER CLIFF PLATEAU
   const hasPlateau = style === "mountain_pass" || envTopology === "cliff_only" || rng() < 0.42;
   if (hasPlateau) {
-    const quad = Math.floor(rng() * 4); // 0=NW, 1=NE, 2=SW, 3=SE
+    const quad = Math.floor(rng() * 4);
     const pw = 8 + Math.floor(rng() * 4);
     const ph = 5 + Math.floor(rng() * 3);
     const pc0 = quad === 0 || quad === 2 ? 0 : COLS - pw;
     const pr0 = quad === 0 || quad === 1 ? 0 : ROWS - ph;
     const pc1 = pc0 + pw - 1;
     const pr1 = pr0 + ph - 1;
-
     const isClearForPlateau = (c: number, r: number): boolean => {
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
           const nc = c + dc;
           const nr = r + dr;
-          if (!inBounds(nc, nr)) continue;
-          if (grid[nr][nc].water || grid[nr][nc].road) return false;
+          if (inBounds(nc, nr) && (grid[nr][nc].water || grid[nr][nc].road)) return false;
         }
       }
       return true;
     };
-
     for (let r = pr0; r <= pr1; r++) {
       for (let c = pc0; c <= pc1; c++) {
-        // Round the inner corner so the plateau looks organic rather than a rigid box
         const innerC = quad === 0 || quad === 2 ? pc1 : pc0;
         const innerR = quad === 0 || quad === 1 ? pr1 : pr0;
         if (Math.abs(c - innerC) + Math.abs(r - innerR) <= 1) continue;
-        if (inBounds(c, r) && isClearForPlateau(c, r)) {
-          grid[r][c].elev = 1;
-        }
+        if (inBounds(c, r) && isClearForPlateau(c, r)) grid[r][c].elev = 1;
       }
     }
   }
 
-  // 4. FOCAL STORYTELLING CLEARING VIGNETTE (Connected to main trail via dirt spur!)
-  const sprites: PlacedSprite[] = [];
+  // 4. FOCAL STORYTELLING CLEARING VIGNETTE + ORGANIC CURVED SPUR
+  const rawSprites: PlacedSprite[] = [];
   let focalC = -1;
   let focalR = -1;
   const candidateSpots: Array<{ c: number; r: number; distRoad: number }> = [];
-
   for (let r = 3; r < ROWS - 3; r++) {
     for (let c = 4; c < COLS - 4; c++) {
-      if (grid[r][c].elev > 0) continue;
-      if (!canPlaceFootprint(grid, c - 1, r - 1, 3, 3)) continue;
-      // Ensure 3x3 clearing doesn't straddle a cliff edge
+      if (grid[r][c].elev > 0 || !canPlaceFootprint(grid, c - 1, r - 1, 3, 3)) continue;
       let flat = true;
       for (let dr = -1; dr <= 1 && flat; dr++) {
         for (let dc = -1; dc <= 1 && flat; dc++) {
@@ -356,7 +385,6 @@ export function renderPixelEnvironmentMap(
         }
       }
       if (!flat) continue;
-      // Measure distance to nearest road tile (ideal: 3..6 tiles off the main trail)
       let minRoad = 99;
       for (let rr = 0; rr < ROWS; rr++) {
         for (let cc = 0; cc < COLS; cc++) {
@@ -366,9 +394,7 @@ export function renderPixelEnvironmentMap(
           }
         }
       }
-      if (minRoad >= 3 && minRoad <= 7) {
-        candidateSpots.push({ c, r, distRoad: minRoad });
-      }
+      if (minRoad >= 3 && minRoad <= 7) candidateSpots.push({ c, r, distRoad: minRoad });
     }
   }
 
@@ -377,8 +403,6 @@ export function renderPixelEnvironmentMap(
     focalC = chosen.c;
     focalR = chosen.r;
     markFootprint(grid, focalC - 1, focalR - 1, 3, 3);
-
-    // Paint a soft organic dirt clearing floor under the focal vignette
     for (let dr = -1; dr <= 1; dr++) {
       for (let dc = -1; dc <= 1; dc++) {
         if (Math.abs(dr) === 1 && Math.abs(dc) === 1 && rng() < 0.65) continue;
@@ -388,50 +412,45 @@ export function renderPixelEnvironmentMap(
       }
     }
 
-    // Connect clearing cleanly to the nearest non-water road tile via a short dirt spur
     let nearestRoad: { c: number; r: number } | null = null;
     let bestD = 99;
     for (let rr = 0; rr < ROWS; rr++) {
       for (let cc = 0; cc < COLS; cc++) {
         if (grid[rr][cc].road && !grid[rr][cc].water && grid[rr][cc].elev === 0) {
           const d = Math.abs(cc - focalC) + Math.abs(rr - focalR);
-          if (d < bestD) {
-            bestD = d;
-            nearestRoad = { c: cc, r: rr };
-          }
+          if (d < bestD) { bestD = d; nearestRoad = { c: cc, r: rr }; }
         }
       }
     }
     if (nearestRoad) {
-      // Only carve spur if it won't cross water or cliff
-      let cc = focalC;
-      let rr = focalR;
-      const spurCells: Array<[number, number]> = [];
+      // Dry-check stepped organic spur before committing to grid
+      const previewPts: Array<[number, number]> = [];
+      let sc = focalC;
+      let sr = focalR;
+      const dcT = Math.abs(nearestRoad.c - sc);
+      const drT = Math.abs(nearestRoad.r - sr);
+      const stepC = nearestRoad.c >= sc ? 1 : -1;
+      const stepR = nearestRoad.r >= sr ? 1 : -1;
+      let err = dcT - drT;
       let spurSafe = true;
-      while (cc !== nearestRoad.c && spurSafe) {
-        cc += nearestRoad.c > cc ? 1 : -1;
-        if (grid[rr][cc].water || grid[rr][cc].elev > 0) spurSafe = false;
-        else spurCells.push([cc, rr]);
+      let guard = 40;
+      while ((sc !== nearestRoad.c || sr !== nearestRoad.r) && spurSafe && guard-- > 0) {
+        if (sc === nearestRoad.c) sr += stepR;
+        else if (sr === nearestRoad.r) sc += stepC;
+        else if (err >= 0) { sc += stepC; err -= drT; }
+        else { sr += stepR; err += dcT; }
+        if (!inBounds(sc, sr) || grid[sr][sc].water || grid[sr][sc].elev > 0) spurSafe = false;
+        else previewPts.push([sc, sr]);
       }
-      while (rr !== nearestRoad.r && spurSafe) {
-        rr += nearestRoad.r > rr ? 1 : -1;
-        if (grid[rr][cc].water || grid[rr][cc].elev > 0) spurSafe = false;
-        else spurCells.push([cc, rr]);
-      }
-      if (spurSafe) {
-        for (const [sc, sr] of spurCells) grid[sr][sc].road = true;
+      if (spurSafe && previewPts.length > 0) {
+        for (const [pc, pr] of previewPts) grid[pr][pc].road = true;
+        trailPolylines.push([[focalC, focalR], ...previewPts]);
       }
     }
 
-    // Place the focal landmark + story-consistent companion vignette props
     const landmarkSlug =
-      genre === "scifi"
-        ? "08-outpost"
-        : genre === "contemporary"
-          ? "n50-ranger-tent"
-          : pick(palette.landmarks);
-
-    sprites.push({
+      genre === "scifi" ? "08-outpost" : genre === "contemporary" ? "n50-ranger-tent" : pick(palette.landmarks);
+    rawSprites.push({
       genre: landmarkSlug.startsWith("f") || landmarkSlug.startsWith("n") ? "fantasy" : genre,
       slug: landmarkSlug,
       x: focalC * TILE + TILE * 0.5,
@@ -441,65 +460,29 @@ export function renderPixelEnvironmentMap(
     });
 
     if (landmarkSlug === "n50-ranger-tent" || landmarkSlug === "f37-camp") {
-      // Complete camp vignette: campfire + fallen log seat + wood-chopping stump
-      sprites.push({
-        genre: "fantasy",
-        slug: "n49-woodland-campfire",
-        x: (focalC + 0.95) * TILE,
-        y: (focalR + 0.85) * TILE,
-        scaleMul: 0.82,
-        layer: "prop",
-      });
-      sprites.push({
-        genre: "fantasy",
-        slug: "n29-fallen-mossy-log",
-        x: (focalC - 0.75) * TILE,
-        y: (focalR + 1.1) * TILE,
-        scaleMul: 0.72,
-        layer: "prop",
-      });
-      sprites.push({
-        genre: "fantasy",
-        slug: "n18-giant-sequoia-stump",
-        x: (focalC + 1.35) * TILE,
-        y: (focalR - 0.25) * TILE,
-        scaleMul: 0.65,
-        layer: "prop",
-      });
+      rawSprites.push(
+        { genre: "fantasy", slug: "n49-woodland-campfire", x: (focalC + 0.95) * TILE, y: (focalR + 0.85) * TILE, scaleMul: 0.82, layer: "prop" },
+        { genre: "fantasy", slug: "n29-fallen-mossy-log", x: (focalC - 0.75) * TILE, y: (focalR + 1.1) * TILE, scaleMul: 0.72, layer: "prop" },
+        { genre: "fantasy", slug: "n18-giant-sequoia-stump", x: (focalC + 1.35) * TILE, y: (focalR - 0.25) * TILE, scaleMul: 0.65, layer: "prop" },
+      );
     } else if (landmarkSlug.startsWith("n44") || landmarkSlug.startsWith("n52") || landmarkSlug.startsWith("f35") || landmarkSlug.startsWith("n46")) {
-      // Ancient ruin/shrine vignette: flanking cairns / mossy stones
-      sprites.push({
-        genre: "fantasy",
-        slug: "n45-stone-cairn",
-        x: (focalC - 0.9) * TILE,
-        y: (focalR + 0.95) * TILE,
-        scaleMul: 0.7,
-        layer: "prop",
-      });
-      sprites.push({
-        genre: "fantasy",
-        slug: "43-rock-mossy",
-        x: (focalC + 1.05) * TILE,
-        y: (focalR + 0.8) * TILE,
-        scaleMul: 0.68,
-        layer: "prop",
-      });
+      rawSprites.push(
+        { genre: "fantasy", slug: "n45-stone-cairn", x: (focalC - 0.9) * TILE, y: (focalR + 0.95) * TILE, scaleMul: 0.7, layer: "prop" },
+        { genre: "fantasy", slug: "43-rock-mossy", x: (focalC + 1.05) * TILE, y: (focalR + 0.8) * TILE, scaleMul: 0.68, layer: "prop" },
+      );
     }
   }
 
-  // 5. CONTINUOUS WOODLAND DENSITY FIELD (Cohesive forest masses + uncluttered meadow center!)
+  // 5. CONTINUOUS WOODLAND DENSITY FIELD
   const noiseSeed = rng() * 100;
   const forestMask: number[][] = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
-      // Natural perimeter framing: woods naturally thicken toward outer edges & corners
       const edgeDist = Math.min(c, COLS - 1 - c, r, ROWS - 1 - r);
       const edgeBias = edgeDist <= 2 ? 0.34 : edgeDist <= 4 ? 0.16 : -0.06;
       const n1 = tileValueNoise(c, r, 5.2, noiseSeed);
       const n2 = tileValueNoise(c, r, 2.6, noiseSeed + 17.3) * 0.28;
       let val = n1 * 0.78 + n2 + edgeBias;
-
-      // Carve generous sunlit breathing room around focal clearing so it reads as a true glade
       if (focalC >= 0) {
         const dFocal = Math.hypot(c - focalC, r - focalR);
         if (dFocal < 3.6) val -= 0.55;
@@ -509,17 +492,179 @@ export function renderPixelEnvironmentMap(
     }
   }
 
-  // 6. BASE PIXEL GROUND -> WORLD MICRO-DETAILS -> SUBTLE CANOPY FLOOR SHADING -> CLEARING EARTH -> WATER -> CLIFFS -> DIRT TRAILS & BRIDGES
+  // 6. ECOLOGICALLY ZONED SPRITE PLACEMENT
+  const meadowPatches: Array<{ c: number; r: number; slug: string }> = [];
+  for (let attempt = 0; attempt < 20 && meadowPatches.length < 2; attempt++) {
+    const mc = 3 + Math.floor(rng() * (COLS - 6));
+    const mr = 3 + Math.floor(rng() * (ROWS - 6));
+    if (grid[mr][mc].water || grid[mr][mc].road || grid[mr][mc].occupied || clearingMask[mr][mc]) continue;
+    if (forestMask[mr][mc] >= 0.42) continue;
+    if (meadowPatches.some((p) => Math.hypot(p.c - mc, p.r - mr) < 7)) continue;
+    meadowPatches.push({ c: mc, r: mr, slug: pick(palette.meadowClusters) });
+  }
+
+  const hasAdj = (c: number, r: number, pred: (cell: AT.TileCell) => boolean): boolean =>
+    (inBounds(c - 1, r) && pred(grid[r][c - 1])) ||
+    (inBounds(c + 1, r) && pred(grid[r][c + 1])) ||
+    (inBounds(c, r - 1) && pred(grid[r - 1][c])) ||
+    (inBounds(c, r + 1) && pred(grid[r + 1][c]));
+  const pushNat = (slug: string, c: number, r: number, jMin: number, jSpan: number, scaleMul: number) => {
+    rawSprites.push({
+      genre: slug.startsWith("f") || slug.startsWith("n") ? "fantasy" : genre,
+      slug,
+      x: c * TILE + TILE * (jMin + rng() * jSpan),
+      y: r * TILE + TILE * (jMin + rng() * jSpan),
+      scaleMul,
+      flipX: rng() < 0.5,
+      layer: "prop",
+    });
+  };
+
+  const waterTiles: Array<[number, number]> = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = grid[r][c];
+      if (cell.water) {
+        waterTiles.push([c, r]);
+        if (!cell.road && !hasAdj(c, r, (n) => n.road) && mask4(grid, c, r, (n) => n.water, true) !== 15 && rng() < 0.18) {
+          pushNat(rng() < 0.58 ? "n21-lily-pads-lotus" : "n20-cattails-reeds", c, r, 0.32, 0.36, 0.7);
+        }
+        continue;
+      }
+      if (cell.road || cell.occupied || clearingMask[r][c]) continue;
+      if (cell.elev > 0 && mask4(grid, c, r, (n) => n.elev > 0, true) !== 15) continue;
+
+      const nearRoad = hasAdj(c, r, (n) => n.road);
+      const nearWater = hasAdj(c, r, (n) => n.water);
+      const density = forestMask[r][c];
+      const roll = rng();
+
+      if (density >= 0.62 && !nearRoad) {
+        if (roll < 0.68) pushNat(rng() < 0.78 ? pick(palette.primaryTrees) : pick(palette.accentTrees), c, r, 0.25, 0.5, 1.05 + rng() * 0.25);
+        continue;
+      }
+      if (density >= 0.44) {
+        if (!nearRoad && roll < 0.24) pushNat(rng() < 0.72 ? pick(palette.primaryTrees) : pick(palette.accentTrees), c, r, 0.28, 0.44, 0.92 + rng() * 0.22);
+        else if (roll < 0.42) pushNat(pick(palette.edgeUndergrowth), c, r, 0.3, 0.4, 0.68 + rng() * 0.16);
+        continue;
+      }
+      if (nearWater && !nearRoad && roll < 0.22) {
+        const slug = pick(palette.riparianProps);
+        pushNat(slug, c, r, 0.3, 0.4, slug.includes("willow") || slug.includes("palm") ? 0.96 : 0.7);
+        continue;
+      }
+      const matchedPatch = meadowPatches.find((p) => Math.hypot(p.c - c, p.r - r) <= 1.5);
+      if (matchedPatch && roll < 0.58) pushNat(matchedPatch.slug, c, r, 0.3, 0.4, 0.68 + rng() * 0.14);
+    }
+  }
+
+  const sprites = sculptOps?.length
+    ? rawSprites.filter((sp) => !isInClearZone(sp.x, sp.y, sculptOps))
+    : rawSprites;
+
+  return { genre, style, grid, palette, clearingMask, forestMask, sprites, trailPolylines, waterTiles, bridgeCol, bridgeRow, focalC, focalR };
+}
+
+function classifyEnvSpriteOp(sp: PlacedSprite): SculptOp["k"] | null {
+  const s = sp.slug;
+  if (/(campfire|f37-camp)/.test(s)) return "cave_torch";
+  if (/(ranger-tent|outpost|bunker)/.test(s)) return "cave_camp";
+  if (/(standing-stones|stone-circle|ruined-arch|obelisk|shrine|crypt)/.test(s)) return "cave_ruins";
+  if (/(waterfall-pool)/.test(s)) return "cave_waterfall";
+  if (/(hotspring|geyser)/.test(s)) return "cave_geyser";
+  if (/(cairn)/.test(s)) return "cave_cairn";
+  if (/(mushroom)/.test(s)) return "cave_mushroom";
+  if (/(oak|pine|birch|grove|maple|blossom|willow|palm|cypress|redwood|tree|deadwood|olive)/.test(s)) return "cave_tree";
+  return null;
+}
+
+/**
+ * Emits deterministic `SculptOp[]` directly from `buildPixelEnvScene` so Edit Mode
+ * matches the actual generated wilderness trails, rivers, bridges, landmarks, and groves.
+ */
+export function extractPixelEnvFeatures(
+  seed: string,
+  style: EnvironmentStyle = "forest_glade",
+  genre: PixelAtlasGenre = "fantasy",
+  sculptOps?: readonly SculptOp[],
+): SculptOp[] {
+  const scene = buildPixelEnvScene(genre, style, seed);
+  let seq = 0;
+  const pid = (tag: string) => `proc_dungeon_${tag}_${seq++}`;
+  const toNorm = (c: number, r: number): [number, number] => [
+    Math.max(0.02, Math.min(0.98, (c * TILE + TILE * 0.5) / W)),
+    Math.max(0.02, Math.min(0.98, (r * TILE + TILE * 0.5) / H)),
+  ];
+  const ops: SculptOp[] = [{ id: "proc_blank", k: "blank", x: 0.5, y: 0.5, r: 0.1, s: 1 }];
+
+  for (const trail of scene.trailPolylines) {
+    if (trail.length < 2) continue;
+    const pts = resamplePath(trail.map(([c, r]) => toNorm(c, r)), 0.025);
+    if (pts.length >= 2) {
+      const mid = pts[Math.floor(pts.length * 0.5)];
+      ops.push({ id: pid("trail"), k: "cave_carve", x: mid[0], y: mid[1], r: 0.032, s: 1, pts });
+    }
+  }
+  if (scene.waterTiles.length > 0) {
+    const id = pid("pool");
+    const midWater = scene.waterTiles[Math.floor(scene.waterTiles.length * 0.5)];
+    const [wx, wy] = toNorm(midWater[0], midWater[1]);
+    if (!isInClearZone(wx * W, wy * H, sculptOps)) {
+      ops.push({ id, k: "cave_pool", x: wx, y: wy, r: 0.048, s: 1 });
+    }
+  }
+  if (inBounds(scene.bridgeCol, scene.bridgeRow) && scene.grid[scene.bridgeRow][scene.bridgeCol].water && scene.grid[scene.bridgeRow][scene.bridgeCol].road) {
+    const id = pid("bridge");
+    const [bx, by] = toNorm(scene.bridgeCol, scene.bridgeRow);
+    if (!isInClearZone(bx * W, by * H, sculptOps)) {
+      ops.push({ id, k: "cave_bridge", x: bx, y: by, r: 0.052, s: 1 });
+    }
+  }
+  for (const sp of scene.sprites) {
+    const k = classifyEnvSpriteOp(sp);
+    if (!k) continue;
+    const id = pid(k.replace("cave_", ""));
+    if (isInClearZone(sp.x, sp.y, sculptOps)) continue;
+    ops.push({
+      id,
+      k,
+      x: Math.max(0.02, Math.min(0.98, sp.x / W)),
+      y: Math.max(0.02, Math.min(0.98, sp.y / H)),
+      r: k === "cave_tree" ? 0.038 : 0.044,
+      s: 1,
+    });
+  }
+  return ops;
+}
+
+export function renderPixelEnvironmentMap(
+  ctx: CanvasRenderingContext2D,
+  genre: PixelAtlasGenre,
+  style: EnvironmentStyle,
+  seed: string,
+  outLights?: WebGL2PointLight[],
+  sculptOps?: readonly SculptOp[],
+): boolean {
+  if (style === "crystal_grotto" || style === "mine_network") return false;
+
+  const groundPat = createPixelGroundPattern(ctx, genre, 64);
+  const probeWater = getPixelAtlasTileCanvas(genre, "11-water-deep", TILE);
+  const probeRoad = getPixelAtlasTileCanvas(genre, "23-road-h", TILE);
+  if (!groundPat || !probeWater || !probeRoad) return false;
+
+  const scene = buildPixelEnvScene(genre, style, seed, sculptOps);
+  const { grid, palette, clearingMask, forestMask, sprites, bridgeCol, bridgeRow, focalC, focalR } = scene;
+
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = groundPat;
   ctx.fillRect(0, 0, W, H);
   ctx.restore();
   renderTerrainMicroDetails(ctx, genre, W, H, seed);
+
+  // Merged organic woodland canopy shade
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-
-  // Ground dense woodland canopies with a single merged organic moss-shade silhouette (zero grid edges or overlap rings!)
   ctx.fillStyle = palette.canopyShade;
   ctx.beginPath();
   const shadeR = TILE * 0.74;
@@ -529,6 +674,7 @@ export function renderPixelEnvironmentMap(
       if (forestMask[r][c] >= 0.56) {
         const cx = c * TILE + TILE * 0.5;
         const cy = r * TILE + TILE * 0.5;
+        if (isInClearZone(cx, cy, sculptOps)) continue;
         ctx.moveTo(cx + shadeR, cy);
         ctx.arc(cx, cy, shadeR, 0, Math.PI * 2);
       }
@@ -537,19 +683,11 @@ export function renderPixelEnvironmentMap(
   ctx.fill();
   ctx.restore();
 
-  // Paint soft organic worn-earth focal clearing ellipse (no hard square block edges!)
+  // Soft worn-earth focal clearing ellipse
   if (focalC >= 0 && focalR >= 0) {
     ctx.save();
     ctx.beginPath();
-    ctx.ellipse(
-      focalC * TILE + TILE * 0.5,
-      focalR * TILE + TILE * 0.5,
-      TILE * 1.48,
-      TILE * 1.28,
-      0,
-      0,
-      Math.PI * 2,
-    );
+    ctx.ellipse(focalC * TILE + TILE * 0.5, focalR * TILE + TILE * 0.5, TILE * 1.48, TILE * 1.28, 0, 0, Math.PI * 2);
     ctx.clip();
     for (let r = Math.max(0, focalR - 2); r <= Math.min(ROWS - 1, focalR + 2); r++) {
       for (let c = Math.max(0, focalC - 2); c <= Math.min(COLS - 1, focalC + 2); c++) {
@@ -564,7 +702,7 @@ export function renderPixelEnvironmentMap(
   renderAutoTiledWater(ctx, grid, genre);
   renderAutoTiledCliffs(ctx, grid, genre);
 
-  // Render wilderness dirt footpaths + crisp 3-piece pixel bridges over water
+  // Render meandering dirt footpaths & bridges
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const cell = grid[r][c];
@@ -576,7 +714,7 @@ export function renderPixelEnvironmentMap(
         const hasS = (m & BIT_S) !== 0;
         const hasE = (m & BIT_E) !== 0;
         const hasW = (m & BIT_W) !== 0;
-        const horiz = (hasE && hasW) ? true : (hasN && hasS) ? false : (hasE || hasW);
+        const horiz = hasE && hasW ? true : hasN && hasS ? false : hasE || hasW;
         if (horiz) {
           const prevW = inBounds(c - 1, r) && grid[r][c - 1].water;
           const nextW = inBounds(c + 1, r) && grid[r][c + 1].water;
@@ -591,10 +729,7 @@ export function renderPixelEnvironmentMap(
         continue;
       }
 
-      // Skip overwriting cliff stairs
       if (cell.elev > 0 && mask4(grid, c, r, (n) => n.elev > 0, true) !== 15) continue;
-
-      // Use crisp dirt trail for natural wilds; use genre road for sci-fi/postApoc industrial
       if (genre === "scifi" || style === "industrial") {
         drawCrispPixelRoadTile(ctx, genre, c * TILE, r * TILE, TILE, m, false);
       } else {
@@ -603,139 +738,6 @@ export function renderPixelEnvironmentMap(
     }
   }
 
-  // 7. ECOLOGICALLY ZONED SPRITE PLACEMENT (Zero random confetti!)
-  // Pre-pick 2 small intentional meadow wildflower/grass patch centers in open meadow
-  const meadowPatches: Array<{ c: number; r: number; slug: string }> = [];
-  for (let attempt = 0; attempt < 20 && meadowPatches.length < 2; attempt++) {
-    const mc = 3 + Math.floor(rng() * (COLS - 6));
-    const mr = 3 + Math.floor(rng() * (ROWS - 6));
-    if (grid[mr][mc].water || grid[mr][mc].road || grid[mr][mc].occupied || clearingMask[mr][mc]) continue;
-    if (forestMask[mr][mc] >= 0.42) continue;
-    if (meadowPatches.some((p) => Math.hypot(p.c - mc, p.r - mr) < 7)) continue;
-    meadowPatches.push({ c: mc, r: mr, slug: pick(palette.meadowClusters) });
-  }
-
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const cell = grid[r][c];
-
-      // A) Shallow water bank flora (lily pads & cattails strictly along banks, clear of bridges)
-      if (cell.water && !cell.road) {
-        const nearBridge =
-          (inBounds(c - 1, r) && grid[r][c - 1].road) ||
-          (inBounds(c + 1, r) && grid[r][c + 1].road) ||
-          (inBounds(c, r - 1) && grid[r - 1][c].road) ||
-          (inBounds(c, r + 1) && grid[r + 1][c].road);
-        const wm = mask4(grid, c, r, (n) => n.water, true);
-        if (!nearBridge && wm !== 15 && rng() < 0.18) {
-          sprites.push({
-            genre: "fantasy",
-            slug: rng() < 0.58 ? "n21-lily-pads-lotus" : "n20-cattails-reeds",
-            x: c * TILE + TILE * (0.32 + rng() * 0.36),
-            y: r * TILE + TILE * (0.32 + rng() * 0.36),
-            scaleMul: 0.7,
-            flipX: rng() < 0.5,
-            layer: "prop",
-          });
-        }
-        continue;
-      }
-
-      if (cell.road || cell.occupied || clearingMask[r][c]) continue;
-      // Keep cliff walls crisp and uncluttered
-      if (cell.elev > 0 && mask4(grid, c, r, (n) => n.elev > 0, true) !== 15) continue;
-
-      const nearRoad =
-        (inBounds(c - 1, r) && grid[r][c - 1].road) ||
-        (inBounds(c + 1, r) && grid[r][c + 1].road) ||
-        (inBounds(c, r - 1) && grid[r - 1][c].road) ||
-        (inBounds(c, r + 1) && grid[r + 1][c].road);
-      const nearWater =
-        (inBounds(c - 1, r) && grid[r][c - 1].water) ||
-        (inBounds(c + 1, r) && grid[r][c + 1].water) ||
-        (inBounds(c, r - 1) && grid[r - 1][c].water) ||
-        (inBounds(c, r + 1) && grid[r + 1][c].water);
-
-      const density = forestMask[r][c];
-      const roll = rng();
-
-      // B) Dense Woodland Core: cohesive overlapping canopy (78% primary, 22% harmonious accent)
-      if (density >= 0.62 && !nearRoad) {
-        if (roll < 0.68) {
-          const slug = rng() < 0.78 ? pick(palette.primaryTrees) : pick(palette.accentTrees);
-          sprites.push({
-            genre: slug.startsWith("f") || slug.startsWith("n") ? "fantasy" : genre,
-            slug,
-            x: c * TILE + TILE * (0.25 + rng() * 0.5),
-            y: r * TILE + TILE * (0.25 + rng() * 0.5),
-            scaleMul: 1.05 + rng() * 0.25,
-            flipX: rng() < 0.5,
-            layer: "prop",
-          });
-        }
-        continue;
-      }
-
-      // C) Forest Edge Fringe: softer tree taper + woodland undergrowth tucked strictly at forest border
-      if (density >= 0.44) {
-        if (!nearRoad && roll < 0.24) {
-          const slug = rng() < 0.72 ? pick(palette.primaryTrees) : pick(palette.accentTrees);
-          sprites.push({
-            genre: slug.startsWith("f") || slug.startsWith("n") ? "fantasy" : genre,
-            slug,
-            x: c * TILE + TILE * (0.28 + rng() * 0.44),
-            y: r * TILE + TILE * (0.28 + rng() * 0.44),
-            scaleMul: 0.92 + rng() * 0.22,
-            flipX: rng() < 0.5,
-            layer: "prop",
-          });
-        } else if (roll < 0.42) {
-          const slug = pick(palette.edgeUndergrowth);
-          sprites.push({
-            genre: slug.startsWith("f") || slug.startsWith("n") ? "fantasy" : genre,
-            slug,
-            x: c * TILE + TILE * (0.3 + rng() * 0.4),
-            y: r * TILE + TILE * (0.3 + rng() * 0.4),
-            scaleMul: 0.68 + rng() * 0.16,
-            flipX: rng() < 0.5,
-            layer: "prop",
-          });
-        }
-        continue;
-      }
-
-      // D) Riparian Bank Zone: reeds, mossy rocks, occasional shoreline willow
-      if (nearWater && !nearRoad && roll < 0.22) {
-        const slug = pick(palette.riparianProps);
-        sprites.push({
-          genre: slug.startsWith("f") || slug.startsWith("n") ? "fantasy" : genre,
-          slug,
-          x: c * TILE + TILE * (0.3 + rng() * 0.4),
-          y: r * TILE + TILE * (0.3 + rng() * 0.4),
-          scaleMul: slug.includes("willow") || slug.includes("palm") ? 0.96 : 0.7,
-          flipX: rng() < 0.5,
-          layer: "prop",
-        });
-        continue;
-      }
-
-      // E) Open Meadow: mostly clean negative space + 2 intentional cohesive flower/grass patches
-      const matchedPatch = meadowPatches.find((p) => Math.hypot(p.c - c, p.r - r) <= 1.5);
-      if (matchedPatch && roll < 0.58) {
-        sprites.push({
-          genre: matchedPatch.slug.startsWith("f") || matchedPatch.slug.startsWith("n") ? "fantasy" : genre,
-          slug: matchedPatch.slug,
-          x: c * TILE + TILE * (0.3 + rng() * 0.4),
-          y: r * TILE + TILE * (0.3 + rng() * 0.4),
-          scaleMul: 0.68 + rng() * 0.14,
-          flipX: rng() < 0.5,
-          layer: "prop",
-        });
-      }
-    }
-  }
-
-  // Ground transition decals strictly beneath focal environment landmarks (matched to biome trail surface!)
   const isWildDirt = genre !== "scifi" && style !== "industrial";
   for (const sp of sprites) {
     if (sp.layer === "building") {
@@ -747,32 +749,23 @@ export function renderPixelEnvironmentMap(
         TILE * 1.35 * sp.scaleMul,
         sp.facingDir ?? quantizeCompassDir(sp.rotRad ?? 0),
         isWildDirt
-          ? {
-              roadSurface: "dirt",
-              dirtPalette: {
-                base: palette.trailBase,
-                alt: palette.trailAlt,
-                edge: palette.trailEdge,
-                pebble: palette.trailPebble,
-              },
-            }
+          ? { roadSurface: "dirt", dirtPalette: { base: palette.trailBase, alt: palette.trailAlt, edge: palette.trailEdge, pebble: palette.trailPebble } }
           : { roadSurface: "road" },
       );
     }
   }
 
-  sprites.sort((a, b) => a.y - b.y);
-  for (const sp of sprites) {
+  const sortedSprites = [...sprites].sort((a, b) => a.y - b.y);
+  for (const sp of sortedSprites) {
     drawTrueScaleSprite(ctx, sp.genre, sp.slug, sp.x, sp.y, sp.scaleMul, sp.rotRad ?? 0, sp.flipX ?? false);
   }
 
-  // Collect genuine campfire, shrine, beacon & trailhead lantern emitters for dynamic lighting
   if (outLights) {
-    for (const sp of sprites) {
+    for (const sp of sortedSprites) {
       if (/(campfire|f37-camp)/.test(sp.slug)) {
         pushPixelLight(outLights, { x: sp.x, y: sp.y, z: 36, radius: 152, color: [1.0, 0.54, 0.16], intensity: 1.2 }, 40);
       } else if (/(shrine|ranger-tent)/.test(sp.slug)) {
-        pushPixelLight(outLights, { x: sp.x, y: sp.y, z: 40, radius: 128, color: [1.0, 0.72, 0.30], intensity: 0.96 }, 56);
+        pushPixelLight(outLights, { x: sp.x, y: sp.y, z: 40, radius: 128, color: [1.0, 0.72, 0.3], intensity: 0.96 }, 56);
       } else if (/(standing-stones|stone-circle|hotspring|ruined-arch|obelisk)/.test(sp.slug)) {
         pushPixelLight(outLights, { x: sp.x, y: sp.y, z: 44, radius: 124, color: [0.34, 0.88, 0.82], intensity: 0.92 }, 60);
       } else if (/(outpost|bunker)/.test(sp.slug)) {
@@ -781,10 +774,18 @@ export function renderPixelEnvironmentMap(
         pushPixelLight(outLights, { x: sp.x, y: sp.y, z: 32, radius: 88, color: [0.54, 0.82, 1.0], intensity: 0.72 }, 72);
       }
     }
-    const bridgeColor: readonly [number, number, number] = genre === "scifi" ? [0.28, 0.86, 1.0] : [1.0, 0.70, 0.30];
-    pushPixelLight(outLights, { x: bridgeCol * TILE + TILE * 0.5, y: bridgeRow * TILE + TILE * 0.5, z: 42, radius: 112, color: bridgeColor, intensity: 0.82 }, 84);
+    const bridgeColor: readonly [number, number, number] = genre === "scifi" ? [0.28, 0.86, 1.0] : [1.0, 0.7, 0.3];
+    const bx = bridgeCol * TILE + TILE * 0.5;
+    const by = bridgeRow * TILE + TILE * 0.5;
+    if (!isInClearZone(bx, by, sculptOps)) {
+      pushPixelLight(outLights, { x: bx, y: by, z: 42, radius: 112, color: bridgeColor, intensity: 0.82 }, 84);
+    }
     if (focalC >= 0 && focalR >= 0) {
-      pushPixelLight(outLights, { x: focalC * TILE + TILE * 0.5, y: focalR * TILE + TILE * 0.5, z: 40, radius: 120, color: bridgeColor, intensity: 0.84 }, 64);
+      const fx = focalC * TILE + TILE * 0.5;
+      const fy = focalR * TILE + TILE * 0.5;
+      if (!isInClearZone(fx, fy, sculptOps)) {
+        pushPixelLight(outLights, { x: fx, y: fy, z: 40, radius: 120, color: bridgeColor, intensity: 0.84 }, 64);
+      }
     }
   }
   return true;

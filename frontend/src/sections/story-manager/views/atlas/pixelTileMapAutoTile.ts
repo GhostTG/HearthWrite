@@ -12,6 +12,7 @@
 ============================================================================ */
 
 import { H, W } from "./engine";
+import type { SculptOp } from "./worldSculpt";
 import {
   drawCrispPixelRoadTile,
   drawPixelAtlasSprite,
@@ -89,6 +90,22 @@ export function makeGrid(): TileCell[][] {
 
 export function inBounds(c: number, r: number): boolean {
   return c >= 0 && c < COLS && r >= 0 && r < ROWS;
+}
+
+/** Returns true if world-pixel point `(wx, wy)` falls inside any user `clear_zone` mask. */
+export function isInClearZone(
+  wx: number,
+  wy: number,
+  sculptOps?: readonly SculptOp[],
+  padPx = 0,
+): boolean {
+  if (!sculptOps?.length) return false;
+  for (const op of sculptOps) {
+    if (op.k !== "clear_zone") continue;
+    const rad = Math.max(12, op.r * W * 0.9) + padPx;
+    if (Math.hypot(wx - op.x * W, wy - op.y * H) <= rad) return true;
+  }
+  return false;
 }
 
 export function drawGridTile(
@@ -613,8 +630,14 @@ export const RADIAL_BUILDING_SLUGS = new Set([
   "p25-water-tower",
 ]);
 
-export function buildingSupportsDir(genre: PixelAtlasGenre, slug: string, dir: PixelAtlasCompassDir): boolean {
+export function buildingSupportsDir(
+  genre: PixelAtlasGenre,
+  slug: string,
+  dir: PixelAtlasCompassDir,
+  assumeDirectional = false,
+): boolean {
   if (dir === "s" || RADIAL_BUILDING_SLUGS.has(slug)) return true;
+  if (assumeDirectional) return dir === "n" || dir === "e" || dir === "w";
   if (hasAtlasSprite(genre, `${slug}-${dir}`)) return true;
   if (dir === "w" && hasAtlasSprite(genre, `${slug}-e`)) return true;
   return false;
