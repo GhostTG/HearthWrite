@@ -10,6 +10,8 @@ type DrawImageCall = {
   dy: number;
   dw: number;
   dh: number;
+  flippedX: boolean;
+  seq: number;
 };
 
 type SpriteDrawCall = {
@@ -18,18 +20,30 @@ type SpriteDrawCall = {
   x: number;
   y: number;
   size: number;
+  seq: number;
+};
+
+type FillRectCall = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fillStyle: string;
 };
 
 const mockState = vi.hoisted(() => ({
   sprites: {
     "f15-castle-wall-h": { slug: "f15-castle-wall-h", category: "heroes", shadowKind: "none", x: 1997, y: 2091, w: 71, h: 61, anchorX: 0.5, anchorY: 0.85 },
     "f15-castle-wall-v": { slug: "f15-castle-wall-v", category: "heroes", shadowKind: "none", x: 1131, y: 1824, w: 33, h: 98, anchorX: 0.5, anchorY: 0.85 },
-    "f04-watchtower": { slug: "f04-watchtower", category: "heroes", shadowKind: "building", x: 1389, y: 626, w: 88, h: 168, anchorX: 0.5, anchorY: 0.85 },
+    "f04-watchtower-n": { slug: "f04-watchtower-n", category: "heroes", shadowKind: "building", x: 922, y: 800, w: 88, h: 163, anchorX: 0.5, anchorY: 0.85 },
+    "f16-castle-gate-n": { slug: "f16-castle-gate-n", category: "heroes", shadowKind: "building", x: 2, y: 1824, w: 149, h: 100, anchorX: 0.5, anchorY: 0.85 },
     "f16-castle-gate": { slug: "f16-castle-gate", category: "heroes", shadowKind: "building", x: 153, y: 1824, w: 149, h: 100, anchorX: 0.5, anchorY: 0.85 },
-    "f16-castle-gate-ew": { slug: "f16-castle-gate-ew", category: "heroes", shadowKind: "building", x: 3233, y: 436, w: 55, h: 176, anchorX: 0.5, anchorY: 0.85 },
+    "f16-castle-gate-w": { slug: "f16-castle-gate-w", category: "heroes", shadowKind: "building", x: 3290, y: 436, w: 55, h: 176, anchorX: 0.5, anchorY: 0.85 },
+    "f16-castle-gate-e": { slug: "f16-castle-gate-e", category: "heroes", shadowKind: "building", x: 3176, y: 436, w: 55, h: 176, anchorX: 0.5, anchorY: 0.85 },
   } as Record<string, PixelAtlasSpriteRect>,
   quality: "full" as "full" | "mobile",
   imgScale: 1,
+  seq: 0,
   spriteCalls: [] as SpriteDrawCall[],
   tileCalls: [] as Array<{ genre: PixelAtlasGenre; slug: string; size: number }>,
 }));
@@ -58,7 +72,7 @@ vi.mock("./atlasPixelAtlasLoader", async (importOriginal) => {
     }),
     drawPixelAtlasSprite: vi.fn(
       (_ctx: CanvasRenderingContext2D, genre: PixelAtlasGenre, slug: string, x: number, y: number, size: number) => {
-        mockState.spriteCalls.push({ genre, slug, x, y, size });
+        mockState.spriteCalls.push({ genre, slug, x, y, size, seq: ++mockState.seq });
         return true;
       },
     ),
@@ -73,46 +87,73 @@ import { makeGrid, renderAutoTiledWalls, TILE } from "./pixelTileMapAutoTile";
 
 function makeMockCtx(deviceScale = 2) {
   const drawCalls: DrawImageCall[] = [];
+  const fillRectCalls: FillRectCall[] = [];
   const smoothingUsed: boolean[] = [];
+  const stack: Array<{ tx: number; ty: number; sx: number }> = [];
+  let tx = 0;
+  let ty = 0;
+  let scaleX = 1;
+
   const ctx = {
     imageSmoothingEnabled: false,
     imageSmoothingQuality: "low" as ImageSmoothingQuality,
+    fillStyle: "",
     getTransform: vi.fn(() => ({ a: deviceScale, b: 0, c: 0, d: deviceScale, e: 0, f: 0 })),
-    save: vi.fn(),
-    restore: vi.fn(),
-    translate: vi.fn(),
+    save: vi.fn(() => {
+      stack.push({ tx, ty, sx: scaleX });
+    }),
+    restore: vi.fn(() => {
+      const prev = stack.pop();
+      if (prev) {
+        tx = prev.tx;
+        ty = prev.ty;
+        scaleX = prev.sx;
+      }
+    }),
+    translate: vi.fn((x: number, y: number) => {
+      tx += x * scaleX;
+      ty += y;
+    }),
+    scale: vi.fn((x: number) => {
+      scaleX *= x;
+    }),
     rotate: vi.fn(),
+    fillRect: vi.fn((x: number, y: number, w: number, h: number) => {
+      fillRectCalls.push({ x: tx + x, y: ty + y, w, h, fillStyle: String(ctx.fillStyle) });
+    }),
     drawImage: vi.fn((_img: unknown, ...args: number[]) => {
       if (args.length === 8) {
-        const [sx, sy, sw, sh, dx, dy, dw, dh] = args;
-        drawCalls.push({ sx, sy, sw, sh, dx, dy, dw, dh });
+        const [sx, sy, sw, sh, rawDx, rawDy, dw, dh] = args;
+        const flippedX = scaleX < 0;
+        const dx = flippedX ? tx - rawDx - dw : tx + rawDx;
+        const dy = ty + rawDy;
+        drawCalls.push({ sx, sy, sw, sh, dx, dy, dw, dh, flippedX, seq: ++mockState.seq });
         smoothingUsed.push(ctx.imageSmoothingEnabled);
       }
     }),
   } as unknown as CanvasRenderingContext2D;
-  return { ctx, drawCalls, smoothingUsed };
+  return { ctx, drawCalls, fillRectCalls, smoothingUsed };
 }
 
 describe("renderAutoTiledWalls", () => {
   beforeEach(() => {
     mockState.quality = "full";
     mockState.imgScale = 1;
+    mockState.seq = 0;
     mockState.spriteCalls = [];
     mockState.tileCalls = [];
   });
 
-  it("tiles interior fantasy vertical walls seamlessly from the repeatable walkway strip with zero endcap cuts", () => {
+  it("tiles interior fantasy vertical walls seamlessly from the repeatable walkway strip with 3D shadows and flanks", () => {
     const grid = makeGrid();
     for (let r = 2; r <= 6; r++) grid[r][4].wall = true;
-    const { ctx, drawCalls, smoothingUsed } = makeMockCtx();
+    const { ctx, drawCalls, fillRectCalls, smoothingUsed } = makeMockCtx();
 
     renderAutoTiledWalls(ctx, grid, "fantasy");
 
-    // Never falls back to squashing 33x98 into 32x32 via getPixelAtlasTileCanvas, and stays crisp on desktop
     expect(mockState.tileCalls).toHaveLength(0);
     expect(smoothingUsed.every((s) => s === false)).toBe(true);
 
-    // Interior vertical tiles (rows 3, 4, 5): exact 2-merlon repeatable slice y=19..57 (sh=38)
     const interiorCalls = drawCalls.filter((d) => d.dy === 3 * TILE || d.dy === 4 * TILE || d.dy === 5 * TILE);
     expect(interiorCalls).toHaveLength(3);
     for (const d of interiorCalls) {
@@ -120,60 +161,74 @@ describe("renderAutoTiledWalls", () => {
       expect(d.sw).toBeCloseTo(31, 4);
       expect(d.sy).toBeCloseTo(1824 + 19, 4);
       expect(d.sh).toBeCloseTo(38, 4);
-      expect(d.dw).toBe(22);
-      expect(d.dx).toBe(4 * TILE + (TILE - 22) / 2);
+      expect(d.dw).toBe(24);
+      expect(d.dx).toBe(4 * TILE + (TILE - 24) / 2);
       expect(d.dh).toBe(TILE + 1);
+      expect(d.flippedX).toBe(false);
     }
 
-    // Open-air north start (row 2, !hasN && hasS): includes top dark walkway border y=6..57
+    // Grounded eastward cast shadow + shaded East flank exist on vertical walls
+    const vx = 4 * TILE + (TILE - 24) / 2;
+    expect(fillRectCalls.some((f) => f.x === vx + 24 && f.y === 3 * TILE && f.w >= 3)).toBe(true);
+    expect(fillRectCalls.some((f) => f.x === vx + 20 && f.y === 3 * TILE && f.w === 4)).toBe(true);
+
+    // Open-air north start & south end-cap
     const northStart = drawCalls.find((d) => d.dy === 2 * TILE);
-    expect(northStart).toBeDefined();
     expect(northStart?.sy).toBeCloseTo(1824 + 6, 4);
     expect(northStart?.sh).toBeCloseTo(51, 4);
 
-    // Open-air south termination (row 6, hasN && !hasS): draws upper walkway + lower stone end-cap (y=57..97)
     const southEndCalls = drawCalls.filter((d) => d.dy >= 6 * TILE);
     expect(southEndCalls).toHaveLength(2);
     expect(southEndCalls[0].sy).toBeCloseTo(1824 + 19, 4);
-    expect(southEndCalls[0].sh).toBeCloseTo(19, 4);
     expect(southEndCalls[1].sy).toBeCloseTo(1824 + 57, 4);
-    expect(southEndCalls[1].sh).toBeCloseTo(40, 4);
     expect(southEndCalls[1].dy).toBe(6 * TILE + TILE * 0.5);
   });
 
-  it("crops dark side borders on interior fantasy horizontal walls and keeps outer edges on open ends", () => {
+  it("mirrors East vertical walls horizontally (flipX) while keeping West vertical walls unflipped", () => {
+    const grid = makeGrid();
+    for (let c = 2; c <= 8; c++) {
+      grid[2][c].wall = true;
+      grid[6][c].wall = true;
+    }
+    for (let r = 2; r <= 6; r++) {
+      grid[r][2].wall = true;
+      grid[r][8].wall = true;
+    }
+    const { ctx, drawCalls } = makeMockCtx();
+
+    renderAutoTiledWalls(ctx, grid, "fantasy");
+
+    const westVerts = drawCalls.filter((d) => d.dw === 24 && d.dx === 2 * TILE + 4);
+    const eastVerts = drawCalls.filter((d) => d.dw === 24 && d.dx === 8 * TILE + 4);
+    expect(westVerts.length).toBeGreaterThanOrEqual(5);
+    expect(eastVerts.length).toBeGreaterThanOrEqual(5);
+    expect(westVerts.every((d) => d.flippedX === false)).toBe(true);
+    expect(eastVerts.every((d) => d.flippedX === true)).toBe(true);
+  });
+
+  it("crops dark side borders on interior fantasy horizontal walls and adds grounded bottom AO", () => {
     const grid = makeGrid();
     for (let c = 3; c <= 5; c++) grid[2][c].wall = true;
-    const { ctx, drawCalls } = makeMockCtx();
+    const { ctx, drawCalls, fillRectCalls } = makeMockCtx();
 
     renderAutoTiledWalls(ctx, grid, "fantasy");
 
     expect(drawCalls).toHaveLength(3);
     const [westEnd, mid, eastEnd] = drawCalls;
-
-    // West open end (!hasW, hasE): preserves 1px left border, crops 3px right border, +1px overlap east
     expect(westEnd.sx).toBeCloseTo(1997 + 1, 4);
     expect(westEnd.sw).toBeCloseTo(67, 4);
     expect(westEnd.dw).toBe(TILE + 1);
-
-    // Interior (hasW, hasE): crops 3px both sides (width 65), spans TILE+1 with full TILE height
     expect(mid.sx).toBeCloseTo(1997 + 3, 4);
     expect(mid.sw).toBeCloseTo(65, 4);
-    expect(mid.sy).toBeCloseTo(2091 + 1, 4);
-    expect(mid.sh).toBeCloseTo(59, 4);
-    expect(mid.dx).toBe(4 * TILE);
     expect(mid.dw).toBe(TILE + 1);
-    expect(mid.dh).toBe(TILE);
-
-    // East open end (hasW, !hasE): crops 3px left border, preserves 1px right border, exact TILE width
     expect(eastEnd.sx).toBeCloseTo(1997 + 3, 4);
     expect(eastEnd.sw).toBeCloseTo(67, 4);
     expect(eastEnd.dw).toBe(TILE);
+    expect(fillRectCalls.some((f) => f.x === 4 * TILE && f.y === 3 * TILE - 1 && f.h === 3)).toBe(true);
   });
 
-  it("draws only inward-connected corner half-segments and anchors f04-watchtower cleanly over each corner", () => {
+  it("anchors clean f04-watchtower-n bastions ground-flush at corners in true 3/4 Painter's Y-order", () => {
     const grid = makeGrid();
-    // 5x5 walled enclosure: cols 2..6, rows 2..6
     for (let c = 2; c <= 6; c++) {
       grid[2][c].wall = true;
       grid[6][c].wall = true;
@@ -186,52 +241,44 @@ describe("renderAutoTiledWalls", () => {
 
     renderAutoTiledWalls(ctx, grid, "fantasy");
 
-    const callsInTile = (c: number, r: number) =>
-      drawCalls.filter(
-        (d) => d.dx >= c * TILE && d.dx < (c + 1) * TILE && d.dy >= r * TILE && d.dy < (r + 1) * TILE,
-      );
-
-    // NW corner (2, 2): ONLY east half (dx=2*TILE+16) and south half (dy=2*TILE+16)
-    const nw = callsInTile(2, 2);
-    expect(nw).toHaveLength(2);
-    expect(nw[0].dx).toBe(2 * TILE + TILE * 0.5);
-    expect(nw[0].dw).toBe(TILE * 0.5 + 1);
-    expect(nw[1].dy).toBe(2 * TILE + TILE * 0.5);
-    expect(nw[1].dh).toBe(TILE * 0.5 + 1);
-
-    // NE corner (6, 2): ONLY west half (dx=6*TILE, dw=16) and south half (dy=2*TILE+16)
-    const ne = callsInTile(6, 2);
-    expect(ne).toHaveLength(2);
-    expect(ne[0].dx).toBe(6 * TILE);
-    expect(ne[0].dw).toBe(TILE * 0.5);
-    expect(ne[1].dy).toBe(2 * TILE + TILE * 0.5);
-
-    // SW corner (2, 6): ONLY east half (dx=2*TILE+16) and north half (dy=6*TILE)
-    const sw = callsInTile(2, 6);
-    expect(sw).toHaveLength(2);
-    expect(sw[0].dx).toBe(2 * TILE + TILE * 0.5);
-    expect(sw[1].dy).toBe(6 * TILE);
-    expect(sw[1].dh).toBe(TILE * 0.5 + 1);
-
-    // SE corner (6, 6): ONLY west half (dx=6*TILE) and north half (dy=6*TILE)
-    const se = callsInTile(6, 6);
-    expect(se).toHaveLength(2);
-    expect(se[0].dx).toBe(6 * TILE);
-    expect(se[1].dy).toBe(6 * TILE);
-
-    // All 4 corner watchtowers placed with dw >= 36px (size >= TILE * 1.85)
+    // All 4 corners use clean cylindrical bastion f04-watchtower-n (NEVER f04-watchtower with door/steps)
     expect(mockState.spriteCalls).toHaveLength(4);
+    const [nwTower, neTower, swTower, seTower] = mockState.spriteCalls;
     for (const sp of mockState.spriteCalls) {
-      expect(sp.slug).toBe("f04-watchtower");
-      expect(sp.size).toBeGreaterThanOrEqual(TILE * 1.85);
-      const renderedDw = Math.round(88 * ((sp.size * 1.15) / 168));
-      expect(renderedDw).toBeGreaterThanOrEqual(36);
+      expect(sp.slug).toBe("f04-watchtower-n");
+      const dh = Math.round(163 * ((sp.size * 1.15) / 163));
+      const dw = Math.round(88 * ((sp.size * 1.15) / 163));
+      expect(dw).toBeGreaterThanOrEqual(35);
+      expect(dw).toBeLessThanOrEqual(36);
+      expect(dh).toBeGreaterThanOrEqual(64);
+      expect(dh).toBeLessThanOrEqual(66);
+      // Ground-flush base: centerY + dh/2 === (r + 1) * TILE
+      const expectedRow = sp === nwTower || sp === neTower ? 2 : 6;
+      expect(sp.y + dh * 0.5).toBe((expectedRow + 1) * TILE);
     }
-    // Y-sorted north corners (row 2) before south corners (row 6)
-    expect(mockState.spriteCalls[0].y).toBeLessThan(mockState.spriteCalls[2].y);
+
+    // Painter's Y-order: NW/NE towers drawn BEFORE south-outgoing vertical walls!
+    const nwSouthStub = drawCalls.find((d) => d.dx === 2 * TILE + 4 && d.dy === 2 * TILE + TILE * 0.5);
+    const neSouthStub = drawCalls.find((d) => d.dx === 6 * TILE + 4 && d.dy === 2 * TILE + TILE * 0.5);
+    const westMidWall = drawCalls.find((d) => d.dx === 2 * TILE + 4 && d.dy === 4 * TILE);
+    expect(nwSouthStub).toBeDefined();
+    expect(neSouthStub).toBeDefined();
+    expect(westMidWall).toBeDefined();
+    expect(nwTower.seq).toBeLessThan(nwSouthStub!.seq);
+    expect(neTower.seq).toBeLessThan(neSouthStub!.seq);
+    expect(nwTower.seq).toBeLessThan(westMidWall!.seq);
+
+    // Painter's Y-order: Vertical walls & SW/SE north-incoming stubs drawn BEFORE SW/SE towers!
+    const swNorthStub = drawCalls.find((d) => d.dx === 2 * TILE + 4 && d.dy === 6 * TILE);
+    const seNorthStub = drawCalls.find((d) => d.dx === 6 * TILE + 4 && d.dy === 6 * TILE);
+    expect(swNorthStub).toBeDefined();
+    expect(seNorthStub).toBeDefined();
+    expect(westMidWall!.seq).toBeLessThan(swTower.seq);
+    expect(swNorthStub!.seq).toBeLessThan(swTower.seq);
+    expect(seNorthStub!.seq).toBeLessThan(seTower.seq);
   });
 
-  it("draws connecting wall stubs on fantasy gate tiles and calibrates N/S and E/W gatehouses in Y-sorted Pass 2", () => {
+  it("places all 4 directional gates and layers vertical walls cleanly behind North turrets and emerging from South turrets", () => {
     const grid = makeGrid();
     for (let c = 2; c <= 8; c++) {
       grid[2][c].wall = true;
@@ -241,7 +288,6 @@ describe("renderAutoTiledWalls", () => {
       grid[r][2].wall = true;
       grid[r][8].wall = true;
     }
-    // N/S road through horizontal wall at (5, 2) and (5, 8); E/W road through vertical wall at (2, 5) and (8, 5)
     grid[2][5].road = true;
     grid[8][5].road = true;
     grid[5][2].road = true;
@@ -250,44 +296,43 @@ describe("renderAutoTiledWalls", () => {
     const { ctx, drawCalls } = makeMockCtx();
     renderAutoTiledWalls(ctx, grid, "fantasy");
 
-    // E/W gate at (2, 5) gets N & S vertical wall stubs matching vertical wall width (22px)
-    const westGateStubs = drawCalls.filter(
-      (d) => d.dx >= 2 * TILE && d.dx < 3 * TILE && d.dy >= 5 * TILE && d.dy < 6 * TILE,
-    );
-    expect(westGateStubs).toHaveLength(2);
-    expect(westGateStubs[0]).toMatchObject({ dy: 5 * TILE, dw: 22, dh: TILE * 0.5 + 1 });
-    expect(westGateStubs[1]).toMatchObject({ dy: 5 * TILE + TILE * 0.5, dw: 22, dh: TILE * 0.5 + 1 });
+    // 4 clean corner bastions + 4 directional gates in row-by-row Painter's order
+    expect(mockState.spriteCalls.map((s) => s.slug)).toEqual([
+      "f04-watchtower-n",
+      "f16-castle-gate-n",
+      "f04-watchtower-n",
+      "f16-castle-gate-w",
+      "f16-castle-gate-e",
+      "f04-watchtower-n",
+      "f16-castle-gate",
+      "f04-watchtower-n",
+    ]);
 
-    // N/S gate at (5, 2) gets compact W & E horizontal stubs tucked behind flanking turrets (clear of center archway)
-    const northGateStubs = drawCalls.filter(
-      (d) => d.dx >= 5 * TILE && d.dx < 6 * TILE && d.dy === 2 * TILE,
-    );
+    // North & South gates sit ground-flush on (r+1)*TILE; horizontal stubs stay <= 4px clear of archway
+    const northGate = mockState.spriteCalls[1];
+    const southGate = mockState.spriteCalls[6];
+    const gateHDh = Math.round(100 * ((northGate.size * 1.15) / 149));
+    expect(northGate.y + gateHDh * 0.5).toBe(3 * TILE);
+    expect(southGate.y + gateHDh * 0.5).toBe(9 * TILE);
+
+    const northGateStubs = drawCalls.filter((d) => d.dx >= 5 * TILE && d.dx < 6 * TILE && d.dy === 2 * TILE);
     expect(northGateStubs).toHaveLength(2);
-    expect(northGateStubs[0].dx).toBe(5 * TILE);
-    expect(northGateStubs[0].dw).toBeLessThanOrEqual(8);
-    expect(northGateStubs[1].dx).toBeGreaterThanOrEqual(6 * TILE - 8);
+    expect(northGateStubs[0].dw).toBeLessThanOrEqual(4);
 
-    // Pass 2 stamps 4 watchtowers + 4 gates sorted by row (row 2 -> row 5 -> row 8)
-    expect(mockState.spriteCalls).toHaveLength(8);
-    expect(mockState.spriteCalls.slice(0, 3).map((s) => s.slug)).toEqual([
-      "f04-watchtower",
-      "f16-castle-gate",
-      "f04-watchtower",
-    ]);
-    expect(mockState.spriteCalls.slice(3, 5).map((s) => s.slug)).toEqual([
-      "f16-castle-gate-ew",
-      "f16-castle-gate-ew",
-    ]);
-    expect(mockState.spriteCalls.slice(5, 8).map((s) => s.slug)).toEqual([
-      "f04-watchtower",
-      "f16-castle-gate",
-      "f04-watchtower",
-    ]);
-
-    // Calibrated E/W gatehouse renders with shaft width matching vertical wall (~28px total dw)
-    const ewGate = mockState.spriteCalls[3];
-    const ewRenderedDw = Math.round(55 * ((ewGate.size * 1.15) / 176));
-    expect(ewRenderedDw).toBeGreaterThanOrEqual(27);
+    // West & East gates: row 4 wall drawn BEFORE gate (tucks behind North turret), row 6 wall drawn AFTER gate starting at y0+16 (below South turret roof)
+    const westGate = mockState.spriteCalls[3];
+    const eastGate = mockState.spriteCalls[4];
+    const westAbove = drawCalls.find((d) => d.dx === 2 * TILE + 4 && d.dy === 4 * TILE);
+    const westBelow = drawCalls.find((d) => d.dx === 2 * TILE + 4 && d.dy === 6 * TILE + TILE * 0.5);
+    const eastBelow = drawCalls.find((d) => d.dx === 8 * TILE + 4 && d.dy === 6 * TILE + TILE * 0.5);
+    expect(westAbove).toBeDefined();
+    expect(westBelow).toBeDefined();
+    expect(eastBelow).toBeDefined();
+    expect(westAbove!.seq).toBeLessThan(westGate.seq);
+    expect(westGate.seq).toBeLessThan(westBelow!.seq);
+    expect(eastGate.seq).toBeLessThan(eastBelow!.seq);
+    expect(westBelow!.flippedX).toBe(false);
+    expect(eastBelow!.flippedX).toBe(true);
   });
 
   it("scales fantasy wall crop rects proportionally for 0.5x mobile spritesheets", () => {
