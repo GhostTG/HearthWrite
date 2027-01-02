@@ -266,12 +266,17 @@ export function renderAutoTiledRoadsAndBridges(ctx: CanvasRenderingContext2D, gr
   }
 }
 
-// Pixel-exact normalized crop bounds & calibrated scales for v4.5 fantasy fortification sprites
+// Ground-flush 1:1 architectural scale (SPRITE_SCALE = 0.5) for v4.5 fantasy fortress kit & directional gates
 const FW = {
-  vW: 24, gStub: 4, hIn: 3 / 71, hEdge: 1 / 71, hMid: 35.5 / 71, hV0: 1 / 61, hV1: 60 / 61,
-  vU0: 1 / 33, vU1: 32 / 33, vOpenN: 6 / 98, vMid0: 19 / 98, vHalf: 38 / 98, vMid1: 57 / 98, vCap1: 97 / 98,
-  // Ground-flush calibrated sizes: watchtower-n (88x163 -> 36x66), N/S gates (149x100 -> 74x50), E/W gates (55x176 -> 28x88)
-  towerSize: TILE * 1.79, towerHalfH: 33, gateHSize: TILE * 2.02, gateHHalfH: 25, gateVSize: TILE * 2.4, gateVOffsetY: 22,
+  // Exact SPRITE_SCALE (0.5) sizes for drawPixelAtlasSprite (size * 1.15 / maxDim):
+  // N/S gates (149x100 -> 75x50, ground-flush at (r+1)*TILE), W/E gates (55x176 -> 28x88, centered on tile)
+  gateHSize: Math.ceil(149 * SPRITE_SCALE) / 1.15,
+  gateHHalfH: Math.round(100 * SPRITE_SCALE) * 0.5,
+  gateVSize: Math.ceil(176 * SPRITE_SCALE) / 1.15,
+  belowGateVOffset: 6,
+  belowGateVFrac: 12 / 64,
+  fallbackTowerSize: TILE * 1.79,
+  fallbackTowerHalfH: 33,
 } as const;
 
 type FantasyWallKind = "straightH" | "straightV" | "corner" | "gateH" | "gateV";
@@ -280,10 +285,9 @@ type FantasyWallCell = {
   kind: FantasyWallKind; isEast: boolean; isNorth: boolean;
 };
 
-function drawFantasyWallSlice(
-  ctx: CanvasRenderingContext2D, slug: "f15-castle-wall-h" | "f15-castle-wall-v",
-  u0: number, v0: number, u1: number, v1: number,
-  dx: number, dy: number, dw: number, dh: number, flipX = false,
+function drawFantasyKitSprite(
+  ctx: CanvasRenderingContext2D, slug: string, dx: number, dy: number, dw: number, dh: number,
+  v0 = 0, flipX = false,
 ): boolean {
   const atlas = ensureGenreLoaded("fantasy");
   if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
@@ -291,82 +295,84 @@ function drawFantasyWallSlice(
   const pageImg = rect ? (atlas.pages[rect.page ?? 0] ?? atlas.img) : null;
   if (!rect || !pageImg) return false;
   const src = resolveSpriteSourceRect(atlas, rect, pageImg);
-  const sx = src.sx + src.sw * u0;
   const sy = src.sy + src.sh * v0;
-  const sw = Math.max(1, src.sw * (u1 - u0));
-  const sh = Math.max(1, src.sh * (v1 - v0));
+  const sh = Math.max(1, src.sh * (1 - v0));
   const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
   const deviceScale = m ? Math.max(0.25, Math.hypot(m.a, m.b)) : 1;
-  const smooth = atlas.quality === "mobile" || Math.min(dw / sw, dh / sh) * deviceScale < 0.5;
+  const smooth = atlas.quality === "mobile" || Math.min(dw / src.sw, dh / sh) * deviceScale < 0.5;
   ctx.save();
   ctx.imageSmoothingEnabled = smooth;
   if (smooth) ctx.imageSmoothingQuality = "high";
   if (flipX) {
     ctx.translate(dx + dw, dy);
     ctx.scale(-1, 1);
-    ctx.drawImage(pageImg, sx, sy, sw, sh, 0, 0, dw, dh);
+    ctx.drawImage(pageImg, src.sx, sy, src.sw, sh, 0, 0, dw, dh);
   } else {
-    ctx.drawImage(pageImg, sx, sy, sw, sh, dx, dy, dw, dh);
+    ctx.drawImage(pageImg, src.sx, sy, src.sw, sh, dx, dy, dw, dh);
   }
   ctx.restore();
   return true;
 }
 
-function drawFantasyHorizWallSegment(
-  ctx: CanvasRenderingContext2D, u0: number, u1: number, dx: number, dy: number, dw: number,
-): void {
+function drawFantasyBottomAO(ctx: CanvasRenderingContext2D, x: number, yBottom: number, w: number): void {
   ctx.save();
-  ctx.fillStyle = "rgba(12, 18, 22, 0.24)";
-  ctx.fillRect(dx, dy + TILE - 1, dw, 3);
-  ctx.fillStyle = "rgba(12, 18, 22, 0.11)";
-  ctx.fillRect(dx, dy + TILE + 2, dw, 2);
+  ctx.fillStyle = "rgba(12, 18, 22, 0.22)";
+  ctx.fillRect(x, yBottom - 1, w, 2.5);
+  ctx.fillStyle = "rgba(12, 18, 22, 0.10)";
+  ctx.fillRect(x, yBottom + 1.5, w, 1.5);
   ctx.restore();
-  drawFantasyWallSlice(ctx, "f15-castle-wall-h", u0, FW.hV0, u1, FW.hV1, dx, dy, dw, TILE);
 }
 
-function drawFantasyVertWallSegment(
-  ctx: CanvasRenderingContext2D, vx: number, dy: number, dh: number,
-  v0: number, v1: number, isEast: boolean, topSeam = false,
+function drawFantasyHorizWall(ctx: CanvasRenderingContext2D, x0: number, y0: number, isNorth: boolean, hasE: boolean): void {
+  const dw = hasE ? TILE + 0.5 : TILE;
+  drawFantasyBottomAO(ctx, x0, y0 + TILE, dw);
+  if (!drawFantasyKitSprite(ctx, isNorth ? "f15-castle-wall-n" : "f15-castle-wall-s", x0, y0, dw, TILE)) {
+    drawFantasyKitSprite(ctx, "f15-castle-wall-h", x0, y0, dw, TILE);
+  }
+}
+
+function drawFantasyVertWall(
+  ctx: CanvasRenderingContext2D, x0: number, y0: number, isEast: boolean, hasS: boolean, belowGateV: boolean,
 ): void {
-  const vw = FW.vW;
-  // Directional NW-sun cast shadow onto grass to the East + subtle West base AO
-  ctx.save();
-  ctx.fillStyle = "rgba(12, 18, 22, 0.16)";
-  ctx.fillRect(vx - 2, dy, 2, dh);
-  ctx.fillStyle = "rgba(12, 18, 22, 0.30)";
-  ctx.fillRect(vx + vw, dy, 3, dh);
-  ctx.fillStyle = "rgba(12, 18, 22, 0.19)";
-  ctx.fillRect(vx + vw + 3, dy, 3, dh);
-  ctx.fillStyle = "rgba(12, 18, 22, 0.09)";
-  ctx.fillRect(vx + vw + 6, dy, 2, dh);
-  ctx.restore();
-
-  if (!drawFantasyWallSlice(ctx, "f15-castle-wall-v", FW.vU0, v0, FW.vU1, v1, vx, dy, vw, dh, isEast)) return;
-
-  // 3D stone elevation cues: shaded East masonry flank + ashlar ticks, merlon drop shadow, sunlit West edge, crisp outlines
-  ctx.save();
-  ctx.fillStyle = isEast ? "rgba(38, 36, 46, 0.34)" : "rgba(40, 38, 48, 0.40)";
-  ctx.fillRect(vx + vw - 4, dy, 4, dh);
-  ctx.fillStyle = "rgba(22, 20, 28, 0.28)";
-  ctx.fillRect(vx + vw - 2, dy, 2, dh);
-  ctx.fillStyle = "rgba(16, 14, 22, 0.32)";
-  for (let ty = Math.ceil(dy / 8) * 8; ty < dy + dh - 1; ty += 8) ctx.fillRect(vx + vw - 4, ty, 3, 1);
-  if (!isEast) {
-    ctx.fillStyle = "rgba(24, 22, 30, 0.24)";
-    ctx.fillRect(vx + 7, dy, 2, dh);
+  const dy = belowGateV ? y0 + FW.belowGateVOffset : y0;
+  const dh = (belowGateV ? TILE - FW.belowGateVOffset : TILE) + (hasS ? 0.5 : 0);
+  const v0 = belowGateV ? FW.belowGateVFrac : 0;
+  if (!drawFantasyKitSprite(ctx, isEast ? "f15-castle-wall-e" : "f15-castle-wall-w", x0, dy, TILE, dh, v0)) {
+    drawFantasyKitSprite(ctx, "f15-castle-wall-v", x0 + 4, dy, 24, dh, v0, isEast);
   }
-  ctx.fillStyle = "rgba(255, 248, 232, 0.22)";
-  ctx.fillRect(vx + 1, dy, 1, dh);
-  ctx.fillStyle = "rgba(20, 18, 24, 0.80)";
-  ctx.fillRect(vx, dy, 1, dh);
-  ctx.fillRect(vx + vw - 1, dy, 1, dh);
-  if (topSeam) {
-    ctx.fillStyle = "rgba(14, 16, 22, 0.36)";
-    ctx.fillRect(vx + 1, dy, vw - 2, 2);
-    ctx.fillStyle = "rgba(14, 16, 22, 0.16)";
-    ctx.fillRect(vx + 2, dy + 2, vw - 4, 2);
+  if (belowGateV) {
+    ctx.save();
+    ctx.fillStyle = "rgba(14, 16, 22, 0.34)";
+    ctx.fillRect(x0 + 4, dy, 23.5, 1.5);
+    ctx.fillStyle = "rgba(14, 16, 22, 0.14)";
+    ctx.fillRect(x0 + 4.5, dy + 1.5, 22.5, 1.5);
+    ctx.restore();
   }
-  ctx.restore();
+}
+
+function pickFantasyCornerSlug(cell: FantasyWallCell): string {
+  const southArm = cell.hasS ? true : !cell.hasN && cell.isNorth;
+  const eastArm = cell.hasE && !cell.hasW ? true : cell.hasW && !cell.hasE ? false : !cell.isEast;
+  if (southArm) return eastArm ? "f15-castle-corner-nw" : "f15-castle-corner-ne";
+  return eastArm ? "f15-castle-corner-sw" : "f15-castle-corner-se";
+}
+
+function drawFantasyCorner(
+  ctx: CanvasRenderingContext2D, atlas: NonNullable<ReturnType<typeof ensureGenreLoaded>>, cell: FantasyWallCell,
+): void {
+  const x0 = cell.c * TILE, y0 = cell.r * TILE;
+  const slug = pickFantasyCornerSlug(cell);
+  const rect = atlas.bySlug.get(slug);
+  if (rect && rect.w > 0) {
+    if (!cell.hasS) drawFantasyBottomAO(ctx, x0, y0 + TILE, TILE);
+    const dh = TILE * (rect.h / rect.w);
+    drawFantasyKitSprite(ctx, slug, x0, (cell.r + 1) * TILE - dh, TILE, dh);
+    return;
+  }
+  // Fallback ONLY when a mock/legacy atlas lacks f15-castle-corner-*
+  if (cell.hasE || cell.hasW) drawFantasyHorizWall(ctx, x0, y0, cell.isNorth, cell.hasE);
+  if (cell.hasN || cell.hasS) drawFantasyVertWall(ctx, x0, y0, cell.isEast, cell.hasS, false);
+  drawPixelAtlasSprite(ctx, "fantasy", "f04-watchtower-n", x0 + TILE * 0.5, (cell.r + 1) * TILE - FW.fallbackTowerHalfH, FW.fallbackTowerSize);
 }
 
 function renderFantasyWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][]): void {
@@ -384,8 +390,7 @@ function renderFantasyWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][]): 
     }
   }
   if (maxC < 0) return;
-  const midC = (minC + maxC) * 0.5;
-  const midR = (minR + maxR) * 0.5;
+  const midC = (minC + maxC) * 0.5, midR = (minR + maxR) * 0.5;
 
   const byRow: FantasyWallCell[][] = Array.from({ length: ROWS }, () => []);
   const cellKind: Array<Array<FantasyWallKind | null>> = Array.from({ length: ROWS }, () =>
@@ -404,55 +409,34 @@ function renderFantasyWalls(ctx: CanvasRenderingContext2D, grid: TileCell[][]): 
     }
   }
 
-  const half = TILE * 0.5;
-  const stubU = ((1 - FW.hIn * 2) * FW.gStub) / TILE;
-
-  // True 3/4 Painter's Y-Order sweep (North -> South): A) walls behind row r -> B) towers/gates -> C) south-emerging walls
+  // True 3/4 Painter's Y-Order sweep (North -> South): A) straight curtain walls -> B) welded corners & directional gates
   for (let r = 0; r < ROWS; r++) {
     const rowCells = byRow[r];
     if (rowCells.length === 0) continue;
     const y0 = r * TILE;
 
-    for (const { c, hasN, hasE, hasS, hasW, kind, isEast } of rowCells) {
-      const x0 = c * TILE;
-      const vx = Math.round(x0 + half - FW.vW * 0.5);
-      const belowGateV = r > 0 && cellKind[r - 1][c] === "gateV";
-      if (kind === "straightH") {
-        drawFantasyHorizWallSegment(ctx, hasW ? FW.hIn : FW.hEdge, hasE ? 1 - FW.hIn : 1 - FW.hEdge, x0, y0, hasE ? TILE + 1 : TILE);
-      } else if (kind === "straightV") {
-        if (belowGateV) {
-          drawFantasyVertWallSegment(ctx, vx, y0 + half, hasS ? half + 1 : half + 6, hasS ? FW.vHalf : FW.vMid1, hasS ? FW.vMid1 : FW.vCap1, isEast, true);
-        } else if (!hasS) {
-          drawFantasyVertWallSegment(ctx, vx, y0, half + 1, FW.vMid0, FW.vHalf, isEast);
-          drawFantasyVertWallSegment(ctx, vx, y0 + half, half + 6, FW.vMid1, FW.vCap1, isEast);
-        } else {
-          drawFantasyVertWallSegment(ctx, vx, y0, TILE + 1, hasN ? FW.vMid0 : FW.vOpenN, FW.vMid1, isEast);
-        }
-      } else if (kind === "corner") {
-        if (hasW) drawFantasyHorizWallSegment(ctx, FW.hIn, FW.hMid, x0, y0, half);
-        if (hasE) drawFantasyHorizWallSegment(ctx, FW.hMid, 1 - FW.hIn, x0 + half, y0, half + 1);
-        if (hasN && !belowGateV) drawFantasyVertWallSegment(ctx, vx, y0, half + 1, FW.vMid0, FW.vHalf, isEast);
-      } else if (kind === "gateH") {
-        if (hasW) drawFantasyHorizWallSegment(ctx, FW.hIn, FW.hIn + stubU, x0, y0, FW.gStub);
-        if (hasE) drawFantasyHorizWallSegment(ctx, 1 - FW.hIn - stubU, 1 - FW.hIn, x0 + TILE - FW.gStub, y0, FW.gStub + 1);
-      }
-    }
-
-    for (const { c, kind, isEast, isNorth } of rowCells) {
-      const cx = c * TILE + half;
-      if (kind === "corner") {
-        drawPixelAtlasSprite(ctx, "fantasy", "f04-watchtower-n", cx, (r + 1) * TILE - FW.towerHalfH, FW.towerSize);
-      } else if (kind === "gateH") {
-        drawPixelAtlasSprite(ctx, "fantasy", isNorth ? "f16-castle-gate-n" : "f16-castle-gate", cx, (r + 1) * TILE - FW.gateHHalfH, FW.gateHSize);
-      } else if (kind === "gateV") {
-        drawPixelAtlasSprite(ctx, "fantasy", isEast ? "f16-castle-gate-e" : "f16-castle-gate-w", cx, y0 + FW.gateVOffsetY, FW.gateVSize);
+    for (const cell of rowCells) {
+      const x0 = cell.c * TILE;
+      const belowGateV = r > 0 && cellKind[r - 1][cell.c] === "gateV";
+      if (cell.kind === "straightH") {
+        drawFantasyHorizWall(ctx, x0, y0, cell.isNorth, cell.hasE);
+      } else if (cell.kind === "straightV") {
+        drawFantasyVertWall(ctx, x0, y0, cell.isEast, cell.hasS, belowGateV);
+      } else if (cell.kind === "corner") {
+        if (cell.hasE && cell.hasW) drawFantasyHorizWall(ctx, x0, y0, cell.isNorth, true);
+        if (cell.hasN && cell.hasS && !belowGateV) drawFantasyVertWall(ctx, x0, y0, cell.isEast, false, false);
       }
     }
 
     for (const cell of rowCells) {
-      if (cell.kind !== "corner" || !cell.hasS) continue;
-      const vx = Math.round(cell.c * TILE + half - FW.vW * 0.5);
-      drawFantasyVertWallSegment(ctx, vx, y0 + half, half + 1, FW.vHalf, FW.vMid1, cell.isEast, true);
+      const cx = cell.c * TILE + TILE * 0.5;
+      if (cell.kind === "corner") {
+        drawFantasyCorner(ctx, atlas, cell);
+      } else if (cell.kind === "gateH") {
+        drawPixelAtlasSprite(ctx, "fantasy", cell.isNorth ? "f16-castle-gate-n" : "f16-castle-gate", cx, (r + 1) * TILE - FW.gateHHalfH, FW.gateHSize);
+      } else if (cell.kind === "gateV") {
+        drawPixelAtlasSprite(ctx, "fantasy", cell.isEast ? "f16-castle-gate-e" : "f16-castle-gate-w", cx, y0 + TILE * 0.5, FW.gateVSize);
+      }
     }
   }
 }
