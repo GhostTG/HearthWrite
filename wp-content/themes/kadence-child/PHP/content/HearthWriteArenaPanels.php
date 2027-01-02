@@ -7,6 +7,9 @@
 if (!defined('ABSPATH')) {
     exit;
 }
+if (is_readable(__DIR__ . '/HearthWriteArenaPromote.php')) {
+    require_once __DIR__ . '/HearthWriteArenaPromote.php';
+}
 
 /**
  * @param WP_Post|null             $prompt
@@ -559,11 +562,15 @@ function hw_arena_render_entry_panel($submission_id): string {
                 <?php if ($is_owner): ?>
                     <div class="wp2-card wp2-entry-owner-card">
                         <div class="wp2-entry-owner-bar">
-                            <?php if ($expanded_story_url !== ''): ?>
-                                <a class="cbtn pri" href="<?php echo esc_url($expanded_story_url); ?>"><?php esc_html_e('Open Serial in Studio', 'default'); ?></a>
-                            <?php else: ?>
-                                <button type="button" class="cbtn pri" data-hw-arena-expand="<?php echo esc_attr((string) $submission_id); ?>"><?php esc_html_e('Expand into a Serial (Chapter 1)', 'default'); ?></button>
-                            <?php endif; ?>
+                            <?php
+                            if (function_exists('hw_arena_promote_owner_button_html')) {
+                                echo hw_arena_promote_owner_button_html($submission_id, $sub); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                            } elseif ($expanded_story_url !== '') {
+                                echo '<a class="cbtn" href="' . esc_url($expanded_story_url) . '">' . esc_html__('Open draft story in Studio', 'default') . '</a>';
+                            } else {
+                                echo '<button type="button" class="cbtn" data-hw-arena-promote="' . esc_attr((string) $submission_id) . '">' . esc_html__('Grow into a Story', 'default') . '</button>';
+                            }
+                            ?>
                             <?php if ($owner_grace_mins > 0): ?>
                                 <a class="cbtn" href="<?php echo esc_url(add_query_arg('hw_arena_view', 'write', hw_arena_url())); ?>" data-hw-arena-nav data-hw-arena-view="write"><?php echo esc_html(sprintf(_n('Edit typos (%d min left)', 'Edit typos (%d min left)', $owner_grace_mins, 'default'), $owner_grace_mins)); ?></a>
                             <?php endif; ?>

@@ -16,6 +16,9 @@ if (!defined('ABSPATH')) {
 }
 
 require_once __DIR__ . '/HearthWriteReaderBookmarks.php';
+if (is_readable(__DIR__ . '/HearthWriteReaderCodex.php')) {
+    require_once __DIR__ . '/HearthWriteReaderCodex.php';
+}
 
 /* -------------------------------------------------------------------------
  * Chapter layout v1 (clay reader shell: progress strip, stream, bottom pill).
@@ -339,6 +342,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                     echo hw_chapter_render_ad_slot('chapter_top', (int) $word_count, (int) $chapter_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in hw_chapter_render_ad_slot
                 }
                 ?>
+                <?php if (function_exists('hw_reader_returning_recap_html')) { echo hw_reader_returning_recap_html((int) $story_id, (int) $chapter_id); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php echo hw_chapter_author_note_html($chapter_id, 'pre'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <div class="hw-chapter-body hw-reader-content" data-hw-reader-article>
                     <?php
@@ -363,6 +367,8 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
                         </button>
                     </span>
                 </div>
+                <?php if (function_exists('hw_beta_circle_credit_footer_html')) { echo hw_beta_circle_credit_footer_html((int) $story_id); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php if (function_exists('hw_shoutout_render_card_html')) { echo hw_shoutout_render_card_html((int) $story_id, 'chapter_footer'); } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 <?php
                 if ($is_chapter_page && function_exists('hw_chapter_render_ad_slot')) {
                     echo hw_chapter_render_ad_slot('chapter_bottom', (int) $word_count, (int) $chapter_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in hw_chapter_render_ad_slot
@@ -388,6 +394,7 @@ if (!function_exists('hw_chapter_layout_v1_render')) {
         <?php
         echo hw_reader_dock_html([ // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             'story_id' => $story_id,
+            'chapter_id' => $chapter_id,
             'story_title' => $story_title,
             'story_url' => $story_url,
             'structure_label' => $structure_label,

@@ -83,6 +83,7 @@ if (!function_exists('hw_reader_icon')) {
             'arrow' => '<path d="M5 12h14M13 6l6 6-6 6"/>',
             'contents' => '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
             'map' => '<path d="M3 6.5 9 4l6 2.5 6-2.5v13.5L15 20l-6-2.5-6 2.5V6.5zM9 4v13.5M15 6.5V20"/>',
+            'codex' => '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>',
             'focus' => '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
             'display' => '<path d="M4 18l4.5-12L13 18M5.8 14h5.4M15 18l2.6-6.8L20 18M15.9 15.6h3.4"/>',
             'align-left' => '<path d="M4 6h16M4 10h11M4 14h16M4 18h9"/>',
@@ -502,6 +503,16 @@ if (!function_exists('hw_reader_dock_html')) {
                     </div>
                 </section>
             <?php endif; ?>
+            <?php
+            $hw_codex_story_id = (int) ($ctx['story_id'] ?? 0);
+            $hw_codex_chapter_id = (int) ($ctx['chapter_id'] ?? 0);
+            $hw_has_codex = $hw_codex_story_id > 0
+                && function_exists('hw_reader_codex_has_public_entries')
+                && hw_reader_codex_has_public_entries($hw_codex_story_id);
+            if ($hw_has_codex && function_exists('hw_reader_codex_dock_sheet_html')) {
+                echo hw_reader_codex_dock_sheet_html($hw_codex_story_id, $hw_codex_chapter_id); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            }
+            ?>
             <div class="hw-rd-pill" role="toolbar" aria-label="<?php echo esc_attr__('Reader controls', 'default'); ?>">
                 <button type="button" class="hw-rd-pill__btn" data-hw-rd-open="contents" aria-expanded="false" aria-controls="hw-rd-sheet-contents">
                     <?php echo hw_reader_icon('contents'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -511,6 +522,12 @@ if (!function_exists('hw_reader_dock_html')) {
                     <button type="button" class="hw-rd-pill__btn" data-hw-rd-open="atlas" aria-expanded="false" aria-controls="hw-rd-sheet-atlas">
                         <?php echo hw_reader_icon('map'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                         <span class="hw-rd-pill__l"><?php echo esc_html__('Atlas', 'default'); ?></span>
+                    </button>
+                <?php endif; ?>
+                <?php if ($hw_has_codex) : ?>
+                    <button type="button" class="hw-rd-pill__btn" data-hw-rd-open="codex" aria-expanded="false" aria-controls="hw-rd-sheet-codex">
+                        <?php echo hw_reader_icon('codex'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                        <span class="hw-rd-pill__l"><?php echo esc_html__('Codex', 'default'); ?></span>
                     </button>
                 <?php endif; ?>
                 <button type="button" class="hw-rd-pill__btn" data-hw-distraction-toggle aria-pressed="false">
