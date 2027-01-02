@@ -37,7 +37,7 @@ if (!defined('HW_SCHEMA_VERSION')) {
      * table or index changes. The `schema_manifest` drift rule fails the build
      * if a module's own version constant moves without that happening.
      */
-    define('HW_SCHEMA_VERSION', 25);
+    define('HW_SCHEMA_VERSION', 26);
 }
 
 if (!defined('HW_SCHEMA_LOCK_NAME')) {
@@ -183,6 +183,8 @@ if (!function_exists('hw_schema_known_tables')) {
             'hw_series',
             'hw_series_items',
             'hw_story_collaborators',
+            'hw_chapter_dropoff_buckets',
+            'hw_tracking_session_attribution',
         ], true);
         return $tables;
     }
@@ -401,6 +403,7 @@ if (!function_exists('hw_schema_installers')) {
             'hw_author_webhooks_install_tables' => ['tables' => 1, 'lazy' => true, 'note' => 'author Discord and custom publish webhooks'],
             'hw_series_install' => ['tables' => 2, 'lazy' => true, 'note' => 'multi-book series and ordered series items'],
             'hw_collaborators_install' => ['tables' => 1, 'lazy' => true, 'note' => 'co-author and editor story collaborators'],
+            'hw_analytics_deep_install' => ['tables' => 2, 'lazy' => true, 'note' => 'chapter decile drop-off buckets and session UTM/promo attribution'],
         ];
     }
 }

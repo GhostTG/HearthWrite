@@ -85,9 +85,12 @@
     var SESSION_TIMEOUT_MS = 30 * 60 * 1000;
     var FLUSH_INTERVAL_SEC = 45;
     var MAX_PING_SECONDS = 300;
+    var MAX_DROPOFF_DWELL_MS = 300000;
+    var ATTR_STORAGE_KEY = 'hw:analytics_attr:v1';
     var openedChapters = new Set();
     var milestonesSent = Object.create(null);
     var completedChapters = new Set();
+    var dropoffByChapter = Object.create(null);
     var fallbackSession = null;
     var dwell = {
       chapterId: 0,
@@ -96,6 +99,125 @@
       flushInFlight: false,
       timerStarted: false
     };
+
+    function captureAttribution() {
+      var found = null;
+      try {
+        if (typeof window !== 'undefined' && window.location && window.location.search && typeof URLSearchParams === 'function') {
+          var params = new URLSearchParams(window.location.search);
+          var src = String(params.get('utm_source') || '').trim().slice(0, 64);
+          var med = String(params.get('utm_medium') || '').trim().slice(0, 64);
+          var camp = String(params.get('utm_campaign') || '').trim().slice(0, 80);
+          var promo = Math.max(0, parseInt(params.get('hw_promo') || '0', 10) || 0);
+          if (src || med || camp || promo > 0) {
+            found = {
+              utm_source: src,
+              utm_medium: med,
+              utm_campaign: camp,
+              promo_campaign_id: promo
+            };
+            try {
+              window.sessionStorage.setItem(ATTR_STORAGE_KEY, JSON.stringify(found));
+            } catch (_sErr) {
+              /* ignore storage errors */
+            }
+          }
+        }
+      } catch (_uErr) {
+        /* ignore URL parsing errors */
+      }
+      if (found) return found;
+      try {
+        var stored = window.sessionStorage.getItem(ATTR_STORAGE_KEY);
+        if (stored) {
+          var parsed = JSON.parse(stored);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      } catch (_rErr) {
+        /* ignore storage errors */
+      }
+      return null;
+    }
+
+    var cachedAttribution = captureAttribution();
+
+    function pctToBucket(pct) {
+      var p = Number(pct || 0);
+      if (!isFinite(p) || p < 0) p = 0;
+      if (p >= 100) return 9;
+      return Math.max(0, Math.min(9, Math.floor(p / 10)));
+    }
+
+    function ensureDropoffEntry(chapterId, storyId) {
+      var key = String(chapterId);
+      if (!dropoffByChapter[key]) {
+        dropoffByChapter[key] = {
+          storyId: storyId,
+          maxBucket: 0,
+          lastBucket: 0,
+          enteredAt: Date.now(),
+          sent: false
+        };
+      } else if (storyId && !dropoffByChapter[key].storyId) {
+        dropoffByChapter[key].storyId = storyId;
+      }
+      return dropoffByChapter[key];
+    }
+
+    function recordDropoffProgress(chapterId, storyId, sectionPct) {
+      chapterId = Number(chapterId || 0) || 0;
+      storyId = Number(storyId || 0) || 0;
+      if (!chapterId || !storyId) return;
+      var entry = ensureDropoffEntry(chapterId, storyId);
+      if (entry.sent) return;
+      var b = pctToBucket(sectionPct);
+      entry.lastBucket = b;
+      if (b > entry.maxBucket) entry.maxBucket = b;
+    }
+
+    function flushDropoff(targetChapterId, targetStoryId) {
+      var cid = Number(targetChapterId || dwell.chapterId || state.activeChapterId || 0) || 0;
+      if (!cid) return;
+      var entry = dropoffByChapter[String(cid)];
+      if (!entry || entry.sent) return;
+      var sid = Number(targetStoryId || entry.storyId || dwell.storyId || 0) || 0;
+      if (!sid) return;
+      var cfg = resolveTrackingConfig();
+      if (!cfg.ajaxUrl || !cfg.nonce) return;
+      entry.sent = true;
+      var dwellMs = Math.max(0, Math.min(MAX_DROPOFF_DWELL_MS, Date.now() - Number(entry.enteredAt || Date.now())));
+      var body = new FormData();
+      body.append('action', 'hw_track_chapter_dropoff');
+      body.append('nonce', cfg.nonce);
+      body.append('story_id', String(sid));
+      body.append('chapter_id', String(cid));
+      body.append('max_bucket', String(entry.maxBucket));
+      body.append('exit_bucket', String(entry.lastBucket));
+      body.append('dwell_ms', String(dwellMs));
+      body.append('session_id', getSessionId(sid));
+      var attr = cachedAttribution || captureAttribution();
+      if (attr) {
+        if (attr.utm_source) body.append('utm_source', String(attr.utm_source));
+        if (attr.utm_medium) body.append('utm_medium', String(attr.utm_medium));
+        if (attr.utm_campaign) body.append('utm_campaign', String(attr.utm_campaign));
+        if (attr.promo_campaign_id > 0) body.append('promo_campaign_id', String(attr.promo_campaign_id));
+      }
+      if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+        try {
+          if (navigator.sendBeacon(cfg.ajaxUrl, body)) return;
+        } catch (_bErr) {
+          /* fall back to keepalive fetch */
+        }
+      }
+      if (typeof fetch === 'function') {
+        fetch(cfg.ajaxUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: body,
+          keepalive: true
+        }).catch(function () { return null; });
+      }
+    }
 
     function resolveTrackingConfig() {
       var hc = window.HearthwriteChapter || {};
@@ -239,7 +361,9 @@
       storyId = Number(storyId || 0) || 0;
       if (!chapterId || !storyId || document.hidden) return;
       var pct = Number(sectionPct || 0);
-      if (!isFinite(pct) || pct <= 0) return;
+      if (!isFinite(pct) || pct < 0) return;
+      recordDropoffProgress(chapterId, storyId, pct);
+      if (pct <= 0) return;
       var key = String(chapterId);
       if (!milestonesSent[key]) {
         milestonesSent[key] = { 25: false, 50: false, 75: false, 90: false };
@@ -275,11 +399,15 @@
       chapterId = Number(chapterId || 0) || 0;
       storyId = Number(storyId || 0) || 0;
       if (!chapterId || !storyId || isIdle) return;
-      if (dwell.chapterId && dwell.chapterId !== chapterId && dwell.pendingSeconds > 0) {
-        flushTime(true, dwell.chapterId, dwell.storyId || storyId);
+      if (dwell.chapterId && dwell.chapterId !== chapterId) {
+        if (dwell.pendingSeconds > 0) {
+          flushTime(true, dwell.chapterId, dwell.storyId || storyId);
+        }
+        flushDropoff(dwell.chapterId, dwell.storyId || storyId);
       }
       dwell.chapterId = chapterId;
       dwell.storyId = storyId;
+      ensureDropoffEntry(chapterId, storyId);
       trackOpen(chapterId, storyId);
     }
 
@@ -304,10 +432,14 @@
         }
       }, 5000);
       document.addEventListener('visibilitychange', function () {
-        if (document.hidden) flushTime(true);
+        if (document.hidden) {
+          flushTime(true);
+          flushDropoff();
+        }
       });
       window.addEventListener('pagehide', function () {
         flushTime(true);
+        flushDropoff();
       });
     }
 
@@ -316,6 +448,7 @@
       trackComplete: trackComplete,
       checkMilestones: checkMilestones,
       flushTime: flushTime,
+      flushDropoff: flushDropoff,
       onChapterActivated: onChapterActivated,
       startDwellLoop: startDwellLoop
     };

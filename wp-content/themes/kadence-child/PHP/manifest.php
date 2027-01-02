@@ -124,6 +124,8 @@ if (!function_exists('kchw_hw_php_manifest')) {
             // ================================================================
             // 3. studio
             // ================================================================
+            'HearthWriteAnalyticsDeepData.php' => 'studio/HearthWriteAnalyticsDeepData.php',
+            'HearthWriteAnalyticsDeepRender.php' => 'studio/HearthWriteAnalyticsDeepRender.php',
             'HearthWriteAuthorDashboard.php' => 'studio/HearthWriteAuthorDashboard.php',
             'HearthWriteAuthorDashboardActionData.php' => 'studio/HearthWriteAuthorDashboardActionData.php',
             'HearthWriteAuthorDashboardAnalyticsCharts.php' => 'studio/HearthWriteAuthorDashboardAnalyticsCharts.php',
