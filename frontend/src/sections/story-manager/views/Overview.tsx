@@ -3,6 +3,7 @@ import { storyStatusLabel } from "../format";
 import { StructureTree, type MoveTarget } from "../StructureTree";
 import type { ChapterRow, StoryProgress, PublishStrip, StoryTree } from "../types";
 import type { Slot } from "../treeOps";
+import { BacklogRunwayCard } from "./BacklogRunwayCard";
 
 type OverviewProps = {
   storyTitle: string;
@@ -114,6 +115,20 @@ export function Overview({
   const blockers = (strip.blockers || []).filter(Boolean);
   const warnings = (strip.warnings || []).filter(Boolean);
   const showBlockers = blockers.length > 0 || warnings.length > 0;
+  const backlogChapters = chapters.filter((row) => row.status !== "publish");
+  const draftedChapters = chapters.length > 0
+    ? backlogChapters.length
+    : Math.max(0, (progress.draft || 0) + (progress.scheduled || 0));
+  const draftedWords = backlogChapters.reduce((sum, row) => sum + Math.max(0, row.word_count || 0), 0);
+  const countedChapters = chapters.filter((row) => (row.word_count || 0) > 0);
+  const avgChapterWords = countedChapters.length > 0
+    ? Math.round(countedChapters.reduce((sum, row) => sum + (row.word_count || 0), 0) / countedChapters.length)
+    : progress.total_chapters > 0 && progress.words > 0
+      ? Math.round(progress.words / progress.total_chapters)
+      : undefined;
+  const initialChaptersPerWeek = release?.every_days && release.every_days > 0
+    ? Math.min(7, Math.max(1, Math.round(7 / release.every_days)))
+    : 3;
 
   return (
     <div className="hw-sm-home">
@@ -224,6 +239,12 @@ export function Overview({
               </form>
               {notice ? <p className="hw-sm-home-note" role="status">{notice}</p> : null}
             </section>
+            <BacklogRunwayCard
+              draftedChapters={draftedChapters}
+              draftedWords={draftedWords}
+              avgChapterWords={avgChapterWords}
+              initialChaptersPerWeek={initialChaptersPerWeek}
+            />
             <section className="hw-sm-home-actions" aria-label="Story actions">
               <h2>Story actions</h2>
               <div className="hw-sm-home-links">

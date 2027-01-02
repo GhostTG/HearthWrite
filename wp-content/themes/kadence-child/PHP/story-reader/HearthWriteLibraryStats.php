@@ -648,3 +648,75 @@ if (!function_exists('hw_library_batch_story_chapters_map')) {
         return $map;
     }
 }
+
+if (!function_exists('hw_reader_personal_wpm_from_samples')) {
+    /** @param list<array<string,mixed>> $samples @return array{wpm:int,sample_count:int,personalized:bool} */
+    function hw_reader_personal_wpm_from_samples(array $samples): array {
+        $wpms = [];
+        foreach ($samples as $row) {
+            $secs = (int) ($row['active_seconds'] ?? 0);
+            $words = (int) ($row['word_count'] ?? ($row['words'] ?? 0));
+            if ($secs >= 20 && $words > 0) $wpms[] = ($words / $secs) * 60.0;
+        }
+        $n = count($wpms);
+        if ($n < 3) return ['wpm' => 225, 'sample_count' => $n, 'personalized' => false];
+        sort($wpms, SORT_NUMERIC);
+        $mid = intdiv($n, 2);
+        $median = ($n % 2 === 1) ? $wpms[$mid] : (($wpms[$mid - 1] + $wpms[$mid]) / 2.0);
+        return ['wpm' => max(120, min(450, (int) round($median))), 'sample_count' => $n, 'personalized' => true];
+    }
+}
+
+if (!function_exists('hw_reader_personal_wpm_profile')) {
+    /** @return array{wpm:int,sample_count:int,personalized:bool} */
+    function hw_reader_personal_wpm_profile(string $reader_key): array {
+        $rk = trim($reader_key);
+        global $wpdb;
+        if ($rk === '' || !isset($wpdb) || !is_object($wpdb)) {
+            return ['wpm' => 225, 'sample_count' => 0, 'personalized' => false];
+        }
+        $state_tbl = function_exists('hw_tracking_table') ? (string) hw_tracking_table('hw_tracking_state') : ($wpdb->prefix . 'hw_tracking_state');
+        if (!hw_library_table_exists($state_tbl)) {
+            return ['wpm' => 225, 'sample_count' => 0, 'personalized' => false];
+        }
+        $rows = (array) $wpdb->get_results($wpdb->prepare(
+            "SELECT ts.chapter_id, ts.active_seconds, CAST(pm.meta_value AS UNSIGNED) AS word_count
+             FROM %i ts
+             INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = ts.chapter_id AND pm.meta_key = 'hw_chapter_word_count'
+             WHERE ts.reader_key = %s AND ts.completed = 1 AND ts.active_seconds >= 20
+             ORDER BY COALESCE(ts.last_completed_at, ts.last_read_at, ts.opened_at) DESC, ts.id DESC
+             LIMIT 20",
+            $state_tbl,
+            $rk
+        ), ARRAY_A);
+        return hw_reader_personal_wpm_from_samples($rows);
+    }
+}
+
+if (!function_exists('hw_reader_personal_wpm')) {
+    function hw_reader_personal_wpm(string $reader_key): int {
+        return (int) hw_reader_personal_wpm_profile($reader_key)['wpm'];
+    }
+}
+
+if (!function_exists('hw_reader_personalized_catchup_minutes')) {
+    /** @return array{wpm:int,minutes:int,personalized:bool,label:string} */
+    function hw_reader_personalized_catchup_minutes(int $story_id, string $reader_key, int $remaining_words): array {
+        $remaining_words = max(0, $remaining_words);
+        $profile = hw_reader_personal_wpm_profile($reader_key);
+        $wpm = max(120, min(450, (int) $profile['wpm']));
+        $minutes = $remaining_words > 0 ? max(1, (int) ceil($remaining_words / $wpm)) : 0;
+        if ($minutes <= 0) {
+            $label = '';
+        } elseif (function_exists('hw_format_minutes_label')) {
+            $label = (string) hw_format_minutes_label($minutes);
+        } elseif ($minutes < 60) {
+            $label = $minutes . ' min';
+        } else {
+            $hrs = intdiv($minutes, 60);
+            $rem = $minutes % 60;
+            $label = $rem > 0 ? ($hrs . ' hr ' . $rem . ' min') : ($hrs . ' hr');
+        }
+        return ['wpm' => $wpm, 'minutes' => $minutes, 'personalized' => !empty($profile['personalized']), 'label' => $label];
+    }
+}

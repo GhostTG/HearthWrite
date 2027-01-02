@@ -1,0 +1,457 @@
+/* Story Manager — Backlog Runway Card & Inline Beta Redline Diff Panel
+   Clay tokens only: zero raw colour literals, zero literal border-radius values.
+   Full Dark / Light / Ember / Sepia parity via --hw-rp-* and Clay surface tokens. */
+
+.hw-sm-desk .hw-sm-home-runway {
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--hw-rp-text, var(--text));
+  box-shadow: var(--raised);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.hw-sm-desk .hw-sm-runway-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hw-sm-desk .hw-sm-home-runway h2 {
+  margin: 0;
+  font-family: var(--disp);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--hw-rp-text, var(--text));
+}
+
+.hw-sm-desk .hw-sm-runway-pill {
+  --hw-runway-tone: var(--hw-rp-muted, var(--muted));
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: var(--hw-radius-pill);
+  background: color-mix(in srgb, var(--hw-runway-tone) 15%, var(--hw-rp-well, var(--well)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hw-runway-tone) 32%, transparent);
+  color: var(--hw-rp-text, var(--text));
+  font: 700 11px/1.2 var(--ui);
+  letter-spacing: 0.02em;
+}
+
+.hw-sm-desk .hw-sm-runway-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--hw-runway-tone);
+  flex: none;
+}
+
+.hw-sm-desk .hw-sm-runway-pill.is-growing {
+  --hw-runway-tone: var(--ok);
+}
+
+.hw-sm-desk .hw-sm-runway-pill.is-steady {
+  --hw-runway-tone: var(--gold);
+}
+
+.hw-sm-desk .hw-sm-runway-pill.is-burning {
+  --hw-runway-tone: var(--bad);
+}
+
+html[data-theme="light"] .hw-sm-desk .hw-sm-runway-pill.is-growing,
+html[data-hw-palette="light"] .hw-sm-desk .hw-sm-runway-pill.is-growing,
+html[data-hw-palette="sepia"] .hw-sm-desk .hw-sm-runway-pill.is-growing {
+  --hw-runway-tone: color-mix(in srgb, var(--ok) 48%, var(--hw-rp-text, var(--text)));
+}
+
+html[data-theme="light"] .hw-sm-desk .hw-sm-runway-pill.is-steady,
+html[data-hw-palette="light"] .hw-sm-desk .hw-sm-runway-pill.is-steady,
+html[data-hw-palette="sepia"] .hw-sm-desk .hw-sm-runway-pill.is-steady {
+  --hw-runway-tone: color-mix(in srgb, var(--clink) 74%, var(--hw-rp-text, var(--text)));
+}
+
+html[data-theme="light"] .hw-sm-desk .hw-sm-runway-pill.is-burning,
+html[data-hw-palette="light"] .hw-sm-desk .hw-sm-runway-pill.is-burning,
+html[data-hw-palette="sepia"] .hw-sm-desk .hw-sm-runway-pill.is-burning {
+  --hw-runway-tone: color-mix(in srgb, var(--bad) 58%, var(--hw-rp-text, var(--text)));
+}
+
+.hw-sm-desk .hw-sm-runway-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hw-sm-desk .hw-sm-runway-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: var(--r-well);
+  background: var(--hw-rp-well, var(--well));
+  box-shadow: var(--recess);
+}
+
+.hw-sm-desk .hw-sm-runway-stat-label {
+  font: 600 11px/1.2 var(--ui);
+  color: var(--hw-rp-muted, var(--muted));
+}
+
+.hw-sm-desk .hw-sm-runway-stat-val {
+  font-family: var(--disp);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--hw-rp-text, var(--text));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hw-sm-desk .hw-sm-runway-stat-sub {
+  font: 600 11px/1.2 var(--ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--hw-rp-muted, var(--muted));
+}
+
+.hw-sm-desk .hw-sm-runway-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font: 600 13px/1.2 var(--ui);
+  color: var(--hw-rp-muted, var(--muted));
+}
+
+.hw-sm-desk .hw-sm-runway-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: var(--r-well);
+  background: var(--hw-rp-well, var(--well));
+  box-shadow: var(--recess);
+}
+
+.hw-sm-desk .hw-sm-runway-step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--hw-rp-text, var(--text));
+  font: 700 15px/1 var(--ui);
+  cursor: pointer;
+  transition: filter 140ms ease, box-shadow 140ms ease;
+}
+
+.hw-sm-desk .hw-sm-runway-step-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.hw-sm-desk .hw-sm-runway-step-btn:active:not(:disabled) {
+  box-shadow: var(--recess);
+  filter: none;
+}
+
+.hw-sm-desk .hw-sm-runway-step-btn:focus-visible {
+  outline: 2px solid var(--clink);
+  outline-offset: 2px;
+}
+
+.hw-sm-desk .hw-sm-runway-step-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hw-sm-desk .hw-sm-runway-step-val {
+  min-width: 54px;
+  padding: 0 4px;
+  text-align: center;
+  font: 700 12.5px/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--hw-rp-text, var(--text));
+}
+
+.hw-sm-desk .hw-sm-runway-goal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hw-sm-desk .hw-sm-runway-goal input {
+  width: 72px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-well);
+  background: var(--hw-rp-well, var(--well));
+  box-shadow: var(--recess);
+  font: 600 12.5px/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--hw-rp-text, var(--text));
+}
+
+.hw-sm-desk .hw-sm-runway-goal input:focus-visible {
+  outline: 2px solid var(--clink);
+  outline-offset: 1px;
+}
+
+.hw-sm-desk .hw-sm-runway-net {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--cline);
+  font: 600 12px/1.3 var(--ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--hw-rp-muted, var(--muted));
+}
+
+.hw-sm-desk .hw-sm-runway-net b {
+  font-weight: 700;
+  color: var(--hw-rp-text, var(--text));
+}
+
+/* -- Chapter Inspector: Beta Redline Diff & Circle Panel -- */
+
+.hw-sm-desk .hw-sm-redline-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hw-sm-desk .hw-sm-redline-empty {
+  margin: 0;
+  font: 500 12px/1.4 var(--ui);
+  color: var(--hw-rp-muted, var(--muted));
+}
+
+.hw-sm-desk .hw-sm-redline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hw-sm-desk .hw-sm-redline-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 10px;
+  border-radius: var(--r-well);
+  background: var(--hw-rp-well, var(--well));
+  box-shadow: var(--recess);
+  min-width: 0;
+}
+
+.hw-sm-desk .hw-sm-redline-card.is-resolved {
+  opacity: 0.72;
+}
+
+.hw-sm-desk .hw-sm-redline-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  min-width: 0;
+}
+
+.hw-sm-desk .hw-sm-redline-author {
+  font: 700 12px/1.2 var(--ui);
+  color: var(--hw-rp-text, var(--text));
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hw-sm-desk .hw-sm-redline-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: var(--hw-radius-pill);
+  background: var(--control);
+  box-shadow: inset 0 0 0 1px var(--cline);
+  font: 700 10.5px/1.1 var(--ui);
+  color: var(--hw-rp-muted, var(--muted));
+}
+
+.hw-sm-desk .hw-sm-redline-tag.is-critique {
+  background: color-mix(in srgb, var(--hw-rp-accent, var(--cbtn)) 16%, var(--control));
+  color: var(--hw-rp-text, var(--text));
+}
+
+.hw-sm-desk .hw-sm-redline-time {
+  margin-left: auto;
+  font: 600 10.5px/1.2 var(--ui);
+  color: var(--hw-rp-faint, var(--faint));
+}
+
+.hw-sm-desk .hw-sm-redline-quote {
+  margin: 0;
+  padding: 4px 8px;
+  border-left: 2px solid var(--clink);
+  font: italic 12px/1.45 var(--acc);
+  color: var(--hw-rp-muted, var(--muted));
+  overflow-wrap: anywhere;
+}
+
+.hw-sm-desk .hw-sm-redline-diff {
+  padding: 7px 8px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--cline);
+  font: 400 12.5px/1.6 var(--acc);
+  color: var(--hw-rp-text, var(--text));
+  overflow-wrap: anywhere;
+}
+
+.hw-sm-desk .hw-sm-redline-diff ins {
+  background: color-mix(in srgb, var(--ok) 22%, transparent);
+  color: var(--hw-rp-text, var(--text));
+  text-decoration: none;
+  padding: 0 2px;
+  border-radius: var(--r-bar);
+}
+
+.hw-sm-desk .hw-sm-redline-diff del {
+  background: color-mix(in srgb, var(--bad) 22%, transparent);
+  color: color-mix(in srgb, var(--hw-rp-muted, var(--muted)) 80%, var(--hw-rp-text, var(--text)));
+  text-decoration: line-through;
+  padding: 0 2px;
+  border-radius: var(--r-bar);
+}
+
+.hw-sm-desk .hw-sm-redline-body {
+  margin: 0;
+  font: 400 12.5px/1.5 var(--acc);
+  color: var(--hw-rp-text, var(--text));
+  overflow-wrap: anywhere;
+}
+
+.hw-sm-desk .hw-sm-redline-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hw-sm-desk .hw-sm-redline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--hw-btn-radius, var(--radius));
+  background: var(--control);
+  box-shadow: var(--clay-press);
+  color: var(--hw-rp-text, var(--text));
+  font: 700 11.5px/1 var(--ui);
+  cursor: pointer;
+  transition: filter 140ms ease, box-shadow 140ms ease;
+}
+
+.hw-sm-desk .hw-sm-redline-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.hw-sm-desk .hw-sm-redline-btn:active:not(:disabled) {
+  box-shadow: var(--recess);
+  filter: none;
+}
+
+.hw-sm-desk .hw-sm-redline-btn:focus-visible {
+  outline: 2px solid var(--clink);
+  outline-offset: 2px;
+}
+
+.hw-sm-desk .hw-sm-redline-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.hw-sm-desk .hw-sm-redline-btn--accept {
+  background: var(--pri-shine);
+  color: var(--pri-ink);
+}
+
+.hw-sm-desk .hw-sm-redline-status {
+  font: 700 11px/1.2 var(--ui);
+  color: var(--hw-rp-muted, var(--muted));
+}
+
+.hw-sm-desk .hw-sm-redline-error {
+  margin: 0;
+  font: 600 11.5px/1.35 var(--ui);
+  color: var(--bad);
+}
+
+.hw-sm-desk .hw-sm-redline-toggle {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--clink);
+  font: 600 11.5px/1.2 var(--ui);
+  cursor: pointer;
+}
+
+.hw-sm-desk .hw-sm-redline-toggle:hover {
+  text-decoration: underline;
+}
+
+/* -- Chapter Inspector: Compact Arc / Chapter Recap -- */
+
+.hw-sm-desk .hw-sm-recap-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hw-sm-desk .hw-sm-recap-status {
+  margin: 0;
+  font: 600 11px/1.2 var(--ui);
+  color: var(--hw-rp-muted, var(--muted));
+}
+
+@media (max-width: 767px) {
+  .hw-sm-desk .hw-sm-runway-step-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .hw-sm-desk .hw-sm-redline-btn {
+    min-height: 34px;
+    padding: 0 12px;
+  }
+}

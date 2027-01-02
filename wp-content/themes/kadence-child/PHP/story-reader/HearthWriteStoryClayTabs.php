@@ -301,6 +301,8 @@ if (!function_exists('hw_story_clay_about_panel')) {
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
+                <?php if (function_exists('hw_reader_codex_story_panel_html')) : echo hw_reader_codex_story_panel_html((int) $story_id); endif; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <?php if (function_exists('hw_shoutout_render_card_html')) : echo hw_shoutout_render_card_html((int) $story_id, 'story_page'); endif; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             </div>
 
             <aside class="hw-story-about__rail" aria-label="<?php echo esc_attr__('Story details', 'default'); ?>">
