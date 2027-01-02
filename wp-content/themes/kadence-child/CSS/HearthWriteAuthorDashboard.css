@@ -146,7 +146,7 @@ body.hw-author-dashboard-page main.site-main > header {
   max-width: none;
   margin: 0;
   padding: 8px var(--gx, 48px) 48px;
-  min-height: calc(100vh - var(--hw-global-nav-h, 68px) - 24px);
+  min-height: 0;
   box-sizing: border-box;
   color: var(--text);
   font-family: var(--ui);

@@ -67,18 +67,6 @@ body.hw-story-focus-page .hw-sm-focus-empty {
   min-height: 100dvh;
 }
 
-body.hw-story-focus-page.admin-bar .hw-story-manager-mount,
-body.hw-story-focus-page.admin-bar .hw-sm-focus-empty {
-  min-height: calc(100dvh - 32px);
-}
-
-@media screen and (max-width: 782px) {
-  body.hw-story-focus-page.admin-bar .hw-story-manager-mount,
-  body.hw-story-focus-page.admin-bar .hw-sm-focus-empty {
-    min-height: calc(100dvh - 46px);
-  }
-}
-
 /* Same theme tokens as the rest of the site. No desk-only palette. */
 body.hw-story-focus-page .hw-sm {
   --hw-sm-ink: var(--hw-rp-text);
@@ -120,7 +108,7 @@ body.hw-story-focus-page .hw-sm {
 }
 
 
-/* Focus shell fills the viewport under any remaining chrome/admin bar. */
+/* Focus shell fills the full viewport (#wpadminbar is hidden above). */
 body.hw-story-focus-page .hw-story-manager-mount--focus,
 body.hw-story-focus-page #hw-story-manager-root {
   display: block;
@@ -128,22 +116,6 @@ body.hw-story-focus-page #hw-story-manager-root {
   min-height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
-}
-
-body.hw-story-focus-page.admin-bar .hw-story-manager-mount--focus,
-body.hw-story-focus-page.admin-bar #hw-story-manager-root,
-body.hw-story-focus-page.admin-bar .hw-sm-focus-empty {
-  min-height: calc(100dvh - 32px);
-  max-height: calc(100dvh - 32px);
-}
-
-@media screen and (max-width: 782px) {
-  body.hw-story-focus-page.admin-bar .hw-story-manager-mount--focus,
-  body.hw-story-focus-page.admin-bar #hw-story-manager-root,
-  body.hw-story-focus-page.admin-bar .hw-sm-focus-empty {
-    min-height: calc(100dvh - 46px);
-    max-height: calc(100dvh - 46px);
-  }
 }
 
 /* If author-dash shell markup ever wraps write, collapse the dual-rail grid. */
@@ -182,7 +154,7 @@ body.hw-story-focus-page .hw-sm--focus .hw-sm-overview {
   background: transparent;
 }
 
-/* Full-screen desk: the bar is flush, the panes sit in an 8px frame. */
+/* Full-screen desk: bar and panes sit flush edge-to-edge across the viewport. */
 body.hw-story-focus-page .hw-sm.hw-sm-desk.hw-sm--focus {
   height: 100dvh;
   max-height: 100dvh;
@@ -198,8 +170,8 @@ body.hw-story-focus-page .hw-sm--focus .hw-sm-bar {
 }
 
 body.hw-story-focus-page .hw-sm--focus .hw-sm-desk-body {
-  gap: 8px;
-  padding: 8px;
+  gap: 0;
+  padding: 0;
   min-height: 0;
 }
 
