@@ -43,7 +43,6 @@ export type Atlas3DSceneBuildParams = {
   getExaggeration: () => number;
   getHaze: () => number;
   scheduleFrame: (markHud?: boolean) => void;
-  viewMode: "2.5d" | "3d" | "street";
   preset: AtlasBase;
   seed: string;
   style?: string;
@@ -89,7 +88,7 @@ function buildBlankGroundPlane(albedoCanvas: HTMLCanvasElement): { mesh: THREE.M
 export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Promise<void> {
   const {
     tr, hostCanvas, handles, isCancelled, getSize, getExaggeration, getHaze, scheduleFrame,
-    viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl,
+    preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl,
   } = params;
   if (isCancelled()) return;
   clearAtlas3DScene(tr, handles);
@@ -164,11 +163,10 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     return;
   }
 
-  const is25D = viewMode === "2.5d";
   const isBlank = hasBlankOp(sculptOps);
 
   // Skip creating & rendering full 2D canvas when native 3D city ignores it
-  if (preset === "city" && !is25D && !isBlank) {
+  if (preset === "city" && !isBlank) {
     const [{ simulateCity }, { buildThreeCity }, builderOpsMod] = await Promise.all([
       import("./citySim"),
       import("./three/buildThreeCity"),
@@ -215,9 +213,8 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     features: readFeatures(features),
     sculptOps,
     preview: false,
-    albedo3D: !is25D,
-    // Preserve full illustrated 2D furniture & lighting in 2.5D mode; skip only for full 3D boxes
-    interactive: !is25D && (preset === "world" || preset === "floorplan"),
+    albedo3D: true,
+    interactive: preset === "world" || preset === "floorplan",
   };
   ctx.fillStyle = color(palette.ground);
   ctx.fillRect(0, 0, W, H);
@@ -267,43 +264,20 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     handles.world = wr;
     tr.contentRoot.add(wr.group);
   } else if (preset === "city") {
-    // Only reached for isBlank or is25D
-    const [{ renderBlankBase2D, renderBuilderOps2D }, { simulateCity }] = await Promise.all([
+    // Only reached when isBlank is true
+    const [{ renderBlankBase2D, renderBuilderOps2D }, { buildBuilderOpsThree }] = await Promise.all([
       import("./atlasBuilderOps"),
-      import("./citySim"),
+      import("./three/buildThreeBuilderOps"),
     ]);
     if (isCancelled()) return;
-    const sim = simulateCity(seed, (style || "walled") as CityStyle, false);
-    if (isBlank) {
-      const { buildBuilderOpsThree } = await import("./three/buildThreeBuilderOps");
-      if (isCancelled()) return;
-      renderBlankBase2D(ctx, preset);
-      renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-      const ground = buildBlankGroundPlane(off);
-      const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
-      const root = new THREE.Group();
-      root.add(ground.mesh, extra.group);
-      handles.active = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
-      tr.contentRoot.add(root);
-    } else {
-      const [{ renderCity }, { buildIllustrated25D }] = await Promise.all([
-        import("./renderCity"),
-        import("./three/buildIllustrated25D"),
-      ]);
-      if (isCancelled()) return;
-      renderCity(scene2d);
-      renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
-      const res = buildIllustrated25D({
-        preset: "city",
-        illustratedCanvas: off,
-        setting,
-        lighting,
-        exaggeration: curExag,
-        citySim: sim,
-      });
-      handles.active = res;
-      tr.contentRoot.add(res.group);
-    }
+    renderBlankBase2D(ctx, preset);
+    renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
+    const ground = buildBlankGroundPlane(off);
+    const extra = buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
+    const root = new THREE.Group();
+    root.add(ground.mesh, extra.group);
+    handles.active = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
+    tr.contentRoot.add(root);
   } else if (preset === "floorplan") {
     const [
       { renderBlankBase2D, renderBuilderOps2D },
@@ -334,19 +308,6 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
       root.add(ground.mesh, extra.group);
       handles.active = { group: root, dispose: () => { ground.dispose(); extra.dispose(); } };
       tr.contentRoot.add(root);
-    } else if (is25D) {
-      const { buildIllustrated25D } = await import("./three/buildIllustrated25D");
-      if (isCancelled()) return;
-      const res = buildIllustrated25D({
-        preset: "floorplan",
-        illustratedCanvas: off,
-        setting,
-        lighting,
-        exaggeration: curExag,
-        fpLayout: layout,
-      });
-      handles.active = res;
-      tr.contentRoot.add(res.group);
     } else {
       const { buildThreeFloorplan } = await import("./three/buildThreeFloorplan");
       if (isCancelled()) return;
@@ -363,19 +324,17 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
   } else if (preset === "dungeon") {
     const [
       { renderBlankBase2D, renderBuilderOps2D },
-      { environmentStyleOf, simulateEnvironment },
       renderEnvMod,
+      { buildThreeCave },
       builderOpsMod,
     ] = await Promise.all([
       import("./atlasBuilderOps"),
-      import("./environmentSim"),
       isBlank ? Promise.resolve(null) : import("./renderEnvironment"),
+      import("./three/buildThreeCave"),
       sculptOps?.length ? import("./three/buildThreeBuilderOps") : Promise.resolve(null),
     ]);
     if (isCancelled()) return;
 
-    const envStyle = environmentStyleOf(style);
-    const envSim = simulateEnvironment(seed, envStyle, setting ?? "fantasy", false);
     if (isBlank) {
       renderBlankBase2D(ctx, preset);
     } else {
@@ -383,23 +342,7 @@ export async function rebuildAtlas3DScene(params: Atlas3DSceneBuildParams): Prom
     }
     renderBuilderOps2D(ctx, preset, sculptOps, null, { groundOnly: true });
 
-    let res: ThreeSceneResult;
-    if (is25D) {
-      const { buildIllustrated25D } = await import("./three/buildIllustrated25D");
-      if (isCancelled()) return;
-      res = buildIllustrated25D({
-        preset: "dungeon",
-        illustratedCanvas: off,
-        setting,
-        lighting,
-        exaggeration: curExag,
-        envSim,
-      });
-    } else {
-      const { buildThreeCave } = await import("./three/buildThreeCave");
-      if (isCancelled()) return;
-      res = buildThreeCave(seed, off, tr.pbr, curExag);
-    }
+    const res: ThreeSceneResult = buildThreeCave(seed, off, tr.pbr, curExag);
     if (sculptOps?.length && builderOpsMod) {
       const extra = builderOpsMod.buildBuilderOpsThree(preset, sculptOps, tr.pbr, () => 0);
       res.group.add(extra.group);

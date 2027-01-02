@@ -1,22 +1,17 @@
-import { AP } from "../../../../tokens/palettes/atlasPixelColors";
 import type { LightingMood } from "./mapModel";
 import type { PointLight2D } from "./atlasLighting2d";
 import { createTier3Rng } from "./tier3Cartography";
 
 /* ============================================================================
-   HearthWrite Atlas — Level 4 Surface Patterns, 3/4 Wall Elevations & Lighting
+   HearthWrite Atlas — Level 4 Surface Patterns & Atmospheric Particles
    Pure procedural Canvas 2D tileable pattern baking (cached once per material)
-   + 3/4 north-wall interior elevations + wall-base AO + atmospheric particles.
+   + atmospheric particle motes.
 ============================================================================ */
 
 type PatternKind =
   | "wood_oak"
-  | "wood_dark"
   | "flagstone"
   | "voronoi_cobble"
-  | "metal_deck"
-  | "meadow_turf"
-  | "caustic_water"
   | "cavern_stone";
 
 const patternCache = new Map<PatternKind, CanvasPattern | null>();
@@ -57,7 +52,7 @@ function tileFbm(u: number, v: number, basePeriod: number, seed: number): number
   );
 }
 
-/** Tileable 2D Voronoi for seamless organic cobblestones & flagstones */
+/** Tileable 2D Voronoi for seamless organic cobblestones */
 function tileVoronoi(
   u: number,
   v: number,
@@ -124,8 +119,8 @@ function bakePatternCanvas(kind: PatternKind): HTMLCanvasElement | null {
       let g = 90;
       let b = 80;
 
-      if (kind === "wood_oak" || kind === "wood_dark") {
-        const base = kind === "wood_dark" ? [94, 64, 42] : [132, 94, 62];
+      if (kind === "wood_oak") {
+        const base = [132, 94, 62];
         const plankW = 16;
         const lane = Math.floor(px / plankW);
         const lu = px % plankW;
@@ -183,55 +178,6 @@ function bakePatternCanvas(kind: PatternKind): HTMLCanvasElement | null {
           g = 113 + sv + micro * 0.9 + pil * 12 + sun * 0.9;
           b = 101 + sv * 0.85 + micro * 0.8 + pil * 10 + sun * 0.8;
         }
-      } else if (kind === "metal_deck") {
-        const tile = 32;
-        const tx = Math.floor(px / tile);
-        const ty = Math.floor(py / tile);
-        const lu = px % tile;
-        const lv = py % tile;
-        const edge = Math.min(lu, tile - lu, lv, tile - lv);
-        const pv = (hash2(tx, ty, 701) - 0.5) * 14;
-        const brush = (tileFbm(u * 2, v * 0.5, 8, 719) - 0.5) * 12;
-        r = 68 + pv + brush;
-        g = 80 + pv + brush;
-        b = 94 + pv + brush;
-        if ((tx + ty) % 2 === 0 && edge > 5) {
-          const gx = (lu % 8) - 4;
-          const gy = (lv % 8) - 4;
-          if (Math.abs(gx) + Math.abs(gy) < 2.2) {
-            r += 14;
-            g += 16;
-            b += 18;
-          } else {
-            r -= 6;
-            g -= 6;
-            b -= 5;
-          }
-        }
-        if (edge < 1.4) {
-          r *= 0.36;
-          g *= 0.36;
-          b *= 0.4;
-        } else if (edge < 3.0) {
-          const hl = lu < 3 || lv < 3 ? 16 : -14;
-          r += hl;
-          g += hl;
-          b += hl;
-        }
-      } else if (kind === "meadow_turf") {
-        const turf = tileFbm(u, v, 6, 503);
-        const blades = tileNoise(u * 24, v * 12, 24, 521);
-        const warm = tileFbm(u, v, 3, 541);
-        r = 76 + (turf - 0.5) * 26 + (blades - 0.5) * 16 + (warm - 0.5) * 20;
-        g = 98 + (turf - 0.5) * 28 + (blades - 0.5) * 18 + (warm - 0.5) * 12;
-        b = 54 + (turf - 0.5) * 14 + (blades - 0.5) * 10 - (warm - 0.5) * 8;
-      } else if (kind === "caustic_water") {
-        const w1 = tileFbm(u, v, 5, 601);
-        const w2 = tileFbm(u + 0.25, v + 0.35, 5, 619);
-        const caustic = Math.pow(clamp(1 - Math.abs(w1 - w2) * 3.8, 0, 1), 3.0);
-        r = 26 + caustic * 54;
-        g = 62 + caustic * 92;
-        b = 84 + caustic * 104;
       } else if (kind === "cavern_stone") {
         const rock = tileFbm(u, v, 6, 811);
         const fine = tileFbm(u, v, 14, 829);
@@ -260,98 +206,6 @@ export function getLevel4Pattern(
   const pat = c ? ctx.createPattern(c, "repeat") : null;
   patternCache.set(kind, pat);
   return pat;
-}
-
-/**
- * Draws a 3/4 north-wall interior elevation strip + soft wall-base Ambient Occlusion
- * inside a floorplan room (oak wainscoting, stone masonry, or sci-fi armored bulkhead).
- */
-export function drawRoom34WallsAndAO(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  style: "wood" | "stone" | "scifi",
-): void {
-  if (w < 20 || h < 24) return;
-  const wallH = Math.min(20, Math.max(10, h * 0.16));
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, y, w, h);
-  ctx.clip();
-
-  // 1. Visible 3/4 North Wall Elevation Strip
-  if (style === "scifi") {
-    const g = ctx.createLinearGradient(0, y, 0, y + wallH);
-    g.addColorStop(0, AP.c094);
-    g.addColorStop(1, AP.c095);
-    ctx.fillStyle = g;
-    ctx.fillRect(x, y, w, wallH);
-    ctx.fillStyle = "rgba(78, 232, 255, 0.72)";
-    ctx.fillRect(x + 4, y + wallH - 3.5, Math.max(0, w - 8), 1.8);
-  } else if (style === "stone") {
-    const g = ctx.createLinearGradient(0, y, 0, y + wallH);
-    g.addColorStop(0, AP.c096);
-    g.addColorStop(1, AP.c097);
-    ctx.fillStyle = g;
-    ctx.fillRect(x, y, w, wallH);
-    ctx.strokeStyle = "rgba(24, 18, 14, 0.42)";
-    ctx.lineWidth = 0.9;
-    for (let sx = x + 16; sx < x + w; sx += 18) {
-      ctx.beginPath();
-      ctx.moveTo(sx, y);
-      ctx.lineTo(sx, y + wallH);
-      ctx.stroke();
-    }
-  } else {
-    // Timber-framed plaster upper + oak wainscoting lower + baseboard
-    const upperH = wallH * 0.44;
-    ctx.fillStyle = AP.c098;
-    ctx.fillRect(x, y, w, upperH);
-    ctx.fillStyle = AP.c099;
-    ctx.fillRect(x, y + upperH, w, wallH - upperH);
-    ctx.fillStyle = AP.c100;
-    ctx.fillRect(x, y + upperH - 1.5, w, 2.5);
-    ctx.fillRect(x, y + wallH - 2.5, w, 2.5);
-    ctx.strokeStyle = "rgba(24, 13, 8, 0.4)";
-    ctx.lineWidth = 0.8;
-    for (let sx = x + 12; sx < x + w; sx += 12) {
-      ctx.beginPath();
-      ctx.moveTo(sx, y + upperH);
-      ctx.lineTo(sx, y + wallH);
-      ctx.stroke();
-    }
-  }
-
-  // 2. Soft Wall-Base Ambient Occlusion on all 4 sides
-  const aoDepth = Math.min(18, Math.min(w, h) * 0.16);
-  const topAO = ctx.createLinearGradient(0, y + wallH, 0, y + wallH + aoDepth);
-  topAO.addColorStop(0, "rgba(12, 8, 5, 0.48)");
-  topAO.addColorStop(1, "rgba(12, 8, 5, 0)");
-  ctx.fillStyle = topAO;
-  ctx.fillRect(x, y + wallH, w, aoDepth);
-
-  const botAO = ctx.createLinearGradient(0, y + h, 0, y + h - aoDepth * 0.75);
-  botAO.addColorStop(0, "rgba(12, 8, 5, 0.32)");
-  botAO.addColorStop(1, "rgba(12, 8, 5, 0)");
-  ctx.fillStyle = botAO;
-  ctx.fillRect(x, y + h - aoDepth * 0.75, w, aoDepth * 0.75);
-
-  const leftAO = ctx.createLinearGradient(x, 0, x + aoDepth * 0.75, 0);
-  leftAO.addColorStop(0, "rgba(12, 8, 5, 0.34)");
-  leftAO.addColorStop(1, "rgba(12, 8, 5, 0)");
-  ctx.fillStyle = leftAO;
-  ctx.fillRect(x, y, aoDepth * 0.75, h);
-
-  const rightAO = ctx.createLinearGradient(x + w, 0, x + w - aoDepth * 0.75, 0);
-  rightAO.addColorStop(0, "rgba(12, 8, 5, 0.34)");
-  rightAO.addColorStop(1, "rgba(12, 8, 5, 0)");
-  ctx.fillStyle = rightAO;
-  ctx.fillRect(x + w - aoDepth * 0.75, y, aoDepth * 0.75, h);
-
-  ctx.restore();
 }
 
 /**

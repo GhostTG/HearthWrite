@@ -7,7 +7,7 @@ import {
   packIdForPreset,
   type AtlasEntitlements,
 } from "./atlasPacks";
-import { drawTier3Asset } from "./tier3Assets";
+import { drawTier3Asset, onProceduralTier3Ready } from "./tier3Assets";
 import { onPixelAtlasReady } from "./atlasPixelAtlasLoader";
 import { defaultTier3AssetForBrush, getAllTier3VariantsForBrush } from "./tier3BrushMap";
 import {
@@ -35,7 +35,12 @@ const Tier3MiniThumb = memo(function Tier3MiniThumb({ assetId }: { assetId: stri
       drawTier3Asset(ctx, assetId, canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.78, 0, `thumb:${assetId}`);
     };
     paint();
-    return onPixelAtlasReady(paint);
+    const unsubAtlas = onPixelAtlasReady(paint);
+    const unsubProc = onProceduralTier3Ready(paint);
+    return () => {
+      unsubAtlas();
+      unsubProc();
+    };
   }, [assetId]);
   return <canvas ref={ref} width={44} height={44} style={{ width: "28px", height: "28px", display: "block" }} aria-hidden="true" />;
 });

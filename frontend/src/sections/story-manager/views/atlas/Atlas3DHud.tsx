@@ -4,7 +4,7 @@ import type { SculptOp } from "./worldSculpt";
 import type { AtlasBase } from "./presets";
 
 export interface Atlas3DHudProps {
-  viewMode: "2.5d" | "3d" | "street";
+  viewMode: "3d";
   preset: AtlasBase;
   hudAngles: { pitch: number; yaw: number };
   pinCount: number;
@@ -24,14 +24,14 @@ export interface Atlas3DHudProps {
 }
 
 export function Atlas3DHud({
-  viewMode, preset, hudAngles, pinCount, flythroughActive, onToggleFlythrough,
+  preset, hudAngles, pinCount, flythroughActive, onToggleFlythrough,
   controlsOpen, onToggleControls, onResetCamera, exaggeration, onExaggerationChange,
   sunElevation, onSunElevationChange, sunAzimuth, onSunAzimuthChange, haze, onHazeChange,
 }: Atlas3DHudProps) {
   return (
     <>
       <div className="atlas-3d-bottom-left">
-        <strong>{viewMode === "street" ? "Street" : viewMode === "2.5d" ? "2.5D" : "3D"}</strong>
+        <strong>3D</strong>
         <span>Pitch {hudAngles.pitch}°</span>
         <span>Azimuth {hudAngles.yaw}°</span>
       </div>
@@ -199,7 +199,7 @@ export type Atlas3DPin = {
 };
 
 export type Atlas3DCanvasProps = {
-  viewMode: "2.5d" | "3d" | "street";
+  viewMode: "3d";
   preset: AtlasBase;
   seed: string;
   style?: string;

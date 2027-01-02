@@ -8,7 +8,7 @@ export interface AtlasSurfaceBarProps {
   breadcrumb: EntityRow[];
   preset: AtlasBase;
   busy: boolean;
-  viewMode: "2d" | "2.5d" | "3d" | "street";
+  viewMode: "2d" | "3d";
   canEditMap: boolean;
   sculptMode: boolean;
   studio: boolean;

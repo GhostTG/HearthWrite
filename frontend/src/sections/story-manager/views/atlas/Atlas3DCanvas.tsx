@@ -59,7 +59,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
   const [haze, setHaze] = useState(0.32);
   const [controlsOpen, setControlsOpen] = useState(false);
   const [flythroughKey, setFlythroughKey] = useState<string | null>(null);
-  const currentFlyKey = `${viewMode}:${preset}`;
+  const currentFlyKey = preset;
   const flythroughActive = flythroughKey === currentFlyKey;
   const setFlythroughActive = (next: boolean) => setFlythroughKey(next ? currentFlyKey : null);
   const [webglError, setWebglError] = useState<null | "init" | "lost">(null);
@@ -72,8 +72,8 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
   hazeRef.current = haze;
   exaggerationRef.current = exaggeration;
 
-  const camRef = useRef<Camera3D>(createDefaultCamera(viewMode, preset));
-  const targetCamRef = useRef<Camera3D>(createDefaultCamera(viewMode, preset));
+  const camRef = useRef<Camera3D>(createDefaultCamera(preset));
+  const targetCamRef = useRef<Camera3D>(createDefaultCamera(preset));
   const pointerStateRef = useRef<Atlas3DPointerState>(createAtlas3DPointerState());
   const contextLostRef = useRef(false);
   const flyStartRef = useRef<number>(0);
@@ -145,7 +145,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
         pos: atlasPercentToWorld(p.x, p.y, samplePinY(p.x, p.y)),
         label: p.name,
       }));
-      const flyCam = interpolateFlythrough(waypoints, progress, viewMode === "street");
+      const flyCam = interpolateFlythrough(waypoints, progress);
       if (flyCam) targetCamRef.current = flyCam;
     }
 
@@ -156,7 +156,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
 
     const cam = camRef.current;
     const tgt = targetCamRef.current;
-    const hasKeyMove = stepKeyboardCameraPan(tgt, heldKeysRef.current, viewMode, dt);
+    const hasKeyMove = stepKeyboardCameraPan(tgt, heldKeysRef.current, "3d", dt);
 
     const deltaBefore = cameraDelta(cam, tgt);
     let camMoved = hasKeyMove;
@@ -378,9 +378,9 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
   }, [scheduleFrame]);
 
   useEffect(() => {
-    targetCamRef.current = createDefaultCamera(viewMode, preset);
+    targetCamRef.current = createDefaultCamera(preset);
     scheduleFrame(true);
-  }, [viewMode, preset, scheduleFrame]);
+  }, [preset, scheduleFrame]);
 
   // 1. Initialize Three.js WebGLRenderer, shadow map, ACES Filmic, PBR textures & ResizeObserver
   useEffect(() => {
@@ -561,7 +561,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       getExaggeration: () => exaggerationRef.current,
       getHaze: () => hazeRef.current,
       scheduleFrame,
-      viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl,
+      preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl,
     });
 
     void runBuild();
@@ -578,13 +578,13 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
     }
 
     return () => { cancelled = true; };
-  }, [viewMode, preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, rebuildExaggeration, rendererEpoch, sceneEpoch, scheduleFrame]);
+  }, [preset, seed, style, setting, lighting, theme, climate, seaLevel, floor, layers, features, sculptOps, imageUrl, rebuildExaggeration, rendererEpoch, sceneEpoch, scheduleFrame]);
 
   const onNativeWheel = useEffectEvent((e: WheelEvent) => {
     if (e.deltaY === 0 || contextLostRef.current) return;
     e.preventDefault();
     setFlythroughKey(null);
-    applyCameraWheelZoom(targetCamRef.current, e.deltaY, viewMode);
+    applyCameraWheelZoom(targetCamRef.current, e.deltaY, "3d");
     scheduleFrame(true);
   });
 
@@ -638,12 +638,12 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
       ref={viewportRef}
       className="atlas-3d-viewport"
       tabIndex={0}
-      aria-label={viewMode === "street" ? "Street 3D map view" : "3D map view"}
+      aria-label="3D map view"
       onPointerDown={(e) => handleAtlasPointerDown(
         e, pointerStateRef.current, projectedPinsRef.current, onSelectPin, () => setFlythroughKey(null), scheduleFrame, Boolean(webglError),
       )}
       onPointerMove={(e) => handleAtlasPointerMove(
-        e, pointerStateRef.current, targetCamRef.current, viewMode, preset, scheduleFrame,
+        e, pointerStateRef.current, targetCamRef.current, "3d", preset, scheduleFrame,
       )}
       onPointerUp={(e) => handleAtlasPointerUp(e, pointerStateRef.current, scheduleFrame)}
       onPointerCancel={(e) => handleAtlasPointerUp(e, pointerStateRef.current, scheduleFrame)}
@@ -677,7 +677,7 @@ const Atlas3DCanvas = memo(function Atlas3DCanvas({
           onToggleControls={() => setControlsOpen(!controlsOpen)}
           onResetCamera={() => {
             setFlythroughActive(false);
-            targetCamRef.current = createDefaultCamera(viewMode, preset);
+            targetCamRef.current = createDefaultCamera(preset);
             scheduleFrame(true);
           }}
           exaggeration={exaggeration}

@@ -3,7 +3,6 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import fs from "node:fs";
 import path from "node:path";
-import { transform as esbuildTransform } from "esbuild";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 
@@ -89,33 +88,6 @@ export default defineConfig({
         return `export default ${JSON.stringify(minifyPackSvg(raw))};`;
       },
     },
-    {
-      name: "hw-copy-three-vendor",
-      apply: "build",
-      async writeBundle() {
-        const threeBuildDir = path.resolve(dirname, "node_modules/three/build");
-        const destDir = path.join(themeAppDir, "assets/vendor");
-        fs.mkdirSync(destDir, { recursive: true });
-        for (const file of ["three.module.js", "three.core.js"]) {
-          const minFile = file.replace(/\.js$/, ".min.js");
-          const minPath = path.join(threeBuildDir, minFile);
-          const destPath = path.join(destDir, file);
-          if (fs.existsSync(minPath)) {
-            fs.copyFileSync(minPath, destPath);
-          } else {
-            const raw = fs.readFileSync(path.join(threeBuildDir, file), "utf8");
-            const { code } = await esbuildTransform(raw, {
-              loader: "js",
-              format: "esm",
-              minify: true,
-              target: "es2020",
-              legalComments: "none",
-            });
-            fs.writeFileSync(destPath, code, "utf8");
-          }
-        }
-      },
-    },
     react(),
     {
       // Vite leaves a padded "/* empty css */" where an island imported a CSS-only
@@ -157,7 +129,6 @@ export default defineConfig({
     emptyOutDir: true,
     manifest: true,
     rollupOptions: {
-      external: ["three"],
       input: {
         home: path.resolve(dirname, "src/islands/home/main.tsx"),
         collections: path.resolve(dirname, "src/islands/collections/main.tsx"),
@@ -175,7 +146,6 @@ export default defineConfig({
         "weekly-prompt": path.resolve(dirname, "src/islands/weekly-prompt/main.ts"),
       },
       output: {
-        paths: { three: "./vendor/three.module.js" },
         // Rolldown's helper chunk; a short name keeps every island's import line small.
         chunkFileNames: (chunk) => (chunk.name === "rolldown-runtime" ? "assets/rt-[hash].js" : "assets/[name]-[hash].js"),
         // Stable, cacheable vendor chunks. React/react-dom are shared across all
@@ -188,6 +158,7 @@ export default defineConfig({
           if (id.includes("vite/preload-helper")) return "preload-helper";
           if (!id.includes("node_modules")) return undefined;
           if (id.includes("@tiptap") || id.includes("prosemirror")) return "tiptap";
+          if (id.includes("node_modules/three/") || id.endsWith("/node_modules/three")) return "three-vendor";
           if (id.includes("node_modules/react") || id.includes("node_modules/scheduler")) {
             return "react";
           }

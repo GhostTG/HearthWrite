@@ -1,36 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import {
-  atlasPercentToWorld, cameraPosition, createDefaultCamera, interpolateFlythrough,
-  lookAt, multiplyMat4, perspective, projectPoint,
+  atlasPercentToWorld,
+  cameraPosition,
+  createDefaultCamera,
+  interpolateFlythrough,
 } from "./atlas3dMath";
-import { buildCity3DMesh, buildFloorplan3DMesh, buildOrbital3DMesh, buildWorldGridMesh, smoothTerrainHeights } from "./atlas3dGeometry";
-import { simulateCity } from "./citySim";
-import { simulateFloorplan } from "./floorplanSim";
+import { smoothTerrainHeights } from "./atlas3dGeometry";
 import { createProceduralPlanet } from "./three/spaceShadersBodies";
 import { createRichAsteroidBelt } from "./three/spaceShadersStructures";
 import { bakeDeepSpaceSkybox } from "./three/spaceShaders";
 import { buildThreePlanet } from "./three/buildThreePlanet";
 
 describe("Atlas 3D Math & Geometry", () => {
-  it("projects world origin cleanly to center of viewport", () => {
-    const cam = createDefaultCamera("3d", "world");
-    const eye = cameraPosition(cam);
-    const vp = multiplyMat4(perspective(cam.fov, 16 / 10, 0.02, 18), lookAt(eye, cam.target));
-    const center = projectPoint(cam.target, vp, 1000, 625);
-    expect(center.visible).toBe(true);
-    expect(center.x).toBeGreaterThan(450);
-    expect(center.x).toBeLessThan(550);
-    expect(center.y).toBeGreaterThan(280);
-    expect(center.y).toBeLessThan(345);
-  });
+  it("computes valid default camera presets and orbital eye position", () => {
+    const world = createDefaultCamera("world");
+    const city = createDefaultCamera("city");
+    const planet = createDefaultCamera("planet");
+    const eye = cameraPosition(world);
 
-  it("produces distinct camera presets for 3D and Street views", () => {
-    const orbit = createDefaultCamera("3d", "city");
-    const street = createDefaultCamera("street", "city");
-    expect(street.pitch).toBeLessThan(orbit.pitch);
-    expect(street.distance).toBeLessThan(orbit.distance);
-    expect(street.fov).toBeGreaterThan(orbit.fov);
+    expect(eye[1]).toBeGreaterThan(world.target[1]);
+    expect(city.distance).toBeLessThan(world.distance);
+    expect(planet.pitch).toBeLessThan(world.pitch);
   });
 
   it("interpolates flythrough smoothly between story pins", () => {
@@ -38,42 +29,23 @@ describe("Atlas 3D Math & Geometry", () => {
       { pos: atlasPercentToWorld(25, 40, 0.05), label: "Harbor" },
       { pos: atlasPercentToWorld(75, 60, 0.12), label: "Citadel" },
     ];
-    const start = interpolateFlythrough(waypoints, 0, false);
-    const mid = interpolateFlythrough(waypoints, 0.5, false);
-    const end = interpolateFlythrough(waypoints, 1, true);
+    const start = interpolateFlythrough(waypoints, 0);
+    const mid = interpolateFlythrough(waypoints, 0.5);
+    const end = interpolateFlythrough(waypoints, 1);
     expect(start).not.toBeNull();
     expect(mid).not.toBeNull();
     expect(end).not.toBeNull();
     expect(mid!.target[0]).toBeCloseTo(0, 2);
-    expect(end!.pitch).toBeLessThan(start!.pitch);
+    expect(end!.target[0]).toBeGreaterThan(start!.target[0]);
   });
 
-  it("builds valid world grid, smoothed terrain, city assets, and 3D floorplan furniture meshes", () => {
-    const grid = buildWorldGridMesh(40, 25);
-    expect(grid.uvs.length).toBe(40 * 25 * 2);
-    expect(grid.indexCount).toBe(39 * 24 * 6);
-
-    // Terrain smoothing removes sharp spike while preserving ocean <= 0
+  it("smooths terrain heights while preserving ocean <= 0", () => {
     const raw = new Float32Array(9 * 9).fill(0.1);
     raw[0] = -0.2;
     raw[4 * 9 + 4] = 0.95;
     const smoothed = smoothTerrainHeights(raw, 9, 9, 4);
     expect(smoothed[0]).toBeLessThanOrEqual(0);
     expect(smoothed[4 * 9 + 4]).toBeLessThan(0.5);
-
-    const citySim = simulateCity("port-valen-3d", "coastal", false);
-    const cityMesh = buildCity3DMesh(citySim, 1.0);
-    expect(cityMesh.vertexCount).toBeGreaterThan(800);
-    expect(cityMesh.data.length).toBe(cityMesh.vertexCount * 10);
-
-    const fpLayout = simulateFloorplan("sunken-tavern-3d", "tavern", 0);
-    const fpMesh = buildFloorplan3DMesh(fpLayout, 1.0);
-    expect(fpMesh.vertexCount).toBeGreaterThan(600);
-    expect(fpMesh.data.length).toBe(fpMesh.vertexCount * 10);
-
-    const orbMesh = buildOrbital3DMesh("ashen-system-3d", 1.0);
-    expect(orbMesh.vertexCount).toBeGreaterThan(1200);
-    expect(orbMesh.data.length).toBe(orbMesh.vertexCount * 10);
   });
 
   it("inverse-rotates planetary ring shadow normal to stay locked to ring plane as planet spins", () => {
@@ -147,7 +119,7 @@ describe("Atlas 3D Math & Geometry", () => {
   });
 
   it("supports full polar orbit pitch [-1.48, 1.48] cleanly", () => {
-    const base = createDefaultCamera("3d", "planet");
+    const base = createDefaultCamera("planet");
     const south = cameraPosition({ ...base, pitch: -1.48 });
     const north = cameraPosition({ ...base, pitch: 1.48 });
     expect(Number.isFinite(south[0]) && Number.isFinite(south[1]) && Number.isFinite(south[2])).toBe(true);

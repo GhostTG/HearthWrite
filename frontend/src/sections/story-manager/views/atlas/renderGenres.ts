@@ -1,5 +1,4 @@
 import { createOrbitalBodyDrawers } from "./renderOrbitalBodies";
-export { renderDungeon } from "./renderDungeon";
 import { color, dot, H, layer, mix, noise2D, path, random, W, type RGB, type Scene } from "./engine";
 import { simulateSolarSystem, type SolarPlanetSpec, type SolarStarSpec } from "./solarSim";
 import { drawMapVignette } from "./atlas2dCraft";
