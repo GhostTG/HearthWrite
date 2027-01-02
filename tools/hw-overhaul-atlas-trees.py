@@ -12,9 +12,10 @@ Also runs a conservative contrast/sharpness normalization pass on soft legacy
 building sprites (e.g., m70-colonial-house) while preserving all evergreens intact.
 """
 import json, math, os, random
+from pathlib import Path
 from PIL import Image, ImageEnhance, ImageFilter, ImageStat
 
-ATLAS_DIR = r"D:\HearthWrite-Portable\xampp\htdocs\WordPressWebsite\frontend\public\atlas-pixel-atlases"
+ATLAS_DIR = Path(__file__).resolve().parent.parent / "frontend" / "public" / "atlas-pixel-atlases"
 
 def bezier2(p0, p1, p2, t):
     u = 1.0 - t

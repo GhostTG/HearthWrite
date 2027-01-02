@@ -16,7 +16,7 @@ export type PixelAtlasGenre =
   | "dungeon"
   | "cavern";
 
-export type PixelAtlasShadowKind = "building" | "vehicle" | "silhouette" | "none";
+export type PixelAtlasShadowKind = "building" | "foliage" | "vehicle" | "silhouette" | "none";
 
 export type PixelAtlasCompassDir = "s" | "se" | "e" | "ne" | "n" | "nw" | "w" | "sw";
 
@@ -70,7 +70,7 @@ const ATLAS_CACHE = new Map<PixelAtlasGenre, LoadedAtlas>();
 const LISTENERS = new Set<(genre: PixelAtlasGenre) => void>();
 let ATLAS_REVISION = 0;
 let QUALITY_MODE: PixelAtlasQualityMode = "auto";
-const ATLAS_ASSET_VERSION = "20270101b";
+const ATLAS_ASSET_VERSION = "20270102a";
 
 /**
  * Configure whether pixel spritesheets prefer half-res mobile/reader sheets
@@ -134,12 +134,17 @@ export function resolveSpriteSourceRect(
   if (Math.abs(scaleX - 1) < 0.01 && Math.abs(scaleY - 1) < 0.01) {
     return { sx: rect.x, sy: rect.y, sw: rect.w, sh: rect.h };
   }
-  return {
-    sx: rect.x * scaleX,
-    sy: rect.y * scaleY,
-    sw: Math.max(1, rect.w * scaleX),
-    sh: Math.max(1, rect.h * scaleY),
+  const snapAxis = (pos: number, len: number, scale: number, limit: number): [number, number] => {
+    if (Math.abs(scale - 0.5) < 1e-6) {
+      const start = Math.max(0, Math.floor(pos * scale));
+      const end = Math.min(limit, Math.ceil((pos + len) * scale));
+      return [start, Math.max(1, end - start)];
+    }
+    return [pos * scale, Math.max(1, len * scale)];
   };
+  const [sx, sw] = snapAxis(rect.x, rect.w, scaleX, natW);
+  const [sy, sh] = snapAxis(rect.y, rect.h, scaleY, natH);
+  return { sx, sy, sw, sh };
 }
 
 const ALL_GENRES: readonly PixelAtlasGenre[] = [
@@ -422,6 +427,11 @@ function drawDirectionalShadow(
     ctx.lineTo(dx + dw - 2, bottomY - 1);
     ctx.closePath();
     ctx.fill();
+  } else if (shadowKind === "foliage") {
+    ctx.fillStyle = "rgba(12, 20, 14, 0.24)";
+    ctx.beginPath();
+    ctx.ellipse(dx + dw * 0.54, bottomY - 2, Math.max(5, dw * 0.42), Math.max(3, dh * 0.15), 0.08, 0, Math.PI * 2);
+    ctx.fill();
   } else if (shadowKind === "vehicle") {
     ctx.fillStyle = "rgba(10, 14, 18, 0.28)";
     ctx.fillRect(dx + 2, dy + Math.round(dh * 0.14), Math.max(4, dw - 3), Math.max(4, Math.round(dh * 0.80)));
@@ -641,6 +651,7 @@ export function drawPixelAtlasSprite(
   size: number,
   rotRad = 0,
   flipX = false,
+  useSpriteAnchor = false,
 ): boolean {
   const atlas = ensureGenreLoaded(genre);
   if (!atlas || atlas.status !== "ready" || !atlas.img) return false;
@@ -655,8 +666,10 @@ export function drawPixelAtlasSprite(
   const scale = maxDim > 0 ? (size * 1.15) / maxDim : 1;
   const dw = Math.max(4, Math.round(rect.w * scale));
   const dh = Math.max(4, Math.round(rect.h * scale));
-  const dx = Math.round(-dw * 0.5);
-  const dy = Math.round(-dh * 0.5);
+  const ax = useSpriteAnchor && Number.isFinite(rect.anchorX) ? Math.max(0, Math.min(1, rect.anchorX)) : 0.5;
+  const ay = useSpriteAnchor && Number.isFinite(rect.anchorY) ? Math.max(0, Math.min(1, rect.anchorY)) : 0.5;
+  const dx = Math.round(-dw * ax);
+  const dy = Math.round(-dh * ay);
 
   let deviceScale = 1;
   if (typeof ctx.getTransform === "function") {

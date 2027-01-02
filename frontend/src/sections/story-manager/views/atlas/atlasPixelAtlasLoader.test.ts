@@ -7,10 +7,12 @@ import {
   drawPixelAtlasAsset,
   getPixelAtlasQualityMode,
   HALF_MIP_SCALE_THRESHOLD,
+  mobileSheetFilename,
   quantizeCompassDir,
   resolveDirectionalSprite,
   resolvePixelAtlasMapping,
   resolveSpriteSamplingMode,
+  resolveSpriteSourceRect,
   setPixelAtlasQualityMode,
   shouldPreferMobilePixelAtlas,
   TIER3_TO_PIXEL_ATLAS,
@@ -598,6 +600,125 @@ describe("atlasPixelAtlasLoader", () => {
       } finally {
         vi.unstubAllGlobals();
         setPixelAtlasQualityMode(prevMode);
+      }
+    });
+  });
+
+  describe("canonical repacked atlas integrity, mobile 0.5x sheets, and anchor/UV precision", () => {
+    const VALID_SHADOW_KINDS = new Set<PixelAtlasShadowKind>(["building", "foliage", "vehicle", "silhouette", "none"]);
+
+    it("validates normalized [0..1] anchors, valid shadowKind, zero overlaps, and zero OOB across all 3,859 sprites", () => {
+      let totalSprites = 0;
+      for (const genre of GENRES) {
+        const manifest = JSON.parse(fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`), "utf8")) as PixelAtlasManifest;
+        const pageFiles = Array.isArray(manifest.pages) && manifest.pages.length > 0 ? manifest.pages : [manifest.atlasImage];
+        const pageDims = pageFiles.map((f) => readImageDimensions(path.join(ATLAS_PUBLIC_DIR, f)));
+        const rectsByPage: PixelAtlasSpriteRect[][] = pageFiles.map(() => []);
+
+        for (const rect of manifest.sprites) {
+          totalSprites += 1;
+          expect(Number.isFinite(rect.anchorX) && rect.anchorX >= 0 && rect.anchorX <= 1, `${genre}/${rect.slug} anchorX`).toBe(true);
+          expect(Number.isFinite(rect.anchorY) && rect.anchorY >= 0 && rect.anchorY <= 1, `${genre}/${rect.slug} anchorY`).toBe(true);
+          expect(VALID_SHADOW_KINDS.has(rect.shadowKind), `${genre}/${rect.slug} shadowKind=${String(rect.shadowKind)}`).toBe(true);
+          const pIdx = rect.page ?? 0;
+          const dim = pageDims[pIdx];
+          expect(rect.x >= 0 && rect.y >= 0 && rect.x + rect.w <= dim.width && rect.y + rect.h <= dim.height, `${genre}/${rect.slug} OOB`).toBe(true);
+          rectsByPage[pIdx].push(rect);
+        }
+
+        for (let pIdx = 0; pIdx < rectsByPage.length; pIdx++) {
+          const sorted = [...rectsByPage[pIdx]].sort((a, b) => a.x - b.x || a.y - b.y);
+          for (let i = 0; i < sorted.length; i++) {
+            const a = sorted[i];
+            for (let j = i + 1; j < sorted.length; j++) {
+              const b = sorted[j];
+              if (b.x >= a.x + a.w) break;
+              expect(b.y < a.y + a.h && a.y < b.y + b.h, `Overlap ${genre}[${pIdx}]: ${a.slug} vs ${b.slug}`).toBe(false);
+            }
+          }
+        }
+      }
+      expect(totalSprites).toBe(3859);
+    });
+
+    it("guarantees every mobile sheet page is >= 0.5x scale and strictly under 512 KB", () => {
+      for (const genre of GENRES) {
+        const manifest = JSON.parse(fs.readFileSync(path.join(ATLAS_PUBLIC_DIR, `${genre}_atlas.json`), "utf8")) as PixelAtlasManifest;
+        const pageFiles = Array.isArray(manifest.pages) && manifest.pages.length > 0 ? manifest.pages : [manifest.atlasImage];
+        for (const pageFile of pageFiles) {
+          const mobileFile = mobileSheetFilename(pageFile);
+          const mobilePath = path.join(ATLAS_PUBLIC_DIR, mobileFile);
+          expect(fs.existsSync(mobilePath), `Missing mobile page: ${mobileFile}`).toBe(true);
+          const fullDims = readImageDimensions(path.join(ATLAS_PUBLIC_DIR, pageFile));
+          const mobileDims = readImageDimensions(mobilePath);
+          expect(mobileDims.width / fullDims.width, `${mobileFile} X scale`).toBeGreaterThanOrEqual(0.5);
+          expect(mobileDims.height / fullDims.height, `${mobileFile} Y scale`).toBeGreaterThanOrEqual(0.5);
+          const bytes = fs.statSync(mobilePath).size;
+          expect(bytes, `${mobileFile} < 512 KB`).toBeLessThan(512_000);
+          expect(bytes).toBeGreaterThan(20_000);
+        }
+      }
+    });
+
+    it("snaps exact 0.5x mobile source rects to integer pixels without subpixel UV bleed", () => {
+      expect(
+        resolveSpriteSourceRect(
+          { manifestWidth: 2046, manifestHeight: 2264 },
+          { x: 100, y: 200, w: 64, h: 96 },
+          { naturalWidth: 1023, naturalHeight: 1132 },
+        ),
+      ).toEqual({ sx: 50, sy: 100, sw: 32, sh: 48 });
+
+      const odd = resolveSpriteSourceRect(
+        { manifestWidth: 2046, manifestHeight: 2264 },
+        { x: 100, y: 200, w: 71, h: 61 },
+        { naturalWidth: 1023, naturalHeight: 1132 },
+      );
+      expect([odd.sx, odd.sy, odd.sw, odd.sh].every(Number.isInteger)).toBe(true);
+      expect(odd).toEqual({ sx: 50, sy: 100, sw: 36, sh: 31 });
+    });
+
+    it("honors rect.anchorX/anchorY in drawPixelAtlasSprite when useSpriteAnchor is enabled while keeping default centered", async () => {
+      vi.resetModules();
+      const mockManifest: PixelAtlasManifest = {
+        version: 2, genre: "fantasy", title: "Test", atlasImage: "fantasy_atlas.webp",
+        width: 256, height: 256, pxPerTile: 64, count: 1,
+        sprites: [{ slug: "n55-oak-grove", category: "nature", shadowKind: "foliage", x: 2, y: 2, w: 100, h: 100, anchorX: 0.5, anchorY: 0.9 }],
+      };
+      class FakeImage {
+        naturalWidth = 256;
+        naturalHeight = 256;
+        onload: (() => void) | null = null;
+        set src(_v: string) { queueMicrotask(() => this.onload?.()); }
+      }
+      vi.stubGlobal("window", {});
+      vi.stubGlobal("Image", FakeImage);
+      vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => mockManifest })));
+
+      try {
+        const mod = await import("./atlasPixelAtlasLoader");
+        mod.setPixelAtlasQualityMode("full");
+        const ready = new Promise<void>((resolve) => { mod.onPixelAtlasReady(() => resolve()); });
+        mod.ensureGenreLoaded("fantasy");
+        await ready;
+
+        const draws: Array<{ dx: number; dy: number; dw: number; dh: number }> = [];
+        const ctx = {
+          imageSmoothingEnabled: true, imageSmoothingQuality: "low" as ImageSmoothingQuality, fillStyle: "",
+          getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+          save: vi.fn(), restore: vi.fn(), translate: vi.fn(), rotate: vi.fn(), scale: vi.fn(),
+          beginPath: vi.fn(), ellipse: vi.fn(), fill: vi.fn(), fillRect: vi.fn(),
+          drawImage: vi.fn((_img, _sx, _sy, _sw, _sh, dx: number, dy: number, dw: number, dh: number) => { draws.push({ dx, dy, dw, dh }); }),
+        } as unknown as CanvasRenderingContext2D;
+
+        expect(mod.drawPixelAtlasSprite(ctx, "fantasy", "n55-oak-grove", 50, 80, 100, 0, false, false)).toBe(true);
+        expect(mod.drawPixelAtlasSprite(ctx, "fantasy", "n55-oak-grove", 50, 80, 100, 0, false, true)).toBe(true);
+        expect(draws).toEqual([
+          { dx: -57, dy: -57, dw: 115, dh: 115 },
+          { dx: -57, dy: -103, dw: 115, dh: 115 },
+        ]);
+      } finally {
+        vi.unstubAllGlobals();
       }
     });
   });

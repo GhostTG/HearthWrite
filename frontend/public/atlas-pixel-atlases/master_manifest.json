@@ -10,17 +10,21 @@
       "pipeline": "v4.5-crisp-studio",
       "image": "fantasy_atlas.webp",
       "manifest": "fantasy_atlas.json",
-      "width": 4096,
-      "height": 2467,
-      "count": 620
+      "width": 2046,
+      "height": 2264,
+      "count": 620,
+      "pages": [
+        "fantasy_atlas.webp",
+        "fantasy_atlas_p2.webp"
+      ]
     },
     "scifi": {
       "title": "Sci-Fi / Alien Frontier Atlas",
       "pipeline": "v4.5-crisp-studio",
       "image": "scifi_atlas.webp",
       "manifest": "scifi_atlas.json",
-      "width": 4096,
-      "height": 1725,
+      "width": 2046,
+      "height": 3066,
       "count": 579
     },
     "contemporary": {
@@ -28,8 +32,8 @@
       "pipeline": "v4.5-crisp-studio",
       "image": "contemporary_atlas.webp",
       "manifest": "contemporary_atlas.json",
-      "width": 2048,
-      "height": 2738,
+      "width": 1534,
+      "height": 3370,
       "count": 561
     },
     "historical": {
@@ -37,8 +41,8 @@
       "pipeline": "v4.5-crisp-studio",
       "image": "historical_atlas.webp",
       "manifest": "historical_atlas.json",
-      "width": 2048,
-      "height": 2961,
+      "width": 2046,
+      "height": 2776,
       "count": 553
     },
     "postApoc": {
@@ -46,8 +50,8 @@
       "pipeline": "v4.5-crisp-studio",
       "image": "postApoc_atlas.webp",
       "manifest": "postApoc_atlas.json",
-      "width": 2048,
-      "height": 2651,
+      "width": 1534,
+      "height": 3294,
       "count": 555
     },
     "interiors": {
@@ -55,8 +59,8 @@
       "pipeline": "v4.5-crisp-studio",
       "image": "interiors_atlas.webp",
       "manifest": "interiors_atlas.json",
-      "width": 2048,
-      "height": 1048,
+      "width": 2046,
+      "height": 1026,
       "count": 377
     },
     "dungeon": {
@@ -64,8 +68,8 @@
       "pipeline": "v4.5-crisp-studio",
       "image": "dungeon_atlas.webp",
       "manifest": "dungeon_atlas.json",
-      "width": 1024,
-      "height": 1616,
+      "width": 2046,
+      "height": 794,
       "count": 350
     },
     "cavern": {
@@ -73,8 +77,8 @@
       "pipeline": "v4.5-crisp-studio",
       "image": "cavern_atlas.webp",
       "manifest": "cavern_atlas.json",
-      "width": 1024,
-      "height": 1335,
+      "width": 2042,
+      "height": 658,
       "count": 264
     }
   }
